@@ -42,6 +42,7 @@ export type ScenarioId =
   | 'oppositeMove'
   | 'diagonalRun'
   | 'isolation'
+  | 'wingLift'
 
 type OutfieldRole = Exclude<PlayerRole, 'GK'>
 
@@ -361,6 +362,19 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
     timeLimit: 10,
     rotation: 'diagonalRun',
   },
+  wingLift: {
+    id: 'wingLift',
+    // 4-0, the ball with the right wing: the central man runs out to the wing up the line, the ball is
+    // lifted over the defence into his run and the left wing goes up at the same time.
+    attackers: { ALA_R: s(7.2, 20), FIXO: s(3, 20.5), PIVOT: s(-2.5, 21.5), ALA_L: s(-7, 20) },
+    defenders: { ALA_L: s(5.8, 17.5), PIVOT: s(1.8, 17.5), FIXO: s(-2, 16.5), ALA_R: s(-5.5, 17) },
+    carrier: 'ALA_R',
+    attackFormation: '4-0',
+    defendPressing: 'mid',
+    counter: false,
+    timeLimit: 10,
+    rotation: 'wingLift',
+  },
   isolation: {
     id: 'isolation',
     // A 1 v 1 in the right half-space near goal; the teammates near him clear the corridor.
@@ -383,6 +397,9 @@ export function demoPriorities(kind: RotationKind): Partial<Record<FamilyId, Fam
   const own = KIND_FAMILY[kind]
   const out: Partial<Record<FamilyId, FamilyPriority>> = {}
   for (const f of FAMILY_IDS) out[f] = f === own ? 'high' : 'off'
+  // The 4-0 rotations with their ways out: the wing lift, the wall pass and the run from behind.
+  if (own === 'fourEight' || own === 'fourRotation')
+    for (const f of ['wingLift', 'wallPass', 'overlap'] as const) delete out[f]
   return out
 }
 
@@ -401,6 +418,7 @@ export const LIBRARY_SCENARIOS: readonly ScenarioId[] = [
   'oppositeMove',
   'diagonalRun',
   'isolation',
+  'wingLift',
 ]
 
 export const SCENARIO_ORDER: readonly ScenarioId[] = [

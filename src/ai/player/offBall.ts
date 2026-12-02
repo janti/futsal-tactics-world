@@ -144,6 +144,14 @@ export function offBallDecision(
       p.aiSetPieceTimer = 1.5 // a rebound or loose ball he gets is struck at once (tap-in)
       return
     }
+    // The ball has gone into the pivot: up the court to get it from him.
+    const toPivot = state.rotationTeam[p.team].pivotRuns
+    if (toPivot?.ids.includes(p.id) && p.aiRunTimer > 0) {
+      p.aiState = 'run'
+      p.aiTarget = p.aiRunTarget
+      p.aiSetPieceTimer = Math.max(p.aiSetPieceTimer, 1.2) // struck first time from a good spot
+      return
+    }
     // Part of a rotation: his job in it (run into space, cover behind, come short, take a post).
     const move = rotationMove(state, p)
     const rot = state.rotation[p.team]

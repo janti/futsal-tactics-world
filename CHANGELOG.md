@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Back to goal, pohjakasi for the pivot, ways out of the 4-0
+
+- No 180-degree turns: a carrier facing his own goal with a man on his back plays it back or to a side
+  (`setBack`) and a new move starts. Only the pivot may turn. Challenges start only facing the attack.
+  Turns with a man on the back per 36 min: 3-1 47 -> 8, 4-0 51 -> 14; challenges not facing the attack
+  24 / 32 -> 0.
+- Pohjakasi (also from the wing, and the 3-player circle): the man up the middle is played only when
+  completely free (nobody within 3 m); the ball goes on from side to side and the ball into the pivot
+  comes first. 3-1: balls to a marked runner 24 -> 5, sideways passes 149 -> 177, pivot passes 36 -> 44.
+- After a ball into the pivot the passer and the other nearest player run up, one on each side of him;
+  the third man stays. Also after the human player's pass. The pivot may square it to them.
+- 4-0: new family wing lift (`wingLift`, laitanosto; 26 families) with a Lab scenario: a central man
+  runs out to the wing, the ball is lifted over the defence, the far wing goes up. Wall pass and overlap
+  weigh more in the 4-0, and the 4-0 Lab demonstrations may end in any of the three.
+- AI vs AI, 24 seeds x 6 min per formation, per 36 min, old -> new: 3-1 shots 55 -> 53, goals 12 -> 7,
+  conceded 14 -> 9; 4-0 shots 26 -> 27, goals 8 -> 5, conceded 12 -> 11; 2-2 shots 40 -> 42, goals
+  8 -> 10, conceded 13 -> 13. (Another 16 seeds: 3-1 goals 13 -> 14, 4-0 6 -> 9.) In matches 85 %
+  of the wing lifts stay with the team (41 of 48 over 60 x 6 min; before tuning 33 of 52 over 40): lifted
+  higher (apex 3 m), only with nobody in the way of the rising ball or under its drop, and a receiver goes
+  to the landing point from the moment a lifted ball is struck (human chips too). Easy side pass on for the 4-0 middle man: 0.50 -> 0.46.
+- Lab drill: every move at least 95 % goals, 99 % in total (80 attempts each).
+
 ### Back post and 2 v 0: the sure goal
 
 - Back post: the man goes to about 1.4 m from the far post (was 2.8 m off the line), the carrier keeps

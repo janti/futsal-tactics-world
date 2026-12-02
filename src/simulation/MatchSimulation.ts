@@ -308,6 +308,20 @@ export class MatchSimulation implements AIActions {
     this.emit({ type: 'PassStarted', tick: s.tick, playerId: p.id, receiverId: receiver.id, through: false })
   }
 
+  /** A ball lifted over the defence into a teammate's run (AI): it comes down at `target`. */
+  loft(p: PlayerState, receiver: PlayerState, target: Vec2, apex: number): void {
+    const s = this.state
+    if (s.ball.ownerId !== p.id || s.ball.inHands) return
+    const v = lobVelocity(s.ball.pos, target, apex, 0.92)
+    const err = this.rng.gaussian() * attr(p.profile.attributes.passing, CHIP.error[0], CHIP.error[1])
+    const h = fromAngle(Math.atan2(v.y, v.x) + err, Math.hypot(v.x, v.y))
+    this.kick(p, h, v.vz, 0, 'pass')
+    s.ball.intendedReceiverId = receiver.id
+    s.ball.landing = addScaled(s.ball.pos, normalize(h), dist(s.ball.pos, target) * 0.92)
+    s.ball.isShot = false
+    this.emit({ type: 'PassStarted', tick: s.tick, playerId: p.id, receiverId: receiver.id, through: true })
+  }
+
   /**
    * Chip: a lofted ball over the opponents. `power` (how long the chip key was held) sets the height
    * and the length — a tap just over a leg a few metres away, a full press up to about halfway from

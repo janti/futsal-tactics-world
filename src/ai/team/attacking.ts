@@ -1,6 +1,7 @@
 /** Team attacking movement: support positions, runs in behind, back post, set-piece routine. */
 import { clamp } from '../../core/math/scalar'
 import { moveStarted, rotationMove } from './rotations'
+import { coveredBaseRunner } from './rotationSupport'
 import { addScaled, closestOnSegment, dist, len, normalize, sub, type Vec2 } from '../../core/math/vec2'
 import { laneOpenness, predictPassTarget, pressureOn } from '../../physics/PassingPhysics'
 import type { MatchState, PlayerState, TeamId } from '../../simulation/MatchState'
@@ -117,6 +118,7 @@ export function runnerOption(state: MatchState, carrier: PlayerState): PlayerSta
     // A staggered run that has not gone yet is not an option.
     const move = rotationMove(state, t)
     if (move && !moveStarted(state, move)) continue
+    if (coveredBaseRunner(state, t)) continue
     if ((t.pos.y - carrier.pos.y) * dir < -1) continue
     if ((t.pos.y - carrier.pos.y) * dir < 2) continue
     const lead = predictPassTarget(carrier, t, true, dir)

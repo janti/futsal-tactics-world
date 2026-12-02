@@ -176,6 +176,8 @@ export interface RotationTeamState {
   creditUntil: number
   shotSeen: boolean
   goalsSeen: number
+  /** After a ball into the pivot: the two men running up to get it from him (until, and which pass). */
+  pivotRuns: { ids: number[]; until: number; kick: number } | null
 }
 
 export function emptyRotationTeam(): RotationTeamState {
@@ -196,6 +198,7 @@ export function emptyRotationTeam(): RotationTeamState {
     creditUntil: -Infinity,
     shotSeen: false,
     goalsSeen: 0,
+    pivotRuns: null,
   }
 }
 

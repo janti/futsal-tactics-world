@@ -19,7 +19,7 @@
  * The defenders are never told anything: the runtime only reads what they do (did the marker
  * follow the runner?) and branches on it.
  */
-import { dist, type Vec2 } from '../../core/math/vec2'
+import { addScaled, closestOnSegment, dist, normalize, sub, type Vec2 } from '../../core/math/vec2'
 import { clamp } from '../../core/math/scalar'
 import { laneOpenness, predictPassTarget } from '../../physics/PassingPhysics'
 import { shotValueAt } from './rotationValue'
@@ -40,6 +40,7 @@ import {
   COMBINATION_PLANNERS,
   PATTERN_PLANNERS,
   ROTATION_ZONE,
+  WING_LIFT,
   justPassed,
   vacatedWing,
   backPostSpots,
@@ -50,6 +51,7 @@ import type { EndReason, Rotation, RotationMove, RotationStats, RotationTeamStat
 import {
   attackDir,
   balanceOk,
+  coveredBaseRunner,
   defenderInFront,
   depthToGoal,
   free,
@@ -102,6 +104,7 @@ export const ROTATION = {
     switchPlay: 3,
     pisada: 1.5,
     isolation: 3,
+    wingLift: 3.4,
   } satisfies Record<RotationKind, number>,
   /** Rotations happen between these distances (m) from the goal attacked (build-up and midcourt). */
   zone: ROTATION_ZONE,
@@ -238,10 +241,56 @@ function endRotation(
   })
 }
 
+/**
+ * A ball into the pivot (by anybody, the human player too): the passer and the other player nearest to
+ * the pivot run up the court at once, one on each side of him, to get the ball from him. The third man
+ * stays behind the ball. Ends with possession or after about three seconds.
+ */
+function updatePivotRuns(state: MatchState, team: TeamId, rt: RotationTeamState): void {
+  const b = state.ball
+  const runs = rt.pivotRuns
+  if (runs && (state.phase !== 'play' || state.possessionTeam !== team || state.time > runs.until)) {
+    rt.pivotRuns = null
+    return
+  }
+  if (runs || !state.teams[team].tactics.rotations || state.phase !== 'play') return
+  if (b.mode !== 'free' || b.isShot || b.lastTouchTeam !== team || b.lastTouchId === null) return
+  if (b.intendedReceiverId === null || b.landing !== null || state.time - b.kickTime > 0.1) return
+  const passer = state.players[b.lastTouchId]!
+  const pivot = state.players[b.intendedReceiverId]!
+  const dir = attackDir(state, team)
+  if (passer.role === 'GK' || pivot.role === 'GK' || pivot.pos.y * dir < -2) return
+  // The man furthest up the court (or level with him).
+  if (movable(state, team).some((t) => t.id !== pivot.id && (t.pos.y - pivot.pos.y) * dir > 1)) return
+  if ((pivot.pos.y - passer.pos.y) * dir < 4) return
+  const deep = depthToGoal(state, team, pivot.pos)
+  if (deep < 5) return
+  const others = movable(state, team).filter((t) => t.id !== passer.id && t.id !== pivot.id)
+  const near = others.length
+    ? others.reduce((a, t) => (dist(t.pos, pivot.pos) < dist(a.pos, pivot.pos) ? t : a))
+    : null
+  const runners = [passer, near].filter((t): t is PlayerState => t !== null && t.id !== state.controlledId)
+  if (!runners.length) return
+  // One on each side of the pivot (as they come), up to his level and a little past him.
+  const y = pivot.pos.y + dir * Math.min(1.5, deep - 5)
+  const left = runners.reduce((a, t) => (t.pos.x < a.pos.x ? t : a))
+  const single = runners.length < 2
+  for (const t of runners) {
+    const s = single ? Math.sign(t.pos.x - pivot.pos.x) || 1 : t === left ? -1 : 1
+    t.aiRunTarget = inCourt({ x: clamp(pivot.pos.x + s * 3.4, -7.8, 7.8), y })
+    t.aiRunTimer = 2.8
+    t.aiRunCooldown = Math.max(t.aiRunCooldown, 4)
+    t.aiMove = null
+  }
+  rt.pivotRuns = { ids: runners.map((t) => t.id), until: state.time + 2.8, kick: b.kickTime }
+}
+
 /** The runs of a move end with it (a runner who did not get the ball goes back to the shape). */
 function clearRuns(state: MatchState, r: Rotation): void {
   for (const m of r.moves) {
     const p = state.players[m.id]!
+    // (The runs to the pivot that start with the ball into him go on.)
+    if (state.rotationTeam[p.team].pivotRuns?.ids.includes(p.id)) continue
     if ((m.job === 'run' || m.job === 'post') && state.ball.ownerId !== p.id) p.aiRunTimer = 0
   }
 }
@@ -299,6 +348,7 @@ export function updateRotations(state: MatchState, emit?: Emit): void {
     const rt = state.rotationTeam[team]
     trackOutcomes(state, team, rt)
     trackIndividual(state, team)
+    updatePivotRuns(state, team, rt)
     updateDefenceRead(state, team, rt)
     rt.reservations = rt.reservations.filter((x) => x.until > state.time)
     if (rt.phase === 'cooldown' && state.time >= rt.recoverUntil) rt.phase = 'idle'
@@ -350,7 +400,7 @@ export function updateRotations(state: MatchState, emit?: Emit): void {
       }
       // The cycle ended with a pass: that pass may start the next cycle at once (below).
     }
-    if (!mayRotate(state, team)) continue
+    if (!mayRotate(state, team) || rt.pivotRuns) continue
     // The pause after a combination holds back combinations; the formation's rotation goes on.
     const comboReady = state.time >= state.rotationReadyAt[team]
     const passNow = justPassed(state, team) !== null
@@ -1025,12 +1075,16 @@ export function statsOf(state: MatchState, team: TeamId): Record<string, Rotatio
 export function drillRunner(state: MatchState, p: PlayerState): PlayerState | null {
   const r = state.rotation[p.team]
   if (!state.drill || !r) return null
+  // (The wing lift is lifted, see wingLiftOption; a 4-0 wing waits for his moment.)
+  if (r.kind === 'wingLift') return null
   const dir = state.teams[p.team].attackDir
   let best: PlayerState | null = null
   let bestV = -Infinity
   for (const m of r.moves) {
     if ((m.job !== 'run' && m.job !== 'post') || m.id === p.id || !moveStarted(state, m)) continue
     const t = state.players[m.id]!
+    // The pohjakasi runner up the middle only when he is completely free (the pivot comes first).
+    if (coveredBaseRunner(state, t)) continue
     // The back-post move is played to the man at the far post, once he is there (not the front man).
     if (r.kind === 'backPost' && (m.job !== 'post' || dist(t.pos, m.target) > 1)) continue
     // He has arrived (within 3 m of his target, or past his first point and goal-side of the ball).
@@ -1062,6 +1116,9 @@ export function drillRunner(state: MatchState, p: PlayerState): PlayerState | nu
 export function rotationRunPending(state: MatchState, p: PlayerState): boolean {
   const r = state.rotation[p.team]
   if (!r || r.carrierId !== p.id || r.until - state.time < 0.8 || r.kind === 'wallPass') return false
+  // The pohjakasi keeps the ball moving from side to side: a moment for the run to pull a man away, no
+  // longer (its purpose is the ball into the pivot, not the runner).
+  if ((r.kind === 'baseEight' || r.kind === 'baseEightWing') && state.time - r.started > 1.3) return false
   return r.moves.some(
     (m) =>
       (m.job === 'run' || m.job === 'post') &&
@@ -1086,4 +1143,42 @@ export function backPostPending(state: MatchState, p: PlayerState): boolean {
   // ...and only for a man who is nearly there.
   const [hold, eta] = state.drill ? [3, 2.5] : [2.2, 1.7]
   return p.aiHoldTimer < hold && estimateTimeToReach(state.players[post.id]!, post.target) < eta
+}
+
+/**
+ * Wing lift: the carrier on the wing may lift it into the run up the line now — the runner is there
+ * about when the ball comes down and no opponent clearly before it. Returns runner and landing point.
+ */
+export function wingLiftOption(
+  state: MatchState,
+  p: PlayerState,
+): { runner: PlayerState; target: Vec2 } | null {
+  const r = state.rotation[p.team]
+  if (!r || r.kind !== 'wingLift' || r.carrierId !== p.id) return null
+  const run = r.moves.find((m) => m.job === 'run')
+  if (!run || !moveStarted(state, run)) return null
+  const runner = state.players[run.id]!
+  const mine = estimateTimeToReach(runner, run.target)
+  if (mine > WING_LIFT.flight + 0.15 || dist(p.pos, run.target) < 5) return null
+  if (!state.drill) {
+    if (opponentEtaTo(state, p.team, run.target) < Math.min(mine, WING_LIFT.flight) - 0.05) return null
+    // The ball is over head height only in the middle of its flight: nobody in its way as it rises
+    // (now or a moment from now) nor waiting under it where it drops.
+    const way = normalize(sub(run.target, p.pos))
+    const rise = addScaled(p.pos, way, WING_LIFT.rise)
+    for (const o of state.players) {
+      if (o.team === p.team || o.role === 'GK') continue
+      const soon = addScaled(o.pos, o.vel, 0.25)
+      for (const at of [o.pos, soon]) if (dist(closestOnSegment(p.pos, rise, at).point, at) < 0.9) return null
+    }
+    const drop = addScaled(run.target, way, -2)
+    if (opponentEtaTo(state, p.team, drop) < WING_LIFT.flight - 0.8) return null
+  }
+  return { runner, target: run.target }
+}
+
+/** The wing lift is on and its runner still on his way: the wing keeps the ball where he is for it. */
+export function wingLiftPending(state: MatchState, p: PlayerState): boolean {
+  const r = state.rotation[p.team]
+  return r !== null && r.kind === 'wingLift' && r.carrierId === p.id && state.time - r.started < 2
 }

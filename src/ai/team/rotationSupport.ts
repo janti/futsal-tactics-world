@@ -183,3 +183,50 @@ export function matchProgress(state: MatchState): number {
   const elapsed = (state.half - 1) * half + (half - state.clock)
   return clamp(elapsed / total, 0, 1)
 }
+
+/** Cosine of the angle between the way he faces and straight up the court (1: towards their goal). */
+export const facingUp = (state: MatchState, p: PlayerState): number =>
+  Math.sin(p.facing) * state.teams[p.team].attackDir
+
+/**
+ * Back to goal with a man on his back: the carrier faces his own half (or square) and an outfield
+ * opponent is tight on him on the goal side. In futsal nobody turns with the ball there (the man takes
+ * it): it is played back or to a side and a new move starts. Only the pivot — the most advanced player
+ * in the attacking half — may turn for a shot or the last pass.
+ */
+export function manOnBack(state: MatchState, p: PlayerState): PlayerState | null {
+  if (facingUp(state, p) > 0.15) return null
+  const dir = state.teams[p.team].attackDir
+  if (isPivotNow(state, p)) return null
+  const f = { x: Math.cos(p.facing), y: Math.sin(p.facing) }
+  let best: PlayerState | null = null
+  for (const o of state.players) {
+    if (o.team === p.team || o.role === 'GK') continue
+    // (Lab drill: the computer's defenders cannot take the ball.)
+    if (state.drill && o.id !== state.controlledId) continue
+    const dx = o.pos.x - p.pos.x
+    const dy = o.pos.y - p.pos.y
+    // Behind him (or level on the goal side): the way he would have to turn.
+    if (Math.hypot(dx, dy) > 2 || (dx * f.x + dy * f.y > 0.4 && dy * dir < 0.3)) continue
+    if (dy * dir < -0.3) continue
+    if (!best || dist(o.pos, p.pos) < dist(best.pos, p.pos)) best = o
+  }
+  return best
+}
+
+/** The player acting as the pivot: the most advanced one, well into the attacking half. */
+export function isPivotNow(state: MatchState, p: PlayerState): boolean {
+  const dir = state.teams[p.team].attackDir
+  return p.pos.y * dir > 4 && mostAdvanced(state, p.team)?.id === p.id
+}
+
+/**
+ * The pohjakasi (and the 3-player circle) moves the defence to open the ball into the pivot: the man
+ * running up the middle is played only when he is completely free (nobody within 3 m). True for a
+ * runner of such a rotation who is not.
+ */
+export function coveredBaseRunner(state: MatchState, t: PlayerState): boolean {
+  const r = state.rotation[t.team]
+  if (!r || (r.kind !== 'baseEight' && r.kind !== 'baseEightWing' && r.kind !== 'threeCircle')) return false
+  return r.moves.some((m) => m.id === t.id && m.job === 'run') && spaceAt(state, t.team, t.pos) < 3
+}

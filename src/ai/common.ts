@@ -24,6 +24,8 @@ export interface AIActions {
   throwBall(p: PlayerState, dir: Vec2, power: number): void
   /** A chip (dink) from the feet: `power` 0..1 sets height and length (the human's chip key). */
   chip(p: PlayerState, dir: Vec2, power: number): void
+  /** A ball lifted over the defence to come down at `target` for `receiver` running there. */
+  loft(p: PlayerState, receiver: PlayerState, target: Vec2, apex: number): void
   /** A lobbed shot (dink) over a keeper who has come out, coming down in the goal at `target`. */
   lobShot(p: PlayerState, target: Vec2, apex: number): void
   /** Goalkeeper throw in an arc from the hands to a teammate (over the opponents). */

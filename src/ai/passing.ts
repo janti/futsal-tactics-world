@@ -1,4 +1,5 @@
 /** Pass selection and interception: safe, progressive and direct passes; reading passes. */
+import { coveredBaseRunner } from './team/rotationSupport'
 import { attr, clamp } from '../core/math/scalar'
 import type { SeededRandom } from '../core/random/SeededRandom'
 import { addScaled, dist, len, normalize, sub, type Vec2 } from '../core/math/vec2'
@@ -42,9 +43,9 @@ export function interceptPoint(state: MatchState, p: PlayerState): Vec2 {
  * for it, which also keeps an opponent from nipping in front of him).
  */
 export function receivePoint(state: MatchState, p: PlayerState): Vec2 {
-  // A chip in the air: go to where it comes down.
+  // A chip in the air (or just struck, still rising): go to where it comes down.
   const ball = state.ball
-  if (ball.landing && ball.z > 0.3) return ball.landing
+  if (ball.landing && (ball.z > 0.3 || ball.vz > 0.5)) return ball.landing
   const meet = interceptPoint(state, p)
   const toBall = sub(state.ball.pos, p.pos)
   if (dist(meet, p.pos) < 0.6 && len(toBall) > 1.6) return addScaled(p.pos, normalize(toBall), 1)
@@ -99,6 +100,7 @@ export function progressivePass(state: MatchState, p: PlayerState, careful = fal
   let bestScore = 0
   for (const t of state.players) {
     if (t.team !== p.team || t.id === p.id || t.role === 'GK') continue
+    if (coveredBaseRunner(state, t)) continue
     const progress = (t.pos.y - p.pos.y) * dir
     if (progress < 2.5) continue
     const d = dist(t.pos, p.pos)
@@ -127,7 +129,7 @@ export function progressivePass(state: MatchState, p: PlayerState, careful = fal
  * marker tight behind him — the marker cannot get to a ball played in front of the pivot, who holds it
  * up for a lay-off or turns. Needs an open lane and nobody able to step in front of him.
  */
-export function pivotPass(state: MatchState, p: PlayerState): PlayerState | null {
+export function pivotPass(state: MatchState, p: PlayerState, minLane = PIVOT_PASS_LANE): PlayerState | null {
   const dir = state.teams[p.team].attackDir
   let pivot: PlayerState | null = null
   for (const t of state.players) {
@@ -158,7 +160,7 @@ export function pivotPass(state: MatchState, p: PlayerState): PlayerState | null
     lane = Math.min(lane, Math.abs(rel.x * -along.y + rel.y * along.x))
   }
   // Only into his feet when it is really on (else the rotation goes on until it is).
-  if (lane < PIVOT_PASS_LANE) return null
+  if (lane < minLane) return null
   if (passInterceptable(state, p.team, p.pos, pivot.pos, PIVOT_PASS_READ, behind)) return null
   return pivot
 }
@@ -179,6 +181,7 @@ export function forwardChance(
   let bestThrough = false
   for (const t of state.players) {
     if (t.team !== p.team || t.id === p.id || t.role === 'GK') continue
+    if (coveredBaseRunner(state, t)) continue
     const progress = (t.pos.y - p.pos.y) * dir
     if (progress < 1.5) continue
     const d = dist(t.pos, p.pos)
@@ -261,7 +264,7 @@ function runningOut(t: PlayerState): boolean {
 export const HUMAN_READ = { reach: 1.1, speedFactor: 0.72, read: 0 } as const
 
 /** The ball into the pivot's feet: lane needed (m clear of the line) and the opponents' read delay. */
-export const PIVOT_PASS_LANE = 1.4
+export const PIVOT_PASS_LANE = 1.2
 export const PIVOT_PASS_READ = 0.12
 
 /**
@@ -286,6 +289,7 @@ export function safePassOption(
   let bestScore = -Infinity
   for (const t of state.players) {
     if (t.team !== p.team || t.id === p.id) continue
+    if (Math.abs(t.pos.x) < 4 && coveredBaseRunner(state, t)) continue
     if (t.role === 'GK') continue
     const d = dist(t.pos, p.pos)
     if (d < 2.5 || d > 16) continue
@@ -323,6 +327,7 @@ export function bestPassOption(
   let bestScore = -Infinity
   for (const t of state.players) {
     if (t.team !== p.team || t.id === p.id) continue
+    if (Math.abs(t.pos.x) < 4 && coveredBaseRunner(state, t)) continue
     if (t.id === state.ball.keeperRetouchId) continue
     const d = dist(t.pos, p.pos)
     if (d < 2 || d > 22) continue

@@ -30,7 +30,7 @@ pattern; a static position can be the correct one.
 
 | Module                        | Responsibility                                                                                                                                                                |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `team/rotationLibrary.ts`     | Immutable definitions: 25 families, runtime kinds, formation profiles, settings, presets, sanitising                                                                          |
+| `team/rotationLibrary.ts`     | Immutable definitions: 26 families, runtime kinds, formation profiles, settings, presets, sanitising                                                                          |
 | `team/rotationState.ts`       | Runtime types: the active move and its state, statistics, reservations, observed defending, individual moves                                                                  |
 | `team/rotationSupport.ts`     | Shared geometry: space, paths, markers, depth, scored balance, required balance                                                                                               |
 | `team/rotationPlanners.ts`    | One planner per coordinated kind: trigger and plan (participants, jobs, targets, staggered starts)                                                                            |
@@ -120,7 +120,7 @@ Presets (fictional styles): Classic 3-1, Fluid 4-0, Direct futsal, Positional pl
 Tactical Lab have a compact panel (preset + three sliders; "Advanced": all sliders and a priority
 per family), saved in `localStorage`. The full tactical editor is Milestone 7.
 
-## 4. The 25 families
+## 4. The 26 families
 
 Formation weights are 3-1 / 4-0 / 2-2 (1 = native). Every family mirrors left/right and works in
 both attacking directions (tests 24-25). "Balance" = the structural rest-defence requirement (one
@@ -153,6 +153,7 @@ outfield player not in the move level with the ball or behind it at the default 
 | 23  | Jalkapohjajättö / Pisada                         | `pisada`                     | 1/1/1         | carrier action, carrier pressed (opponent within 2.6 m), a teammate 1.2-4 m away running past                                                                                                          | the ball is rolled (a real soft pass) into his stride, behind the carrier away from the presser, only if he gets there 0.3 s before anyone                                                                                                                                                                                                  | ball to the mate                          |
 | 24  | Tilan tyhjennys 1v1-peliin / Isolation           | `isolation`                  | 1/1/1.05      | dribbling ≥ 62, wide or half-space 7-16 m out, one defender in front, nobody else within 4.5 m, not the last man                                                                                       | teammates near him clear 6 m away; the deepest stays; carrier takes the man on (forced challenge); valued by dribbling vs the defender's tackling                                                                                                                                                                                           | beaten man / shot; cancel if help arrives |
 | 25  | Linjojen väliin liikkuminen / Between the lines  | individual                   | —             | support player 3-12 m ahead of the ball, 5-22 m from goal, the defence not strongly man-oriented                                                                                                       | picks a pocket within 3 m: room, a lane from the carrier, defenders in front and behind; never a point in a defender's cover shadow or a reserved space                                                                                                                                                                                     | received                                  |
+| 26  | Laitanosto / Wing lift                           | `wingLift`                   | 0/1.4/0.8     | carrier on the wing 12-30 m out, not pressed hard, space up the line                                                                                                                                   | the nearer central man runs out to the wing up the line, the ball is lifted over the defence into his run (apex 3 m, about 1.56 s in the air; only with nobody in the way of the rising ball or under its drop); the far wing runs up at the same time, the last man covers                                                                 | ball to a runner                          |
 
 **Compound moves** arise from the same selection: a rotation of the formation can be taken over by a
 combination that clearly beats it (hysteresis); a combination's end lets the very next pass start a
@@ -262,6 +263,16 @@ take 0.1-2.6 µs each.
   1 v 1 of the isolation is allowed even after an earlier refusal and is not ended by computer
   defenders. A move no longer times out while the pass to one of its runners is on its way, and the
   cross run lasts 4 s (both also in matches; measured unchanged).
+
+- **Back to goal** (fourth round): with a man on his back and facing his own goal nobody but the pivot
+  turns with the ball (`manOnBack`): it is played back or to a side. Challenges need the carrier to face
+  the attack.
+- **Pohjakasi opens the pivot**: a covered middle runner (`coveredBaseRunner`, opponent within 3 m) gets
+  no ball; the carrier waits 1.3 s at most for the run, then the ball goes to a side. The pivot pass comes
+  first in the 3-1.
+- **Runs to the pivot** (`RotationTeamState.pivotRuns`, up to 2.8 s): passer and nearest teammate up
+  beside him; no new move is chosen meanwhile.
+- **Ways out of the 4-0**: wing lift, wall pass, overlap (takaakierto).
 
 ## 9. Research references
 

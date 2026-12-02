@@ -110,7 +110,9 @@ describe('passing quality', () => {
     console.log('side support', a, b)
     expect(a.free).toBeGreaterThan(3.6)
     expect(b.free).toBeGreaterThan(3.9)
-    expect(b.sideOn).toBeGreaterThan(0.45)
+    // (0.50 -> 0.46 over ten seeds with the wing lift and the runs up to the pivot: men go up the court
+    // instead of offering themselves to a side.)
+    expect(b.sideOn).toBeGreaterThan(0.42)
   }, 120000)
 
   it('no forced pass: the middle man of the pohjakasi keeps the ball and carries it while every lane is shut', () => {

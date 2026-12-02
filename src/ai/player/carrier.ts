@@ -9,6 +9,8 @@ import { COURT, POST_X } from '../../simulation/SimulationConfig'
 import { screenFactor } from '../../simulation/MatchSimulation'
 import { type AIActions, spaceAhead, shootingLane, isLastMan, deepestOutfield } from '../common'
 import { runnerOption } from '../team/attacking'
+import { coveredBaseRunner, facingUp, manOnBack } from '../team/rotationSupport'
+import { WING_LIFT } from '../team/rotationPlanners'
 import {
   backPostPending,
   rotationRunPending,
@@ -24,6 +26,8 @@ import {
   thirdManRunner,
   wallPassOption,
   wallPassRunner,
+  wingLiftOption,
+  wingLiftPending,
 } from '../team/rotations'
 import {
   progressivePass,
@@ -32,6 +36,7 @@ import {
   bestPassOption,
   passInterceptable,
   pivotPass,
+  PIVOT_PASS_LANE,
 } from '../passing'
 
 export function carrierBehaviour(
@@ -167,6 +172,8 @@ export function carrierBehaviour(
     p.aiChallengeTimer = -1
   }
 
+  // A man on his back while he faces his own goal: he does not turn with the ball (see manOnBack).
+  const onBack = manOnBack(state, p)
   // In a rotation the receiver carries the ball inside, into the middle the runner has left.
   let heading =
     myMove?.job === 'carry' && dist(p.pos, myMove.target) > 0.8
@@ -191,7 +198,7 @@ export function carrierBehaviour(
     })
   }
   heading = keepInCourt(p.pos, heading)
-  const open = !threat && spaceAhead(state, p, heading, 3.5)
+  const open = !onBack && !threat && spaceAhead(state, p, heading, 3.5)
   // Space in front: carry the ball forward (a rotation is no reason to stand still — the ball is
   // carried while it can be, and moved on when the carry stalls).
   if (open) {
@@ -237,6 +244,21 @@ export function carrierBehaviour(
     }
   }
 
+  if (onBack && onBack.role !== 'GK') {
+    // Away from the man, body between him and the ball, facing the way he plays it: back or to a side.
+    const away = keepInCourt(p.pos, normalize(sub(p.pos, onBack.pos)))
+    p.moveIntent = { x: away.x * 0.5, y: away.y * 0.5 }
+    p.sprint = false
+    p.sole = true
+    p.faceTarget = addScaled(p.pos, away, 3)
+  } else if (wingLiftPending(state, p) && (!nearest || state.drill || nd > 1.6)) {
+    // The wing lift: on the sole, facing up the line, until the runner is where the ball goes.
+    p.moveIntent = { x: 0, y: 0 }
+    p.sprint = false
+    p.sole = true
+    p.faceTarget = { x: p.pos.x, y: p.pos.y + state.teams[p.team].attackDir * 3 }
+  }
+
   if (!decide) return
   const toGoal = dist(p.pos, goal)
   // Pressure, anticipated: a presser arriving within 0.8 s counts already, so the ball is released
@@ -276,7 +298,18 @@ export function carrierBehaviour(
   if (p.aiHoldTimer < minHold) return
 
   // Utility-based decision: every option the carrier has gets a score and the best one is taken.
-  const options = carrierOptions(state, p, rng, { open, pressure, toGoal, goal, nearest })
+  let options = carrierOptions(state, p, rng, { open, pressure, toGoal, goal, nearest })
+  if (onBack) {
+    // Nothing that needs a turn into the man; back or to a side, then a new move.
+    options = options.filter((o) => !TURNING.has(o.kind))
+    const set = setBackPass(state, p)
+    if (set)
+      options.push({
+        kind: 'setBack',
+        utility: 0.79,
+        act: (x) => x.pass(p, sub(set.pos, p.pos), false, set),
+      })
+  }
   const best = options.reduce<CarrierOption | null>((b, o) => (!b || o.utility > b.utility ? o : b), null)
   p.aiDecision = best ? best.kind : 'carry'
   if (best) {
@@ -285,11 +318,50 @@ export function carrierBehaviour(
     if (
       best.kind === 'progressive' ||
       best.kind === 'circulate' ||
-      best.kind === 'direct' ||
-      best.kind === 'pivot'
+      best.kind === 'setBack' ||
+      best.kind === 'direct'
     )
       passAndMove(state, p)
   }
+}
+
+/** Carrier actions that go up the court: with a man on his back they would need a turn into him. */
+const TURNING: ReadonlySet<CarrierOptionKind> = new Set<CarrierOptionKind>([
+  'shoot',
+  'longShot',
+  'direct',
+  'through',
+  'progressive',
+  'pivot',
+  'challenge',
+  'isolation',
+  'thirdMan',
+  'wingLift',
+])
+
+/**
+ * The ball back or to a side for a carrier with a man on his back: the freest outfield teammate not
+ * up the court from him, the way to him safe and not through the man (the keeper is not part of it).
+ */
+function setBackPass(state: MatchState, p: PlayerState): PlayerState | null {
+  const dir = state.teams[p.team].attackDir
+  let best: PlayerState | null = null
+  let bestScore = -Infinity
+  for (const t of state.players) {
+    if (t.team !== p.team || t.id === p.id || t.role === 'GK') continue
+    if (Math.abs(t.pos.x) < 4 && coveredBaseRunner(state, t)) continue
+    const up = (t.pos.y - p.pos.y) * dir
+    const d = dist(t.pos, p.pos)
+    if (up > 1.5 || d < 2.5 || d > 14) continue
+    const space = spaceAround(state, t)
+    if (space < 1.5 || passInterceptable(state, p.team, p.pos, t.pos)) continue
+    const score = Math.min(space, 5) + Math.min(laneOpenness(state, p.team, p.pos, t.pos), 3) - d * 0.12
+    if (score > bestScore) {
+      bestScore = score
+      best = t
+    }
+  }
+  return best
 }
 
 /** The 1-2 runner has got level with or past every defender between him and his run target. */
@@ -320,10 +392,12 @@ export type CarrierOptionKind =
   | 'wallPass'
   | 'pivotDrop'
   | 'rotationPass'
+  | 'setBack'
   | 'thirdMan'
   | 'switchPlay'
   | 'pisada'
   | 'isolation'
+  | 'wingLift'
   | 'escape'
 
 export interface CarrierOption {
@@ -435,6 +509,15 @@ export function carrierOptions(
           : x.pass(p, sub(drill.pos, p.pos), false, drill),
     })
 
+  // Wing lift: over the defence into the run up the line.
+  const lift = wingLiftOption(state, p)
+  if (lift)
+    out.push({
+      kind: 'wingLift',
+      utility: 0.87,
+      act: (x) => x.loft(p, lift.runner, lift.target, WING_LIFT.apex),
+    })
+
   // A teammate running in behind with an open lane: the through ball into his path.
   const runner = runnerOption(state, p)
   if (runner)
@@ -442,12 +525,14 @@ export function carrierOptions(
 
   // The vertical ball into the pivot: whenever the lane to his feet is open (a marker behind him does
   // not matter), not only once the carry stalls.
-  if (p.aiHoldTimer > 0.3) {
-    const pivot = pivotPass(state, p)
+  // (The purpose of the pohjakasi: it comes before anything else up the court but a chance.)
+  const base31 = state.teams[p.team].tactics.formation === '3-1'
+  if (p.aiHoldTimer > (base31 ? 0.15 : 0.3)) {
+    const pivot = pivotPass(state, p, base31 ? PIVOT_PASS_LANE : PIVOT_PASS_LANE + 0.2)
     if (pivot)
       out.push({
         kind: 'pivot',
-        utility: 0.76 + shotValue(state, p.team, pivot.pos, 1, 0) * 0.1,
+        utility: (base31 ? 0.82 : 0.76) + shotValue(state, p.team, pivot.pos, 1, 0) * 0.1,
         act: (x) => x.pass(p, sub(pivot.pos, p.pos), false, pivot),
       })
   }
@@ -483,7 +568,9 @@ export function carrierOptions(
   // play it in and run past (more often for a creative player; a strong option is still preferred).
   if (!out.some((o) => o.utility >= 0.76)) {
     const wp = wallPassOption(state, p)
-    if (wp && rng.chance(attr(a.creativity, 0.35, 0.7)))
+    // (In the 4-0 it is one of the ways out of the rotation: played nearly whenever it is on.)
+    const often = state.teams[p.team].tactics.formation === '4-0' ? 0.35 : 0
+    if (wp && rng.chance(attr(a.creativity, 0.35, 0.7) + often))
       out.push({
         kind: 'wallPass',
         // (Just above the third-man ball into the same link: his own run past the man in front of
@@ -553,8 +640,8 @@ export function carrierOptions(
   // Take the defender on (wing or middle; never the last man). Decided once per possession. Not in the
   // build-up while the rotation offers the ball to a side (the rotation is the way up the court).
   const keepRotating = c.toGoal > 18 && p.aiHoldTimer > 0.3 && rotationPassTarget(state, p) !== null
-  // (Not while the back-post man is on his way: the ball across is the plan.)
-  const awaitingCross = backPostPending(state, p) && c.pressure < 0.75
+  // (Not while the back-post man or the wing-lift runner is on his way: the ball to him is the plan.)
+  const awaitingCross = (backPostPending(state, p) || wingLiftPending(state, p)) && c.pressure < 0.75
   if (
     !keepRotating &&
     !awaitingCross &&
@@ -585,7 +672,12 @@ export function carrierOptions(
   // pass to a side comes when the carry stalls, pressure comes, or he has had it a while.
   const mine = rotationMove(state, p)
   const carrying = mine?.job === 'carry' && dist(p.pos, mine.target) > 1.2 && p.aiHoldTimer < 1.4
-  const canCarry = c.open && c.pressure < 0.3 && p.aiHoldTimer < 1.5
+  // (In the 3-1 build-up only into real space: the pohjakasi lives on the ball going from side to side.)
+  const roomy =
+    state.teams[p.team].tactics.formation !== '3-1' ||
+    c.toGoal < 16 ||
+    spaceAhead(state, p, { x: 0, y: state.teams[p.team].attackDir }, 6)
+  const canCarry = c.open && roomy && c.pressure < 0.3 && p.aiHoldTimer < 1.5
   // The run of the rotation in progress has to get there first (that is what moves the defence and
   // opens the lane): no new pass to a side before it has, unless pressure forces it.
   // (Isolation: the corridor was cleared for him — he takes his man on, he does not cycle it.)
@@ -843,7 +935,7 @@ function layoffOption(state: MatchState, p: PlayerState, myValue: number): Playe
   const dir = state.teams[p.team].attackDir
   if (p.pos.y * dir < 0) return null
   for (const t of state.players)
-    if (t.team === p.team && t.role !== 'GK' && t.id !== p.id && (t.pos.y - p.pos.y) * dir > 0) return null
+    if (t.team === p.team && t.role !== 'GK' && t.id !== p.id && (t.pos.y - p.pos.y) * dir > 2.5) return null
   let best: PlayerState | null = null
   // With his back to goal his own shot is worth much less (he has to turn first).
   const goalDir = { x: -p.pos.x, y: dir * COURT.halfLength - p.pos.y }
@@ -855,7 +947,7 @@ function layoffOption(state: MatchState, p: PlayerState, myValue: number): Playe
     if (t.team !== p.team || t.role === 'GK' || t.id === p.id) continue
     const back = (p.pos.y - t.pos.y) * dir
     const d = dist(t.pos, p.pos)
-    if (back < 1 || d < 2 || d > 7.5) continue
+    if (back < -2 || d < 2 || d > 7.5) continue
     let space = Infinity
     for (const o of state.players)
       if (o.team !== p.team && o.role !== 'GK') space = Math.min(space, dist(o.pos, t.pos))
@@ -1152,6 +1244,8 @@ function startChallenge(
   force = false,
 ): boolean {
   if (!defender || defender.role === 'GK' || isLastMan(state, p)) return false
+  // Only facing the way he attacks (never from a standing start with his back or side to it).
+  if (facingUp(state, p) < 0.35) return false
   const dir = state.teams[p.team].attackDir
   if (p.pos.y * dir < -8) return false // not deep in his own half
   const ahead = (defender.pos.y - p.pos.y) * dir

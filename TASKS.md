@@ -111,6 +111,8 @@
 - [ ] Stage 5: quick tactics changes during the match, acceptance criteria, docs
 - [x] Rotation library second round: keeper as last resort, carry before rotating, deeper runs, wait
       for the run, shots aimed from the ball, Lab drill defence (99 % goals, every move ≥ 90 %)
+- [x] No turns with a man on the back, pohjakasi for the pivot pass, two runs to the pivot, 4-0 ways out
+      (wing lift, wall pass, overlap)
 - [ ] Rotation library follow-ups: defensive AI
       reading rotations (zonal/hybrid switching, back-post tracking, keeper far-post balance); rotation
       statistics on the match-end screen; scenario layouts where context selection picks another

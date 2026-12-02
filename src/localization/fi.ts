@@ -478,4 +478,13 @@ export const fi: Record<keyof typeof en, string> = {
   'tlab.drill': 'Harjoituspuolustus',
   'tlab.drill.desc':
     'Tietokoneen puolustajat liikkuvat ja vartioivat mutta eivät voita palloa, ja tietokonemaalivahti on harjoitusmaalivahti: kuvio pelataan maaliin asti. Pois: otteluvastus.',
+  'family.wingLift': 'Laitanosto',
+  'family.wingLift.desc':
+    'Purku 4-0-kierrosta: keskustan pelaaja juoksee laitaan rajaa pitkin, laitapelaaja nostaa pallon puolustuksen yli hänen juoksuunsa ja vastakkainen laita nousee samalla pystyyn.',
+  'debug.rotation.wingLift': 'laitanosto',
+  'debug.decision.wingLift': 'laitanosto',
+  'debug.decision.setBack': 'alas tai sivulle',
+  'scenario.wingLift': 'Laitanosto (4-0)',
+  'scenario.wingLift.desc':
+    'Keskustan pelaaja juoksee laitaan; pallo nostetaan puolustuksen yli, ja vastakkainen laita nousee myös.',
 }

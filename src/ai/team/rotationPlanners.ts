@@ -343,7 +343,8 @@ export function planOverlap(state: MatchState, team: TeamId): Plan | null {
   const dir = attackDir(state, team)
   const depth = depthToGoal(state, team, c.pos)
   const t = state.teams[team].tactics
-  const maxDepth = t.formation === '2-2' ? 27 : 22
+  // (In the 4-0 it is one of the ways out of the rotation: from further out too.)
+  const maxDepth = t.formation === '3-1' ? 22 : 27
   if (Math.abs(c.pos.x) < 4.5 || depth > maxDepth || depth < 8) return null
   const marker = defenderInFront(state, c, 4.5, 2.5)
   if (!marker && c.aiHoldTimer < 0.8) return null
@@ -1007,6 +1008,50 @@ export function planIsolation(state: MatchState, team: TeamId): Plan | null {
   return { kind: 'isolation', carrierId: c.id, trigger: 'dribblerOneOnOne', moves }
 }
 
+/** The lifted ball of the wing lift: apex (m), flight time (s), way (m) until it is over a man's head. */
+export const WING_LIFT = { apex: 3, flight: 1.56, rise: 2 } as const
+
+/**
+ * Wing lift (laitanosto), the first way out of the 4-0: the wing has the ball, a central player runs
+ * out to that wing up the line behind the defence and the ball is lifted over them into his run; the
+ * far wing makes a run up the court at the same time, and the last man covers behind the ball.
+ */
+export function planWingLift(state: MatchState, team: TeamId): Plan | null {
+  if (state.teams[team].tactics.formation === '3-1') return null
+  const c = carrierOf(state, team)
+  if (!c || Math.abs(c.pos.x) < 5 || pressureOn(state, c) > 0.75) return null
+  const depth = depthToGoal(state, team, c.pos)
+  if (depth > 30 || depth < 12) return null
+  const dir = attackDir(state, team)
+  const side = Math.sign(c.pos.x)
+  const target = inCourt({ x: side * 7.4, y: c.pos.y + dir * clamp(depth - 5, 5.5, 8) })
+  const mates = movable(state, team).filter((t) => t.id !== c.id)
+  if (mates.length < 3) return null
+  // The far wing, then the central man nearer to the ball; the other one covers.
+  const far = mates.reduce((a, t) => (t.pos.x * side < a.pos.x * side ? t : a))
+  const middle = mates.filter((t) => t.id !== far.id)
+  const runner = middle.reduce((a, t) => (dist(t.pos, c.pos) < dist(a.pos, c.pos) ? t : a))
+  const cover = middle.find((t) => t.id !== runner.id)!
+  if (dist(runner.pos, c.pos) > 10 || (runner.pos.y - c.pos.y) * dir > 5) return null
+  if (far.pos.x * side > -2.5) return null
+  // Space behind the defence, and nobody there long before him (the moment of the lift looks closer:
+  // a defender drawn to the ball has turned his back on it).
+  if (spaceAt(state, team, target) < 2.5) return null
+  const mine = estimateTimeToReach(runner, target)
+  if (opponentEta(state, team, target) < Math.max(mine, WING_LIFT.flight) - 0.9) return null
+  const farTo = inCourt({ x: -side * 5, y: c.pos.y + dir * clamp(depth - 5.5, 5, 10) })
+  return {
+    kind: 'wingLift',
+    carrierId: c.id,
+    trigger: 'wingLiftDownTheLine',
+    moves: [
+      { id: runner.id, job: 'run', target },
+      { id: far.id, job: 'run', target: farTo },
+      { id: cover.id, job: 'cover', target: inCourt({ x: c.pos.x * 0.15, y: c.pos.y - dir * 2.5 }) },
+    ],
+  }
+}
+
 /** Every coordinated planner the selection evaluates (patterns are pass-triggered). */
 export const PATTERN_PLANNERS: readonly ((s: MatchState, t: TeamId) => Plan | null)[] = [
   planBaseEight,
@@ -1020,6 +1065,7 @@ export const PATTERN_PLANNERS: readonly ((s: MatchState, t: TeamId) => Plan | nu
 
 export const COMBINATION_PLANNERS: readonly ((s: MatchState, t: TeamId) => Plan | null)[] = [
   planBackPost,
+  planWingLift,
   planOverlap,
   planPivot,
   planWingClearance,

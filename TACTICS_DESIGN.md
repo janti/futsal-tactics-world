@@ -186,7 +186,7 @@ stage 3 called the combinations "rotations" and had no continuous rotation; corr
 
 ## Milestone 6, continued: rotation and off-ball movement library
 
-The rotations and combinations of stage 3 became a library of 25 movement families chosen by
+The rotations and combinations of stage 3 became a library of 26 movement families chosen by
 utility against keeping the shape — full reference in **FUTSAL_ROTATIONS.md**.
 
 - Existing kinds kept and upgraded: pohjakasi (and from the wing), perhonen (now the 4-0 oito: the

@@ -474,4 +474,13 @@ export const en = {
   'tlab.drill': 'Drill defence',
   'tlab.drill.desc':
     'The computer defenders move and mark but do not win the ball, and the computer keeper is a practice keeper: the move is played to the finish. Off: match defending.',
+  'family.wingLift': 'Wing lift',
+  'family.wingLift.desc':
+    'A way out of the 4-0: a central man runs out to the wing up the line, the wing lifts the ball over the defence into his run and the far wing goes up at the same time.',
+  'debug.rotation.wingLift': 'wing lift',
+  'debug.decision.wingLift': 'wing lift',
+  'debug.decision.setBack': 'back / to a side',
+  'scenario.wingLift': 'Wing lift (4-0)',
+  'scenario.wingLift.desc':
+    'The central man runs out to the wing; the ball is lifted over the defence, the far wing goes up too.',
 } as const

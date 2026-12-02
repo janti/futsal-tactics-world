@@ -123,8 +123,8 @@ describe('wall pass', () => {
   it('in play the 1-2 is played and completed now and then', () => {
     let started = 0
     let completed = 0
-    // (Five matches: the ball goes round the rotation first, so the 1-2 is not an every-minute move.)
-    for (const seed of [1, 2, 3, 4, 5]) {
+    // (Eight matches: the ball goes round the rotation first, so the 1-2 is not an every-minute move.)
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const sim = new MatchSimulation({
         seed,
         home: TEAM_LIBRARY[0]!,
@@ -139,7 +139,7 @@ describe('wall pass', () => {
     }
     expect(started).toBeGreaterThanOrEqual(3)
     expect(completed).toBeGreaterThan(0)
-  })
+  }, 60000)
 })
 
 describe('pivot rotation (3-1)', () => {

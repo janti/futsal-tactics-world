@@ -35,6 +35,7 @@ export type FamilyId =
   | 'switchPlay'
   | 'pisada'
   | 'isolation'
+  | 'wingLift'
   | 'betweenLines'
 
 export const FAMILY_IDS: readonly FamilyId[] = [
@@ -62,6 +63,7 @@ export const FAMILY_IDS: readonly FamilyId[] = [
   'switchPlay',
   'pisada',
   'isolation',
+  'wingLift',
   'betweenLines',
 ]
 
@@ -94,6 +96,7 @@ export type CombinationKind =
   | 'switchPlay'
   | 'pisada'
   | 'isolation'
+  | 'wingLift'
 
 /** Individual movements: no team slot, they respect the slot's jobs and reservations. */
 export type IndividualKind = 'vCut' | 'betweenLines'
@@ -128,6 +131,7 @@ export const COMBINATION_KINDS: readonly CombinationKind[] = [
   'switchPlay',
   'pisada',
   'isolation',
+  'wingLift',
 ]
 export const INDIVIDUAL_KINDS: readonly IndividualKind[] = ['vCut', 'betweenLines']
 export const ROTATION_KINDS: readonly RotationKind[] = [...PATTERN_KINDS, ...COMBINATION_KINDS]
@@ -294,7 +298,7 @@ export const FAMILIES: Readonly<Record<FamilyId, FamilyDefinition>> = {
     id: 'wallPass',
     kinds: ['wallPass'],
     type: 'combination',
-    formations: F(1, 1, 1.2),
+    formations: F(1, 1.2, 1.2),
     phases: ['buildUp', 'midcourt', 'finalThird'],
     roles: ['run', 'wall'],
     primitives: ['firstTimeLink', 'runWithEta', 'carrierAction'],
@@ -326,11 +330,23 @@ export const FAMILIES: Readonly<Record<FamilyId, FamilyDefinition>> = {
     coordination: 0.35,
     cooldown: 2,
   },
+  wingLift: {
+    id: 'wingLift',
+    kinds: ['wingLift'],
+    type: 'combination',
+    formations: F(0, 1.4, 0.8),
+    phases: ['buildUp', 'midcourt'],
+    roles: ['run', 'cover'],
+    primitives: ['runWithEta', 'refillVacancy', 'carrierAction'],
+    risk: 0.3,
+    coordination: 0.4,
+    cooldown: 5,
+  },
   overlap: {
     id: 'overlap',
     kinds: ['overlap'],
     type: 'combination',
-    formations: F(0.9, 1, 1.15),
+    formations: F(0.9, 1.25, 1.15),
     phases: ['midcourt', 'finalThird'],
     roles: ['run', 'cover'],
     primitives: ['runWithEta', 'refillVacancy'],
@@ -568,6 +584,7 @@ export const PRESETS: Readonly<Record<PresetId, RotationPreset>> = {
     priorities: {
       fourRotation: 'high',
       fourEight: 'high',
+      wingLift: 'high',
       parallelRotation: 'high',
       diagonalRotation: 'high',
       pivotExchange: 'high',

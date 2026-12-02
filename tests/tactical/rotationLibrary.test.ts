@@ -96,8 +96,8 @@ function wingScene() {
 }
 
 describe('rotation library: definitions and settings', () => {
-  it('25 movement families, every runtime kind belongs to one, Finnish and English names exist', async () => {
-    expect(FAMILY_IDS.length).toBe(25)
+  it('26 movement families, every runtime kind belongs to one, Finnish and English names exist', async () => {
+    expect(FAMILY_IDS.length).toBe(26)
     const { en } = await import('../../src/localization/en')
     const { fi } = await import('../../src/localization/fi')
     for (const f of FAMILY_IDS) {
