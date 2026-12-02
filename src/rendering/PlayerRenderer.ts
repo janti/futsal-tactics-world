@@ -20,6 +20,9 @@ import { PlayerModel, type KitMaterials } from './PlayerModel'
 /** Default visual scale (readability): visual size is independent of the physical collision radius. */
 export const PLAYER_VISUAL_SCALE = 1.12
 
+/** Controlled-player marker: stands out from the wooden floor, the blue surround and every kit. */
+export const CONTROLLED_COLOR = 0xff1fc7
+
 /** Player size options offered in the settings (1 = true size). */
 export const PLAYER_SCALE_OPTIONS = [1, 1.06, 1.12] as const
 
@@ -101,10 +104,10 @@ export class PlayerRenderer {
     this.lastX = state.players.map((p) => p.pos.x)
     this.lastY = state.players.map((p) => p.pos.y)
 
-    // Controlled-player indicator: amber ring + facing chevron on the floor.
+    // Controlled-player indicator: magenta ring + facing chevron on the floor.
     this.selection = new Group()
     const ringMat = new MeshBasicMaterial({
-      color: new Color(0xe9bb48),
+      color: new Color(CONTROLLED_COLOR),
       transparent: true,
       opacity: 0.95,
       depthWrite: false,
@@ -137,7 +140,7 @@ export class PlayerRenderer {
     arrow.lineTo(-0.09, 0.8)
     arrow.closePath()
     const arrowMat = new MeshBasicMaterial({
-      color: new Color(0xe9bb48),
+      color: new Color(CONTROLLED_COLOR),
       transparent: true,
       opacity: 0.85,
       depthWrite: false,

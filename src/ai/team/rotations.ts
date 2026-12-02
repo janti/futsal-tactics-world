@@ -273,16 +273,58 @@ function updatePivotRuns(state: MatchState, team: TeamId, rt: RotationTeamState)
   if (!runners.length) return
   // One on each side of the pivot (as they come), up to his level and a little past him.
   const y = pivot.pos.y + dir * Math.min(1.5, deep - 5)
+  // (The one who is not the passer goes on past him, towards the area.)
+  const past = pivot.pos.y + dir * clamp(deep - 5, 0, 5)
   const left = runners.reduce((a, t) => (t.pos.x < a.pos.x ? t : a))
   const single = runners.length < 2
   for (const t of runners) {
     const s = single ? Math.sign(t.pos.x - pivot.pos.x) || 1 : t === left ? -1 : 1
-    t.aiRunTarget = inCourt({ x: clamp(pivot.pos.x + s * 3.4, -7.8, 7.8), y })
+    t.aiRunTarget = inCourt({ x: clamp(pivot.pos.x + s * 3.4, -7.8, 7.8), y: t.id === near?.id ? past : y })
     t.aiRunTimer = 2.8
     t.aiRunCooldown = Math.max(t.aiRunCooldown, 4)
     t.aiMove = null
   }
   rt.pivotRuns = { ids: runners.map((t) => t.id), until: state.time + 2.8, kick: b.kickTime }
+}
+
+/** The formation's rotations are played (a Lab demonstration of a combination switches them off). */
+function patternsOn(state: MatchState, team: TeamId): boolean {
+  const t = state.teams[team].tactics
+  const kinds: readonly RotationKind[] =
+    t.formation === '3-1' ? ['baseEight', 'baseEightWing', 'threeCircle'] : ['butterfly', 'fourCircle']
+  return t.rotations && kinds.some((k) => t.priorities?.[KIND_FAMILY[k]] !== 'off')
+}
+
+/**
+ * Pohjakasi (3-1): the attack is the man on the ball and at most two more. Once the ball is up there (or
+ * with the pivot) the deepest of the others stays in the middle about the halfway line.
+ */
+function updateRestMan(state: MatchState, team: TeamId, rt: RotationTeamState): void {
+  const b = state.ball
+  const on = b.ownerId ?? b.intendedReceiverId
+  const prev = rt.restMan
+  rt.restMan = null
+  if (state.phase !== 'play' || state.possessionTeam !== team || on === null) return
+  if (state.teams[team].tactics.formation !== '3-1' || !patternsOn(state, team)) return
+  const c = state.players[on]!
+  const dir = attackDir(state, team)
+  if (c.team !== team || c.role === 'GK') return
+  const up = c.pos.y * dir
+  if (up < (pivotOf(state, team)?.id === c.id || prev !== null ? 1 : 5)) return
+  const runners = rt.pivotRuns?.ids ?? []
+  const rank = (t: PlayerState) =>
+    t.pos.y * dir - (t.id === prev ? 2.5 : 0) + (runners.includes(t.id) ? 6 : 0)
+  const mates = movable(state, team).filter((t) => t.id !== c.id)
+  if (mates.length < 2) return
+  rt.restMan = mates.reduce((a, t) => (rank(t) < rank(a) ? t : a)).id
+}
+
+/** Where the man who stays behind the attack stands; null for everybody else. */
+export function restSpot(state: MatchState, p: PlayerState): Vec2 | null {
+  if (state.rotationTeam[p.team].restMan !== p.id) return null
+  const dir = attackDir(state, p.team)
+  const b = state.ball.pos
+  return { x: clamp(b.x * 0.2, -1.5, 1.5), y: dir * clamp(b.y * dir - 8, -4, 1) }
 }
 
 /** The ball goes to both wings before the ball into depth (3-1 and 4-0 rotations). */
@@ -327,9 +369,7 @@ export function acrossFirst(state: MatchState, p: PlayerState): boolean {
   if (!t.rotations || t.formation === '2-2' || p.role === 'GK' || !w || w.doneAt !== null) return false
   if (depthToGoal(state, p.team, p.pos) < WINGS.near || pivotOf(state, p.team)?.id === p.id) return false
   // (A Lab demonstration of a combination has the formation's rotations switched off.)
-  const kinds: readonly RotationKind[] =
-    t.formation === '3-1' ? ['baseEight', 'baseEightWing', 'threeCircle'] : ['butterfly', 'fourCircle']
-  if (kinds.every((k) => t.priorities?.[KIND_FAMILY[k]] === 'off')) return false
+  if (!patternsOn(state, p.team)) return false
   if (state.drill) return true
   return (
     state.teamPhase[p.team] === 'attack' &&
@@ -482,6 +522,7 @@ function clearRuns(state: MatchState, r: Rotation): void {
     const p = state.players[m.id]!
     // (The runs to the pivot that start with the ball into him go on.)
     if (state.rotationTeam[p.team].pivotRuns?.ids.includes(p.id)) continue
+    // (A run nearly at goal is finished all the same, see runUnfinished.)
     if ((m.job === 'run' || m.job === 'post') && state.ball.ownerId !== p.id) p.aiRunTimer = 0
   }
 }
@@ -541,6 +582,7 @@ export function updateRotations(state: MatchState, emit?: Emit): void {
     trackIndividual(state, team)
     updatePivotRuns(state, team, rt)
     updateWings(state, team, rt)
+    updateRestMan(state, team, rt)
     updateDefenceRead(state, team, rt)
     rt.reservations = rt.reservations.filter((x) => x.until > state.time)
     if (rt.phase === 'cooldown' && state.time >= rt.recoverUntil) rt.phase = 'idle'

@@ -276,6 +276,10 @@ take 0.1-2.6 µs each.
   the middle, the other wing, then depth. Always in the Lab drill; in a match only in settled possession,
   without pressure, more than 15 m out and in the first 10 s. `pickExit` then looks for a way out of the
   4-0 (the Lab drill shows the three in turn).
+- **One man back** (`RotationTeamState.restMan`, `restSpot`): in the 3-1 with the ball up the court (or with
+  the pivot) the deepest of the men without the ball holds the middle by the halfway line; no move uses
+  him as a runner.
+- **Runs to the end** (`openRunSpot`, `runUnfinished`): see CHANGELOG; not in the Lab drill (cones).
 - **Ways out of the 4-0**: wing lift, wall pass, overlap (takaakierto).
 
 ## 9. Research references

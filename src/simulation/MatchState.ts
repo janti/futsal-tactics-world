@@ -185,6 +185,11 @@ export interface BallState {
   /** The current shot is a quick low placed shot (a tap): the keeper cannot hold it. */
   shotPlaced: boolean
   /**
+   * The human player's pass to a marked man with his marker in the way (1-2 m apart): who gets to it
+   * first was decided when it was played. Null for every other ball.
+   */
+  duel: { receiverId: number; defenderId: number; receiverWins: boolean } | null
+  /**
    * Player whose deliberate kick (pass, shot, kick-in...) last played the ball, or null after a
    * deflection, save or block. A keeper may not handle a ball deliberately kicked to him by a teammate.
    */

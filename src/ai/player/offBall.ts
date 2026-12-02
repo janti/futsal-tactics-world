@@ -16,6 +16,8 @@ import {
 } from '../team/defending'
 import {
   runInBehind,
+  openRunSpot,
+  runUnfinished,
   followUpTarget,
   backPostSpot,
   pivotAnchor,
@@ -25,7 +27,7 @@ import {
 } from '../team/attacking'
 import { interceptPoint, passInterceptable, passInterception, receivePoint } from '../passing'
 import { isBreakaway, twoOnKeeperMate, twoOnKeeperSpot } from './carrier'
-import { avoidReserved, moveStarted, rotationMove, freshWingSpot } from '../team/rotations'
+import { avoidReserved, moveStarted, rotationMove, freshWingSpot, restSpot } from '../team/rotations'
 import { individualTarget } from './individual'
 
 export function offBallDecision(
@@ -125,6 +127,14 @@ export function offBallDecision(
     anchor = { x: anchor.x, y: anchor.y - dir * drop }
   }
   if (inPossession) {
+    // The pohjakasi leaves one man in the middle behind the attack.
+    const rest = restSpot(state, p)
+    if (rest) {
+      p.aiState = 'support'
+      p.aiRunTimer = 0
+      p.aiTarget = rest
+      return
+    }
     // Attacking movement first: follow up our shot at the back post, keep running a run in behind,
     // start a new one into empty space, or take the back post when the ball is on a wing near goal.
     // Two on the keeper: the second man runs level, then to the back post for the tap-in.
@@ -148,7 +158,7 @@ export function offBallDecision(
     const toPivot = state.rotationTeam[p.team].pivotRuns
     if (toPivot?.ids.includes(p.id) && p.aiRunTimer > 0) {
       p.aiState = 'run'
-      p.aiTarget = p.aiRunTarget
+      p.aiTarget = openRunSpot(state, p, p.aiRunTarget)
       p.aiSetPieceTimer = Math.max(p.aiSetPieceTimer, 1.2) // struck first time from a good spot
       return
     }
@@ -168,6 +178,9 @@ export function offBallDecision(
       p.aiTarget = move.via && !move.viaDone ? move.via : move.target
       if (move.job === 'run' || move.job === 'post') {
         p.aiState = 'run'
+        // (Landing point and far post are fixed; any other run ends in the open.)
+        if (move.job === 'run' && rot.kind !== 'wingLift' && (!move.via || move.viaDone))
+          p.aiTarget = openRunSpot(state, p, move.target)
         // A runner the carrier can find (runnerOption); he finishes a ball in front of goal first time.
         p.aiRunTarget = move.target
         p.aiRunTimer = Math.max(p.aiRunTimer, Math.min(2.5, rot.until - state.time))
@@ -177,9 +190,9 @@ export function offBallDecision(
       } else p.aiState = 'support'
       return
     }
-    if (p.aiRunTimer > 0 && owner && owner.team === p.team) {
+    if (owner && owner.team === p.team && (p.aiRunTimer > 0 || runUnfinished(state, p))) {
       p.aiState = 'run'
-      p.aiTarget = p.aiRunTarget
+      p.aiTarget = openRunSpot(state, p, p.aiRunTarget)
       return
     }
     // Our deepest player on the ball turning to one side: the ala there drops level for a square pass.
@@ -193,7 +206,7 @@ export function offBallDecision(
     const help = pivotSupportSpot(state, p)
     if (help) {
       p.aiState = 'run'
-      p.aiTarget = help.spot
+      p.aiTarget = openRunSpot(state, p, help.spot)
       p.aiSetPieceTimer = 1.2 // a ball laid back or loose at the far post is struck first time
       // The deep run down the wing carries on even once he is past the pivot.
       if (help.kind === 'deep') {

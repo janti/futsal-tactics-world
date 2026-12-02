@@ -547,6 +547,7 @@ export function applyScenario(state: MatchState, sc: Scenario, attackTeam: TeamI
   b.lastKickerId = null
   b.blockedTouchId = null
   b.landing = null
+  b.duel = null
 
   if (state.humanTeam !== null) {
     if (state.humanTeam === attackTeam) state.controlledId = carrier.id

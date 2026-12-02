@@ -235,6 +235,16 @@ export const PASS = {
  * quick tap lifts it just over an opponent's leg a couple of metres away; holding longer lifts it
  * higher (up to about 5.5 m), and only a little further.
  */
+/** The human player's pass along the floor to a teammate whose marker stands in its way. */
+export const MARKED_PASS = {
+  /** Marker within this distance (m) of the receiver. */
+  distance: 2,
+  /** The marker is on the ball's way: within this (m) of the line to the receiver. */
+  lane: 1.5,
+  /** How often the receiver gets to it before his marker. */
+  receiverWins: 0.3,
+} as const
+
 export const CHIP = {
   minApex: 1.3,
   maxApex: 5.5,

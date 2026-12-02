@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Runs to the end, marked passes, one man back, marker colour
+
+- Runs up the court are finished: a run whose time ran out goes on while a teammate has the ball, the
+  second man goes past the pivot towards the area, a runner goes round the man in his way and ends the
+  run where the ball can reach him (`openRunSpot`, `runUnfinished`). Standing still behind a defender
+  within 12 m of goal: 3-1 15 -> 5 %, 4-0 9 -> 4 %, 2-2 12 -> 5 % of the samples.
+- The human player's pass to a man whose marker (within 2 m) stands in its way: the receiver gets to it
+  first in 30 % (was 3 %), else the marker. Marker further away, beside or behind him: unchanged.
+- Pohjakasi (3-1): the man on the ball and at most two more attack; the deepest of the others stays in
+  the middle about the halfway line (53 -> 88 % of the moments with the ball within 15 m of goal).
+- The controlled player's ring, arrow and radar ring are magenta (were amber like the floor).
+- AI vs AI, 24 seeds x 6 min, per 36 min, old -> new: 3-1 shots 45 -> 50, goals 6.5 -> 9.5, conceded
+  12 -> 9; 4-0 shots 26 -> 28, goals 4.8 -> 5.5, conceded 11.8 -> 8.3; 2-2 shots 39 -> 46, goals 7.3 -> 8.5,
+  conceded 10.8 -> 9.3. Pass completion unchanged (88 %). Lab drill unchanged (98.6 % goals).
+
 ### Both wings before the ball into depth
 
 - 3-1 and 4-0 rotations: the ball goes to one wing, is carried into the middle and goes to the other

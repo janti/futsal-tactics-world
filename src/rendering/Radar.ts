@@ -153,7 +153,7 @@ export class Radar {
       if (p.id === s.controlledId) {
         ctx.beginPath()
         ctx.arc(px, py, 6, 0, Math.PI * 2)
-        ctx.strokeStyle = '#e9bb48'
+        ctx.strokeStyle = '#ff1fc7'
         ctx.lineWidth = 1.5
         ctx.stroke()
       }

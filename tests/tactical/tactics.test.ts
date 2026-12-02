@@ -36,7 +36,7 @@ describe('team tactics in the match state', () => {
 function topGap(formation: TeamTactics['formation']): number {
   let gap = 0
   let n = 0
-  for (const seed of [1, 2]) {
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
     const m = sim([{ formation }], seed)
     const s = m.state
     for (let i = 0; i < TICK_RATE * 90; i++) {
@@ -47,6 +47,8 @@ function topGap(formation: TeamTactics['formation']): number {
       // (Nor the second and a half after a move while its runners come back into the shape.)
       const last = s.rotationTeam[0].last
       if (last && s.time - last.time < 1.5) continue
+      // (Nor the runs up to and past the pivot: they are finished now, not broken off.)
+      if (s.players.some((p) => p.team === 0 && p.aiState === 'run')) continue
       const dir = s.teams[0].attackDir
       const ys = s.players
         .filter((p) => p.team === 0 && p.role !== 'GK')

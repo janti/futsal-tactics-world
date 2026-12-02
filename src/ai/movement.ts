@@ -122,7 +122,11 @@ export function steer(state: MatchState, p: PlayerState): void {
     state.clearance && !(p.role === 'GK' && p.team === state.clearance.team)
       ? outsideClearanceArea(state, p.aiTarget)
       : p.aiTarget
-  const target = p.aiState === 'cover' || p.aiState === 'press' ? aroundBodies(state, p, legal) : legal
+  // A runner goes round the man in his way too, not into his back.
+  const target =
+    p.aiState === 'cover' || p.aiState === 'press' || (p.aiState === 'run' && !state.drill)
+      ? aroundBodies(state, p, legal)
+      : legal
   walkTo(p, target, urgent)
   if (p.aiState === 'press' && d < 1.5) {
     p.moveIntent = { x: p.moveIntent.x * 0.6, y: p.moveIntent.y * 0.6 }

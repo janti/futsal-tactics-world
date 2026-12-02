@@ -1,6 +1,7 @@
 /** Team attacking movement: support positions, runs in behind, back post, set-piece routine. */
 import { clamp } from '../../core/math/scalar'
 import { moveStarted, rotationMove } from './rotations'
+import { shotValueAt } from './rotationValue'
 import { coveredBaseRunner } from './rotationSupport'
 import { addScaled, closestOnSegment, dist, len, normalize, sub, type Vec2 } from '../../core/math/vec2'
 import { laneOpenness, predictPassTarget, pressureOn } from '../../physics/PassingPhysics'
@@ -138,6 +139,59 @@ export function runnerOption(state: MatchState, carrier: PlayerState): PlayerSta
     }
   }
   return best
+}
+
+/**
+ * The end of a run: where he can be found and score, not behind a defender. Round the run's target, the
+ * spot with an open way from the ball and the most room, near the target and (no turning back and
+ * forth) near the one he has chosen already.
+ */
+export function openRunSpot(state: MatchState, p: PlayerState, target: Vec2): Vec2 {
+  if (state.drill || dist(p.pos, target) > 9) return target
+  const dir = state.teams[p.team].attackDir
+  const goalY = dir * COURT.halfLength
+  let best = target
+  let bestScore = -Infinity
+  for (let k = -1; k < 16; k++) {
+    const ring = k < 8 ? 1.6 : 3
+    const a = (k * Math.PI) / 4 + (k < 8 ? 0 : Math.PI / 8)
+    const c = k < 0 ? target : { x: target.x + Math.cos(a) * ring, y: target.y + Math.sin(a) * ring }
+    if (Math.abs(c.x) > 8.8 || (goalY - c.y) * dir < 2) continue
+    let space = Infinity
+    for (const o of state.players)
+      if (o.team !== p.team && o.role !== 'GK') space = Math.min(space, dist(o.pos, c))
+    const score =
+      Math.min(laneOpenness(state, p.team, state.ball.pos, c), 1.6) * 2.2 +
+      Math.min(space, 3) * 0.6 +
+      shotValueAt(state, p.team, c) * 2 -
+      dist(c, target) * 0.3 -
+      dist(c, p.pos) * 0.1 +
+      (dist(c, p.aiTarget) < 0.8 ? 0.4 : 0)
+    if (score > bestScore) {
+      bestScore = score
+      best = c
+    }
+  }
+  return best
+}
+
+/**
+ * A run up the court is finished: its time ran out on the way, a teammate still has the ball and the
+ * runner is up there — he goes on to the end of it instead of stopping (until the run's cooldown ends).
+ */
+export function runUnfinished(state: MatchState, p: PlayerState): boolean {
+  const owner = state.ball.ownerId !== null ? state.players[state.ball.ownerId]! : null
+  if (p.aiState !== 'run' || p.aiRunCooldown <= 0 || !owner || owner.team !== p.team || owner.role === 'GK')
+    return false
+  if (deepestOutfield(state, p.team) === p.id) return false
+  const dir = state.teams[p.team].attackDir
+  const goalY = dir * COURT.halfLength
+  return (
+    (goalY - owner.pos.y) * dir < 18 &&
+    (goalY - p.aiRunTarget.y) * dir < 12 &&
+    (p.aiRunTarget.y - p.pos.y) * dir > -2 &&
+    dist(p.pos, p.aiRunTarget) < 9
+  )
 }
 
 /**

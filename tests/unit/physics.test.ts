@@ -18,6 +18,7 @@ function ball(partial: Partial<BallState> = {}): BallState {
     lastTouchId: null,
     lastTouchTeam: null,
     intendedReceiverId: null,
+    duel: null,
     isShot: false,
     blockedTouchId: null,
     landing: null,

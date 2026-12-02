@@ -42,6 +42,7 @@ import {
   HANDS,
   PASS,
   CHIP,
+  MARKED_PASS,
   PLAYER,
   POST_X,
   SIDE_SHOT,
@@ -259,6 +260,7 @@ export class MatchSimulation implements AIActions {
     const firm = arrival ?? (human && !through && power === undefined ? PASS.humanArrivalSpeed : undefined)
     const plan = planPass(s, p, dir, through, this.rng, receiver, assist, power, firm)
     this.kick(p, plan.velocity, 0, 0, 'pass')
+    if (human && plan.receiverId !== null) s.ball.duel = this.markedPass(p, this.player(plan.receiverId))
     s.ball.intendedReceiverId = plan.receiverId
     s.ball.isShot = false
     this.emit({ type: 'PassStarted', tick: s.tick, playerId: p.id, receiverId: plan.receiverId, through })
@@ -268,6 +270,32 @@ export class MatchSimulation implements AIActions {
       if (r.role !== 'GK') this.setControlled(r.id)
     } else if (s.humanTeam !== null && p.team !== s.humanTeam && s.control.defensiveSwitch === 'assisted') {
       this.assistDefensiveSwitch(plan.target)
+    }
+  }
+
+  /**
+   * The human player's pass to a man whose marker (within 2 m) stands in the ball's way: the marker
+   * usually gets there first, but now and then the receiver beats him to it. Any other pass: null.
+   */
+  private markedPass(p: PlayerState, t: PlayerState): BallState['duel'] {
+    if (t.role === 'GK') return null
+    const way = normalize(sub(t.pos, p.pos))
+    const d = dist(t.pos, p.pos)
+    let marker: PlayerState | null = null
+    for (const o of this.state.players) {
+      if (o.team === p.team || o.role === 'GK' || dist(o.pos, t.pos) > MARKED_PASS.distance) continue
+      const rel = sub(o.pos, p.pos)
+      const along = rel.x * way.x + rel.y * way.y
+      const lat = Math.abs(rel.x * -way.y + rel.y * way.x)
+      // (Behind the receiver he is no nearer to the ball: the receiver takes it as always.)
+      if (along < 1 || along > d - 0.2 || lat > MARKED_PASS.lane) continue
+      if (!marker || dist(o.pos, t.pos) < dist(marker.pos, t.pos)) marker = o
+    }
+    if (!marker) return null
+    return {
+      receiverId: t.id,
+      defenderId: marker.id,
+      receiverWins: this.rng.chance(MARKED_PASS.receiverWins),
     }
   }
 
@@ -525,6 +553,7 @@ export class MatchSimulation implements AIActions {
     b.shotPlaced = false
     b.lastKickerId = p.id
     b.landing = null
+    b.duel = null
     p.touchCooldown = PLAYER.kickCooldown
     p.action = fromHands ? 'throw' : action
     p.actionTime = 0
@@ -801,6 +830,7 @@ export class MatchSimulation implements AIActions {
     }
     this.updateKeeperRetouch(p)
     b.ownerId = p.id
+    b.duel = null
     b.mode = 'controlled'
     if (b.blockedTouchId !== p.id) b.blockedTouchId = null
     b.lastTouchId = p.id
@@ -911,6 +941,8 @@ export class MatchSimulation implements AIActions {
     const s = this.state
     for (const p of s.players) {
       if (p.id === b.blockedTouchId) continue
+      // Beaten to a marked pass: he does not get a foot to it.
+      if (b.duel?.receiverWins && p.id === b.duel.defenderId) continue
       const dx = b.pos.x - p.pos.x
       const dy = b.pos.y - p.pos.y
       const d = Math.hypot(dx, dy)
@@ -1040,6 +1072,7 @@ export class MatchSimulation implements AIActions {
     b.blockedTouchId = null
     b.lastTouchId = p.id
     b.lastTouchTeam = p.team
+    b.duel = null
     b.intendedReceiverId = null
     b.isShot = false
     p.touchCooldown = 0.22
@@ -1072,6 +1105,7 @@ export class MatchSimulation implements AIActions {
     b.blockedTouchId = null
     b.lastTouchId = p.id
     b.lastTouchTeam = p.team
+    b.duel = null
     b.intendedReceiverId = null
     b.isShot = false
     p.touchCooldown = 0.18
@@ -1878,6 +1912,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
       lastTouchId: null,
       lastTouchTeam: null,
       intendedReceiverId: null,
+      duel: null,
       isShot: false,
       blockedTouchId: null,
       landing: null,

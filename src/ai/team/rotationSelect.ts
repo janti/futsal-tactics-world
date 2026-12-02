@@ -316,6 +316,8 @@ export function rankPlans(
     const plan = planner(state, team)
     if (!plan || !familyAllowed(state, team, plan.kind, rt)) continue
     if (plan.moves.some((m) => m.id === state.controlledId)) continue
+    // The man who stays behind the attack does not join it.
+    if (plan.moves.some((m) => m.id === rt.restMan && (m.job === 'run' || m.job === 'post'))) continue
     out.push(scorePlan(state, team, plan, rt))
   }
   // Stable: equal scores keep planner order.

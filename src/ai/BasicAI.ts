@@ -12,7 +12,7 @@ import type { MatchState, PlayerState } from '../simulation/MatchState'
 import { type AIActions, difficultyFor, kickoffAnchor } from './common'
 import { steer, walkTo } from './movement'
 import { pickBallWinner, updateDefensiveTransitions, pickHelper } from './team/defending'
-import { receivePoint } from './passing'
+import { interceptPoint, receivePoint } from './passing'
 import { carrierBehaviour } from './player/carrier'
 import { goalkeeperBehaviour } from './player/goalkeeper'
 import { offBallDecision } from './player/offBall'
@@ -89,8 +89,19 @@ export function updateAI(state: MatchState, actions: AIActions, rng: SeededRando
     if (decide || staleChase || p.aiState === '' || p.aiState === 'carry')
       offBallDecision(state, p, chasers[p.team], helpers[p.team])
     steer(state, p)
+    markedPassDuel(state, p)
     if (state.drill && state.possessionTeam !== null && p.team !== state.possessionTeam) drillDefender(p)
   }
+}
+
+/** The marker in a duel for a marked pass: steps in for it, or reacts too late (see MARKED_PASS). */
+function markedPassDuel(state: MatchState, p: PlayerState): void {
+  const duel = state.ball.duel
+  if (!duel || duel.defenderId !== p.id || state.ball.mode !== 'free') return
+  if (duel.receiverWins) {
+    p.moveIntent = { x: p.moveIntent.x * 0.25, y: p.moveIntent.y * 0.25 }
+    p.sprint = false
+  } else walkTo(p, interceptPoint(state, p), true)
 }
 
 /**
@@ -108,7 +119,8 @@ export function assistControlledPlayer(state: MatchState, p: PlayerState): void 
     (ball.z < 1.2 || ball.landing !== null)
   ) {
     const meet = receivePoint(state, p)
-    walkTo(p, meet, dist(meet, p.pos) > 2.5)
+    // (Beating his marker to it: at full speed.)
+    walkTo(p, meet, dist(meet, p.pos) > (ball.duel?.receiverWins ? 0.6 : 2.5))
     p.faceTarget = ball.pos
   }
 }
