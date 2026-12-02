@@ -272,6 +272,10 @@ take 0.1-2.6 µs each.
   first in the 3-1.
 - **Runs to the pivot** (`RotationTeamState.pivotRuns`, up to 2.8 s): passer and nearest teammate up
   beside him; no new move is chosen meanwhile.
+- **Both wings first** (`RotationTeamState.wings`, `acrossFirst`, `freshWingSpot`): one wing, carried into
+  the middle, the other wing, then depth. Always in the Lab drill; in a match only in settled possession,
+  without pressure, more than 15 m out and in the first 10 s. `pickExit` then looks for a way out of the
+  4-0 (the Lab drill shows the three in turn).
 - **Ways out of the 4-0**: wing lift, wall pass, overlap (takaakierto).
 
 ## 9. Research references

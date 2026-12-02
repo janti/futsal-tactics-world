@@ -12,7 +12,10 @@ import { runnerOption } from '../team/attacking'
 import { coveredBaseRunner, facingUp, manOnBack } from '../team/rotationSupport'
 import { WING_LIFT } from '../team/rotationPlanners'
 import {
+  acrossFirst,
+  exitPending,
   backPostPending,
+  isPattern,
   rotationRunPending,
   drillRunner,
   isolationDefender,
@@ -146,7 +149,9 @@ export function carrierBehaviour(
   const crossOn =
     state.drill &&
     (backPostPending(state, p) || (state.rotation[p.team]?.kind === 'backPost' && backPostOption(state, p)))
-  if (!crossOn && isBreakaway(state, p, goal)) {
+  // The rotation takes the ball to both wings before it looks for depth (see acrossFirst).
+  const across = acrossFirst(state, p)
+  if (!crossOn && !(across && state.drill) && isBreakaway(state, p, goal)) {
     const mate = twoOnKeeperMate(state, p)
     if (mate) twoOnKeeperBehaviour(state, p, mate, goal, actions, decide)
     else breakawayBehaviour(state, p, goal, actions, rng, decide)
@@ -178,7 +183,9 @@ export function carrierBehaviour(
   let heading =
     myMove?.job === 'carry' && dist(p.pos, myMove.target) > 0.8
       ? normalize(sub(myMove.target, p.pos))
-      : normalize(sub(goal, p.pos))
+      : across && state.drill && Math.abs(p.pos.x) > 1.5
+        ? { x: -Math.sign(p.pos.x), y: 0 } // into the middle, for the pass to the other wing
+        : normalize(sub(goal, p.pos))
   // An opponent in front of him closing in (the human player above all, who closes down fast): do not
   // dribble into him. Further out the carry bends away round him; close in he shields the ball.
   const toNearest = nearest ? normalize(sub(nearest.pos, p.pos)) : { x: 0, y: 0 }
@@ -244,6 +251,11 @@ export function carrierBehaviour(
     }
   }
 
+  if (across && state.drill && myMove?.job !== 'carry' && Math.abs(p.pos.x) <= 1.5) {
+    // In the middle with the pass to the other wing still to come: slowly on.
+    p.moveIntent = { x: p.moveIntent.x * 0.3, y: p.moveIntent.y * 0.3 }
+    p.sprint = false
+  }
   if (onBack && onBack.role !== 'GK') {
     // Away from the man, body between him and the ball, facing the way he plays it: back or to a side.
     const away = keepInCourt(p.pos, normalize(sub(p.pos, onBack.pos)))
@@ -310,6 +322,10 @@ export function carrierBehaviour(
         act: (x) => x.pass(p, sub(set.pos, p.pos), false, set),
       })
   }
+  // (Lab drill: the 4-0 shows one of its ways out now.)
+  if (exitPending(state, p))
+    options = options.filter((o) => o.kind === 'wallPass' || o.kind === 'wingLift' || !DEPTH.has(o.kind))
+  if (across) options = options.filter((o) => !depthTooEarly(state, p, o.kind))
   const best = options.reduce<CarrierOption | null>((b, o) => (!b || o.utility > b.utility ? o : b), null)
   p.aiDecision = best ? best.kind : 'carry'
   if (best) {
@@ -324,6 +340,27 @@ export function carrierBehaviour(
       passAndMove(state, p)
   }
 }
+
+/**
+ * The ball still has to go across: no ball into depth yet. In a match a real chance is taken all the
+ * same (a free man in a scoring position, a run in behind, the pivot with the lane wide open).
+ */
+function depthTooEarly(state: MatchState, p: PlayerState, kind: CarrierOptionKind): boolean {
+  if (!state.drill && (kind === 'direct' || kind === 'through' || kind === 'wallPass')) return false
+  if (state.drill && kind === 'circulate') return p.aiHoldTimer < 3
+  if (!state.drill && kind === 'pivot') return pivotPass(state, p, PIVOT_PASS_LANE + 0.5) === null
+  return DEPTH.has(kind)
+}
+
+const DEPTH: ReadonlySet<CarrierOptionKind> = new Set<CarrierOptionKind>([
+  'direct',
+  'through',
+  'progressive',
+  'pivot',
+  'thirdMan',
+  'wallPass',
+  'wingLift',
+])
 
 /** Carrier actions that go up the court: with a man on his back they would need a turn into him. */
 const TURNING: ReadonlySet<CarrierOptionKind> = new Set<CarrierOptionKind>([
@@ -497,7 +534,14 @@ export function carrierOptions(
   }
 
   // Lab drill: the move's runner, free in a better position, gets the ball into his path.
-  const drill = drillRunner(state, p)
+  // (In the 3-1 the pivot comes first when the way to him is open.)
+  const practised = state.rotation[p.team]
+  const pivotFirst =
+    state.teams[p.team].tactics.formation === '3-1' &&
+    practised !== null &&
+    isPattern(practised.kind) &&
+    pivotPass(state, p) !== null
+  const drill = pivotFirst ? null : drillRunner(state, p)
   if (drill)
     out.push({
       kind: 'through',
@@ -566,11 +610,11 @@ export function carrierOptions(
 
   // Wall pass (1-2): a defender in front, a free teammate beside him and space behind the defender —
   // play it in and run past (more often for a creative player; a strong option is still preferred).
-  if (!out.some((o) => o.utility >= 0.76)) {
+  if (exitPending(state, p) || !out.some((o) => o.utility >= 0.76)) {
     const wp = wallPassOption(state, p)
     // (In the 4-0 it is one of the ways out of the rotation: played nearly whenever it is on.)
     const often = state.teams[p.team].tactics.formation === '4-0' ? 0.35 : 0
-    if (wp && rng.chance(attr(a.creativity, 0.35, 0.7) + often))
+    if (wp && rng.chance(exitPending(state, p) ? 1 : attr(a.creativity, 0.35, 0.7) + often))
       out.push({
         kind: 'wallPass',
         // (Just above the third-man ball into the same link: his own run past the man in front of
@@ -641,10 +685,12 @@ export function carrierOptions(
   // build-up while the rotation offers the ball to a side (the rotation is the way up the court).
   const keepRotating = c.toGoal > 18 && p.aiHoldTimer > 0.3 && rotationPassTarget(state, p) !== null
   // (Not while the back-post man or the wing-lift runner is on his way: the ball to him is the plan.)
+  const across = acrossFirst(state, p)
   const awaitingCross = (backPostPending(state, p) || wingLiftPending(state, p)) && c.pressure < 0.75
   if (
     !keepRotating &&
     !awaitingCross &&
+    !across &&
     !out.some((o) => o.utility >= 0.78) &&
     startChallenge(state, p, c.nearest, rng)
   )
@@ -671,13 +717,17 @@ export function carrierOptions(
   // Not for its own sake: while he can carry it forward (space in front, no pressure) he carries; the
   // pass to a side comes when the carry stalls, pressure comes, or he has had it a while.
   const mine = rotationMove(state, p)
-  const carrying = mine?.job === 'carry' && dist(p.pos, mine.target) > 1.2 && p.aiHoldTimer < 1.4
+  const carrying =
+    mine?.job === 'carry' &&
+    dist(p.pos, mine.target) > 1.2 &&
+    // (On the way across he takes it all the way into the middle.)
+    p.aiHoldTimer < (across && state.drill ? 2.6 : 1.4)
   // (In the 3-1 build-up only into real space: the pohjakasi lives on the ball going from side to side.)
   const roomy =
     state.teams[p.team].tactics.formation !== '3-1' ||
     c.toGoal < 16 ||
     spaceAhead(state, p, { x: 0, y: state.teams[p.team].attackDir }, 6)
-  const canCarry = c.open && roomy && c.pressure < 0.3 && p.aiHoldTimer < 1.5
+  const canCarry = c.open && roomy && !(across && state.drill) && c.pressure < 0.3 && p.aiHoldTimer < 1.5
   // The run of the rotation in progress has to get there first (that is what moves the defence and
   // opens the lane): no new pass to a side before it has, unless pressure forces it.
   // (Isolation: the corridor was cleared for him — he takes his man on, he does not cycle it.)
@@ -1129,7 +1179,7 @@ export function isBreakaway(state: MatchState, p: PlayerState, goal: Vec2): bool
   if (toGoal > COURT.halfLength || toGoal < 2) return false
   // Lab drill: once the practised move has done its job (the ball came out of it, close to goal),
   // the computer defenders are cones — the finish is played against the keeper.
-  const drillFinish = state.drill && toGoal < 18 && drillMoveDone(state, p)
+  const drillFinish = state.drill && toGoal < (afterExit(state, p) ? 20 : 18) && drillMoveDone(state, p)
   for (const o of state.players) {
     if (o.team === p.team || o.role === 'GK') continue
     if (drillFinish && o.id !== state.controlledId) continue
@@ -1293,6 +1343,16 @@ function challengeBehaviour(state: MatchState, p: PlayerState, defender: PlayerS
   p.sole = false
   p.aiState = 'challenge'
   return true
+}
+
+/** He has just come out of the 4-0 (wing lift, wall pass, run from behind). */
+const afterExit = (state: MatchState, p: PlayerState): boolean => {
+  const last = state.rotationTeam[p.team].last
+  return (
+    state.teams[p.team].tactics.formation === '4-0' &&
+    last !== null &&
+    (last.kind === 'wingLift' || last.kind === 'wallPass' || last.kind === 'overlap')
+  )
 }
 
 /** Lab drill: the team's move was completed in the last 6 s, or he is a runner of the move in progress. */

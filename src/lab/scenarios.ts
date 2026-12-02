@@ -155,7 +155,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
     attackFormation: '3-1',
     defendPressing: 'mid',
     counter: false,
-    timeLimit: 10,
+    timeLimit: 16,
     rotation: 'baseEight',
   },
   baseEightWing: {
@@ -167,7 +167,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
     attackFormation: '3-1',
     defendPressing: 'mid',
     counter: false,
-    timeLimit: 10,
+    timeLimit: 16,
     rotation: 'baseEightWing',
   },
   butterfly: {
@@ -179,7 +179,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
     attackFormation: '4-0',
     defendPressing: 'mid',
     counter: false,
-    timeLimit: 10,
+    timeLimit: 16,
     rotation: 'butterfly',
   },
   fourCircle: {
@@ -191,7 +191,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
     attackFormation: '4-0',
     defendPressing: 'mid',
     counter: false,
-    timeLimit: 10,
+    timeLimit: 16,
     rotation: 'fourCircle',
   },
   backPost: {
@@ -239,7 +239,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
     attackFormation: '3-1',
     defendPressing: 'mid',
     counter: false,
-    timeLimit: 10,
+    timeLimit: 16,
     rotation: 'threeCircle',
   },
   crossRun: {
@@ -398,8 +398,10 @@ export function demoPriorities(kind: RotationKind): Partial<Record<FamilyId, Fam
   const out: Partial<Record<FamilyId, FamilyPriority>> = {}
   for (const f of FAMILY_IDS) out[f] = f === own ? 'high' : 'off'
   // The 4-0 rotations with their ways out: the wing lift, the wall pass and the run from behind.
+  // (And each other: the ball goes to both wings first, whichever of the two takes it there.)
   if (own === 'fourEight' || own === 'fourRotation')
-    for (const f of ['wingLift', 'wallPass', 'overlap'] as const) delete out[f]
+    for (const f of ['fourEight', 'fourRotation', 'wingLift', 'wallPass', 'overlap'] as const)
+      if (f !== own) delete out[f]
   return out
 }
 

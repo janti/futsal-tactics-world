@@ -178,6 +178,8 @@ export interface RotationTeamState {
   goalsSeen: number
   /** After a ball into the pivot: the two men running up to get it from him (until, and which pass). */
   pivotRuns: { ids: number[]; until: number; kick: number } | null
+  /** This possession: which wings the ball has been on (by the sign of x), since when, both at. */
+  wings: { neg: boolean; pos: boolean; since: number; doneAt: number | null } | null
 }
 
 export function emptyRotationTeam(): RotationTeamState {
@@ -199,6 +201,7 @@ export function emptyRotationTeam(): RotationTeamState {
     shotSeen: false,
     goalsSeen: 0,
     pivotRuns: null,
+    wings: null,
   }
 }
 

@@ -21,7 +21,7 @@
  */
 import { addScaled, closestOnSegment, dist, normalize, sub, type Vec2 } from '../../core/math/vec2'
 import { clamp } from '../../core/math/scalar'
-import { laneOpenness, predictPassTarget } from '../../physics/PassingPhysics'
+import { laneOpenness, predictPassTarget, pressureOn } from '../../physics/PassingPhysics'
 import { shotValueAt } from './rotationValue'
 import { estimateTimeToReach } from '../../physics/PlayerPhysics'
 import type { MatchEvent } from '../../simulation/Events'
@@ -285,6 +285,197 @@ function updatePivotRuns(state: MatchState, team: TeamId, rt: RotationTeamState)
   rt.pivotRuns = { ids: runners.map((t) => t.id), until: state.time + 2.8, kick: b.kickTime }
 }
 
+/** The ball goes to both wings before the ball into depth (3-1 and 4-0 rotations). */
+export const WINGS = {
+  /** On a wing: at least this far (m) from the middle. */
+  x: 4.5,
+  /** Closer to goal than this (m) nobody waits for it. */
+  near: 15,
+  /** In a match: seconds of possession after which the way through is taken as it comes. */
+  patience: 10,
+  /** Seconds after the second wing in which the 4-0 looks for its ways out first. */
+  exit: 2.5,
+} as const
+
+const EXITS: readonly RotationKind[] = ['wingLift', 'wallPass', 'overlap']
+
+/** Which wings the ball has been on during this possession (the human player's touches count). */
+function updateWings(state: MatchState, team: TeamId, rt: RotationTeamState): void {
+  if (state.phase !== 'play' || state.possessionTeam !== team) {
+    rt.wings = null
+    return
+  }
+  const w = (rt.wings ??= { neg: false, pos: false, since: state.time, doneAt: null })
+  const id = state.ball.ownerId
+  if (id === null || w.doneAt !== null) return
+  const o = state.players[id]!
+  if (o.team !== team || o.role === 'GK') return
+  if (o.pos.x >= WINGS.x) w.pos = true
+  if (o.pos.x <= -WINGS.x) w.neg = true
+  if (w.pos && w.neg) w.doneAt = state.time
+}
+
+/**
+ * The rotation first takes the ball across — one wing, through the middle, the other wing — and only
+ * then looks for depth (the pivot, the runner, a way out of the 4-0). True while `p` on the ball in the
+ * build-up has that still to do. The Lab drill always does it; in a match it depends on the situation:
+ * not on the break, under pressure, near goal or after a long possession.
+ */
+export function acrossFirst(state: MatchState, p: PlayerState): boolean {
+  const t = state.teams[p.team].tactics
+  const w = state.rotationTeam[p.team].wings
+  if (!t.rotations || t.formation === '2-2' || p.role === 'GK' || !w || w.doneAt !== null) return false
+  if (depthToGoal(state, p.team, p.pos) < WINGS.near || pivotOf(state, p.team)?.id === p.id) return false
+  // (A Lab demonstration of a combination has the formation's rotations switched off.)
+  const kinds: readonly RotationKind[] =
+    t.formation === '3-1' ? ['baseEight', 'baseEightWing', 'threeCircle'] : ['butterfly', 'fourCircle']
+  if (kinds.every((k) => t.priorities?.[KIND_FAMILY[k]] === 'off')) return false
+  if (state.drill) return true
+  return (
+    state.teamPhase[p.team] === 'attack' &&
+    state.time - w.since < WINGS.patience &&
+    pressureOn(state, p) < 0.6
+  )
+}
+
+/**
+ * The wing the ball still has to get to is kept: the free man nearest to it holds the width there,
+ * about level with the ball. The spot for `p`, or null when it is not him.
+ */
+export function freshWingSpot(state: MatchState, p: PlayerState): Vec2 | null {
+  const id = state.ball.ownerId ?? state.ball.intendedReceiverId
+  const w = state.rotationTeam[p.team].wings
+  const three = state.teams[p.team].tactics.formation === '3-1'
+  // (Before the first wing only in the 4-0 Lab drill: both are kept.)
+  if (id === null || id === p.id || !w || (w.neg === w.pos && (!state.drill || three))) return null
+  const c = state.players[id]!
+  if (c.team !== p.team || c.role === 'GK' || !acrossFirst(state, c)) return null
+  const side = w.pos ? -1 : w.neg ? 1 : Math.sign(p.pos.x) || 1
+  // (The 3-1 pivot keeps the depth; the 4-0 has none.)
+  const pivot = three ? pivotOf(state, p.team) : null
+  const busy = (q: PlayerState) =>
+    q.id === c.id || q.id === pivot?.id || rotationMove(state, q)?.job === 'run' || q.aiRunTimer > 0
+  if (busy(p)) return null
+  if (movable(state, p.team).some((q) => q.id !== p.id && !busy(q) && q.pos.x * side > p.pos.x * side))
+    return null
+  const dir = attackDir(state, p.team)
+  const spot = inCourt({ x: side * 7.2, y: c.pos.y + dir * 0.8 })
+  // (In a match only where he is free and can be found; marked, he gets free his usual way.)
+  if (!state.drill && (!free(state, p.team, spot, 3.5) || passInterceptable(state, p.team, c.pos, spot)))
+    return null
+  return spot
+}
+
+/** Combinations wait while the ball still has to go across (never for the human player's carrier). */
+function combosWait(state: MatchState, team: TeamId): boolean {
+  const id = state.ball.ownerId ?? state.ball.intendedReceiverId
+  if (id === null || id === state.controlledId) return false
+  const p = state.players[id]!
+  // (In a match a carrier held up by a man in front of him gets his help at once.)
+  if (!state.drill && defenderInFront(state, p, 3.5, 2)) return false
+  return p.team === team && acrossFirst(state, p)
+}
+
+/** The 4-0 has just had the ball on both wings. */
+function exitWindow(state: MatchState, team: TeamId): boolean {
+  const done = state.rotationTeam[team].wings?.doneAt ?? null
+  return state.teams[team].tactics.formation === '4-0' && done !== null && state.time - done < WINGS.exit
+}
+
+/**
+ * The way out of the 4-0 to start now, in the moments after the second wing. In a match the best one
+ * that beats keeping the shape. The Lab drill shows them in turn (the one shown least): it waits about a
+ * second for that one, then takes any. (The wall pass is started by the carrier, see wallPassOption.)
+ */
+function pickExit(
+  state: MatchState,
+  team: TeamId,
+  ranked: { plan: Plan; score: number }[],
+  stay: number,
+): { plan: Plan; score: number } | 'wait' | undefined {
+  if (!exitWindow(state, team)) return undefined
+  const exits = ranked.filter((x) => EXITS.includes(x.plan.kind))
+  if (!state.drill) return exits.find((x) => x.score > stay)
+  const next = nextDrillExit(state, team)
+  const c = state.ball.ownerId === null ? null : state.players[state.ball.ownerId]!
+  const shown = next === 'overlap' && c?.team === team && cones(state, team) ? drillOverlap(state, c) : null
+  if (shown) return { plan: shown, score: 1 }
+  const mine = exits.find((x) => x.plan.kind === next)
+  if (mine) return mine
+  return state.time - state.rotationTeam[team].wings!.doneAt! < 1.3 ? 'wait' : exits[0]
+}
+
+/** Lab drill without a human defender: the opponents are cones (passes are not cut out). */
+const cones = (state: MatchState, team: TeamId): boolean =>
+  state.drill && (state.controlledId === null || state.humanTeam === team)
+
+/**
+ * Lab drill: the run from behind (takaakierto) out of the 4-0, shown whatever the cones do: the wing
+ * carries inside, the nearest man behind or beside him goes round the outside, another one covers.
+ */
+function drillOverlap(state: MatchState, c: PlayerState): Plan | null {
+  const dir = attackDir(state, c.team)
+  if (Math.abs(c.pos.x) < WINGS.x) return null
+  const side = Math.sign(c.pos.x)
+  const mates = movable(state, c.team)
+    .filter((t) => t.id !== c.id && (c.pos.y - t.pos.y) * dir > -2.5)
+    .sort((a, b) => dist(a.pos, c.pos) - dist(b.pos, c.pos))
+  const [runner, cover] = mates
+  if (!runner || !cover) return null
+  const depth = depthToGoal(state, c.team, c.pos)
+  return {
+    kind: 'overlap',
+    carrierId: c.id,
+    trigger: 'bothWings',
+    moves: [
+      {
+        id: runner.id,
+        job: 'run',
+        via: inCourt({ x: side * 8.4, y: c.pos.y }),
+        target: inCourt({ x: side * 8, y: c.pos.y + dir * clamp(depth - 8, 4, 7) }),
+      },
+      { id: c.id, job: 'carry', target: inCourt({ x: side * 3.8, y: c.pos.y + dir * 1 }) },
+      { id: cover.id, job: 'cover', target: inCourt({ x: 0, y: c.pos.y - dir * 3 }) },
+    ],
+  }
+}
+
+/** Lab drill: the wall pass is the way out to show now. */
+function drillWallPass(
+  state: MatchState,
+  p: PlayerState,
+): { wall: PlayerState; run: Vec2; defender: PlayerState } | null {
+  if (!exitPending(state, p) || !cones(state, p.team) || nextDrillExit(state, p.team) !== 'wallPass')
+    return null
+  const dir = attackDir(state, p.team)
+  const walls = movable(state, p.team).filter(
+    (t) => t.id !== p.id && dist(t.pos, p.pos) > 3 && dist(t.pos, p.pos) < 11,
+  )
+  if (!walls.length) return null
+  const wall = walls.reduce((a, t) => (dist(t.pos, p.pos) < dist(a.pos, p.pos) ? t : a))
+  const others = outfield(state, (1 - p.team) as TeamId)
+  const defender = others.reduce((a, o) => (dist(o.pos, p.pos) < dist(a.pos, p.pos) ? o : a))
+  const run = inCourt({
+    x: p.pos.x * 0.8,
+    y: p.pos.y + dir * clamp(depthToGoal(state, p.team, p.pos) - 10, 5, 9),
+  })
+  return { wall, run, defender }
+}
+
+/** Lab drill: the 4-0 has had the ball on both wings and its way out has not started yet. */
+export function exitPending(state: MatchState, p: PlayerState): boolean {
+  const r = state.rotation[p.team]
+  return state.drill && exitWindow(state, p.team) && (!r || isPattern(r.kind))
+}
+
+/** Lab drill: the way out shown least so far (equal: by the moment, so it varies). */
+function nextDrillExit(state: MatchState, team: TeamId): RotationKind {
+  const turn = Math.floor(state.rotationTeam[team].wings!.doneAt! * 60)
+  const order = EXITS.map((_, i) => EXITS[(i + turn) % EXITS.length]!)
+  const shown = (k: RotationKind) => state.rotationStats[team][k].started
+  return order.reduce((a, k) => (shown(k) < shown(a) ? k : a))
+}
+
 /** The runs of a move end with it (a runner who did not get the ball goes back to the shape). */
 function clearRuns(state: MatchState, r: Rotation): void {
   for (const m of r.moves) {
@@ -349,6 +540,7 @@ export function updateRotations(state: MatchState, emit?: Emit): void {
     trackOutcomes(state, team, rt)
     trackIndividual(state, team)
     updatePivotRuns(state, team, rt)
+    updateWings(state, team, rt)
     updateDefenceRead(state, team, rt)
     rt.reservations = rt.reservations.filter((x) => x.until > state.time)
     if (rt.phase === 'cooldown' && state.time >= rt.recoverUntil) rt.phase = 'idle'
@@ -402,7 +594,7 @@ export function updateRotations(state: MatchState, emit?: Emit): void {
     }
     if (!mayRotate(state, team) || rt.pivotRuns) continue
     // The pause after a combination holds back combinations; the formation's rotation goes on.
-    const comboReady = state.time >= state.rotationReadyAt[team]
+    const comboReady = state.time >= state.rotationReadyAt[team] && !combosWait(state, team)
     const passNow = justPassed(state, team) !== null
     if (!passNow && (!comboReady || state.time < rt.nextSelectAt)) continue
     if (comboReady) rt.nextSelectAt = state.time + SELECT.interval
@@ -419,6 +611,12 @@ function select(state: MatchState, team: TeamId, passNow: boolean, comboReady: b
     time: state.time,
     stay,
     candidates: ranked.slice(0, 4).map((x) => ({ kind: x.plan.kind, score: x.score })),
+  }
+  const exit = comboReady ? pickExit(state, team, ranked, stay) : undefined
+  if (exit === 'wait') return
+  if (exit) {
+    start(state, team, exit.plan, exit.score, stay, ranked, emit)
+    return
   }
   const best = ranked[0]
   // The formation's rotation is its normal movement: it goes on unless keeping still is clearly
@@ -461,10 +659,14 @@ function maybeReplace(state: MatchState, team: TeamId, r: Rotation, emit?: Emit)
   const rt = state.rotationTeam[team]
   if (state.time < rt.nextSelectAt) return
   rt.nextSelectAt = state.time + SELECT.interval
+  if (combosWait(state, team)) return
   const ranked = rankPlans(state, team, COMBINATION_PLANNERS, rt)
-  const best = ranked[0]
   const stay = stayScore(state, team)
-  if (!best || best.score <= Math.max(stay, r.score) + SELECT.replaceMargin) return
+  // The ball has just been on both wings of the 4-0: the moment for one of its ways out.
+  const exit = pickExit(state, team, ranked, stay)
+  if (exit === 'wait') return
+  const best = exit ?? ranked[0]
+  if (!best || (!exit && best.score <= Math.max(stay, r.score) + SELECT.replaceMargin)) return
   // The rotation runs into the combination (not counted as a failure of either).
   const stats = state.rotationStats[team][r.kind]
   stats.reasons.replaced = (stats.reasons.replaced ?? 0) + 1
@@ -830,6 +1032,8 @@ export function wallPassOption(
   p: PlayerState,
 ): { wall: PlayerState; run: Vec2; defender: PlayerState } | null {
   if (p.role === 'GK' || !state.teams[p.team].tactics.rotations || !carrierMayOverride(state, p)) return null
+  const shown = drillWallPass(state, p)
+  if (shown) return shown
   if (!state.rotation[p.team] && state.time < state.rotationReadyAt[p.team]) return null
   if (!familyAllowed(state, p.team, 'wallPass', state.rotationTeam[p.team])) return null
   const dir = state.teams[p.team].attackDir
@@ -1033,6 +1237,8 @@ export function rotationPassTarget(state: MatchState, p: PlayerState): PlayerSta
   const team = p.team
   const t = state.teams[team].tactics
   if (!t.rotations || (t.formation !== '3-1' && t.formation !== '4-0') || p.role === 'GK') return null
+  // (Lab drill: the 4-0 is about to show one of its ways out.)
+  if (state.drill && exitWindow(state, team)) return null
   const r = state.rotation[team]
   if (r && (!isPattern(r.kind) || r.carrierId !== p.id)) return null
   const depth = depthToGoal(state, team, p.pos)
@@ -1040,6 +1246,16 @@ export function rotationPassTarget(state: MatchState, p: PlayerState): PlayerSta
   const pivot = pivotOf(state, team)
   if (pivot && p.id === pivot.id) return null
   const minLane = 1.2 - s01(styleOf(state, team).passingRisk) * 0.4
+  // The wing the ball has not been on yet comes first.
+  const across = acrossFirst(state, p)
+  const w = state.rotationTeam[team].wings
+  const fresh = (q: PlayerState) =>
+    across && w !== null && Math.abs(q.pos.x) >= 4 && !(q.pos.x > 0 ? w.pos : w.neg)
+  const under = state.drill && across && w !== null && (w.neg !== w.pos || r !== null)
+  // (The demonstration of the 4-player rotation starts with the ball from one central man to the other.)
+  const centre = state.drill && t.priorities?.fourRotation === 'high'
+  // (Lab drill without a human defender: passes are not cut out.)
+  const uncut = cones(state, team)
   let best: PlayerState | null = null
   let bestScore = -Infinity
   for (const q of outfield(state, team)) {
@@ -1048,12 +1264,23 @@ export function rotationPassTarget(state: MatchState, p: PlayerState): PlayerSta
     if (t.formation === '3-1') {
       if (Math.abs(p.pos.x) < 3 ? Math.abs(q.pos.x) < 3.5 : Math.abs(q.pos.x) >= 3) continue
     } else if (Math.abs(p.pos.x) < 4) {
-      if (Math.abs(q.pos.x) >= 4.5 && q.pos.x * p.pos.x < -1) continue
+      if (Math.abs(q.pos.x) >= 4.5 && q.pos.x * p.pos.x < -1 && !(fresh(q) && w!.neg !== w!.pos)) continue
     } else if (Math.abs(q.pos.x) >= 4) continue
-    if (!free(state, team, q.pos, 2.5) || passInterceptable(state, team, p.pos, q.pos)) continue
     const lane = laneOpenness(state, team, p.pos, q.pos)
-    if (lane < minLane) continue
-    const score = Math.min(lane, 3) - Math.abs(dist(q.pos, p.pos) - 8) * 0.08
+    if (!uncut || !across) {
+      if (!free(state, team, q.pos, 2.5) || passInterceptable(state, team, p.pos, q.pos)) continue
+      if (lane < minLane) continue
+    }
+    // (Drill: from the middle not back to the wing it came from, unless nothing else comes up.)
+    if (under && !fresh(q) && Math.abs(p.pos.x) < 4 && p.aiHoldTimer < 2.2) {
+      const side = w!.pos ? -1 : 1
+      if (!w!.pos && !w!.neg) continue
+      if (Math.abs(q.pos.x) >= 4 || (q.pos.x - p.pos.x) * side < 2) continue
+    }
+    const score =
+      Math.min(lane, 3) -
+      Math.abs(dist(q.pos, p.pos) - 8) * 0.08 +
+      (fresh(q) ? (under ? 6 : centre ? 0 : 2.5) : 0)
     if (score > bestScore) {
       bestScore = score
       best = q
@@ -1077,6 +1304,8 @@ export function drillRunner(state: MatchState, p: PlayerState): PlayerState | nu
   if (!state.drill || !r) return null
   // (The wing lift is lifted, see wingLiftOption; a 4-0 wing waits for his moment.)
   if (r.kind === 'wingLift') return null
+  // (First across; then the 4-0 looks for its ways out before the runner of the rotation.)
+  if (isPattern(r.kind) && (acrossFirst(state, p) || exitWindow(state, p.team))) return null
   const dir = state.teams[p.team].attackDir
   let best: PlayerState | null = null
   let bestV = -Infinity
@@ -1116,6 +1345,8 @@ export function drillRunner(state: MatchState, p: PlayerState): PlayerState | nu
 export function rotationRunPending(state: MatchState, p: PlayerState): boolean {
   const r = state.rotation[p.team]
   if (!r || r.carrierId !== p.id || r.until - state.time < 0.8 || r.kind === 'wallPass') return false
+  // (While the ball has to go across it does not wait for the run.)
+  if (isPattern(r.kind) && acrossFirst(state, p)) return false
   // The pohjakasi keeps the ball moving from side to side: a moment for the run to pull a man away, no
   // longer (its purpose is the ball into the pivot, not the runner).
   if ((r.kind === 'baseEight' || r.kind === 'baseEightWing') && state.time - r.started > 1.3) return false

@@ -113,6 +113,7 @@
       for the run, shots aimed from the ball, Lab drill defence (99 % goals, every move ≥ 90 %)
 - [x] No turns with a man on the back, pohjakasi for the pivot pass, two runs to the pivot, 4-0 ways out
       (wing lift, wall pass, overlap)
+- [x] Both wings before the ball into depth (3-1, 4-0); 4-0 ways out shown in turn in the Lab
 - [ ] Rotation library follow-ups: defensive AI
       reading rotations (zonal/hybrid switching, back-post tracking, keeper far-post balance); rotation
       statistics on the match-end screen; scenario layouts where context selection picks another

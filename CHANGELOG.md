@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Both wings before the ball into depth
+
+- 3-1 and 4-0 rotations: the ball goes to one wing, is carried into the middle and goes to the other
+  wing before the pivot, the runner or a way out is looked for (`acrossFirst`). The Lab drill always does
+  it. In a match it depends on the situation: not on the break, under pressure, within 15 m of goal or
+  after 10 s of possession, and a real chance, a wall pass or a wide-open pivot is taken all the same.
+- The free man nearest to the wing still to come holds the width there.
+- 4-0 in the Lab: after the second wing the wing lift, the wall pass and the run from behind are shown in
+  turn. In a match the best of them is preferred for 2.5 s. The five rotation scenarios last 16 s (was 10).
+- Lab drill, 80 attempts each: both wings first 80/80 (3-player circle 77/80); goals 93-100 % per
+  rotation, 98.6 % over all moves.
+- AI vs AI, 32 seeds x 6 min, per 36 min, old -> new: balls into depth played after both wings 3-1
+  31 -> 52 %, 4-0 46 -> 60 %; pass completion 88 -> 88 % in both; shots 3-1 55 -> 46, 4-0 29 -> 28; goals
+  8.8 -> 8.4 and 6.6 -> 5.3; conceded 9.8 -> 11.8 and 11.3 -> 10.7.
+
 ### Back to goal, pohjakasi for the pivot, ways out of the 4-0
 
 - No 180-degree turns: a carrier facing his own goal with a man on his back plays it back or to a side

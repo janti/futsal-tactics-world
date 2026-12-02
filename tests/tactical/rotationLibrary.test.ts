@@ -192,7 +192,7 @@ describe('rotation library: movement families', () => {
     let staggered = 0
     let n40 = 0
     for (const formation of ['3-1', '4-0'] as const)
-      for (const seed of [1, 2]) {
+      for (const seed of [1, 2, 3, 4]) {
         const sim = new MatchSimulation({
           seed,
           home: TEAM_LIBRARY[0]!,

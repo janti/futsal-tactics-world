@@ -11,6 +11,7 @@ import {
   type ScenarioId,
   type ScenarioOutcome,
 } from '../../src/lab/scenarios'
+import { acrossFirst } from '../../src/ai/team/rotations'
 import { DT } from '../../src/simulation/SimulationConfig'
 import type { TeamId } from '../../src/simulation/MatchState'
 
@@ -210,6 +211,68 @@ describe('Tactical Lab scenarios', () => {
     }
     expect(goals / total).toBeGreaterThanOrEqual(0.95)
   }, 60000)
+
+  it('drill rotations: the ball goes to both wings before the ball into depth; the 4-0 shows its three ways out', () => {
+    for (const id of ['baseEight', 'baseEightWing', 'threeCircle', 'butterfly', 'fourCircle'] as const) {
+      const sc = SCENARIOS[id]
+      let both = 0
+      let exits = 0
+      const n = 12
+      const sim = labSim(7)
+      const s = sim.state
+      s.teams[0].tactics.formation = sc.attackFormation
+      s.teams[0].tactics.priorities = demoPriorities(sc.rotation!)
+      s.teams[1].tactics.pressing = sc.defendPressing
+      s.drill = true
+      sim.step()
+      const dir = s.teams[0].attackDir
+      for (let k = 0; k < n; k++) {
+        applyScenario(s, sc, 0)
+        sim.drainEvents()
+        let left = false
+        let right = false
+        let deep = false
+        let out: ScenarioOutcome | null = null
+        for (let t = 0; !out; t += DT) {
+          sim.step()
+          const o = s.ball.ownerId === null ? null : s.players[s.ball.ownerId]!
+          if (o && o.team === 0 && !deep) {
+            if (20 - o.pos.y * dir < 15) deep = true
+            else if (o.pos.x > 4.5) right = true
+            else if (o.pos.x < -4.5) left = true
+          }
+          out = scenarioOutcome(sim.drainEvents(), 0, t, sc)
+        }
+        if (left && right) both++
+      }
+      expect(both, id).toBeGreaterThanOrEqual(n * 0.9)
+      const st = s.rotationStats[0]
+      for (const x of ['wingLift', 'wallPass', 'overlap'] as const) if (st[x].started > 0) exits++
+      if (sc.attackFormation === '4-0') expect(exits, id).toBe(3)
+    }
+  }, 60000)
+
+  it('in a match the ball goes across first only when the situation allows it', () => {
+    const sim = labSim(3)
+    sim.state.teams[0].tactics.formation = '3-1'
+    sim.step()
+    applyScenario(sim.state, SCENARIOS.baseEight, 0)
+    const s = sim.state
+    s.teamPhase[0] = 'attack'
+    const p = s.players[s.ball.ownerId!]!
+    const w = { neg: true, pos: false, since: s.time, doneAt: null as number | null }
+    s.rotationTeam[0].wings = w
+    expect(acrossFirst(s, p)).toBe(true)
+    w.since = s.time - 11 // a long possession
+    expect(acrossFirst(s, p)).toBe(false)
+    w.since = s.time
+    s.teamPhase[0] = 'transitionAttack' // on the break
+    expect(acrossFirst(s, p)).toBe(false)
+    s.teamPhase[0] = 'attack'
+    w.pos = true
+    w.doneAt = s.time // both wings done
+    expect(acrossFirst(s, p)).toBe(false)
+  })
 
   it('outcome detection: goal, save, out, ball lost, time up', () => {
     const sc = SCENARIOS.breakaway

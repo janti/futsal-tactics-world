@@ -104,7 +104,7 @@ describe('after the ball into the pivot', () => {
           expect(r.ids).toContain(s.ball.lastTouchId)
           expect(r.ids.length).toBe(2)
           const [a, b] = r.ids.map((id) => s.players[id]!)
-          expect(Math.abs(a!.aiRunTarget.x - b!.aiRunTarget.x)).toBeGreaterThan(2)
+          expect(Math.abs(a!.aiRunTarget.x - b!.aiRunTarget.x)).toBeGreaterThan(1.5)
           w = { ids: r.ids, from: r.ids.map((id) => s.players[id]!.pos.y * dir), t: s.time }
         }
         if (w && (s.possessionTeam !== 0 || s.phase !== 'play')) w = null

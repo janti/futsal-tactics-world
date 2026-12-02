@@ -25,7 +25,7 @@ import {
 } from '../team/attacking'
 import { interceptPoint, passInterceptable, passInterception, receivePoint } from '../passing'
 import { isBreakaway, twoOnKeeperMate, twoOnKeeperSpot } from './carrier'
-import { avoidReserved, moveStarted, rotationMove } from '../team/rotations'
+import { avoidReserved, moveStarted, rotationMove, freshWingSpot } from '../team/rotations'
 import { individualTarget } from './individual'
 
 export function offBallDecision(
@@ -150,6 +150,13 @@ export function offBallDecision(
       p.aiState = 'run'
       p.aiTarget = p.aiRunTarget
       p.aiSetPieceTimer = Math.max(p.aiSetPieceTimer, 1.2) // struck first time from a good spot
+      return
+    }
+    // The wing the ball has not been on yet: he holds the width there.
+    const wide = freshWingSpot(state, p)
+    if (wide) {
+      p.aiState = 'support'
+      p.aiTarget = wide
       return
     }
     // Part of a rotation: his job in it (run into space, cover behind, come short, take a post).
