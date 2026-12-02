@@ -10,6 +10,7 @@ import { screenFactor } from '../../simulation/MatchSimulation'
 import { type AIActions, spaceAhead, shootingLane, isLastMan, deepestOutfield } from '../common'
 import { runnerOption } from '../team/attacking'
 import {
+  backPostPending,
   rotationRunPending,
   drillRunner,
   isolationDefender,
@@ -135,9 +136,14 @@ export function carrierBehaviour(
   }
   // Through on goal: no outfield defender between the carrier and the goal. Take the ball in close
   // and finish past the keeper instead of shooting from distance or passing.
-  if (isBreakaway(state, p, goal)) {
+  // (Lab drill: the back-post move, its man on the way and the way across open, comes first — a moment
+  // only, see backPostPending. In a match he always goes through and finishes.)
+  const crossOn =
+    state.drill &&
+    (backPostPending(state, p) || (state.rotation[p.team]?.kind === 'backPost' && backPostOption(state, p)))
+  if (!crossOn && isBreakaway(state, p, goal)) {
     const mate = twoOnKeeperMate(state, p)
-    if (mate) twoOnKeeperBehaviour(state, p, mate, goal, actions, rng, decide)
+    if (mate) twoOnKeeperBehaviour(state, p, mate, goal, actions, decide)
     else breakawayBehaviour(state, p, goal, actions, rng, decide)
     return
   }
@@ -371,8 +377,8 @@ export function carrierOptions(
 
   // Shooting band (0.9+): in range with a lane, decided with the player's willingness to shoot.
   // A clear sight of goal (a shot into a defender is blocked), or right in front of it.
-  // (Lab drill: no shot from a tight angle or from range while the move is still on — he takes it in.)
-  const drillHold = state.drill && (Math.abs(p.pos.x) > 4.5 || c.toGoal > 7)
+  // (Lab drill: no shot from a tight angle or from range — he takes it in.)
+  const drillHold = state.drill && (Math.abs(p.pos.x) > 5 || c.toGoal > 9.5)
   if (!drillHold && angleOk && c.toGoal < shootRange && (lane > 0.55 || c.toGoal < 6.5)) {
     const chance = clamp(0.35 + (shootRange - c.toGoal) / shootRange + attr(a.decisions, 0, 0.2), 0, 0.95)
     if (rng.chance(chance)) {
@@ -422,7 +428,11 @@ export function carrierOptions(
     out.push({
       kind: 'through',
       utility: 1.05,
-      act: (x) => x.pass(p, sub(drill.pos, p.pos), false, drill),
+      act: (x) =>
+        // (To the far post: firm, to be tapped in first time.)
+        state.rotation[p.team]?.kind === 'backPost'
+          ? x.pass(p, sub(drill.pos, p.pos), false, drill, undefined, 9)
+          : x.pass(p, sub(drill.pos, p.pos), false, drill),
     })
 
   // A teammate running in behind with an open lane: the through ball into his path.
@@ -543,7 +553,14 @@ export function carrierOptions(
   // Take the defender on (wing or middle; never the last man). Decided once per possession. Not in the
   // build-up while the rotation offers the ball to a side (the rotation is the way up the court).
   const keepRotating = c.toGoal > 18 && p.aiHoldTimer > 0.3 && rotationPassTarget(state, p) !== null
-  if (!keepRotating && !out.some((o) => o.utility >= 0.78) && startChallenge(state, p, c.nearest, rng))
+  // (Not while the back-post man is on his way: the ball across is the plan.)
+  const awaitingCross = backPostPending(state, p) && c.pressure < 0.75
+  if (
+    !keepRotating &&
+    !awaitingCross &&
+    !out.some((o) => o.utility >= 0.78) &&
+    startChallenge(state, p, c.nearest, rng)
+  )
     out.push({ kind: 'challenge', utility: 0.7, act: () => undefined })
 
   // Play forward once the carry stalls. In the build-up a rotating team is patient: only a clearly safe
@@ -684,6 +701,15 @@ export function carrierOptions(
       }
     }
   }
+  // Back post: while the man is still on his way to the far post the carrier keeps it (shields,
+  // carries) for the ball across — only a clearly better chance (the cross itself, a free man in a
+  // scoring position) goes before it, unless the pressure is real.
+  if (backPostPending(state, p) && c.pressure < 0.75)
+    return out.filter(
+      // (A good sight of goal is taken all the same.)
+      (o) => o.kind === 'backPost' || o.utility >= 1 || (o.kind === 'shoot' && Math.abs(p.pos.x) < 4),
+    )
+
   return out
 }
 
@@ -772,7 +798,7 @@ function farPostMate(state: MatchState, p: PlayerState): PlayerState | null {
 
 /**
  * The ball across to the back post: the carrier out wide (2.5 m+ off the middle) within 14 m of the
- * goal line, a teammate at the far post (opposite side, within 4.5 m of the line, near the post) and
+ * goal line, a teammate within about two metres of the far post (for the tap-in into the empty net), and
  * the ball across safe from interception.
  */
 function backPostOption(state: MatchState, p: PlayerState): PlayerState | null {
@@ -780,15 +806,30 @@ function backPostOption(state: MatchState, p: PlayerState): PlayerState | null {
   const goalY = dir * COURT.halfLength
   if (Math.abs(p.pos.x) < 2.5 || (goalY - p.pos.y) * dir > 14) return null
   const side = Math.sign(p.pos.x)
+  const farPost = { x: -side * COURT.goalHalfWidth, y: goalY }
   let best: PlayerState | null = null
   for (const t of state.players) {
     if (t.team !== p.team || t.id === p.id || t.role === 'GK') continue
-    const depth = (goalY - t.pos.y) * dir
-    if (depth < 0.8 || depth > 6 || Math.sign(t.pos.x) === side || Math.abs(t.pos.x) > 4.2) continue
+    // There, or arriving as the ball does: within about two metres of the far post, off the line, on
+    // the far side (a runner stops at his target: he is not extrapolated past it).
+    const tBall = dist(p.pos, t.pos) / 12 + 0.15
+    const arrives = t.aiState === 'run' && dist(t.pos, t.aiTarget) < Math.hypot(t.vel.x, t.vel.y) * tBall
+    const at = arrives ? t.aiTarget : { x: t.pos.x + t.vel.x * tBall, y: t.pos.y + t.vel.y * tBall }
+    const depth = (goalY - at.y) * dir
+    if (depth < 0.5 || Math.sign(at.x) === side || dist(at, farPost) > 2.2) continue
+    // Nearly there when it is played (with the time of the Lab drill: there).
+    if (dist(t.pos, farPost) > (state.drill ? 2.4 : 3.5)) continue
+    // A teammate in the line of the ball (the man at the front of the area) would take it.
+    const inLine = (o: PlayerState) =>
+      o.team === p.team &&
+      o.id !== p.id &&
+      o.id !== t.id &&
+      dist(closestOnSegment(p.pos, at, o.pos).point, o.pos) < 0.8
+    if (state.players.some(inLine)) continue
     // The keeper counts only if he is right in the line of the ball across (the ball goes past him).
     const keeperAside = (o: PlayerState) =>
-      o.role === 'GK' && dist(closestOnSegment(p.pos, t.pos, o.pos).point, o.pos) > 1.2
-    if (passInterceptable(state, p.team, p.pos, t.pos, 0.12, keeperAside)) continue
+      o.role === 'GK' && dist(closestOnSegment(p.pos, at, o.pos).point, o.pos) > 1.2
+    if (passInterceptable(state, p.team, p.pos, at, 0.12, keeperAside)) continue
     if (!best || Math.abs(t.pos.x) < Math.abs(best.pos.x)) best = t
   }
   return best
@@ -867,15 +908,22 @@ export function twoOnKeeperMate(state: MatchState, p: PlayerState): PlayerState 
   for (const t of state.players) {
     if (t.team !== p.team || t.id === p.id || t.role === 'GK') continue
     const d = depth(t)
-    // Up with him (at most 3 m behind), not off at a touch line or past the goal line.
-    if (d < 0.5 || d > myDepth + 3 || Math.abs(t.pos.x) > 8.5 || dist(t.pos, p.pos) > 12) continue
+    // Up with him (at most 4.5 m behind), not off at a touch line or past the goal line.
+    if (d < 0.5 || d > myDepth + 4.5 || Math.abs(t.pos.x) > 8.5 || dist(t.pos, p.pos) > 12) continue
     if (!best || d < depth(best)) best = t
   }
   if (!best) return null
+  // He keeps up: in front of goal by the time the carrier gets there. Otherwise it is a 1 v 0 (the
+  // carrier goes and finishes; nobody is waited for).
+  const finish = { x: clamp(p.pos.x * 0.7, -2.5, 2.5), y: goalY - dir * 5.5 }
+  const mateAt = { x: clamp(best.pos.x, -3, 3), y: goalY - dir * 4.5 }
+  if (estimateTimeToReach(best, mateAt) > estimateTimeToReach(p, finish) + 1) return null
   const lastDepth = Math.max(myDepth, depth(best))
   for (const o of state.players) {
     if (o.team === p.team || o.role === 'GK') continue
-    if (depth(o) < lastDepth + 0.8) return null
+    // (Lab drill: the computer defenders are cones.)
+    if (state.drill && o.id !== state.controlledId) continue
+    if (depth(o) < lastDepth + 0.5) return null
   }
   return best
 }
@@ -889,8 +937,31 @@ export function twoOnKeeperSpot(state: MatchState, carrier: PlayerState, mate: P
     Math.abs(carrier.pos.x) > 0.6 ? -Math.sign(carrier.pos.x) : Math.sign(mate.pos.x - carrier.pos.x) || 1
   // Far out he stays wide (a pass across the keeper is then easy); close in he arrives at the post.
   const wide = clamp(1.8 + (carrierDepth - 5) * 0.35, 1.8, 4.5)
-  const depth = clamp(carrierDepth - 2.5, 1.8, 12)
+  const depth = clamp(carrierDepth - 3.5, 1.5, 12)
   return { x: side * wide, y: goalY - dir * depth }
+}
+
+/** An outfield opponent stands right in the line from the carrier to `to`. */
+function blockedByOpponent(state: MatchState, p: PlayerState, to: Vec2): boolean {
+  return state.players.some(
+    (o) =>
+      o.team !== p.team && o.role !== 'GK' && dist(closestOnSegment(p.pos, to, o.pos).point, o.pos) < 0.7,
+  )
+}
+
+/** A heading bent round anybody standing right in the way (instead of running into him). */
+function roundOpponents(state: MatchState, p: PlayerState, towards: Vec2): Vec2 {
+  let heading = towards
+  for (const o of state.players) {
+    if (o.team === p.team || o.role === 'GK') continue
+    const rel = sub(o.pos, p.pos)
+    const ahead = rel.x * heading.x + rel.y * heading.y
+    const side = rel.x * -heading.y + rel.y * heading.x
+    if (ahead < 0 || ahead > 2.5 || Math.abs(side) > 1.2) continue
+    const s = side > 0 ? -1 : 1
+    heading = normalize({ x: heading.x + -heading.y * s * 0.9, y: heading.y + heading.x * s * 0.9 })
+  }
+  return heading
 }
 
 /**
@@ -905,13 +976,12 @@ function twoOnKeeperBehaviour(
   mate: PlayerState,
   goal: Vec2,
   actions: AIActions,
-  rng: SeededRandom,
   decide: boolean,
 ): void {
   const dir = state.teams[p.team].attackDir
   // Drive at the goal on his own side of it (the keeper has to come across to him).
   const target = { x: clamp(p.pos.x * 0.7, -2.5, 2.5), y: goal.y - dir * 4 }
-  const heading = normalize(sub(target, p.pos))
+  const heading = roundOpponents(state, p, normalize(sub(target, p.pos)))
   p.moveIntent = { x: heading.x * 0.9, y: heading.y * 0.9 }
   p.sole = false
   const toGoal = dist(p.pos, goal)
@@ -927,21 +997,28 @@ function twoOnKeeperBehaviour(
   // Pass across: the second man is in front of goal and the keeper is not in the line of the ball.
   const keeperAside = (o: PlayerState) =>
     o.role === 'GK' && dist(closestOnSegment(p.pos, mate.pos, o.pos).point, o.pos) > 1.3
-  const laneOpen = !passInterceptable(state, p.team, p.pos, mate.pos, 0.12, keeperAside)
-  const mateReady = mateToGoal < 7.5 && Math.abs(mate.pos.x) < 4.5 && dist(mate.pos, p.pos) > 2.5
+  // (Somebody standing in the line shuts it in the Lab drill too.)
+  const laneOpen =
+    !passInterceptable(state, p.team, p.pos, mate.pos, 0.12, keeperAside) &&
+    !blockedByOpponent(state, p, mate.pos)
+  // In front of goal for the tap-in: the ball goes as soon as he is close enough.
+  const mateReady = mateToGoal < 5.5 && Math.abs(mate.pos.x) < 4.5 && dist(mate.pos, p.pos) > 2.5
   // Keeper cheating across to the second man's side (covering the pass): the carrier's side is open.
   const side = Math.sign(mate.pos.x - p.pos.x) || 1
   const keeperCoversPass = keeper !== null && keeper.pos.x * side > 0.8 && keeperDist > 2.5
-  if (laneOpen && mateReady && !keeperCoversPass && rng.chance(0.9)) {
+  // The ball across for the sure goal whenever it is on; he shoots himself only when it is not.
+  if (laneOpen && mateReady) {
     p.aiDecision = 'twoOnKeeperPass'
     // Firm and to his feet, a touch ahead of him towards the goal (he is arriving).
     const to = { x: mate.pos.x + mate.vel.x * 0.15, y: mate.pos.y + mate.vel.y * 0.15 }
-    actions.pass(p, sub(to, p.pos), false, mate)
+    actions.pass(p, sub(to, p.pos), false, mate, undefined, 8)
     mate.aiSetPieceTimer = Math.max(mate.aiSetPieceTimer, 1.8)
     return
   }
-  // Waiting is fine while the second man is still arriving and nobody is on him.
-  if (!keeperCoversPass && !mateReady && keeperDist > 3 && toGoal > 4.5) return
+  // No standing about for him: carried on only while he is a moment from being ready, with the
+  // way to him open. Otherwise the carrier finishes himself.
+  const soon = mateToGoal < 7.5 || estimateTimeToReach(mate, twoOnKeeperSpot(state, p, mate)) < 0.6
+  if (!keeperCoversPass && !mateReady && laneOpen && soon && keeperDist > 3 && toGoal > 4.5) return
   // Finish himself: placed low into the corner the keeper is not covering.
   const kx = keeper ? keeper.pos.x : 0
   const corner = kx > p.pos.x * 0.3 ? -1 : 1
@@ -998,17 +1075,7 @@ function breakawayBehaviour(
   const target = state.drill
     ? { x: clamp(p.pos.x * 0.3, -1.5, 1.5), y: goal.y - dir * 5.5 }
     : { x: clamp(p.pos.x * 0.6, -3, 3), y: goal.y - dir * 5.5 }
-  let heading = normalize(sub(target, p.pos))
-  // Round anybody standing in his way (bending past him rather than running into him).
-  for (const o of state.players) {
-    if (o.team === p.team || o.role === 'GK') continue
-    const rel = sub(o.pos, p.pos)
-    const ahead = rel.x * heading.x + rel.y * heading.y
-    const side = rel.x * -heading.y + rel.y * heading.x
-    if (ahead < 0 || ahead > 2.5 || Math.abs(side) > 1.2) continue
-    const s = side > 0 ? -1 : 1
-    heading = normalize({ x: heading.x + -heading.y * s * 0.9, y: heading.y + heading.x * s * 0.9 })
-  }
+  const heading = roundOpponents(state, p, normalize(sub(target, p.pos)))
   p.moveIntent = { x: heading.x * 0.9, y: heading.y * 0.9 }
   let chaser = Infinity
   let keeperDist = Infinity

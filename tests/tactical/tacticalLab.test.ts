@@ -138,6 +138,62 @@ describe('Tactical Lab scenarios', () => {
     // (25 scenarios x 12 attempts: about 8 s alone, more with the whole suite in parallel.)
   }, 60000)
 
+  it('back post: the man is a metre or two from the far post when the ball across gets to him', () => {
+    const sc = SCENARIOS.backPost
+    const gaps: number[] = []
+    for (let k = 0; k < 20; k++) {
+      const team = (k % 2) as TeamId
+      const sim = labSim(900 + k)
+      const s = sim.state
+      s.teams[team].tactics.formation = sc.attackFormation
+      s.teams[team].tactics.priorities = demoPriorities('backPost')
+      s.drill = true
+      sim.step()
+      applyScenario(s, sc, team)
+      sim.drainEvents()
+      let side = 0
+      let done = false
+      for (let i = 0; i < 60 * 6 && !done; i++) {
+        sim.step()
+        for (const e of sim.drainEvents()) {
+          if (e.type === 'PassStarted' && sim.player(e.playerId).aiDecision === 'backPost')
+            side = Math.sign(sim.player(e.playerId).pos.x)
+          if (e.type === 'PossessionChanged' && e.team !== team) done = true
+          if (!done && e.type === 'PassCompleted' && side !== 0) {
+            const r = sim.player(e.receiverId)
+            gaps.push(Math.hypot(r.pos.x + side * 1.5, r.pos.y - s.teams[team].attackDir * 20))
+            done = true
+          }
+        }
+      }
+    }
+    expect(gaps.length).toBeGreaterThanOrEqual(17)
+    for (const g of gaps) expect(g).toBeLessThan(2.3)
+  })
+
+  it('2 v 0 (match defending): the ball is squared for the tap-in, hardly ever shot by the carrier', () => {
+    let squared = 0
+    let goals = 0
+    for (let k = 0; k < 20; k++) {
+      const team = (k % 2) as TeamId
+      const sim = labSim(900 + k)
+      sim.step()
+      applyScenario(sim.state, SCENARIOS.twoOnKeeper, team)
+      sim.drainEvents()
+      let out: ScenarioOutcome | null = null
+      for (let t = 0; !out; t += DT) {
+        sim.step()
+        const ev = sim.drainEvents()
+        for (const e of ev)
+          if (e.type === 'PassStarted' && sim.player(e.playerId).aiDecision === 'twoOnKeeperPass') squared++
+        out = scenarioOutcome(ev, team, t, SCENARIOS.twoOnKeeper)
+      }
+      if (out === 'goal') goals++
+    }
+    expect(squared).toBeGreaterThanOrEqual(18)
+    expect(goals).toBeGreaterThanOrEqual(18)
+  })
+
   it('drill defence + demonstration: the moves are played to a goal at least nine times in ten each', () => {
     // The Lab's default (drill defence, demonstration): the computer defenders move and mark but do
     // not win the ball, the keeper is a practice keeper. Every rotation scenario, 10 attempts each.

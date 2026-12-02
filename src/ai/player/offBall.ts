@@ -1,7 +1,8 @@
 /** Off-ball decisions: press, chase, cover, support or attacking runs. */
-import { addScaled, dist, normalize, sub } from '../../core/math/vec2'
+import { addScaled, dist, normalize, sub, type Vec2 } from '../../core/math/vec2'
 import type { MatchState, PlayerState } from '../../simulation/MatchState'
 import { COURT } from '../../simulation/SimulationConfig'
+import { estimateTimeToReach } from '../../physics/PlayerPhysics'
 import { dynamicAnchor } from '../positioning/Formation'
 import { attackingRole, defensiveRole } from '../team/roles'
 import { KEEPER_BALL_ALA_DROP, pressEngageDistance } from '../common'
@@ -22,7 +23,7 @@ import {
   squareOptionSpot,
   supportPosition,
 } from '../team/attacking'
-import { interceptPoint, passInterception, receivePoint } from '../passing'
+import { interceptPoint, passInterceptable, passInterception, receivePoint } from '../passing'
 import { isBreakaway, twoOnKeeperMate, twoOnKeeperSpot } from './carrier'
 import { avoidReserved, moveStarted, rotationMove } from '../team/rotations'
 import { individualTarget } from './individual'
@@ -61,7 +62,10 @@ export function offBallDecision(
     if (ball.mode === 'free') {
       p.aiState = 'chase'
       // A pass to him: meet it (stepping on towards it); a loose ball: the quickest point to win it.
-      p.aiTarget = ball.intendedReceiverId === p.id ? receivePoint(state, p) : interceptPoint(state, p)
+      p.aiTarget =
+        ball.intendedReceiverId === p.id
+          ? (tapInPoint(state, p) ?? receivePoint(state, p))
+          : interceptPoint(state, p)
     } else if (owner && owner.role === 'GK') {
       // A keeper playing with his feet (he may not pick it up): go straight for the ball to win it.
       p.aiState = 'chase'
@@ -210,4 +214,29 @@ export function offBallDecision(
     p.aiState = 'cover'
     p.aiTarget = markingPosition(state, p, [winnerId, helperId])
   }
+}
+
+/**
+ * A ball across to a man in front of goal by a post: he waits for it there and taps it in (the point
+ * of the ball's line nearest to him) instead of coming to meet it away from the empty net — unless an
+ * opponent could cut it out on the way. Null when it is not such a ball.
+ */
+export function tapInPoint(state: MatchState, p: PlayerState): Vec2 | null {
+  const b = state.ball
+  if (b.isShot || b.lastTouchTeam !== p.team || b.landing !== null) return null
+  const goalY = state.teams[p.team].attackDir * COURT.halfLength
+  // Where he is, or (still arriving) where his run in front of goal ends.
+  const run = p.aiRunTarget
+  const arriving = p.aiRunTimer > 0 && Math.abs(goalY - run.y) < 4 && dist(run, p.pos) < 6
+  const spot = arriving ? run : p.pos
+  const speed = Math.hypot(b.vel.x, b.vel.y)
+  if (Math.abs(goalY - spot.y) > 4 || Math.abs(spot.x) > 4 || speed < 2) return null
+  const line = normalize(b.vel)
+  const along = (spot.x - b.pos.x) * line.x + (spot.y - b.pos.y) * line.y
+  if (along <= 0) return null
+  const point = addScaled(b.pos, line, along)
+  if (dist(point, spot) > 1.8 || Math.abs(point.y) > COURT.halfLength - 0.4) return null
+  // He has to be there with the ball.
+  if (dist(point, p.pos) > 1 && estimateTimeToReach(p, point) > along / speed + 0.1) return null
+  return passInterceptable(state, p.team, b.pos, point, 0.12, (o) => o.role === 'GK') ? null : point
 }

@@ -178,9 +178,9 @@ export function backPostSpot(state: MatchState, p: PlayerState): Vec2 | null {
   const dir = state.teams[p.team].attackDir
   const goalY = dir * COURT.halfLength
   if (Math.abs(owner.pos.x) < 2.5 || (goalY - owner.pos.y) * dir > 15) return null
-  // A couple of metres off the line on the far side: open for the ball across (past the keeper) and
-  // for the tap-in.
-  const spot = { x: -Math.sign(owner.pos.x) * 2, y: goalY - dir * 2.8 }
+  // About 1.4 m from the far post (1.9 m across, 1.3 m off the line): open for the ball across (past
+  // the keeper) and the tap-in into the empty net.
+  const spot = { x: -Math.sign(owner.pos.x) * 1.9, y: goalY - dir * 1.3 }
   let best: PlayerState | null = null
   for (const t of state.players) {
     if (t.team !== p.team || t.role === 'GK' || t.id === owner.id || deepestOutfield(state, p.team) === t.id)

@@ -90,7 +90,8 @@ describe('pressing height', () => {
   function defDepth(pressing: TeamTactics['pressing']): number {
     let depth = 0
     let n = 0
-    for (const seed of [1, 2, 3, 4, 5, 6]) {
+    // (Twelve matches: with six the difference moved by half a metre between seed sets.)
+    for (let seed = 1; seed <= 12; seed++) {
       const m = sim([{ pressing, rotations: false }], seed)
       const s = m.state
       for (let i = 0; i < TICK_RATE * 90; i++) {

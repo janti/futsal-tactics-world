@@ -155,6 +155,14 @@ export function predictPassTarget(
         const rl = Math.hypot(run.x, run.y)
         const rk = rl > 3.5 ? 3.5 / rl : 1
         target = { x: receiver.pos.x + run.x * rk, y: receiver.pos.y + run.y * rk }
+        // A run that ends in front of goal (the back post) ends there: not led past it, over the line.
+        const stop = receiver.aiTarget
+        if (
+          receiver.aiState === 'run' &&
+          Math.abs(stop.y) > COURT.halfLength - 3 &&
+          dist(receiver.pos, stop) < rl * rk
+        )
+          target = stop
         continue
       }
       const k = l > 1 ? 1 / l : 1

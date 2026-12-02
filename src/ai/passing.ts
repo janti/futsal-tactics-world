@@ -230,6 +230,8 @@ export function passInterceptable(
     const pt = addScaled(from, dirV, Math.min(travelled, d))
     for (const o of state.players) {
       if (o.team === team || ignore?.(o)) continue
+      // (Lab drill: the computer's outfield defenders let passes go by.)
+      if (state.drill && o.role !== 'GK' && o.id !== state.controlledId) continue
       if (o.role === 'GK' && dist(o.pos, { x: 0, y: -state.teams[o.team].attackDir * COURT.halfLength }) > 7)
         continue
       const gap = dist(o.pos, pt)

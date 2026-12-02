@@ -669,8 +669,11 @@ function advanceCombination(state: MatchState, team: TeamId, r: Rotation, emit?:
     } else endRotation(state, team, false, 'otherReceiver', emit)
     return
   }
-  if (r.kind === 'backPost' && !r.swapped && state.time - r.started > ROTATION.backPostSwap)
-    swapBackPost(state, team, r)
+  // The swap (no ball across yet) — but not once the back-post man is there waiting for it.
+  if (r.kind === 'backPost' && !r.swapped && state.time - r.started > ROTATION.backPostSwap) {
+    const post = r.moves.find((m) => m.job === 'post')
+    if (!post || dist(state.players[post.id]!.pos, post.target) > 1.5) swapBackPost(state, team, r)
+  }
 }
 
 /** Isolation: done when the dribbler gets past his man or shoots; off if a second defender comes. */
@@ -1028,6 +1031,8 @@ export function drillRunner(state: MatchState, p: PlayerState): PlayerState | nu
   for (const m of r.moves) {
     if ((m.job !== 'run' && m.job !== 'post') || m.id === p.id || !moveStarted(state, m)) continue
     const t = state.players[m.id]!
+    // The back-post move is played to the man at the far post, once he is there (not the front man).
+    if (r.kind === 'backPost' && (m.job !== 'post' || dist(t.pos, m.target) > 1)) continue
     // He has arrived (within 3 m of his target, or past his first point and goal-side of the ball).
     const arrived =
       dist(t.pos, m.target) < 3 ||
@@ -1058,6 +1063,27 @@ export function rotationRunPending(state: MatchState, p: PlayerState): boolean {
   const r = state.rotation[p.team]
   if (!r || r.carrierId !== p.id || r.until - state.time < 0.8 || r.kind === 'wallPass') return false
   return r.moves.some(
-    (m) => m.job === 'run' && m.id !== p.id && dist(state.players[m.id]!.pos, m.target) > 2.5,
+    (m) =>
+      (m.job === 'run' || m.job === 'post') &&
+      m.id !== p.id &&
+      dist(state.players[m.id]!.pos, m.target) > 2.5,
   )
+}
+
+/**
+ * Back post: the carrier of the move waits for the man arriving at the far post (the ball across
+ * goes when he is there); true while that run is still on its way.
+ */
+export function backPostPending(state: MatchState, p: PlayerState): boolean {
+  const r = state.rotation[p.team]
+  if (!r || r.kind !== 'backPost' || r.carrierId !== p.id || r.until - state.time < 0.5) return false
+  const post = r.moves.find((m) => m.job === 'post')
+  if (!post || dist(state.players[post.id]!.pos, post.target) <= 1.2) return false
+  // Worth waiting for only with the way across open (his own marker comes with him).
+  // (Lab drill: nor does the carrier's own man, who cannot take the ball, shut it.)
+  const aside = [markerOf(state, state.players[post.id]!), state.drill ? markerOf(state, p) : -1]
+  if (!pathFree(state, p.team, p.pos, post.target, 0.9, aside)) return false
+  // ...and only for a man who is nearly there.
+  const [hold, eta] = state.drill ? [3, 2.5] : [2.2, 1.7]
+  return p.aiHoldTimer < hold && estimateTimeToReach(state.players[post.id]!, post.target) < eta
 }

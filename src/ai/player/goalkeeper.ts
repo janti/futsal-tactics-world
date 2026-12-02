@@ -163,8 +163,10 @@ export function goalkeeperBehaviour(
 
   // Claim loose balls in the penalty area when the keeper gets there first (unless the
   // second-possession rule forbids him to play it again).
+  // (The practice keeper leaves the attackers' passes alone.)
   if (
     ball.mode === 'free' &&
+    !(practice && ball.lastTouchTeam !== p.team) &&
     ball.keeperRetouchId !== p.id &&
     dist(ball.pos, goal) < COURT.penaltyAreaRadius + 0.5
   ) {

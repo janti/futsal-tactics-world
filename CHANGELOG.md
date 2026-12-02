@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Back post and 2 v 0: the sure goal
+
+- Back post: the man goes to about 1.4 m from the far post (was 2.8 m off the line), the carrier keeps
+  the ball for him while the way across is open, and he waits there for the ball instead of running
+  back to meet it. A ball led into his run no longer goes past him over the line. Lab (drill): he is
+  1.3 m from the far post when the ball arrives (median of 39, at most 2.05 m).
+- Nobody is waited for: with no way open to a teammate the carrier shoots. A 2 v 0 is one only when the
+  second man keeps up (otherwise it is a 1 v 0 and he finishes), somebody standing in the line shuts
+  the pass in the Lab drill too, the drill's slow-down is gone and shots from up to 9.5 m are allowed
+  there. Standing with the ball within 10 m in the drill: 0.97 s -> 0.09 s per attempt; the 1 v 0
+  drill is shot by the carrier 40 of 40 times (was 0). The back-post carrier waits only for a man who
+  is nearly there, and takes a good sight of goal all the same.
+- 2 v 0: the ball is squared for the tap-in whenever it is on; the carrier shoots only when it is not.
+  The second man may be up to 4.5 m behind (was 3 m). Lab, match defending: squared 36 -> 40 of 40,
+  goals 33 -> 39.
+- Lab drill: 2 v 0 is recognised behind the cones, passes are judged without them, and the practice
+  keeper leaves the attackers' passes alone. All moves still about 99 % goals.
+- AI vs AI over 144 min per formation: unchanged within noise (3-1 shots 57.5 -> 56.8, 4-0 26.5 -> 30.8,
+  2-2 37.8 -> 44.0 per 36 min). The ball across stays rare in matches (a defender is usually in its line).
+
 ### Milestone 6 — rotation library, second round
 
 - The keeper is the last resort: no circulation passes back to him; with nothing on the carrier

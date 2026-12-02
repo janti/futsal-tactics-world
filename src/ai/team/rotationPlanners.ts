@@ -459,7 +459,8 @@ export function backPostSpots(state: MatchState, team: TeamId, c: PlayerState) {
   const goalY = goalYOf(state, team)
   const side = Math.sign(c.pos.x) || 1
   return {
-    back: { x: -side * 2, y: goalY - dir * 2.8 },
+    // About 1.4 m from the far post (1.9 m across, 1.3 m off the line): the tap-in into the empty net.
+    back: { x: -side * 1.9, y: goalY - dir * 1.3 },
     top: { x: -side * 2.5, y: goalY - dir * 8 },
     front: { x: side * 0.8, y: goalY - dir * 6 },
   }
