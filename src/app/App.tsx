@@ -8,7 +8,7 @@ import { PlayerScaleSelect } from '../ui/menus/PlayerScaleSelect'
 import { CAMERA_PRESET_ORDER, type CameraPresetId } from '../camera/CameraSettings'
 import { GRAPHICS_PRESET_ORDER, type GraphicsPreset } from '../rendering/ThreeRenderer'
 import { Hud, ControlsPanel } from '../ui/hud/Hud'
-import { MatchEnd } from '../ui/hud/MatchEnd'
+import { HalfTime, MatchEnd } from '../ui/hud/MatchEnd'
 import { QuickMatchSetupScreen } from '../ui/menus/QuickMatchSetup'
 import { useUi } from '../ui/store'
 import { useT } from '../ui/useT'
@@ -183,6 +183,7 @@ function MatchScreen() {
   const matchKey = useUi((s) => s.matchKey)
   const paused = useUi((s) => s.paused)
   const result = useUi((s) => s.result)
+  const halftime = useUi((s) => s.halftime !== null)
   const labOpen = useUi((s) => s.cameraLabOpen)
   const tacticalLab = useUi((s) => s.lab !== null)
 
@@ -199,7 +200,7 @@ function MatchScreen() {
       <Hud />
       {tacticalLab && !paused && <TacticalLab />}
       {labOpen && !result && !tacticalLab && <CameraLab />}
-      {result ? <MatchEnd /> : paused && <PauseMenu />}
+      {result ? <MatchEnd /> : halftime ? <HalfTime /> : paused && <PauseMenu />}
     </div>
   )
 }

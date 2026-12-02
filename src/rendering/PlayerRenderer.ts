@@ -21,7 +21,7 @@ import { PlayerModel, type KitMaterials } from './PlayerModel'
 export const PLAYER_VISUAL_SCALE = 1.12
 
 /** Controlled-player marker: stands out from the wooden floor, the blue surround and every kit. */
-export const CONTROLLED_COLOR = 0xff1fc7
+export const CONTROLLED_COLOR = 0x00c23c
 
 /** Player size options offered in the settings (1 = true size). */
 export const PLAYER_SCALE_OPTIONS = [1, 1.06, 1.12] as const
@@ -104,7 +104,7 @@ export class PlayerRenderer {
     this.lastX = state.players.map((p) => p.pos.x)
     this.lastY = state.players.map((p) => p.pos.y)
 
-    // Controlled-player indicator: magenta ring + facing chevron on the floor.
+    // Controlled-player indicator: green ring + facing chevron on the floor.
     this.selection = new Group()
     const ringMat = new MeshBasicMaterial({
       color: new Color(CONTROLLED_COLOR),
@@ -112,7 +112,7 @@ export class PlayerRenderer {
       opacity: 0.95,
       depthWrite: false,
     })
-    const ring = new Mesh(new RingGeometry(0.46, 0.56, 32), ringMat)
+    const ring = new Mesh(new RingGeometry(0.45, 0.6, 32), ringMat)
     ring.rotation.x = -Math.PI / 2
     this.selection.add(ring)
     const chev = new Shape()

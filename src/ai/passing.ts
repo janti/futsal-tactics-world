@@ -18,6 +18,11 @@ import { difficultyFor, scoringValue, spaceAhead } from './common'
  * which made receivers back-pedal before taking the ball.
  */
 export function interceptPoint(state: MatchState, p: PlayerState): Vec2 {
+  return meetBall(state, p).point
+}
+
+/** Where he can meet a moving ball and when (seconds; Infinity: not before it stops, leaves or 2.5 s). */
+export function meetBall(state: MatchState, p: PlayerState): { point: Vec2; time: number } {
   const ball = state.ball
   let pos = ball.pos
   let vel = ball.vel
@@ -25,16 +30,19 @@ export function interceptPoint(state: MatchState, p: PlayerState): Vec2 {
   const reach = 0.55
   for (let t = 0; t < 2.5; t += h) {
     const gap = dist(p.pos, pos)
-    if (gap <= reach) return p.pos
+    if (gap <= reach) return { point: p.pos, time: t }
     const at = addScaled(pos, normalize(sub(p.pos, pos)), reach)
-    if (estimateTimeToReach(p, at) <= t) return at
+    if (estimateTimeToReach(p, at) <= t) return { point: at, time: t }
     const s = len(vel)
-    if (s < 0.05) break
+    if (s < 0.05) return { point: pos, time: estimateTimeToReach(p, at) }
     const ns = Math.max(0, s - (BALL.rollingDecel + BALL.rollingDrag * s) * h)
     vel = { x: (vel.x / s) * ns, y: (vel.y / s) * ns }
-    pos = addScaled(pos, vel, h)
+    const next = addScaled(pos, vel, h)
+    // It runs out of the court there: he goes for it as far as the line.
+    if (Math.abs(next.x) > COURT.halfWidth || Math.abs(next.y) > COURT.halfLength) break
+    pos = next
   }
-  return pos
+  return { point: pos, time: Infinity }
 }
 
 /**
@@ -106,10 +114,10 @@ export function progressivePass(state: MatchState, p: PlayerState, careful = fal
     const d = dist(t.pos, p.pos)
     if (d > 18) continue
     const lane = laneOpenness(state, p.team, p.pos, t.pos)
-    if (lane < (careful ? 1.3 : 0.9)) continue
+    if (lane < (careful ? 1.1 : 0.9)) continue
     let space = Infinity
     for (const o of state.players) if (o.team !== p.team) space = Math.min(space, dist(o.pos, t.pos))
-    if (space < (careful ? 2.6 : 1.6)) continue
+    if (space < (careful ? 2 : 1.6)) continue
     if (passInterceptable(state, p.team, p.pos, t.pos, careful ? 0.15 : FORWARD_PASS_READ)) continue
     const score =
       progress * 0.12 +
@@ -304,7 +312,9 @@ export function safePassOption(
     const score =
       Math.min(lane, 3) +
       Math.min(space, 4) * 0.4 +
-      progress * 0.4 -
+      progress * 0.4 +
+      // Forward or to a side before back: back only when that is the one safe ball (or much the safer).
+      (progress > -0.2 ? Math.min(progress, 1) * 0.8 : Math.max(progress, -1) * 1.5 - 0.8) -
       Math.abs(d - 8) * 0.05 +
       rng.range(-0.1, 0.1)
     if (score > bestScore) {

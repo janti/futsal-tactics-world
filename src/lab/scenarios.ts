@@ -548,6 +548,9 @@ export function applyScenario(state: MatchState, sc: Scenario, attackTeam: TeamI
   b.blockedTouchId = null
   b.landing = null
   b.duel = null
+  b.contest = null
+  state.lastPass = null
+  state.lastShot = null
 
   if (state.humanTeam !== null) {
     if (state.humanTeam === attackTeam) state.controlledId = carrier.id

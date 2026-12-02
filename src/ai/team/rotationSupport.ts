@@ -195,7 +195,7 @@ export const facingUp = (state: MatchState, p: PlayerState): number =>
  * in the attacking half — may turn for a shot or the last pass.
  */
 export function manOnBack(state: MatchState, p: PlayerState): PlayerState | null {
-  if (facingUp(state, p) > 0.15) return null
+  if (facingUp(state, p) > -0.2) return null
   const dir = state.teams[p.team].attackDir
   if (isPivotNow(state, p)) return null
   const f = { x: Math.cos(p.facing), y: Math.sin(p.facing) }
@@ -207,7 +207,7 @@ export function manOnBack(state: MatchState, p: PlayerState): PlayerState | null
     const dx = o.pos.x - p.pos.x
     const dy = o.pos.y - p.pos.y
     // Behind him (or level on the goal side): the way he would have to turn.
-    if (Math.hypot(dx, dy) > 2 || (dx * f.x + dy * f.y > 0.4 && dy * dir < 0.3)) continue
+    if (Math.hypot(dx, dy) > 1.6 || (dx * f.x + dy * f.y > 0.4 && dy * dir < 0.3)) continue
     if (dy * dir < -0.3) continue
     if (!best || dist(o.pos, p.pos) < dist(best.pos, p.pos)) best = o
   }

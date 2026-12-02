@@ -392,7 +392,12 @@ function setBackPass(state: MatchState, p: PlayerState): PlayerState | null {
     if (up > 1.5 || d < 2.5 || d > 14) continue
     const space = spaceAround(state, t)
     if (space < 1.5 || passInterceptable(state, p.team, p.pos, t.pos)) continue
-    const score = Math.min(space, 5) + Math.min(laneOpenness(state, p.team, p.pos, t.pos), 3) - d * 0.12
+    const score =
+      Math.min(space, 5) +
+      Math.min(laneOpenness(state, p.team, p.pos, t.pos), 3) -
+      d * 0.12 -
+      // (To a side rather than back.)
+      Math.max(0, -up - 1.5) * 0.5
     if (score > bestScore) {
       bestScore = score
       best = t
@@ -572,7 +577,7 @@ export function carrierOptions(
   // (The purpose of the pohjakasi: it comes before anything else up the court but a chance.)
   const base31 = state.teams[p.team].tactics.formation === '3-1'
   if (p.aiHoldTimer > (base31 ? 0.15 : 0.3)) {
-    const pivot = pivotPass(state, p, base31 ? PIVOT_PASS_LANE : PIVOT_PASS_LANE + 0.2)
+    const pivot = pivotPass(state, p, PIVOT_PASS_LANE)
     if (pivot)
       out.push({
         kind: 'pivot',
@@ -701,12 +706,12 @@ export function carrierOptions(
   // found to feet.
   const t = state.teams[p.team].tactics
   const patient = t.rotations && t.formation !== '2-2' && c.toGoal > 17
-  if (!c.open || c.pressure > 0.35 || p.aiHoldTimer > attr(a.vision, 0.9, 0.5)) {
-    const ahead = progressivePass(state, p, patient)
+  if (!c.open || c.pressure > 0.2 || p.aiHoldTimer > attr(a.vision, 0.6, 0.3)) {
+    const ahead = progressivePass(state, p, patient && c.pressure < 0.35)
     if (ahead)
       out.push({
         kind: 'progressive',
-        utility: (patient ? 0.48 : 0.6) + shotValue(state, p.team, ahead.pos, 1, 0) * 0.1,
+        utility: (patient ? 0.58 : 0.64) + shotValue(state, p.team, ahead.pos, 1, 0) * 0.1,
         act: (x) => x.pass(p, sub(ahead.pos, p.pos), false, ahead),
       })
   }
@@ -786,6 +791,10 @@ export function carrierOptions(
     p.aiHoldTimer < (state.drill ? 3 : 2)
   if (!waitForRun && (c.pressure > 0.45 || p.aiHoldTimer > circulateAfter)) {
     const safe = safePassOption(state, p, c.pressure, rng)
+    // Nothing on ahead or to a side yet and no real pressure: he keeps it a moment longer (a lane may
+    // open) rather than playing it back at once.
+    const back = safe !== null && (p.pos.y - safe.pos.y) * state.teams[p.team].attackDir > 2.5 && !state.drill
+    if (back && c.pressure < 0.45 && p.aiHoldTimer < circulateAfter + 1) return out
     if (safe)
       out.push({ kind: 'circulate', utility: 0.4, act: (x) => x.pass(p, sub(safe.pos, p.pos), false, safe) })
     else {

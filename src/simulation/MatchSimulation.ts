@@ -12,7 +12,14 @@
 import { angleDiff, attr, clamp, rateToChance } from '../core/math/scalar'
 import { SeededRandom, deriveSeed } from '../core/random/SeededRandom'
 import { add, addScaled, angleOf, dist, fromAngle, len, normalize, sub, type Vec2 } from '../core/math/vec2'
-import { assistControlledPlayer, outsideClearanceArea, updateAI, type AIActions } from '../ai/BasicAI'
+import {
+  assistControlledPlayer,
+  outsideClearanceArea,
+  quickestToBall,
+  updateAI,
+  type AIActions,
+} from '../ai/BasicAI'
+import { meetBall } from '../ai/passing'
 import { baseAnchor } from '../ai/positioning/Formation'
 import { emptyRotationStats, emptyRotationTeam } from '../ai/team/rotations'
 import { DEFAULT_TACTICS, mergeTactics, type TeamTactics } from './Tactics'
@@ -43,6 +50,7 @@ import {
   PASS,
   CHIP,
   MARKED_PASS,
+  LOOSE_BALL,
   PLAYER,
   POST_X,
   SIDE_SHOT,
@@ -140,6 +148,7 @@ export class MatchSimulation implements AIActions {
     this.applyCommands(commands)
     this.updatePhase()
     this.updateNearestDefenderSwitch()
+    this.updateLooseBall()
     updateAI(s, this, this.rng, DT)
     if (s.controlledId !== null) assistControlledPlayer(s, this.player(s.controlledId))
     this.lockSetPieceTaker()
@@ -317,6 +326,7 @@ export class MatchSimulation implements AIActions {
     s.ball.isShot = true
     s.ball.shotPlaced = false
     s.ball.intendedReceiverId = null
+    s.lastShot = { playerId: p.id, team: p.team, time: s.time }
     this.emit({ type: 'ShotTaken', tick: s.tick, playerId: p.id, team: p.team, speed: Math.hypot(h.x, h.y) })
   }
 
@@ -447,6 +457,7 @@ export class MatchSimulation implements AIActions {
     s.ball.isShot = true
     s.ball.shotPlaced = plan.placed
     s.ball.intendedReceiverId = null
+    s.lastShot = { playerId: p.id, team: p.team, time: s.time }
     this.emit({ type: 'ShotTaken', tick: s.tick, playerId: p.id, team: p.team, speed: plan.speed })
   }
 
@@ -554,6 +565,7 @@ export class MatchSimulation implements AIActions {
     b.lastKickerId = p.id
     b.landing = null
     b.duel = null
+    b.contest = null
     p.touchCooldown = PLAYER.kickCooldown
     p.action = fromHands ? 'throw' : action
     p.actionTime = 0
@@ -829,8 +841,11 @@ export class MatchSimulation implements AIActions {
       b.vz = 0
     }
     this.updateKeeperRetouch(p)
+    if (wasPass && passer !== null) s.lastPass = { from: passer, to: p.id }
+    else if (s.lastPass?.to !== p.id) s.lastPass = null
     b.ownerId = p.id
     b.duel = null
+    b.contest = null
     b.mode = 'controlled'
     if (b.blockedTouchId !== p.id) b.blockedTouchId = null
     b.lastTouchId = p.id
@@ -899,7 +914,29 @@ export class MatchSimulation implements AIActions {
       b.mode = 'free'
       s.phase = 'goal'
       s.phaseTimer = 0
-      const scorer = b.lastTouchId !== null && this.player(b.lastTouchId).team === team ? b.lastTouchId : null
+      const last = b.lastTouchId
+      const ours = last !== null && this.player(last).team === team
+      const shot =
+        s.lastShot && s.lastShot.team === team && s.time - s.lastShot.time < 2.5 ? s.lastShot : null
+      // In off the keeper or a defender: the shooter's goal.
+      const scorer = ours ? last : (shot?.playerId ?? null)
+      const assist =
+        scorer === null
+          ? null
+          : shot && shot.playerId !== scorer
+            ? shot.playerId // a teammate turned his shot in
+            : s.lastPass?.to === scorer
+              ? s.lastPass.from
+              : null
+      s.goals.push({
+        team,
+        scorerId: scorer ?? last,
+        assistId: assist,
+        ownGoal: scorer === null && last !== null,
+        at: (s.half - 1) * s.rules.halfLength + (s.rules.halfLength - s.clock),
+      })
+      s.lastPass = null
+      s.lastShot = null
       this.emit({ type: 'GoalScored', tick: s.tick, team, scorerId: scorer, score: [s.score[0], s.score[1]] })
       return
     }
@@ -943,6 +980,8 @@ export class MatchSimulation implements AIActions {
       if (p.id === b.blockedTouchId) continue
       // Beaten to a marked pass: he does not get a foot to it.
       if (b.duel?.receiverWins && p.id === b.duel.defenderId) continue
+      // Beaten in the contest for a loose ball.
+      if (b.contest && p.id === b.contest.loserId && s.time < b.contest.until) continue
       const dx = b.pos.x - p.pos.x
       const dy = b.pos.y - p.pos.y
       const d = Math.hypot(dx, dy)
@@ -1048,12 +1087,86 @@ export class MatchSimulation implements AIActions {
           }
         }
       }
+      if (!retouchBanned && this.stretchFor(p, b, dx, dy, d, rel)) return true
       if (d < bodyR && b.z < 1.8) {
         this.deflect(p, b, dx / (d || 1), dy / (d || 1))
         return true
       }
     }
     return false
+  }
+
+  /**
+   * A pass not quite to him: as it goes past, the receiver stretches for it — brings it under control
+   * or gets a toe to it. Not with an opponent nearer to the ball than he is.
+   */
+  private stretchFor(p: PlayerState, b: BallState, dx: number, dy: number, d: number, rel: number): boolean {
+    if (p.role === 'GK' || b.intendedReceiverId !== p.id || b.isShot || b.lastTouchId === p.id) return false
+    const a = p.profile.attributes
+    if (d > attr(a.agility, LOOSE_BALL.stretch[0], LOOSE_BALL.stretch[1])) return false
+    if (b.z > PLAYER.ballContactHeight || rel > CONTROL.maxControlSpeed) return false
+    // (While it is still coming nearer he takes it in the normal way.)
+    if (dx * b.vel.x + dy * b.vel.y <= 0) return false
+    if (this.state.players.some((o) => o.team !== p.team && dist(o.pos, b.pos) < d)) return false
+    if (this.rng.chance(attr(a.firstTouch, LOOSE_BALL.stretchControl[0], LOOSE_BALL.stretchControl[1])))
+      this.giveBall(p)
+    else this.heavyTouch(p, b, rel)
+    return true
+  }
+
+  /**
+   * A pass nobody is meant for, or that its receiver cannot get to, belongs to the teammate who gets
+   * there first (the human player's control goes with it). Two opponents reaching a loose ball together
+   * contest it: the winner is drawn from who is nearer to it in time and from their qualities.
+   */
+  private updateLooseBall(): void {
+    const s = this.state
+    const b = s.ball
+    if (s.phase !== 'play' || b.mode !== 'free' || b.isShot || b.lastTouchTeam === null || s.clearance) return
+    if (b.z > 1 && b.landing === null) return
+    const team = b.lastTouchTeam
+    const age = s.time - b.kickTime
+    if (b.landing === null && s.tick % 6 === 0 && (b.intendedReceiverId === null || age > 0.2)) {
+      const now = b.intendedReceiverId !== null ? this.player(b.intendedReceiverId) : null
+      const skip = age < 0.6 ? b.lastTouchId : null
+      const best = now && (now.team !== team || now.role === 'GK') ? null : quickestToBall(s, team, skip)
+      if (best && best.id !== now?.id) {
+        const gain = (now ? meetBall(s, now).time : Infinity) - meetBall(s, best).time
+        if (gain > 0.35) {
+          // (After a deflection or a heavy touch it is a loose ball, not a pass.)
+          if (b.lastKickerId !== null && b.duel === null) b.intendedReceiverId = best.id
+          const c = s.controlledId
+          if (team === s.humanTeam && c !== null && c !== best.id && s.autoSwitchHold <= 0)
+            if (meetBall(s, this.player(c)).time - meetBall(s, best).time > 0.35) this.setControlled(best.id)
+        }
+      }
+    }
+    if (s.drill || b.duel || b.contest || b.z > PLAYER.ballContactHeight) return
+    if (b.intendedReceiverId !== null && !(age > 0.4 && len(b.vel) < 4)) return
+    const near = ([0, 1] as const).map((t) => {
+      let best: PlayerState | null = null
+      for (const p of s.players)
+        if (
+          p.team === t &&
+          p.role !== 'GK' &&
+          p.touchCooldown <= 0 &&
+          dist(p.pos, b.pos) < LOOSE_BALL.contestDistance
+        )
+          if (!best || dist(p.pos, b.pos) < dist(best.pos, b.pos)) best = p
+      return best
+    })
+    const [home, away] = near
+    if (!home || !away) return
+    const lead = meetBall(s, away).time - meetBall(s, home).time
+    // (Clearly first: he simply gets it.)
+    if (!(Math.abs(lead) < LOOSE_BALL.even)) return
+    const quality = (p: PlayerState) => {
+      const a = p.profile.attributes
+      return (a.strength + a.tackling + a.balance + a.acceleration + a.anticipation) / 5
+    }
+    const chance = clamp(0.5 + (quality(home) - quality(away)) / 120 + lead * 1.2, 0.15, 0.85)
+    const loser = this.rng.chance(chance) ? away : home
+    b.contest = { loserId: loser.id, until: s.time + LOOSE_BALL.lostFor }
   }
 
   /** Heavy first touch: the ball is touched but runs on, slowed, in roughly its own direction. */
@@ -1900,6 +2013,9 @@ export function createInitialState(setup: MatchSetup): MatchState {
     restart: null,
     teams: [team(0), team(1)],
     score: [0, 0],
+    goals: [],
+    lastPass: null,
+    lastShot: null,
     players,
     ball: {
       pos: { x: 0, y: 0 },
@@ -1913,6 +2029,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
       lastTouchTeam: null,
       intendedReceiverId: null,
       duel: null,
+      contest: null,
       isShot: false,
       blockedTouchId: null,
       landing: null,

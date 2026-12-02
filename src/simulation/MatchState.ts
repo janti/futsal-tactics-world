@@ -189,6 +189,8 @@ export interface BallState {
    * first was decided when it was played. Null for every other ball.
    */
   duel: { receiverId: number; defenderId: number; receiverWins: boolean } | null
+  /** A loose ball two opponents reached together: who lost the contest for it, until when. */
+  contest: { loserId: number; until: number } | null
   /**
    * Player whose deliberate kick (pass, shot, kick-in...) last played the ball, or null after a
    * deflection, save or block. A keeper may not handle a ball deliberately kicked to him by a teammate.
@@ -258,6 +260,17 @@ export interface PressTrigger {
   targetId: number | null
 }
 
+/** One goal for the half-time and full-time screens. */
+export interface GoalRecord {
+  team: TeamId
+  /** Scorer, or for an own goal the defender who put it in. */
+  scorerId: number | null
+  assistId: number | null
+  ownGoal: boolean
+  /** Playing time (s) since the start of the match. */
+  at: number
+}
+
 export interface MatchState {
   tick: number
   /** Simulation time in seconds since kick-off of the session. */
@@ -277,6 +290,11 @@ export interface MatchState {
   restart: RestartInfo | null
   teams: [TeamState, TeamState]
   score: [number, number]
+  goals: GoalRecord[]
+  /** The last completed pass of the team on the ball (assists). */
+  lastPass: { from: number; to: number } | null
+  /** The last shot (a goal off the keeper or a defender is the shooter's). */
+  lastShot: { playerId: number; team: TeamId; time: number } | null
   players: PlayerState[]
   ball: BallState
   /** Human-controlled team, or null for AI vs AI. */

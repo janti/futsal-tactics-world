@@ -80,7 +80,17 @@ export interface QuickMatchSetup {
   rotation: RotationSettings
 }
 
+/** A goal as shown on the half-time and full-time screens (names resolved). */
+export interface GoalLine {
+  team: 0 | 1
+  minute: string
+  scorer: string | null
+  assist: string | null
+  ownGoal: boolean
+}
+
 export interface MatchResult {
+  goals: GoalLine[]
   score: [number, number]
   names: [string, string]
   colors: [string, string]
@@ -181,6 +191,8 @@ export interface UiState {
   graphics: GraphicsPreset
   /** Result of the finished match (end screen), or null. */
   result: MatchResult | null
+  /** Half-time screen (the match waits for it), or null. */
+  halftime: MatchResult | null
   /** Tactical Lab state while the lab is open (the match screen runs scenarios), else null. */
   lab: LabState | null
   /** Key 7: AI debug overlay (intentions, marking, rotations; pitch control on the radar). */
@@ -207,6 +219,7 @@ export interface UiState {
   resetKeyBindings(): void
   openSetup(): void
   setResult(r: MatchResult | null): void
+  setHalftime(r: MatchResult | null): void
   setHud(h: Partial<HudState>): void
   showFlash(f: Flash | null): void
   openLab(): void
@@ -402,6 +415,7 @@ export const useUi = create<UiState>((set) => ({
   showRadar: loadRadar(),
   graphics: loadGraphics(),
   result: null,
+  halftime: null,
   lab: null,
   aiDebug: false,
   matchKey: 0,
@@ -443,11 +457,21 @@ export const useUi = create<UiState>((set) => ({
       matchKey: s.matchKey + 1,
       flash: null,
       result: null,
+      halftime: null,
       lab: null,
     })),
-  restartMatch: () => set((s) => ({ paused: false, matchKey: s.matchKey + 1, flash: null, result: null })),
+  restartMatch: () =>
+    set((s) => ({ paused: false, matchKey: s.matchKey + 1, flash: null, result: null, halftime: null })),
   quitToTitle: () =>
-    set({ screen: 'title', paused: false, flash: null, result: null, cameraLabOpen: false, lab: null }),
+    set({
+      screen: 'title',
+      paused: false,
+      flash: null,
+      result: null,
+      halftime: null,
+      cameraLabOpen: false,
+      lab: null,
+    }),
   setPaused: (paused) => set({ paused }),
   toggleHelp: () => set((s) => ({ showHelp: !s.showHelp })),
   setCameraPreset: (cameraPreset) => {
@@ -507,8 +531,9 @@ export const useUi = create<UiState>((set) => ({
     save(KEYS_KEY, JSON.stringify(defaultBindings()))
     set({ keyBindings: defaultBindings() })
   },
-  openSetup: () => set({ screen: 'setup', paused: false, flash: null, result: null }),
+  openSetup: () => set({ screen: 'setup', paused: false, flash: null, result: null, halftime: null }),
   setResult: (result) => set({ result }),
+  setHalftime: (halftime) => set({ halftime }),
   setHud: (h) => set((s) => ({ hud: { ...s.hud, ...h } })),
   showFlash: (flash) => set({ flash }),
   openLab: () =>
@@ -518,6 +543,7 @@ export const useUi = create<UiState>((set) => ({
       matchKey: s.matchKey + 1,
       flash: null,
       result: null,
+      halftime: null,
       cameraLabOpen: false,
       lab: labFor(s.lab?.scenario ?? 'twoOnKeeper', s.lab ?? undefined),
     })),

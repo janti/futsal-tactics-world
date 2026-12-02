@@ -221,6 +221,9 @@ test('quick match setup, half-time and the full-time result screen', async ({ pa
     window.__FTW__!.getState().clock = 0.2
   })
   await page.waitForFunction(() => window.__FTW__!.getState().phase === 'halftime')
+  await expect(page.getByTestId('half-time')).toBeVisible()
+  await page.getByTestId('second-half').click()
+  await expect(page.getByTestId('half-time')).toBeHidden()
   await page.waitForFunction(() => window.__FTW__!.getState().half === 2, undefined, { timeout: 15_000 })
   await expect(page.getByTestId('half')).toHaveText('2.')
   // ...and to full time.

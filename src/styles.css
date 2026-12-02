@@ -734,3 +734,44 @@ button.primary:focus-visible {
   gap: 0.4rem;
   align-items: center;
 }
+
+.goal-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 32vh;
+  overflow-y: auto;
+  font-size: 0.9rem;
+}
+.goal-list li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.goal-list li.away {
+  flex-direction: row-reverse;
+}
+.goal-time {
+  color: var(--amber);
+  font-variant-numeric: tabular-nums;
+}
+.goal-scorer {
+  font-weight: 700;
+}
+.goal-assist {
+  color: var(--text2);
+  font-size: 0.8rem;
+}
+
+/* Low windows: the card scrolls instead of running off the screen. */
+.end-card {
+  box-sizing: border-box;
+  max-height: 100vh;
+  overflow-y: auto;
+}
+.end-card > * {
+  flex-shrink: 0;
+}

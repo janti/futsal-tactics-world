@@ -1,16 +1,11 @@
 import { keyLabel, type InputAction } from '../../input/InputMapping'
 import { useEffect, useState } from 'react'
+import { formatClock } from '../formatClock'
 import { useUi } from '../store'
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 import { useT } from '../useT'
 import type { TranslationKey } from '../../localization/i18n'
-
-function formatClock(seconds: number): string {
-  const m = Math.floor(seconds / 60)
-  const s = Math.floor(seconds % 60)
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-}
 
 const RESTART_KEYS: Record<string, TranslationKey> = {
   kickoff: 'hud.kickoff',

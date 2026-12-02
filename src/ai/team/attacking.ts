@@ -175,6 +175,63 @@ export function openRunSpot(state: MatchState, p: PlayerState, target: Vec2): Ve
   return best
 }
 
+/** A safe ball to `t` that goes on or to a side (not back). */
+function offersProgress(state: MatchState, c: PlayerState, t: PlayerState): boolean {
+  const dir = state.teams[c.team].attackDir
+  if ((t.pos.y - c.pos.y) * dir < -1.5 || dist(t.pos, c.pos) > 16) return false
+  for (const o of state.players)
+    if (o.team !== c.team && o.role !== 'GK' && dist(o.pos, t.pos) < 1.5) return false
+  return laneOpenness(state, c.team, c.pos, t.pos) >= 0.9 && !passInterceptable(state, c.team, c.pos, t.pos)
+}
+
+/**
+ * Showing for the ball: the carrier has no safe ball forward or to a side, so the nearest teammates (two
+ * at most, never the one who stays behind) go to a free spot beside or ahead of him; otherwise the ball
+ * only ever goes back. Null: not him, or not needed.
+ */
+export function offerSpot(state: MatchState, p: PlayerState): Vec2 | null {
+  const c = state.ball.ownerId !== null ? state.players[state.ball.ownerId]! : null
+  if (!c || c.team !== p.team || c.id === p.id || c.role === 'GK' || state.drill || state.ball.inHands)
+    return null
+  const dir = state.teams[p.team].attackDir
+  // (In the build-up, unpressed, the wide men keep their places beside the ball: see supportPosition.)
+  if ((dir * COURT.halfLength - c.pos.y) * dir > 17 && pressureOn(state, c) < 0.45) return null
+  const mates = state.players.filter((t) => t.team === p.team && t.role !== 'GK' && t.id !== c.id)
+  const last = deepestOutfield(state, p.team)
+  const free = mates.filter((t) => t.id !== last && t.id !== state.controlledId && t.aiState !== 'run')
+  // The nearest two can show; the further ones keep the depth and the width.
+  free.sort((a, b) => dist(a.pos, c.pos) - dist(b.pos, c.pos))
+  if (free[0]?.id !== p.id && free[1]?.id !== p.id) return null
+  if (mates.some((t) => t.id !== p.id && offersProgress(state, c, t))) return null
+  let best: Vec2 | null = null
+  let bestScore = -Infinity
+  for (let k = 0; k < 14; k++) {
+    // From square (a touch behind) round to nearly straight ahead, on either side.
+    const a = -0.15 + (k % 7) * 0.22
+    const s = k < 7 ? 1 : -1
+    for (const r of [4.5, 7]) {
+      const at = { x: c.pos.x + s * Math.cos(a) * r, y: c.pos.y + dir * Math.sin(a) * r }
+      if (Math.abs(at.x) > 9 || Math.abs(at.y) > 17.5 || dist(at, p.pos) > 7) continue
+      let space = Infinity
+      for (const o of state.players)
+        if (o.team !== p.team && o.role !== 'GK') space = Math.min(space, dist(o.pos, at))
+      if (space < 2 || mates.some((t) => t.id !== p.id && dist(t.pos, at) < 2.5)) continue
+      if (passInterceptable(state, p.team, c.pos, at)) continue
+      const score =
+        Math.min(space, 4) * 0.5 +
+        Math.min(laneOpenness(state, p.team, c.pos, at), 2) * 0.6 +
+        Math.sin(a) * 0.8 -
+        dist(at, p.pos) * 0.35 +
+        (dist(at, p.aiTarget) < 1 ? 0.5 : 0)
+      if (score > bestScore) {
+        bestScore = score
+        best = at
+      }
+    }
+  }
+  return best
+}
+
 /**
  * A run up the court is finished: its time ran out on the way, a teammate still has the ball and the
  * runner is up there — he goes on to the end of it instead of stopping (until the run's cooldown ends).

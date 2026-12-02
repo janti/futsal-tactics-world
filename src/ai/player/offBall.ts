@@ -16,6 +16,7 @@ import {
 } from '../team/defending'
 import {
   runInBehind,
+  offerSpot,
   openRunSpot,
   runUnfinished,
   followUpTarget,
@@ -231,6 +232,13 @@ export function offBallDecision(
       p.aiState = 'run'
       p.aiTarget = backPost
       p.aiSetPieceTimer = Math.max(p.aiSetPieceTimer, 1.3)
+      return
+    }
+    // Nobody to play it to but back: he shows for it.
+    const offer = offerSpot(state, p)
+    if (offer) {
+      p.aiState = 'support'
+      p.aiTarget = avoidReserved(state, p, offer)
       return
     }
     p.aiState = 'support'

@@ -7,12 +7,12 @@
  */
 import { updatePressTriggers } from './team/pressing'
 import type { SeededRandom } from '../core/random/SeededRandom'
-import { dist, len } from '../core/math/vec2'
-import type { MatchState, PlayerState } from '../simulation/MatchState'
+import { dist } from '../core/math/vec2'
+import type { MatchState, PlayerState, TeamId } from '../simulation/MatchState'
 import { type AIActions, difficultyFor, kickoffAnchor } from './common'
 import { steer, walkTo } from './movement'
 import { pickBallWinner, updateDefensiveTransitions, pickHelper } from './team/defending'
-import { interceptPoint, receivePoint } from './passing'
+import { interceptPoint, meetBall, receivePoint } from './passing'
 import { carrierBehaviour } from './player/carrier'
 import { goalkeeperBehaviour } from './player/goalkeeper'
 import { offBallDecision } from './player/offBall'
@@ -112,17 +112,50 @@ function markedPassDuel(state: MatchState, p: PlayerState): void {
  */
 export function assistControlledPlayer(state: MatchState, p: PlayerState): void {
   const ball = state.ball
-  if (
-    ball.mode === 'free' &&
-    ball.intendedReceiverId === p.id &&
-    len(ball.vel) > 1.5 &&
-    (ball.z < 1.2 || ball.landing !== null)
-  ) {
-    const meet = receivePoint(state, p)
-    // (Beating his marker to it: at full speed.)
-    walkTo(p, meet, dist(meet, p.pos) > (ball.duel?.receiverWins ? 0.6 : 2.5))
-    p.faceTarget = ball.pos
+  if (ball.mode !== 'free' || ball.isShot || state.phase !== 'play') return
+  const toHim = ball.intendedReceiverId === p.id && (ball.z < 1.2 || ball.landing !== null)
+  // A loose ball nobody of ours gets to sooner: he goes for it unless the player steers him himself.
+  const loose =
+    ball.intendedReceiverId === null &&
+    ball.z < 1 &&
+    ball.blockedTouchId !== p.id &&
+    Math.hypot(p.moveIntent.x, p.moveIntent.y) < 0.1 &&
+    p.role !== 'GK' &&
+    quickestToBall(state, p.team)?.id === p.id
+  if (!toHim && !loose) return
+  const meet = toHim ? receivePoint(state, p) : interceptPoint(state, p)
+  // (Beating his marker to it, or a ball not quite to him: at full speed.)
+  walkTo(p, meet, dist(meet, p.pos) > (ball.duel?.receiverWins || loose || missesHim(state, p) ? 0.6 : 2.5))
+  p.faceTarget = ball.pos
+}
+
+/** The pass will not come to where he stands: it passes him by more than a step, or stops short. */
+function missesHim(state: MatchState, p: PlayerState): boolean {
+  const { pos, vel } = state.ball
+  const s = Math.hypot(vel.x, vel.y)
+  if (s < 3) return true
+  const rel = { x: p.pos.x - pos.x, y: p.pos.y - pos.y }
+  const along = (rel.x * vel.x + rel.y * vel.y) / s
+  return along < 0 || Math.abs(rel.x * vel.y - rel.y * vel.x) / s > 0.8
+}
+
+/** The outfield player of `team` who gets to the free ball first (null: nobody in time). */
+export function quickestToBall(
+  state: MatchState,
+  team: TeamId,
+  skip: number | null = null,
+): PlayerState | null {
+  let best: PlayerState | null = null
+  let bestT = Infinity
+  for (const t of state.players) {
+    if (t.team !== team || t.role === 'GK' || t.id === skip) continue
+    const time = meetBall(state, t).time
+    if (time < bestT) {
+      bestT = time
+      best = t
+    }
   }
+  return best
 }
 
 /**

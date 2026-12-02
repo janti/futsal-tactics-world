@@ -245,6 +245,19 @@ export const MARKED_PASS = {
   receiverWins: 0.3,
 } as const
 
+/** A ball that does not come quite to a player: the stretch for it, and contests for a loose ball. */
+export const LOOSE_BALL = {
+  /** The receiver stretches for a ball passing him within this distance (m; worst..best agility). */
+  stretch: [0.75, 1.0] as const,
+  /** ...and brings it under control this often (first touch); otherwise he gets a toe to it. */
+  stretchControl: [0.6, 0.92] as const,
+  /** Two opponents this near (m) to a loose ball, arriving within `even` seconds: a contest. */
+  contestDistance: 1.4,
+  even: 0.2,
+  /** The loser cannot play it for this long (s). */
+  lostFor: 0.6,
+} as const
+
 export const CHIP = {
   minApex: 1.3,
   maxApex: 5.5,

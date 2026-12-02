@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Loose balls, forward play, half-time screen, green marker
+
+- A pass not quite to a player: the teammate who gets there first goes for it (control goes with him),
+  the receiver stretches for a ball passing him, and a loose ball two opponents reach together is a
+  contest drawn from timing and qualities (`updateLooseBall`, `stretchFor`, `LOOSE_BALL`).
+- AI: forward or to a side before back; a pressed carrier's nearest teammates show for the ball
+  (`offerSpot`); both-wings patience 10 -> 6 -> 4 s; "man on his back" only when truly back to goal.
+- AI vs AI, 40 seeds x 6 min, per 36 min, old -> new: forward passes 3-1 284 -> 354, 4-0 219 -> 296, 2-2
+  272 -> 298; passes back 260 -> 263, 310 -> 338, 325 -> 319 (more passes altogether); shots 51 -> 54,
+  30 -> 28, 44 -> 47; goals 9.9 -> 10.1, 5.7 -> 6.6, 7.3 -> 8.3; conceded 9.6 -> 8.6, 7.7 -> 9.4, 9.8 -> 9.3;
+  pass completion 88-89 % (was 87-89 %).
+- Half-time screen (the match waits) and full-time screen list goals, scorers and assists.
+- The controlled player's marker is green.
+
 ### Runs to the end, marked passes, one man back, marker colour
 
 - Runs up the court are finished: a run whose time ran out goes on while a teammate has the ball, the

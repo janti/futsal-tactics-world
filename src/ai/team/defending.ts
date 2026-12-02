@@ -7,6 +7,7 @@ import { COURT } from '../../simulation/SimulationConfig'
 import { diamondAnchor } from '../positioning/Formation'
 import { RECOVER_TIME } from '../common'
 import { PRESSING } from '../../simulation/Tactics'
+import { meetBall } from '../passing'
 import { pressTriggerActive } from './pressing'
 import { defensiveRole } from './roles'
 
@@ -26,6 +27,9 @@ export function pickBallWinner(state: MatchState, team: TeamId): number | null {
     if (recv.team === team) return recv.id
   }
   const target = owner ? owner.pos : addScaled(ball.pos, ball.vel, 0.35)
+  // A loose ball (not a pass on its way to somebody: cutting those out has its own rules): who really
+  // gets to it first along its path.
+  const loose = owner === null && ball.mode === 'free' && ball.z < 1 && ball.intendedReceiverId === null
   const ownGoal = { x: 0, y: -state.teams[team].attackDir * COURT.halfLength }
   // Counter-attack against us: a defender goal-side of the carrier engages him (delays him while the
   // others recover) rather than one chasing from behind.
@@ -38,7 +42,8 @@ export function pickBallWinner(state: MatchState, team: TeamId): number | null {
   let humanT = Infinity
   for (const p of state.players) {
     if (p.team !== team || p.role === 'GK') continue
-    let t = estimateTimeToReach(p, target)
+    const meet = loose ? meetBall(state, p).time : Infinity
+    let t = meet < Infinity ? meet : estimateTimeToReach(p, target)
     // The current presser keeps the job unless someone is clearly faster (no flicker between two).
     if (p.aiState === 'press' || p.aiState === 'chase') t -= 0.3
     if (preferGoalSide && dist(p.pos, ownGoal) > dist(target, ownGoal) - 0.5) t += 1.0
@@ -63,7 +68,8 @@ export function pickBallWinner(state: MatchState, team: TeamId): number | null {
     }
   }
   if (!best) return null
-  if (state.humanTeam === team && state.controlledId !== null && !(bestT < humanT - 0.7)) return null
+  if (state.humanTeam === team && state.controlledId !== null && !(bestT < humanT - (loose ? 0.3 : 0.7)))
+    return null
   return best.id
 }
 

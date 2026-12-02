@@ -9,7 +9,8 @@ import { MatchSimulation } from '../simulation/MatchSimulation'
 import { copySnapshot, createSnapshot, writeSnapshot, type MatchSnapshot } from '../simulation/MatchSnapshot'
 import { DT, HANDS, MAX_FRAME_TIME, RESTART } from '../simulation/SimulationConfig'
 import type { Command } from '../simulation/Commands'
-import { useUi, type HudState, type LabState } from '../ui/store'
+import { formatClock } from '../ui/formatClock'
+import { useUi, type HudState, type LabState, type MatchResult } from '../ui/store'
 import { AIDebugOverlay, type DebugLabels } from '../rendering/AIDebugOverlay'
 import { SCENARIOS, applyScenario, demoPriorities, scenarioOutcome } from '../lab/scenarios'
 import type { RotationSettings } from '../ai/team/rotationLibrary'
@@ -187,10 +188,12 @@ export class GameSession {
 
     this.handleUiPresses()
     const ui = useUi.getState()
-    if (!ui.paused) {
+    // (The half-time screen holds the match until it is closed.)
+    const held = ui.paused || ui.halftime !== null
+    if (!held) {
       // The Tactical Lab can run the simulation slower (or faster) than real time.
       this.accumulator += dt * (ui.lab?.speed ?? 1)
-      while (this.accumulator >= DT) {
+      while (this.accumulator >= DT && useUi.getState().halftime === null) {
         this.input.setThrowMode(this.humanKeeperHolding())
         this.input.setPassCharge(this.humanOnBall())
         const commands = this.input.sample(this.renderer.cameraController.getBasis())
@@ -204,12 +207,12 @@ export class GameSession {
         this.accumulator -= DT
       }
     }
-    const alpha = ui.paused ? 1 : this.accumulator / DT
+    const alpha = held ? 1 : this.accumulator / DT
     this.renderer.render(
       this.prev,
       this.curr,
       alpha,
-      ui.paused ? 0 : dt,
+      held ? 0 : dt,
       this.humanKeeperHolding() ? this.input.shotCharge : null,
     )
 
@@ -384,7 +387,8 @@ export class GameSession {
   private handleUiPresses(): void {
     const ui = useUi.getState()
     for (const a of this.input.takeUiPresses()) {
-      if (a === 'pause') ui.setPaused(!ui.paused)
+      if (a === 'pause' && ui.halftime) ui.setHalftime(null)
+      else if (a === 'pause') ui.setPaused(!ui.paused)
       else if (a === 'help') ui.toggleHelp()
       else if (a === 'cameraLab') ui.toggleCameraLab()
       else if (a === 'aiDebug') ui.toggleAiDebug()
@@ -421,19 +425,13 @@ export class GameSession {
         )
         ui.setHud({ score: [e.score[0], e.score[1]] })
       } else if (e.type === 'HalfTime') {
-        ui.showFlash({ key: 'hud.halfTime', until: performance.now() + 2600 })
         this.input.reset()
+        ui.setHalftime(this.summary())
       } else if (e.type === 'SecondHalfStarted') {
         ui.showFlash({ key: 'hud.secondHalf', until: performance.now() + 1500, info: true })
       } else if (e.type === 'MatchFinished') {
         this.input.reset()
-        const s = this.sim.state
-        ui.setResult({
-          score: [e.score[0], e.score[1]],
-          names: [s.teams[0].name, s.teams[1].name],
-          colors: [hex(s.teams[0].primaryColor), hex(s.teams[1].primaryColor)],
-          stats: [{ ...s.stats[0] }, { ...s.stats[1] }],
-        })
+        ui.setResult(this.summary())
       } else if (e.type === 'KeeperHoldTimeout') {
         ui.showFlash({ key: 'hud.keeperHoldTimeout', until: performance.now() + 1800, info: true })
       } else if (e.type === 'ClearanceRetaken') {
@@ -441,6 +439,29 @@ export class GameSession {
       } else if (e.type === 'RestartTimeout' && e.team === this.sim.state.humanTeam) {
         ui.showFlash({ key: 'hud.restartTimeout', until: performance.now() + 1800, info: true })
       }
+    }
+  }
+
+  /** Score, goals and statistics so far (half-time and full-time screens). */
+  private summary(): MatchResult {
+    const s = this.sim.state
+    const name = (id: number | null) => {
+      if (id === null) return null
+      const p = this.sim.player(id).profile
+      return p.firstName ? `${p.firstName[0]}. ${p.lastName}` : p.lastName
+    }
+    return {
+      score: [s.score[0], s.score[1]],
+      names: [s.teams[0].name, s.teams[1].name],
+      colors: [hex(s.teams[0].primaryColor), hex(s.teams[1].primaryColor)],
+      stats: [{ ...s.stats[0] }, { ...s.stats[1] }],
+      goals: s.goals.map((g) => ({
+        team: g.team,
+        minute: formatClock(Math.floor(g.at)),
+        scorer: name(g.scorerId),
+        assist: name(g.assistId),
+        ownGoal: g.ownGoal,
+      })),
     }
   }
 

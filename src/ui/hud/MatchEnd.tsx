@@ -1,6 +1,6 @@
 import type { TeamStats } from '../../simulation/MatchRules'
 import type { TranslationKey } from '../../localization/i18n'
-import { useUi } from '../store'
+import { useUi, type MatchResult } from '../store'
 import { useT } from '../useT'
 
 type Row = [TranslationKey, (s: TeamStats, o: TeamStats) => string]
@@ -19,6 +19,77 @@ const ROWS: Row[] = [
   ['stats.kickIns', (s) => String(s.kickIns)],
 ]
 
+/** Score, goals (scorer and assist) and team statistics: shared by half-time and full time. */
+function MatchSummary({ result }: { result: MatchResult }) {
+  const t = useT()
+  const [a, b] = result.stats
+  return (
+    <>
+      <div className="end-score">
+        <span className="end-team">
+          <span className="sb-chip" style={{ background: result.colors[0] }} />
+          {result.names[0]}
+        </span>
+        <span className="end-goals" data-testid="final-score">
+          {result.score[0]} – {result.score[1]}
+        </span>
+        <span className="end-team">
+          {result.names[1]}
+          <span className="sb-chip" style={{ background: result.colors[1] }} />
+        </span>
+      </div>
+      {result.goals.length > 0 && (
+        <ul className="goal-list" data-testid="goal-list" aria-label={t('end.goals')}>
+          {result.goals.map((g, i) => (
+            <li key={i} className={g.team === 0 ? 'home' : 'away'}>
+              <span className="goal-time">{g.minute}</span>
+              <span className="goal-scorer">
+                {g.scorer ?? '–'}
+                {g.ownGoal && ` (${t('end.ownGoal')})`}
+              </span>
+              {g.assist && (
+                <span className="goal-assist">
+                  {t('end.assist')} {g.assist}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <table className="end-stats">
+        <tbody>
+          {ROWS.map(([key, f]) => (
+            <tr key={key}>
+              <td className="num">{f(a, b)}</td>
+              <td className="label">{t(key)}</td>
+              <td className="num">{f(b, a)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  )
+}
+
+/** Half-time screen: the match goes on when the player is ready. */
+export function HalfTime() {
+  const t = useT()
+  const halftime = useUi((s) => s.halftime)
+  const setHalftime = useUi((s) => s.setHalftime)
+  if (!halftime) return null
+  return (
+    <div className="pause-overlay" data-testid="half-time" data-menu>
+      <div className="pause-card end-card">
+        <h2>{t('end.halfTime')}</h2>
+        <MatchSummary result={halftime} />
+        <button className="primary" autoFocus data-testid="second-half" onClick={() => setHalftime(null)}>
+          {t('end.secondHalf')}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 /** Full-time screen: result and basic match statistics. */
 export function MatchEnd() {
   const t = useT()
@@ -27,35 +98,11 @@ export function MatchEnd() {
   const openSetup = useUi((s) => s.openSetup)
   const quit = useUi((s) => s.quitToTitle)
   if (!result) return null
-  const [a, b] = result.stats
   return (
     <div className="pause-overlay" data-testid="match-end" data-menu>
       <div className="pause-card end-card">
         <h2>{t('end.title')}</h2>
-        <div className="end-score">
-          <span className="end-team">
-            <span className="sb-chip" style={{ background: result.colors[0] }} />
-            {result.names[0]}
-          </span>
-          <span className="end-goals" data-testid="final-score">
-            {result.score[0]} – {result.score[1]}
-          </span>
-          <span className="end-team">
-            {result.names[1]}
-            <span className="sb-chip" style={{ background: result.colors[1] }} />
-          </span>
-        </div>
-        <table className="end-stats">
-          <tbody>
-            {ROWS.map(([key, f]) => (
-              <tr key={key}>
-                <td className="num">{f(a, b)}</td>
-                <td className="label">{t(key)}</td>
-                <td className="num">{f(b, a)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <MatchSummary result={result} />
         <button className="primary" autoFocus data-testid="rematch" onClick={restartMatch}>
           {t('end.rematch')}
         </button>
