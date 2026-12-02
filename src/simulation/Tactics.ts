@@ -71,6 +71,8 @@ export const PRESSING = {
   engageDistance: { low: 15, mid: 22, high: 40 },
   /** Highest point of the defensive block (top of the diamond), as team-relative depth 0..1. */
   blockTop: { low: 0.42, mid: 0.68, high: 0.82 },
+  /** The last man of the diamond stays at most this high (a high press takes him up with it). */
+  lastManTop: { low: 0.26, mid: 0.34, high: 0.62 },
   /** Lowest point of the top of the block. */
   blockFloor: { low: 0.2, mid: 0.2, high: 0.3 },
   /** How far behind the ball the top of the block sits (team-relative depth): a high press sits closer. */

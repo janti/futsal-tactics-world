@@ -1,4 +1,5 @@
 /** The ball carrier: dribbling, shooting, passing decisions, 1 v 1 challenges, breakaways. */
+import { attackShape } from '../team/roles'
 import { attr, clamp } from '../../core/math/scalar'
 import type { SeededRandom } from '../../core/random/SeededRandom'
 import { addScaled, closestOnSegment, dist, normalize, sub, type Vec2 } from '../../core/math/vec2'
@@ -575,7 +576,7 @@ export function carrierOptions(
   // The vertical ball into the pivot: whenever the lane to his feet is open (a marker behind him does
   // not matter), not only once the carry stalls.
   // (The purpose of the pohjakasi: it comes before anything else up the court but a chance.)
-  const base31 = state.teams[p.team].tactics.formation === '3-1'
+  const base31 = attackShape(state, p.team) === '3-1'
   if (p.aiHoldTimer > (base31 ? 0.15 : 0.3)) {
     const pivot = pivotPass(state, p, PIVOT_PASS_LANE)
     if (pivot)

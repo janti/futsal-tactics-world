@@ -11,7 +11,8 @@ export function maxSpeedFor(p: PlayerState, hasBall: boolean): number {
   const base = p.sprint
     ? attr(a.sprintSpeed, PLAYER.sprintSpeed[0], PLAYER.sprintSpeed[1])
     : attr(a.sprintSpeed, PLAYER.runSpeed[0], PLAYER.runSpeed[1])
-  const withBall = hasBall ? PLAYER.withBallSpeedFactor + 0.06 * (a.dribbling / 100) : 1
+  const factor = p.sprint ? PLAYER.withBallSprintFactor : PLAYER.withBallSpeedFactor
+  const withBall = hasBall ? factor + 0.06 * (a.dribbling / 100) : 1
   const tackleBurst = p.action === 'tackle' ? 1.25 : 1
   const v = base * withBall * fatigue * tackleBurst
   return p.role === 'GK' ? Math.min(v, PLAYER.goalkeeperMaxSpeed) : v
@@ -78,7 +79,7 @@ export function updatePlayerMovement(p: PlayerState, hasBall: boolean, dt: numbe
       : PLAYER.deceleration
     : attr(a.acceleration, PLAYER.acceleration[0], PLAYER.acceleration[1]) *
       (0.8 + 0.2 * p.stamina) *
-      (human ? PLAYER.humanAccelBoost : 1)
+      (human ? (hasBall ? PLAYER.humanAccelBoostOnBall : PLAYER.humanAccelBoost) : 1)
   const step = clampLen(dv, accel * dt)
   p.vel = { x: p.vel.x + step.x, y: p.vel.y + step.y }
 

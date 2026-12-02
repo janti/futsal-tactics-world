@@ -5,7 +5,7 @@ import { routeAroundGoals } from '../physics/PlayerPhysics'
 import type { MatchState, PlayerState } from '../simulation/MatchState'
 import { COURT } from '../simulation/SimulationConfig'
 import { outsideClearanceArea, pressEngageDistance } from './common'
-import { isRunningAtGoal, opponentPivot } from './team/defending'
+import { beatenBy, isRunningAtGoal, opponentPivot, recoverSpot, wayToGoalOpen } from './team/defending'
 import { pressTriggerActive } from './team/pressing'
 
 export function keepDistance(target: Vec2, from: Vec2, minDist: number): Vec2 {
@@ -42,6 +42,24 @@ export function steer(state: MatchState, p: PlayerState): void {
       const g = normalize(sub(ownGoalPos, owner.pos))
       return Math.cos(owner.facing) * g.x + Math.sin(owner.facing) * g.y > 0.55
     })()
+  // Past him (or coming across to help): he runs to get between the carrier and our goal, round him.
+  if (
+    p.aiState === 'press' &&
+    owner &&
+    owner.team !== p.team &&
+    owner.role !== 'GK' &&
+    !state.drill &&
+    dist(owner.pos, ownGoalPos) < 28 &&
+    (beatenBy(state, p, owner)
+      ? len(owner.vel) > 1.5 || dist(owner.pos, p.pos) > 1.5
+      : wayToGoalOpen(state, p.team, owner) && dist(owner.pos, p.pos) > 3)
+  ) {
+    walkTo(p, aroundBodies(state, p, recoverSpot(state, p, owner)), true)
+    // (No easing off on the way: the point moves with the carrier.)
+    const l = len(p.moveIntent)
+    if (l > 0.05 && beatenBy(state, p, owner)) p.moveIntent = { x: p.moveIntent.x / l, y: p.moveIntent.y / l }
+    return
+  }
   if (
     p.aiState === 'press' &&
     owner &&

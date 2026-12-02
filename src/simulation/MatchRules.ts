@@ -11,6 +11,13 @@ export interface MatchRules {
   halftimeBreak: number
 }
 
+/** Official length of a half (seconds): the clock shown is always 2 x 20 min, scaled to the real time. */
+export const OFFICIAL_HALF = 20 * 60
+
+/** Match-clock seconds as official playing time (a half of any real length shows as 20 minutes). */
+export const officialTime = (seconds: number, halfLength: number): number =>
+  halfLength > 0 ? (seconds * OFFICIAL_HALF) / halfLength : 0
+
 /** Arcade half lengths offered in the Quick Match menu (minutes). */
 export const HALF_LENGTH_OPTIONS = [2, 3, 5, 10, 20] as const
 export type HalfLengthMinutes = (typeof HALF_LENGTH_OPTIONS)[number]

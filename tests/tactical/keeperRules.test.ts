@@ -221,7 +221,7 @@ describe('back pass: the keeper plays like an outfield player (with the keeper r
     expect(s.ball.lastTouchId).toBe(0)
   })
 
-  it('opponents go for the ball when the keeper has it at his feet, and can win it', () => {
+  it('opponents press a keeper with the ball at his feet only carefully: one stays a few metres off', () => {
     const { sim, s } = backPass(6, 0)
     // An opponent a few metres away; the human keeper just stands on the ball.
     const opp = sim.player(9)
@@ -233,8 +233,9 @@ describe('back pass: the keeper plays like an outfield player (with the keeper r
       closest = Math.min(closest, Math.hypot(opp.pos.x - s.ball.pos.x, opp.pos.y - s.ball.pos.y))
       won = s.ball.lastTouchTeam === 1
     }
-    expect(closest).toBeLessThan(0.7)
-    expect(won).toBe(true)
+    expect(won).toBe(false)
+    expect(closest).toBeGreaterThan(2)
+    expect(closest).toBeLessThan(8)
   })
 
   it('four-second rule also applies with the ball at the feet (human keeper)', () => {

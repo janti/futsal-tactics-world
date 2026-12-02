@@ -213,7 +213,7 @@ test('quick match setup, half-time and the full-time result screen', async ({ pa
   await page.getByTestId('setup-away').selectOption({ index: 2 })
   await page.getByTestId('half-2').click()
   await page.getByTestId('start-match').click()
-  await expect(page.getByTestId('clock')).toHaveText('02:00')
+  await expect(page.getByTestId('clock')).toHaveText('20:00')
   await expect(page.getByTestId('half')).toHaveText('1.')
   await takeKickOff(page)
   // Fast-forward the clock to the end of the first half.
@@ -235,7 +235,7 @@ test('quick match setup, half-time and the full-time result screen', async ({ pa
   // Rematch starts a fresh match with the same setup.
   await page.getByTestId('rematch').click()
   await expect(page.getByTestId('match-end')).toBeHidden()
-  await expect(page.getByTestId('clock')).toHaveText('02:00')
+  await expect(page.getByTestId('clock')).toHaveText('20:00')
 })
 
 /** A fake standard gamepad the test can press buttons on (window.__pad.buttons[i] = true/false). */

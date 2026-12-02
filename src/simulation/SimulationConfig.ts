@@ -110,6 +110,10 @@ export const PLAYER = {
   humanDeceleration: 24,
   soleSpeed: 1.7,
   withBallSpeedFactor: 0.9,
+  /** Sprinting with the ball is clearly slower than without it (plus up to 0.06 from dribbling). */
+  withBallSprintFactor: 0.84,
+  /** The human player's extra acceleration counts only in part with the ball at his feet. */
+  humanAccelBoostOnBall: 1.1,
   /** Speed multiplier when moving sideways/backwards relative to facing. */
   backpedalFactor: 0.72,
   /** Players may touch the ball up to this height. */

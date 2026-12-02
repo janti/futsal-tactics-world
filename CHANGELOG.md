@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+### Recovery runs, a steadier last man, official clock, the whole library for the opponent
+
+- A beaten defender runs to a point between the carrier and the goal (`recoverSpot`) instead of after his
+  back; with the way to goal open within 18 m another defender leaves his man and comes across.
+- With a defender in his way near goal the carrier plays the free support player (also square or a little
+  back).
+- Sprinting with the ball 0.84 (+0.06 dribbling) of the speed without it (was 0.9), less extra
+  acceleration for the human player on the ball.
+- Unless it is a high press the last man keeps near his place (`steadyDefence`, `lastManTop`), men are
+  handed over by area, two opponents on a wing draw a second defender, and the diamond is refilled from
+  where the players are. With their keeper starting the attack everybody is in his own place.
+- Their keeper on the ball is pressed only carefully (one man 4-8 m off him); a back pass to him is a
+  cue for a high press only. (The four-second rule itself is unchanged.)
+- The 4-0 is flat only in the build-up: with the ball nearer than 22 m its players take the places of the
+  3-1 from where they are (`attackShape`), so somebody is ahead of the ball.
+- AI vs AI per 36 min (old 24 seeds, new 36 seeds x 6 min): carrier within 16 m with nobody in his way
+  3-1 28 -> 13 %, 4-0 38 -> 14 %, 2-2 23 -> 11 % of the time (measured before the 4-0 change); goals 3-1
+  9.3 -> 5.5, 4-0 6.3 -> 6.3 (1.5 without the new shape), 2-2 6.8 -> 6.0; shots 53 -> 43, 24 -> 36, 46 -> 40.
+- The clock always shows 2 x 20 min, scaled to the chosen real length; goal times too. The goal list
+  shows the assist in brackets without the word.
+- The computer opponent plays a preset per half (3-1, 4-0 and 2-2 occur), so it uses the whole movement
+  library of the Tactical Lab; before it only ever played the default 3-1. A pass by the human player
+  starts the rotations too (they used to be dropped when he was the receiver).
+
 ### Loose balls, forward play, half-time screen, green marker
 
 - A pass not quite to a player: the teammate who gets there first goes for it (control goes with him),

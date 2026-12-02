@@ -4,7 +4,7 @@ import type { MatchState, PlayerState } from '../../simulation/MatchState'
 import { COURT } from '../../simulation/SimulationConfig'
 import { estimateTimeToReach } from '../../physics/PlayerPhysics'
 import { dynamicAnchor } from '../positioning/Formation'
-import { attackingRole, defensiveRole } from '../team/roles'
+import { attackingRole, defensiveRole, attackShape } from '../team/roles'
 import { KEEPER_BALL_ALA_DROP, pressEngageDistance } from '../common'
 import { pressTriggerActive } from '../team/pressing'
 import {
@@ -30,6 +30,9 @@ import { interceptPoint, passInterceptable, passInterception, receivePoint } fro
 import { isBreakaway, twoOnKeeperMate, twoOnKeeperSpot } from './carrier'
 import { avoidReserved, moveStarted, rotationMove, freshWingSpot, restSpot } from '../team/rotations'
 import { individualTarget } from './individual'
+
+/** How far (m) the man nearest to their keeper stays off him, by pressing height. */
+const KEEPER_STAND_OFF = { low: 8, mid: 6, high: 4 } as const
 
 export function offBallDecision(
   state: MatchState,
@@ -70,9 +73,20 @@ export function offBallDecision(
           ? (tapInPoint(state, p) ?? receivePoint(state, p))
           : interceptPoint(state, p)
     } else if (owner && owner.role === 'GK') {
-      // A keeper playing with his feet (he may not pick it up): go straight for the ball to win it.
-      p.aiState = 'chase'
-      p.aiTarget = { ...ball.pos }
+      // A keeper playing with his feet: he has four seconds. One man comes to a few metres off him, in
+      // the middle of his way out, and waits; he goes for the ball only when it has got away from the
+      // keeper's feet or the keeper is out of his half.
+      const own = owner.pos.y * state.teams[owner.team].attackDir < 0
+      const away = dist(ball.pos, owner.pos) > 0.9
+      if (!own || away) {
+        p.aiState = 'chase'
+        p.aiTarget = { ...ball.pos }
+      } else {
+        const off = KEEPER_STAND_OFF[state.teams[p.team].tactics.pressing]
+        const up = { x: 0, y: state.teams[owner.team].attackDir * COURT.halfLength }
+        p.aiState = 'support'
+        p.aiTarget = addScaled(owner.pos, normalize(sub(up, owner.pos)), off)
+      }
     } else if (owner) {
       // Press goal-side of the carrier. Far from our goal the press is measured: stand off about 3 m,
       // on the inside, closing the way through the middle instead of diving in high up the court.
@@ -113,9 +127,10 @@ export function offBallDecision(
   // In attack the role comes from the dynamic assignment (players fill the shape from where they are).
   const role = inPossession ? attackingRole(state, p) : defensiveRole(state, p)
   const tactics = state.teams[p.team].tactics
-  let anchor = dynamicAnchor(role, inPossession ? 'attack' : 'defend', dir, ball.pos, tactics.formation)
+  const shape = inPossession ? attackShape(state, p.team) : tactics.formation
+  let anchor = dynamicAnchor(role, inPossession ? 'attack' : 'defend', dir, ball.pos, shape)
   // The roaming pivot belongs to the 3-1 (in the 4-0 the "pivot" is one of the flat four).
-  if (inPossession && role === 'PIVOT' && tactics.formation === '3-1') anchor = pivotAnchor(state, p, anchor)
+  if (inPossession && role === 'PIVOT' && shape === '3-1') anchor = pivotAnchor(state, p, anchor)
   // Our keeper on the ball: the alas come deeper so the ball out to the wing is easy — the full drop
   // for a human keeper (he needs a fixed, easy target); the AI keeper picks the safe option himself.
   if (

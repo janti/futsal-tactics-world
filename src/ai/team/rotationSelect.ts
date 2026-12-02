@@ -315,7 +315,13 @@ export function rankPlans(
   for (const planner of planners) {
     const plan = planner(state, team)
     if (!plan || !familyAllowed(state, team, plan.kind, rt)) continue
-    if (plan.moves.some((m) => m.id === state.controlledId)) continue
+    // The human player is never moved: a run of his drops the move; the rest of it goes on round him when
+    // he only has the ball in it (so the rotations work with the human player on the ball too).
+    if (plan.moves.some((m) => m.id === state.controlledId)) {
+      if (plan.carrierId !== state.controlledId) continue
+      plan.moves = plan.moves.filter((m) => m.id !== state.controlledId)
+      if (!plan.moves.some((m) => m.job === 'run' || m.job === 'post')) continue
+    }
     // The man who stays behind the attack does not join it.
     if (plan.moves.some((m) => m.id === rt.restMan && (m.job === 'run' || m.job === 'post'))) continue
     out.push(scorePlan(state, team, plan, rt))

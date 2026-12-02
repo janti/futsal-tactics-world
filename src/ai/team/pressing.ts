@@ -73,7 +73,8 @@ function detectCue(
     if (
       r.team === opp &&
       ball.vel.y * oppDir < -2 &&
-      (r.role === 'GK' || deepestOutfield(state, opp) === r.id)
+      // (A ball back to the keeper is a cue for a high press only.)
+      (r.role === 'GK' ? state.teams[team].tactics.pressing === 'high' : deepestOutfield(state, opp) === r.id)
     )
       return { kind: 'backPass', targetId: r.id }
   }

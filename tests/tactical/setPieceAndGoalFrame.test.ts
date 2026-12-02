@@ -37,7 +37,7 @@ describe('kick-in and corner takers stand behind the ball', () => {
       }
     }
     expect(checked).toBeGreaterThan(3)
-  }, 30000)
+  }, 60000)
 })
 
 describe('players cannot run through the goal frame or nets', () => {

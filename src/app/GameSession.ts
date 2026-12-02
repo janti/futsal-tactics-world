@@ -9,6 +9,8 @@ import { MatchSimulation } from '../simulation/MatchSimulation'
 import { copySnapshot, createSnapshot, writeSnapshot, type MatchSnapshot } from '../simulation/MatchSnapshot'
 import { DT, HANDS, MAX_FRAME_TIME, RESTART } from '../simulation/SimulationConfig'
 import type { Command } from '../simulation/Commands'
+import { opponentTactics } from '../ai/team/opponentTactics'
+import { officialTime } from '../simulation/MatchRules'
 import { formatClock } from '../ui/formatClock'
 import { useUi, type HudState, type LabState, type MatchResult } from '../ui/store'
 import { AIDebugOverlay, type DebugLabels } from '../rendering/AIDebugOverlay'
@@ -73,6 +75,8 @@ export class GameSession {
   private lastOpponentCarrierTick = 0
   /** Tactical Lab: the team with the attacking situation, and the attempt in progress. */
   private readonly labAttackTeam: TeamId = 0
+  /** Draws the computer opponent's tactics (a preset per half) for this match. */
+  private readonly opponentPick = Math.floor(Math.random() * 1000)
   private labAttempt = { ticks: 0, done: false, doneTick: 0, rotStarted: 0, rotCompleted: 0 }
 
   constructor(container: HTMLElement, seed: number) {
@@ -103,7 +107,10 @@ export class GameSession {
       difficulty: setup.difficulty,
       tactics: lab
         ? labTactics
-        : [{ formation: setup.formation, pressing: setup.pressing, ...setup.rotation }],
+        : [
+            { formation: setup.formation, pressing: setup.pressing, ...setup.rotation },
+            opponentTactics(this.opponentPick, 1),
+          ],
     })
     if (lab) this.sim.state.drill = lab.drill
     if (lab) this.startLabAttempt()
@@ -135,7 +142,7 @@ export class GameSession {
       homeColor: hex(home.primaryColor),
       awayColor: hex(away.primaryColor),
       score: [0, 0],
-      clock: this.sim.state.clock,
+      clock: this.shownClock(),
       half: 1,
     })
     this.unsubscribe = useUi.subscribe((s, p) => {
@@ -428,6 +435,12 @@ export class GameSession {
         this.input.reset()
         ui.setHalftime(this.summary())
       } else if (e.type === 'SecondHalfStarted') {
+        if (!ui.lab)
+          this.pendingCommands.push({
+            type: 'SetTactics',
+            team: 1,
+            tactics: opponentTactics(this.opponentPick, 2),
+          })
         ui.showFlash({ key: 'hud.secondHalf', until: performance.now() + 1500, info: true })
       } else if (e.type === 'MatchFinished') {
         this.input.reset()
@@ -457,7 +470,7 @@ export class GameSession {
       stats: [{ ...s.stats[0] }, { ...s.stats[1] }],
       goals: s.goals.map((g) => ({
         team: g.team,
-        minute: formatClock(Math.floor(g.at)),
+        minute: formatClock(Math.floor(officialTime(g.at, s.rules.halfLength))),
         scorer: name(g.scorerId),
         assist: name(g.assistId),
         ownGoal: g.ownGoal,
@@ -465,11 +478,17 @@ export class GameSession {
     }
   }
 
+  /** The clock on screen: official 20-minute halves scaled to the real length (the Lab: as it is). */
+  private shownClock(): number {
+    const s = this.sim.state
+    return useUi.getState().lab ? s.clock : officialTime(s.clock, s.rules.halfLength)
+  }
+
   private pushHud(): void {
     const s = this.sim.state
     const c = s.controlledId !== null ? this.sim.player(s.controlledId) : null
     useUi.getState().setHud({
-      clock: s.clock,
+      clock: this.shownClock(),
       half: s.half,
       phase: s.phase,
       restartType: s.restart?.type ?? null,

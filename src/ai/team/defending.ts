@@ -51,6 +51,8 @@ export function pickBallWinner(state: MatchState, team: TeamId): number | null {
     // (unless he is the last man: then he must).
     if (outnumbered && p.id === outnumbered.defender.id) continue
     const drole = defensiveRole(state, p)
+    // The last man does not go up to press the ball outside his area (an ala or the pivot does).
+    if (drole === 'FIXO' && owner && dist(target, ownGoal) > 15 && steadyDefence(state, team)) t += 0.9
     if (drole === 'FIXO' && owner && dist(target, ownGoal) < 16 && fixoHasMan(state, p, owner.id)) t += 0.8
     // The pivot holds the middle and his man; the alas press the carrier. Only a carrier with his
     // back to our goal (facing his own) is the pivot's to press: he closes the pass back.
@@ -135,17 +137,27 @@ export function markingPosition(state: MatchState, p: PlayerState, pressing: (nu
   // The fixo guards the middle and leaves his zone least. A man between the ball and our goal is
   // dangerous: he is followed further out of the zone.
   const ahead = dist(a.pos, ownGoal) < dist(ball, ownGoal)
+  const steady = steadyDefence(state, p.team)
   // A low block does not follow men up the court out of the block; a high press follows them further.
   const zone =
-    (role === 'FIXO' ? 4 : role === 'PIVOT' ? 6.5 : 5.5) +
+    // (Unless it is a high press or a jump the last man keeps near his place and hands men over.)
+    (role === 'FIXO' ? (steady ? 2.8 : 4) : role === 'PIVOT' ? 6.5 : 5.5) +
     // (The fixo slides across to a man goal-side of the ball on the ball side, covering the ala.)
     (ahead ? (role === 'FIXO' ? 4.5 : 3) : 0) +
     (tacticHeight === 'low' ? -2 : tacticHeight === 'high' ? 3 : 0)
   const l = len(off)
-  const pos = l > zone ? addScaled(anchor, off, zone / l) : mark
+  let pos = l > zone ? addScaled(anchor, off, zone / l) : mark
+  // The last man is not drawn up the court after his man: at most a step above his place, though any
+  // man within about 10 m of our goal is his to go to.
+  if (role === 'FIXO' && steady) {
+    const top = Math.max(anchor.y * dir + 1, -COURT.halfLength + 10.5)
+    if (pos.y * dir > top) pos = { x: pos.x, y: dir * top }
+  }
   // The pivot keeps the middle closed: he does not follow the ball or his man out to the wings (the
   // ala on that side takes a man there).
-  if (role === 'PIVOT') return { x: clamp(pos.x, -3.5, 3.5), y: pos.y }
+  // (Two of theirs on one wing: one more of ours is there too.)
+  const wide = overloadedWing(state, p.team) === Math.sign(a.pos.x) ? 6.5 : 3.5
+  if (role === 'PIVOT') return { x: clamp(pos.x, -wide, wide), y: pos.y }
   // An ala keeps his side of the diamond: at most a couple of metres over the middle.
   if (role === 'ALA_L' || role === 'ALA_R') {
     const ownSide = role === 'ALA_L' ? dir : -dir
@@ -175,6 +187,28 @@ export function isRunningAtGoal(state: MatchState, p: PlayerState, man: PlayerSt
   if (dMan > 20) return false
   // A real run (fast at goal), or past his marker and still going for goal.
   return speedAtGoal > 3 || (speedAtGoal > 1.2 && dMan < dist(p.pos, ownGoal) - 0.8)
+}
+
+/**
+ * Not a high press: the last man holds his place in the diamond and men are taken over in each one's own
+ * area (also while the others jump on a pressing cue). Now and then (one five-second spell in five) he
+ * follows his man further up all the same.
+ */
+export function steadyDefence(state: MatchState, team: TeamId): boolean {
+  if (state.teams[team].tactics.pressing === 'high') return false
+  return Math.floor(state.tick / 300 + team * 2) % 5 !== 0
+}
+
+/** The wing (sign of x) where at least two of their outfield players are, in our half; 0: none. */
+export function overloadedWing(state: MatchState, team: TeamId): number {
+  const dir = state.teams[team].attackDir
+  for (const side of [-1, 1]) {
+    let n = 0
+    for (const o of state.players)
+      if (o.team !== team && o.role !== 'GK' && o.pos.x * side > 4.5 && o.pos.y * dir < 2) n++
+    if (n >= 2) return side
+  }
+  return 0
 }
 
 /** Their pivot: the opponent (not the carrier) nearest our goal, clearly ahead of the ball; or null. */
@@ -340,6 +374,8 @@ export function markingAssignment(
   // Cost of a pairing: distance from the defender's diamond spot to the man. An ala keeps to his own
   // side (a man on the far side costs extra: he does not run across the court after him), and a
   // pairing that already exists is kept unless another is clearly better (no swapping men to and fro).
+  const steady = steadyDefence(state, team)
+  const over = overloadedWing(state, team)
   const pairCost = (i: number, j: number): number => {
     const d = defenders[i]!
     const o = attackers[j]!
@@ -352,8 +388,12 @@ export function markingAssignment(
       if (across > 1.5) c += 2 + (across - 1.5) * 1.2
     }
     // Our pivot keeps the middle: a man out wide is for an ala or the fixo, not for him.
-    if (dr === 'PIVOT' && Math.abs(o.pos.x) > 4.5) c += 2.5 + (Math.abs(o.pos.x) - 4.5) * 1.2
-    if (d.aiMarkId === o.id) c -= 1.5
+    if (dr === 'PIVOT' && Math.abs(o.pos.x) > 4.5 && Math.sign(o.pos.x) !== over)
+      c += 2.5 + (Math.abs(o.pos.x) - 4.5) * 1.2
+    // The last man takes whoever is in his area; a man going up the court is handed over.
+    const up = (o.pos.y - anchors[i]!.y) * dir
+    if (dr === 'FIXO' && steady && up > 2) c += (up - 2) * 0.9
+    if (d.aiMarkId === o.id) c -= steady ? 1 : 1.5
     return c
   }
   // Brute force over assignments (at most 4 x 4 = 24 permutations): minimum total cost.
@@ -427,6 +467,45 @@ export function updateDefensiveTransitions(state: MatchState): void {
   state.aiPrevPossession = state.possessionTeam
 }
 
+/** A beaten defender needs a moment to turn and read the run (s): he aims a little further ahead. */
+const RECOVER_READ = 0.25
+
+/** The man on the ball has got past `p`: he is not nearer our goal than the carrier. */
+export function beatenBy(state: MatchState, p: PlayerState, owner: PlayerState): boolean {
+  const ownGoal = { x: 0, y: -state.teams[p.team].attackDir * COURT.halfLength }
+  return dist(p.pos, ownGoal) > dist(owner.pos, ownGoal) - 0.3
+}
+
+/**
+ * Where a beaten defender runs: not after the carrier's back but to the first point of his way to our
+ * goal where he can be there before him (running without the ball is faster), a step goal-side. Too late
+ * for any of it: to the front of the goal.
+ */
+export function recoverSpot(state: MatchState, p: PlayerState, owner: PlayerState): Vec2 {
+  const ownGoal = { x: 0, y: -state.teams[p.team].attackDir * COURT.halfLength }
+  const way = normalize(sub(ownGoal, owner.pos))
+  const total = dist(owner.pos, ownGoal)
+  const speed = Math.max(2, owner.vel.x * way.x + owner.vel.y * way.y)
+  for (let s = 1; s < total - 3; s += 1) {
+    const at = addScaled(owner.pos, way, s + 0.8)
+    if (estimateTimeToReach(p, at) + RECOVER_READ <= s / speed) return at
+  }
+  return addScaled(ownGoal, way, -Math.min(4, total * 0.5))
+}
+
+/** Nobody (no outfield defender) stands in the carrier's way to our goal. */
+export function wayToGoalOpen(state: MatchState, team: TeamId, owner: PlayerState): boolean {
+  const ownGoal = { x: 0, y: -state.teams[team].attackDir * COURT.halfLength }
+  const d = dist(owner.pos, ownGoal)
+  return !state.players.some(
+    (p) =>
+      p.team === team &&
+      p.role !== 'GK' &&
+      dist(p.pos, ownGoal) < d - 0.3 &&
+      dist(closestOnSegment(owner.pos, ownGoal, p.pos).point, p.pos) < 1.8,
+  )
+}
+
 /**
  * Cover defender: when an opponent carries the ball in our half (within 28 m of goal) and the first
  * defender (usually the pivot at the top of the diamond) is beaten — not goal-side of him or more than
@@ -449,6 +528,25 @@ export function pickHelper(state: MatchState, team: TeamId, winnerId: number | n
   // Men are kept marked: a second man goes to the ball only to trap the carrier against the touch
   // line (a pressing trigger), or near our goal when the carrier has got past the first defender.
   const jump = pressTriggerActive(state, team) && state.pressTrigger[team]!.kind === 'touchline'
+  // The way to our goal is open: somebody has to come across, whoever can be in it first, even from
+  // his own man (the support player is left free then).
+  if (carrierToGoal < 18 && wayToGoalOpen(state, team, owner)) {
+    const man = twoVersusOne(state, team)?.defender.id
+    let first: PlayerState | null = null
+    let firstT = Infinity
+    for (const d of state.players) {
+      if (d.team !== team || d.role === 'GK' || d.id === winnerId || d.id === state.controlledId) continue
+      if (d.id === man) continue
+      const t = estimateTimeToReach(d, recoverSpot(state, d, owner)) + (beatenBy(state, d, owner) ? 0.6 : 0)
+      // (The one already on his way keeps the job unless somebody is clearly quicker.)
+      const keep = d.aiState === 'press' ? 0.25 : 0
+      if (t - keep < firstT) {
+        firstT = t - keep
+        first = d
+      }
+    }
+    if (first) return first.id
+  }
   if (carrierToGoal > 14 && !jump) return null
   if (winnerId !== null && !jump) {
     const w = state.players[winnerId]!

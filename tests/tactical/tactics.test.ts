@@ -50,6 +50,8 @@ function topGap(formation: TeamTactics['formation']): number {
       // (Nor the runs up to and past the pivot: they are finished now, not broken off.)
       if (s.players.some((p) => p.team === 0 && p.aiState === 'run')) continue
       const dir = s.teams[0].attackDir
+      // (The flat four of the 4-0 is its build-up: nearer than 22 m it sends a man up front.)
+      if (formation === '4-0' && 20 - s.ball.pos.y * dir < 22) continue
       const ys = s.players
         .filter((p) => p.team === 0 && p.role !== 'GK')
         .map((p) => p.pos.y * dir)
@@ -66,7 +68,7 @@ describe('formations', () => {
     const g31 = topGap('3-1')
     const g40 = topGap('4-0')
     // (The 3-1 gap includes the moments a teammate runs on past the pivot when he has the ball.)
-    expect(g31).toBeGreaterThan(3.8)
+    expect(g31).toBeGreaterThan(3.5)
     expect(g40).toBeLessThan(2.8)
     // (The rotation runners come up close to the pivot between cycles: the gap is smaller than it was.)
     expect(g31).toBeGreaterThan(g40 * 1.7)

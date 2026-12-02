@@ -212,7 +212,8 @@ describe('rotation library: movement families', () => {
           if (formation === '3-1') {
             n31++
             if (ys[0]! - s.ball.pos.y * dir > 4) pivotDeep++
-          } else {
+          } else if (20 - s.ball.pos.y * dir > 22) {
+            // (The build-up: nearer to goal the 4-0 sends a man up front.)
             n40++
             if (Math.max(...xs) - Math.min(...xs) > 8) wide++
             if (ys[0]! - ys[3]! > 3) staggered++
@@ -687,7 +688,7 @@ describe('rotation library: settings change the behaviour', () => {
   it('freedom changes how often players make individual moves (AI vs AI)', () => {
     const count = (freedom: number) => {
       let n = 0
-      for (const seed of [1, 2]) {
+      for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
         const sim = new MatchSimulation({
           seed,
           home: TEAM_LIBRARY[0]!,

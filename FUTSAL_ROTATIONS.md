@@ -280,6 +280,9 @@ take 0.1-2.6 µs each.
   the pivot) the deepest of the men without the ball holds the middle by the halfway line; no move uses
   him as a runner.
 - **Runs to the end** (`openRunSpot`, `runUnfinished`): see CHANGELOG; not in the Lab drill (cones).
+- **4-0 near goal** (`team/roles.ts`, `attackShape`): nearer than 22 m it attacks in the places of the 3-1.
+- **In matches** the computer opponent plays a preset per half (`team/opponentTactics.ts`). A move in which
+  the human player only has the ball goes on round him; one in which he would have to run is not chosen.
 - **Ways out of the 4-0**: wing lift, wall pass, overlap (takaakierto).
 
 ## 9. Research references

@@ -109,7 +109,8 @@ export function diamondAnchor(
     return teamToWorld(rel, attackDir, COURT.halfWidth, COURT.halfLength)
   }
   if (role === 'PIVOT') rel = { lateral: lat * 0.5, depth: top }
-  else if (role === 'FIXO') rel = { lateral: lat * 0.6, depth: Math.max(0.06, top - 2 * step) }
+  else if (role === 'FIXO')
+    rel = { lateral: lat * 0.6, depth: clamp(top - 2 * step, 0.06, PRESSING.lastManTop[tactics.pressing]) }
   else
     rel = {
       lateral: clamp(lat + (role === 'ALA_L' ? -0.48 : 0.48), -0.85, 0.85),

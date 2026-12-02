@@ -46,7 +46,7 @@ function carrier(s: MatchState, dir: number, id: number, x: number, fromGoal: nu
 }
 
 describe('pressing triggers', () => {
-  it('a back pass to their keeper sets the press on the receiver', () => {
+  it('a back pass to their keeper sets the press on the receiver in a high press only', () => {
     const { s, dir } = scene()
     const passer = s.players[7]!
     passer.pos = { x: 2, y: -dir * 2 }
@@ -58,6 +58,10 @@ describe('pressing triggers', () => {
     s.ball.vel = { x: -0.2, y: dir * 8 }
     s.ball.lastTouchTeam = 1
     s.ball.intendedReceiverId = 5
+    // A mid block leaves their keeper be; a high press jumps.
+    updatePressTriggers(s)
+    expect(s.pressTrigger[0]).toBeNull()
+    s.teams[0].tactics.pressing = 'high'
     updatePressTriggers(s)
     expect(s.pressTrigger[0]?.kind).toBe('backPass')
     expect(s.pressTrigger[0]?.targetId).toBe(5)

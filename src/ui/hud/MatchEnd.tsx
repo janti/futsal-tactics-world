@@ -47,11 +47,7 @@ function MatchSummary({ result }: { result: MatchResult }) {
                 {g.scorer ?? '–'}
                 {g.ownGoal && ` (${t('end.ownGoal')})`}
               </span>
-              {g.assist && (
-                <span className="goal-assist">
-                  {t('end.assist')} {g.assist}
-                </span>
-              )}
+              {g.assist && <span className="goal-assist">({g.assist})</span>}
             </li>
           ))}
         </ul>

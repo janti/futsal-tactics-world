@@ -47,12 +47,12 @@ describe('defensive diamond and marking', () => {
       expect(pivot.y).toBeGreaterThan(l.y)
       expect(l.y).toBeGreaterThan(fixo.y)
       expect(Math.abs(l.y - r.y)).toBeLessThan(1e-9)
-      expect(pivot.y - fixo.y).toBeLessThan(9.5) // compact
+      expect(pivot.y - fixo.y).toBeLessThan(11) // compact (the last man stays back a little)
       expect(pivot.y).toBeLessThan(by + 0.01) // goal-side of the ball
     }
     // Higher when the ball is higher.
     expect(diamondAnchor('FIXO', 1, { x: 0, y: 8 }).y).toBeGreaterThan(
-      diamondAnchor('FIXO', 1, { x: 0, y: -8 }).y + 5,
+      diamondAnchor('FIXO', 1, { x: 0, y: -8 }).y + 4,
     )
   })
 

@@ -184,6 +184,19 @@ export function forwardChance(
 ): { player: PlayerState; through: boolean } | null {
   const dir = state.teams[p.team].attackDir
   const own = scoringValue(state, p.team, p.pos)
+  // A defender has come across into his way: the man he left (level or a little behind is fine) is then
+  // the better chance even from a spot worth a bit less.
+  const goal = { x: 0, y: dir * COURT.halfLength }
+  const shut =
+    !state.drill &&
+    dist(p.pos, goal) < 14 &&
+    state.players.some(
+      (o) =>
+        o.team !== p.team &&
+        o.role !== 'GK' &&
+        dist(o.pos, p.pos) < 3 &&
+        dist(o.pos, goal) < dist(p.pos, goal) - 0.3,
+    )
   let best: PlayerState | null = null
   let bestScore = 0
   let bestThrough = false
@@ -191,7 +204,8 @@ export function forwardChance(
     if (t.team !== p.team || t.id === p.id || t.role === 'GK') continue
     if (coveredBaseRunner(state, t)) continue
     const progress = (t.pos.y - p.pos.y) * dir
-    if (progress < 1.5) continue
+    const support = shut && progress < 1.5
+    if (progress < (shut ? -3 : 1.5)) continue
     const d = dist(t.pos, p.pos)
     if (d > 20) continue
     const lane = laneOpenness(state, p.team, p.pos, t.pos)
@@ -199,9 +213,9 @@ export function forwardChance(
     let space = Infinity
     for (const o of state.players)
       if (o.team !== p.team && o.role !== 'GK') space = Math.min(space, dist(o.pos, t.pos))
-    if (space < 1.2) continue
+    if (space < (support ? 2.2 : 1.2)) continue
     const danger = scoringValue(state, p.team, t.pos)
-    if (danger < 0.2 || danger < own + 0.05) continue
+    if (danger < 0.2 || danger < (shut ? own * 0.75 : own + 0.05)) continue
     if (passInterceptable(state, p.team, p.pos, t.pos, FORWARD_PASS_READ)) continue
     const score = danger * 2 + Math.min(lane, 3) * 0.3 + Math.min(space, 4) * 0.2
     if (score > bestScore) {
