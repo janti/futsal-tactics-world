@@ -54,6 +54,7 @@ export const en = {
   'settings.playerScale': 'Player size',
   'settings.playerScale.real': '100 % (true size)',
   'settings.playerScale.default': '112 % (default, easier to read)',
+  'settings.goalCelebration': 'Goal celebration: the whole team celebrates before the kick-off',
   'settings.keepAttackingUp': 'Keep my team attacking up the screen after half-time',
   'setup.yourTeam': 'Your team',
   'setup.opponent': 'Opponent',

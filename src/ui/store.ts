@@ -371,6 +371,7 @@ function loadControls(): ControlOptions {
         ...DEFAULT_CONTROL_OPTIONS,
         ...(isDefensiveSwitchMode(v.defensiveSwitch) ? { defensiveSwitch: v.defensiveSwitch } : {}),
         ...(isPassAssistMode(v.passAssist) ? { passAssist: v.passAssist } : {}),
+        ...(typeof v.goalCelebration === 'boolean' ? { goalCelebration: v.goalCelebration } : {}),
       }
     }
   } catch {

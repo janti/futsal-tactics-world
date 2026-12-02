@@ -95,6 +95,15 @@ function SettingsPanel() {
       <label className="setup-check">
         <input
           type="checkbox"
+          data-testid="setting-celebration"
+          checked={controls.goalCelebration}
+          onChange={(e) => setControls({ goalCelebration: e.target.checked })}
+        />
+        <span>{t('settings.goalCelebration')}</span>
+      </label>
+      <label className="setup-check">
+        <input
+          type="checkbox"
           data-testid="setting-keep-up"
           checked={keepUp}
           onChange={(e) => setKeepUp(e.target.checked)}

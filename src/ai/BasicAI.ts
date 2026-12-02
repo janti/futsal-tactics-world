@@ -9,6 +9,7 @@ import { updatePressTriggers } from './team/pressing'
 import type { SeededRandom } from '../core/random/SeededRandom'
 import { dist } from '../core/math/vec2'
 import type { MatchState, PlayerState, TeamId } from '../simulation/MatchState'
+import { COURT } from '../simulation/SimulationConfig'
 import { type AIActions, difficultyFor, kickoffAnchor } from './common'
 import { steer, walkTo } from './movement'
 import { pickBallWinner, updateDefensiveTransitions, pickHelper } from './team/defending'
@@ -49,6 +50,11 @@ export function updateAI(state: MatchState, actions: AIActions, rng: SeededRando
     p.aiRunTimer = Math.max(0, p.aiRunTimer - dt)
     p.aiRunCooldown = Math.max(0, p.aiRunCooldown - dt)
     p.aiRecoverTimer = Math.max(0, p.aiRecoverTimer - dt)
+    // The goal celebration takes everybody of the team along, the controlled player too.
+    if (state.phase === 'goal' && state.celebration?.team === p.team) {
+      celebrate(state, p)
+      continue
+    }
     if (p.id === state.controlledId) continue
     p.aiDecisionTimer -= dt
     const decide = p.aiDecisionTimer <= 0
@@ -73,6 +79,15 @@ export function updateAI(state: MatchState, actions: AIActions, rng: SeededRando
     if (state.phase === 'restart') {
       p.aiState = 'restart'
       restartBehaviour(state, p, actions, rng, dt)
+      // A keeper far from his goal (after a celebration) runs back.
+      if (
+        p.role === 'GK' &&
+        state.restart?.type === 'kickoff' &&
+        -p.pos.y * state.teams[p.team].attackDir < COURT.halfLength - 5
+      ) {
+        p.aiState = 'return'
+        p.sprint = true
+      }
       continue
     }
     if (p.role === 'GK') {
@@ -92,6 +107,19 @@ export function updateAI(state: MatchState, actions: AIActions, rng: SeededRando
     markedPassDuel(state, p)
     if (state.drill && state.possessionTeam !== null && p.team !== state.possessionTeam) drillDefender(p)
   }
+}
+
+/** To the gathering place, each to his own spot round it, then facing the middle of the group. */
+function celebrate(state: MatchState, p: PlayerState): void {
+  const c = state.celebration!
+  const mates = state.players.filter((t) => t.team === p.team)
+  const a = (mates.indexOf(p) / mates.length) * Math.PI * 2
+  const at = { x: c.spot.x + Math.cos(a) * 1.1, y: c.spot.y + Math.sin(a) * 1.1 }
+  p.aiState = 'celebrate'
+  p.sole = false
+  p.faceTarget = null
+  walkTo(p, at, dist(p.pos, at) > 2)
+  if (dist(p.pos, at) < 0.6) p.faceTarget = c.spot
 }
 
 /** The marker in a duel for a marked pass: steps in for it, or reacts too late (see MARKED_PASS). */

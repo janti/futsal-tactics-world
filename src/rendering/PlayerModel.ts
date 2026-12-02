@@ -231,6 +231,9 @@ export class PlayerModel {
   private lean = 0
   private torsoTwist = 0
   private smoothSpeed = 0
+  /** Celebration clock; starts at a different point for each player. */
+  private readonly cheerStart = Math.random()
+  private cheer = 0
   private moveFwd = 1
   private moveSide = 0
   readonly goalkeeper: boolean
@@ -537,6 +540,17 @@ export class PlayerModel {
       this.pelvis.position.x = 0
     }
     if (p.action !== 'throw') this.torso.rotation.y = this.torsoTwist
+    if (p.celebrating) {
+      // Arms up and small hops, each at his own beat.
+      this.cheer += dt
+      const hop = Math.abs(Math.sin(this.cheer * 6.5))
+      this.armL.upper.rotation.set(-2.7 - 0.25 * hop, 0, 0.35)
+      this.armR.upper.rotation.set(-2.7 - 0.25 * hop, 0, -0.35)
+      this.armL.lower.rotation.x = -0.3
+      this.armR.lower.rotation.x = -0.3
+      this.pelvis.position.y += 0.12 * hop
+      this.head.rotation.x = -0.2
+    } else this.cheer = this.cheerStart
     // During a dive the arms keep the dive pose even when he holds the ball (the ball is drawn between
     // the gloves instead); reaching for a ball at standing height from a tipped body stretched the arms.
     const diving = p.action === 'save' && p.saveDive && p.actionTime < 0.9
@@ -609,6 +623,7 @@ export interface AnimationInput {
   moveOff: number
   /** Goalkeeper save is a dive (else a standing parry). */
   saveDive: boolean
+  celebrating?: boolean
   sprint: boolean
   sole: boolean
   action: string

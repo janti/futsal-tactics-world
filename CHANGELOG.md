@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Goal celebration; a defender is as wide as his legs
+
+- After a goal the whole scoring team, keeper included, gathers by the touch line in the opponents' half,
+  celebrates together for 1.5 s and runs back; the kick-off waits for the keeper too (about 10.5 s from goal
+  to kick-off, was 5). Setting "Goal celebration" (on by default); off: as before.
+- A computer defender touches a passing ball only within 0.34 m of his centre (a leg and the ball), 0.46 m
+  with a foot put out to cut it; it was 0.52 m on either side whatever he did. The human player's reach is
+  unchanged. Pass completion AI vs AI 89 -> 93 %, shots and goals about the same.
+
 ### Recovery runs, a steadier last man, official clock, the whole library for the opponent
 
 - A beaten defender runs to a point between the carrier and the goal (`recoverSpot`) instead of after his

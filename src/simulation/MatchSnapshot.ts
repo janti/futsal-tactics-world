@@ -19,6 +19,8 @@ export interface PlayerSnapshot {
   sole: boolean
   sprint: boolean
   saveDive: boolean
+  /** At the goal celebration (arms up). */
+  celebrating: boolean
 }
 
 export interface MatchSnapshot {
@@ -63,6 +65,7 @@ export function createSnapshot(state: MatchState): MatchSnapshot {
       sole: false,
       sprint: false,
       saveDive: false,
+      celebrating: false,
     })),
     controlledId: null,
     possessionTeam: null,
@@ -99,6 +102,9 @@ export function writeSnapshot(state: MatchState, out: MatchSnapshot): void {
     s.sole = p.sole
     s.sprint = p.sprint
     s.saveDive = p.saveDive
+    const c = state.celebration
+    s.celebrating =
+      c !== null && c.team === p.team && Math.hypot(p.pos.x - c.spot.x, p.pos.y - c.spot.y) < 2.6
   }
   out.controlledId = state.controlledId
   out.possessionTeam = state.possessionTeam

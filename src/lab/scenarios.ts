@@ -550,6 +550,7 @@ export function applyScenario(state: MatchState, sc: Scenario, attackTeam: TeamI
   b.duel = null
   b.contest = null
   state.lastPass = null
+  state.celebration = null
   state.lastShot = null
 
   if (state.humanTeam !== null) {

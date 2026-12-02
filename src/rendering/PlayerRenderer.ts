@@ -193,6 +193,7 @@ export class PlayerRenderer {
         speed,
         moveOff,
         saveDive: b.saveDive,
+        celebrating: b.celebrating,
         sprint: b.sprint,
         sole: b.sole && b.hasBall,
         action: b.action,

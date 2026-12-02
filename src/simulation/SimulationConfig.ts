@@ -173,6 +173,12 @@ export const THROW = {
 export const CONTROL = {
   /** Distance from player centre at which a free ball can be controlled. */
   pickupRadius: 0.52,
+  /**
+   * A computer defender and the opponents' pass: the ball (its centre) touches his legs within this
+   * distance — a leg either side of him plus the ball. With a foot put out to cut the pass a bit more.
+   */
+  defenderLegs: 0.34,
+  defenderFootOut: 0.46,
   /** Dribble: ball offset in front of the player at rest and per m/s of speed. */
   dribbleOffset: 0.34,
   dribbleOffsetPerSpeed: 0.025,
@@ -309,6 +315,9 @@ export const RESTART = {
   /** Opponent distance at kick-ins, corners and free kicks (metres). */
   opponentDistance: 4,
   celebrationTime: 2.6,
+  /** Goal celebration: together for this long (s), and at the latest over after this long. */
+  celebrateTogether: 1.5,
+  celebrateMax: 8,
   minRestartDelay: 0.8,
   /** Kick-ins and corners must be taken within this time once the taker is ready. */
   kickTimeLimit: 4,

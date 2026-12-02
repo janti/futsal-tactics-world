@@ -101,6 +101,7 @@ describe('after a goal', () => {
       if (measured >= 2) break
       const sim = new MatchSimulation({ seed, home: TEAM_LIBRARY[0]!, away: TEAM_LIBRARY[1]!, humanTeam: 0 })
       const s = sim.state
+      s.control.goalCelebration = false // (with it on: see goalCelebration.test.ts)
       let goalTick = -1
       for (let i = 0; i < TICK_RATE * 400 && goalTick < 0; i++) {
         const r = s.restart

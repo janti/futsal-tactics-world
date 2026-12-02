@@ -291,6 +291,8 @@ export interface MatchState {
   teams: [TeamState, TeamState]
   score: [number, number]
   goals: GoalRecord[]
+  /** The team celebrating its goal: where it gathers and since when everybody is there. */
+  celebration: { team: TeamId; spot: Vec2; since: number | null } | null
   /** The last completed pass of the team on the ball (assists). */
   lastPass: { from: number; to: number } | null
   /** The last shot (a goal off the keeper or a defender is the shooter's). */

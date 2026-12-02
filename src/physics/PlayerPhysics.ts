@@ -15,7 +15,9 @@ export function maxSpeedFor(p: PlayerState, hasBall: boolean): number {
   const withBall = hasBall ? factor + 0.06 * (a.dribbling / 100) : 1
   const tackleBurst = p.action === 'tackle' ? 1.25 : 1
   const v = base * withBall * fatigue * tackleBurst
-  return p.role === 'GK' ? Math.min(v, PLAYER.goalkeeperMaxSpeed) : v
+  // (The cap is for guarding the goal: to a celebration and back he runs like anybody.)
+  const running = p.aiState === 'celebrate' || p.aiState === 'return'
+  return p.role === 'GK' && !running ? Math.min(v, PLAYER.goalkeeperMaxSpeed) : v
 }
 
 /**

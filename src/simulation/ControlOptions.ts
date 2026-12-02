@@ -28,9 +28,15 @@ export const PASS_ASSIST_MODES: readonly PassAssistMode[] = ['assisted', 'semi',
 export interface ControlOptions {
   defensiveSwitch: DefensiveSwitchMode
   passAssist: PassAssistMode
+  /** After a goal the whole team (the keeper too) celebrates in the opponents' half before the kick-off. */
+  goalCelebration: boolean
 }
 
-export const DEFAULT_CONTROL_OPTIONS: ControlOptions = { defensiveSwitch: 'nearest', passAssist: 'assisted' }
+export const DEFAULT_CONTROL_OPTIONS: ControlOptions = {
+  defensiveSwitch: 'nearest',
+  passAssist: 'assisted',
+  goalCelebration: true,
+}
 
 export function isPassAssistMode(v: unknown): v is PassAssistMode {
   return typeof v === 'string' && (PASS_ASSIST_MODES as readonly string[]).includes(v)

@@ -57,6 +57,7 @@ export const fi: Record<keyof typeof en, string> = {
   'settings.playerScale': 'Pelaajien koko',
   'settings.playerScale.real': '100 % (todellinen koko)',
   'settings.playerScale.default': '112 % (oletus, helpompi erottaa)',
+  'settings.goalCelebration': 'Maalijuhla: koko joukkue juhlii ennen aloitusta',
   'settings.keepAttackingUp': 'Oma joukkue hyökkää ylöspäin myös toisella puoliajalla',
   'setup.yourTeam': 'Oma joukkue',
   'setup.opponent': 'Vastustaja',

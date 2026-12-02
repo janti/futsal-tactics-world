@@ -937,6 +937,15 @@ export class MatchSimulation implements AIActions {
       })
       s.lastPass = null
       s.lastShot = null
+      if (s.control.goalCelebration) {
+        // By the touch line in the opponents' half, on the scorer's side (clear of their kick-off places).
+        const from = ours ? this.player(last).pos : b.pos
+        s.celebration = {
+          team,
+          spot: { x: from.x >= 0 ? 7.6 : -7.6, y: s.teams[team].attackDir * 10 },
+          since: null,
+        }
+      }
       this.emit({ type: 'GoalScored', tick: s.tick, team, scorerId: scorer, score: [s.score[0], s.score[1]] })
       return
     }
@@ -1032,7 +1041,19 @@ export class MatchSimulation implements AIActions {
         if (along < 0) pv = { x: p.vel.x - (b.vel.x / bs) * along, y: p.vel.y - (b.vel.y / bs) * along }
       }
       const rel = Math.hypot(b.vel.x - pv.x, b.vel.y - pv.y)
-      const pickupR = p.role === 'GK' ? 0.62 : CONTROL.pickupRadius
+      // A computer defender is no wider than his legs for a pass going past him (see defenderLegs).
+      const theirPass =
+        p.role !== 'GK' &&
+        p.id !== s.controlledId &&
+        !b.isShot &&
+        b.lastTouchTeam !== null &&
+        b.lastTouchTeam !== p.team &&
+        b.intendedReceiverId !== null &&
+        bs > 3
+      const foot = p.aiState === 'intercept' || p.action === 'tackle' || b.duel?.defenderId === p.id
+      const legs = foot ? CONTROL.defenderFootOut : CONTROL.defenderLegs
+      const pickupR = p.role === 'GK' ? 0.62 : theirPass ? legs : CONTROL.pickupRadius
+      const touchR = theirPass && b.z < PLAYER.ballContactHeight ? legs : bodyR
       // Lab drill: a computer defender lets the attackers' pass or shot go by (a human defender
       // does not), and a teammate does not get in the way of the practised shot.
       if (
@@ -1088,7 +1109,7 @@ export class MatchSimulation implements AIActions {
         }
       }
       if (!retouchBanned && this.stretchFor(p, b, dx, dy, d, rel)) return true
-      if (d < bodyR && b.z < 1.8) {
+      if (d < touchR && b.z < 1.8) {
         this.deflect(p, b, dx / (d || 1), dy / (d || 1))
         return true
       }
@@ -1461,6 +1482,7 @@ export class MatchSimulation implements AIActions {
     const score: [number, number] = [s.score[0], s.score[1]]
     this.placeBall({ x: 0, y: 0 })
     s.restart = null
+    s.celebration = null
     s.phaseTimer = 0
     for (const p of s.players) p.buffered = null
     if (s.half === 1) {
@@ -1484,10 +1506,32 @@ export class MatchSimulation implements AIActions {
     this.emit({ type: 'SecondHalfStarted', tick: s.tick })
   }
 
+  /** Kick-off only with the keepers back by their goals (after a celebration). */
+  private keepersHome(): boolean {
+    const s = this.state
+    return s.players.every(
+      (p) => p.role !== 'GK' || -p.pos.y * s.teams[p.team].attackDir > COURT.halfLength - 5,
+    )
+  }
+
+  /** No celebration on, or the whole team has been together long enough (or somebody never came). */
+  private celebrationOver(): boolean {
+    const s = this.state
+    const c = s.celebration
+    if (!c) return true
+    if (c.since === null && s.players.every((p) => p.team !== c.team || dist(p.pos, c.spot) < 2.6))
+      c.since = s.phaseTimer
+    return (
+      s.phaseTimer >= RESTART.celebrateMax ||
+      (c.since !== null && s.phaseTimer - c.since >= RESTART.celebrateTogether)
+    )
+  }
+
   private updatePhase(): void {
     const s = this.state
     s.phaseTimer += DT
-    if (s.phase === 'goal' && s.phaseTimer >= RESTART.celebrationTime) {
+    if (s.phase === 'goal' && s.phaseTimer >= RESTART.celebrationTime && this.celebrationOver()) {
+      s.celebration = null
       const scoredAgainst =
         s.ball.pos.y > 0 ? (s.teams[0].attackDir === 1 ? 1 : 0) : s.teams[0].attackDir === 1 ? 0 : 1
       this.beginRestart('kickoff', scoredAgainst as TeamId, { x: 0, y: 0 })
@@ -1559,7 +1603,7 @@ export class MatchSimulation implements AIActions {
     }
     if (r.type === 'kickoff') this.returnToKickoffPositions()
     const minDelay = r.type === 'kickoff' ? 1.4 : RESTART.minRestartDelay
-    const positionsOk = r.type !== 'kickoff' || this.kickoffPositionsLegal()
+    const positionsOk = r.type !== 'kickoff' || (this.kickoffPositionsLegal() && this.keepersHome())
     if (r.ballPlaced && r.timer >= minDelay && positionsOk && dist(taker.pos, takerSpot) < 0.3) {
       s.ball.mode = 'free'
       taker.touchCooldown = 0
@@ -2014,6 +2058,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
     teams: [team(0), team(1)],
     score: [0, 0],
     goals: [],
+    celebration: null,
     lastPass: null,
     lastShot: null,
     players,
