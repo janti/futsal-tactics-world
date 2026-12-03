@@ -154,6 +154,18 @@ export class GameSession {
       if (s.keyBindings !== p.keyBindings) this.input.setBindings(s.keyBindings)
       if (s.controls !== p.controls)
         this.pendingCommands.push({ type: 'SetControlOptions', options: s.controls })
+      // Formation and pressing changed in the pause menu (the Lab has its own tactics).
+      const q = s.quickMatch
+      if (
+        !s.lab &&
+        s.matchKey === p.matchKey &&
+        (q.formation !== p.quickMatch.formation || q.pressing !== p.quickMatch.pressing)
+      )
+        this.pendingCommands.push({
+          type: 'SetTactics',
+          team: 0,
+          tactics: { formation: q.formation, pressing: q.pressing },
+        })
       if (s.aiDebug !== p.aiDebug) this.aiOverlay.setVisible(s.aiDebug)
       if (s.lab && p.lab && s.matchKey === p.matchKey) this.labChanged(s.lab, p.lab)
     })

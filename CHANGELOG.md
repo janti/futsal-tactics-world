@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Tactics change during a match
+
+- The pause menu has your team's formation and pressing height; a change reaches the running match when play
+  resumes and is remembered for the next match. The pause menu scrolls when it is taller than the window.
+
 ### Goal celebration; a defender is as wide as his legs
 
 - After a goal the whole scoring team, keeper included, gathers by the touch line in the opponents' half,

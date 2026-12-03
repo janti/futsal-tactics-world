@@ -488,6 +488,12 @@ button.primary:focus-visible {
   flex-direction: column;
   gap: 10px;
   min-width: 280px;
+  box-sizing: border-box;
+  max-height: 100vh;
+  overflow-y: auto;
+}
+.pause-card > * {
+  flex-shrink: 0;
 }
 .pause-card h2 {
   margin: 0 0 6px;

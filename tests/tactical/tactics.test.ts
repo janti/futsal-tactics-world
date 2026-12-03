@@ -27,6 +27,31 @@ describe('team tactics in the match state', () => {
     m.step([{ type: 'SetTactics', team: 1, tactics: { pressing: 'low' } }])
     expect(m.state.teams[1].tactics).toEqual({ ...DEFAULT_TACTICS, formation: '4-0', pressing: 'low' })
   })
+
+  it('a formation changed in the middle of an attack: the new rotations take over, the old ones stop', () => {
+    const m = sim([{ formation: '3-1' }], 3)
+    const s = m.state
+    const started = { three: 0, four: 0 }
+    const count = () => {
+      for (const e of m.drainEvents())
+        if (e.type === 'RotationStarted' && e.team === 0) {
+          if (['baseEight', 'baseEightWing', 'threeCircle'].includes(e.kind)) started.three++
+          if (['butterfly', 'fourCircle'].includes(e.kind)) started.four++
+        }
+    }
+    // Into a running 3-1 rotation.
+    for (let i = 0; i < TICK_RATE * 120 && s.rotation[0]?.kind !== 'baseEight'; i++) m.step()
+    expect(s.rotation[0]?.kind).toBe('baseEight')
+    m.drainEvents()
+    m.step([{ type: 'SetTactics', team: 0, tactics: { formation: '4-0', pressing: 'high' } }])
+    expect(s.teams[0].tactics).toEqual({ ...DEFAULT_TACTICS, formation: '4-0', pressing: 'high' })
+    for (let i = 0; i < TICK_RATE * 120; i++) {
+      m.step()
+      count()
+    }
+    expect(started.three).toBe(0)
+    expect(started.four).toBeGreaterThan(0)
+  }, 30000)
 })
 
 /**

@@ -206,6 +206,30 @@ test('defensive player selection setting persists and reaches the running match'
   await expect(page.getByTestId('setting-defensive-switch')).toHaveValue('manual')
 })
 
+test('formation and pressing changed in the pause menu reach the running match', async ({ page }) => {
+  await page.goto('/?gfx=low')
+  await page.getByTestId('quick-match').click()
+  await page.getByTestId('start-match').click()
+  await page.waitForFunction(() => window.__FTW__?.getState().restart?.ready === true)
+  const tactics = () =>
+    page.evaluate(() =>
+      window.__FTW__!.getState().teams.map((t) => `${t.tactics.formation} ${t.tactics.pressing}`),
+    )
+  const [own, opponent] = await tactics()
+  expect(own).toBe('3-1 mid')
+  await page.keyboard.press('Escape')
+  const menu = page.getByTestId('pause-menu')
+  await menu.getByTestId('formation-4-0').click()
+  await menu.getByTestId('pressing-high').click()
+  await expect(menu.getByTestId('formation-4-0')).toHaveClass('active')
+  // The menu is taller than a small window: it scrolls to the last setting.
+  await menu.getByTestId('setting-graphics').scrollIntoViewIfNeeded()
+  await expect(menu.getByTestId('setting-graphics')).toBeInViewport()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  await expect.poll(tactics).toEqual(['4-0 high', opponent])
+})
+
 test('quick match setup, half-time and the full-time result screen', async ({ page }) => {
   await page.goto('/?gfx=low')
   await page.getByTestId('quick-match').click()

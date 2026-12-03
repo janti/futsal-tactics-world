@@ -4,6 +4,7 @@ import { GamepadMenu } from '../input/GamepadMenu'
 import { KeyBindingsPanel } from '../ui/menus/KeyBindingsPanel'
 import { CameraLab } from '../ui/menus/CameraLab'
 import { TacticalLab } from '../ui/menus/TacticalLab'
+import { TacticsSelect } from '../ui/menus/TacticsSelect'
 import { PlayerScaleSelect } from '../ui/menus/PlayerScaleSelect'
 import { CAMERA_PRESET_ORDER, type CameraPresetId } from '../camera/CameraSettings'
 import { GRAPHICS_PRESET_ORDER, type GraphicsPreset } from '../rendering/ThreeRenderer'
@@ -232,6 +233,7 @@ function PauseMenu() {
         <button className="primary" autoFocus onClick={() => setPaused(false)}>
           {t('menu.resume')}
         </button>
+        {!inTacticalLab && <TacticsSelect />}
         {!inTacticalLab && <button onClick={restartMatch}>{t('menu.restart')}</button>}
         {!inTacticalLab && (
           <button

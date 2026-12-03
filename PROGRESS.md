@@ -5,16 +5,18 @@ Milestones and acceptance criteria: `ROADMAP.md`.
 
 ## State (2026-12-03, main at c4f503d)
 
-M0-M5 done, M6 nearly done. 359 unit/tactical tests and 8 browser tests pass. Working today: full matches
+M0-M5 done, M6 nearly done. 360 unit/tactical tests and 9 browser tests pass. Working today: full matches
 against the computer, 26 movement families (3-1, 4-0, 2-2), Tactical Lab, pressing, official 2 x 20 min clock
 scaled to real time, half-time and full-time screens with scorers, goal celebration.
 Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
+Next: 6.2.
+
 M6, finishing:
 
-- [ ] 6.1 Quick tactics change during a match: formation and pressing from the pause menu. The `SetTactics`
+- [x] 6.1 Quick tactics change during a match: formation and pressing from the pause menu. The `SetTactics`
       command exists. Files: `src/app/App.tsx`, `src/app/GameSession.ts`, `src/ui/store.ts`
 - [ ] 6.2 Rotation statistics on the full-time screen. Files: `src/ui/hud/MatchEnd.tsx`, `GameSession.ts`
       (`summary`); data in `state.rotationStats`
