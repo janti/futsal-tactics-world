@@ -11,6 +11,7 @@ import { DT, HANDS, MAX_FRAME_TIME, RESTART } from '../simulation/SimulationConf
 import type { Command } from '../simulation/Commands'
 import { opponentTactics } from '../ai/team/opponentTactics'
 import { officialTime } from '../simulation/MatchRules'
+import { rotationSummary } from './rotationSummary'
 import { formatClock } from '../ui/formatClock'
 import { useUi, type HudState, type LabState, type MatchResult } from '../ui/store'
 import { AIDebugOverlay, type DebugLabels } from '../rendering/AIDebugOverlay'
@@ -480,6 +481,7 @@ export class GameSession {
       names: [s.teams[0].name, s.teams[1].name],
       colors: [hex(s.teams[0].primaryColor), hex(s.teams[1].primaryColor)],
       stats: [{ ...s.stats[0] }, { ...s.stats[1] }],
+      rotations: [rotationSummary(s.rotationStats[0]), rotationSummary(s.rotationStats[1])],
       goals: s.goals.map((g) => ({
         team: g.team,
         minute: formatClock(Math.floor(officialTime(g.at, s.rules.halfLength))),

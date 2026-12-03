@@ -1,6 +1,6 @@
 import type { TeamStats } from '../../simulation/MatchRules'
 import type { TranslationKey } from '../../localization/i18n'
-import { useUi, type MatchResult } from '../store'
+import { useUi, type MatchResult, type RotationSummary } from '../store'
 import { useT } from '../useT'
 
 type Row = [TranslationKey, (s: TeamStats, o: TeamStats) => string]
@@ -67,6 +67,51 @@ function MatchSummary({ result }: { result: MatchResult }) {
   )
 }
 
+const ROTATION_ROWS: [TranslationKey, (r: RotationSummary) => string][] = [
+  ['rotStats.completed', (r) => `${r.completed} / ${r.started}`],
+  ['rotStats.shots', (r) => String(r.shots)],
+  ['rotStats.goals', (r) => String(r.goals)],
+]
+
+/** Rotations of both teams: totals, and each team's most used moves (completed / started). */
+function RotationSummaryView({ rotations }: { rotations: MatchResult['rotations'] }) {
+  const t = useT()
+  const [a, b] = rotations
+  if (a.started + b.started === 0) return null
+  return (
+    <section data-testid="rotation-stats">
+      <h3 className="end-heading">{t('rotStats.title')}</h3>
+      <table className="end-stats">
+        <tbody>
+          {ROTATION_ROWS.map(([key, f]) => (
+            <tr key={key}>
+              <td className="num">{f(a)}</td>
+              <td className="label">{t(key)}</td>
+              <td className="num">{f(b)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="setup-label">{t('rotStats.top')}</p>
+      <div className="rotation-top">
+        {rotations.map((r, i) => (
+          <ul key={i}>
+            {r.top.length === 0 && <li>–</li>}
+            {r.top.map((m) => (
+              <li key={m.kind}>
+                <span>{t(`debug.rotation.${m.kind}` as TranslationKey)}</span>
+                <span className="num">
+                  {m.completed} / {m.started}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 /** Half-time screen: the match goes on when the player is ready. */
 export function HalfTime() {
   const t = useT()
@@ -86,7 +131,12 @@ export function HalfTime() {
   )
 }
 
-/** Full-time screen: result and basic match statistics. */
+/** Focus without scrolling: in a small window the screen opens at the score, not at the buttons. */
+function focusInPlace(el: HTMLButtonElement | null): void {
+  el?.focus({ preventScroll: true })
+}
+
+/** Full-time screen: result, match statistics and rotations. */
 export function MatchEnd() {
   const t = useT()
   const result = useUi((s) => s.result)
@@ -99,7 +149,8 @@ export function MatchEnd() {
       <div className="pause-card end-card">
         <h2>{t('end.title')}</h2>
         <MatchSummary result={result} />
-        <button className="primary" autoFocus data-testid="rematch" onClick={restartMatch}>
+        <RotationSummaryView rotations={result.rotations} />
+        <button className="primary" ref={focusInPlace} data-testid="rematch" onClick={restartMatch}>
           {t('end.rematch')}
         </button>
         <button onClick={openSetup}>{t('end.newMatch')}</button>

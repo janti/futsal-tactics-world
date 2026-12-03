@@ -472,6 +472,35 @@ button.primary:focus-visible {
   text-align: center;
   color: var(--text2);
 }
+.end-heading {
+  margin: 4px 0;
+  font-size: 1rem;
+  text-align: center;
+}
+.rotation-top {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  font-size: 0.85rem;
+}
+.rotation-top ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rotation-top li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+}
+.rotation-top li > span:first-child::first-letter {
+  text-transform: uppercase;
+}
+.rotation-top .num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 
 .pause-overlay {
   position: absolute;

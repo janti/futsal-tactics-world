@@ -2,6 +2,7 @@ import { FORMATIONS, PRESSING_HEIGHTS, type Formation, type PressingHeight } fro
 import {
   DEFAULT_ROTATION_SETTINGS,
   sanitizeRotationSettings,
+  type RotationKind,
   type RotationSettings,
 } from '../ai/team/rotationLibrary'
 import { TEAM_LIBRARY } from '../data/teams'
@@ -89,12 +90,23 @@ export interface GoalLine {
   ownGoal: boolean
 }
 
+/** A team's rotations in the match: totals and the most used moves. */
+export interface RotationSummary {
+  started: number
+  completed: number
+  /** Shots and goals during a move or just after it. */
+  shots: number
+  goals: number
+  top: { kind: RotationKind; started: number; completed: number; goals: number }[]
+}
+
 export interface MatchResult {
   goals: GoalLine[]
   score: [number, number]
   names: [string, string]
   colors: [string, string]
   stats: [TeamStats, TeamStats]
+  rotations: [RotationSummary, RotationSummary]
 }
 
 export interface Flash {

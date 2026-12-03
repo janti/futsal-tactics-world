@@ -252,10 +252,18 @@ test('quick match setup, half-time and the full-time result screen', async ({ pa
   await expect(page.getByTestId('half')).toHaveText('2.')
   // ...and to full time.
   await page.evaluate(() => {
-    window.__FTW__!.getState().clock = 0.1
+    const s = window.__FTW__!.getState()
+    Object.assign(s.rotationStats[0].baseEight, { started: 40, completed: 30, shotsAfter: 6, goalsAfter: 2 })
+    Object.assign(s.rotationStats[0].wallPass, { started: 25, completed: 11 })
+    Object.assign(s.rotationStats[1].butterfly, { started: 33, completed: 20 })
+    s.clock = 0.1
   })
   await expect(page.getByTestId('match-end')).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByTestId('final-score')).toBeVisible()
+  await expect(page.getByTestId('final-score')).toBeInViewport()
+  await expect(page.getByTestId('rematch')).toBeFocused()
+  await expect(page.getByTestId('rotation-stats')).toContainText('pohjakasi')
+  await expect(page.getByTestId('rotation-stats')).toContainText('perhonen')
+  await page.getByTestId('rotation-stats').scrollIntoViewIfNeeded()
   // Rematch starts a fresh match with the same setup.
   await page.getByTestId('rematch').click()
   await expect(page.getByTestId('match-end')).toBeHidden()

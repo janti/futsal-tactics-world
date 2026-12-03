@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Rotation statistics at full time
+
+- The full-time screen shows both teams' rotations: completed / started, shots and goals from them, and the
+  four most used moves (individual movements, such as the V-cut, are not counted).
+
 ### Tactics change during a match
 
 - The pause menu has your team's formation and pressing height; a change reaches the running match when play
