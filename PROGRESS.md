@@ -1,0 +1,74 @@
+# Progress
+
+The single starting point for a new session. History: `TASKS.md` (completed items), `CHANGELOG.md`.
+Milestones and acceptance criteria: `ROADMAP.md`.
+
+## State (2026-12-03, main at c4f503d)
+
+M0-M5 done, M6 nearly done. 359 unit/tactical tests and 8 browser tests pass. Working today: full matches
+against the computer, 26 movement families (3-1, 4-0, 2-2), Tactical Lab, pressing, official 2 x 20 min clock
+scaled to real time, half-time and full-time screens with scorers, goal celebration.
+Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
+
+## Next tasks (top first, one per session)
+
+M6, finishing:
+
+- [ ] 6.1 Quick tactics change during a match: formation and pressing from the pause menu. The `SetTactics`
+      command exists. Files: `src/app/App.tsx`, `src/app/GameSession.ts`, `src/ui/store.ts`
+- [ ] 6.2 Rotation statistics on the full-time screen. Files: `src/ui/hud/MatchEnd.tsx`, `GameSession.ts`
+      (`summary`); data in `state.rotationStats`
+- [ ] 6.3 Defending AI reads rotations: back-post tracking first. Files: `src/ai/team/defending.ts`
+- [ ] 6.4 Lab scenarios in which normal selection picks another move (wing clearance, paralela, isolation).
+      Files: `src/lab/scenarios.ts`
+- [ ] 6.5 M6 acceptance criteria in `ROADMAP.md`, README check, milestone closed
+
+M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rules edition with the user):
+
+- [ ] 7.1 Versioned rules module (data only, current behaviour unchanged)
+- [ ] 7.2 Fouls and direct / indirect free kicks
+- [ ] 7.3 Accumulated fouls and the second penalty spot; penalties
+- [ ] 7.4 Yellow and red cards, playing a man short (guards exist in `rotationSelect.ts`)
+- [ ] 7.5 Bench and flying substitutions
+- [ ] 7.6 Stamina that makes substitutions matter
+- [ ] 7.7 Time-outs
+- [ ] 7.8 Flying goalkeeper (and the 1-2-1 profile)
+- [ ] 7.9 AI coach: substitutions, time-outs, tactics changes
+- [ ] 7.10 Tactical editor UI over the existing settings; teammate-run command
+
+Later (split into tasks like these when the milestone starts):
+
+- [ ] M8 audio, crowd, arenas, replays, analysis, coach / spectator / training modes
+- [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances
+- [ ] M10 performance, compatibility, accessibility, localisation review, offline, deployment
+
+Known issues and technical debt: end of `TASKS.md` (from "## Known bugs"). The line there about many goals in
+AI vs AI is out of date, see the balance above.
+
+## Where to look (open only what the task needs)
+
+| Topic                      | Code                                                  | Doc (Grep the heading, read that part)   |
+| -------------------------- | ----------------------------------------------------- | ---------------------------------------- |
+| Layers, data flow          | `src/app/GameSession.ts`                              | `ARCHITECTURE.md`                        |
+| Ball, passes, duels, goals | `src/simulation/MatchSimulation.ts`, `src/physics/`   | `GAME_DESIGN.md`                         |
+| Constants                  | `src/simulation/SimulationConfig.ts`, `Tactics.ts`    |                                          |
+| Carrier decisions          | `src/ai/player/carrier.ts`, `src/ai/passing.ts`       | `AI_DESIGN.md`                           |
+| Off-ball movement, runs    | `src/ai/player/offBall.ts`, `team/attacking.ts`       | `AI_DESIGN.md`                           |
+| Defending, pressing, roles | `src/ai/team/defending.ts`, `pressing.ts`, `roles.ts` | `TACTICS_DESIGN.md`                      |
+| Rotations                  | `src/ai/team/rotation*.ts`, `opponentTactics.ts`      | `FUTSAL_ROTATIONS.md` (long: Grep first) |
+| Tactical Lab               | `src/lab/scenarios.ts`                                | `TACTICS_DESIGN.md`                      |
+| Rules, restarts            | `src/simulation/MatchRules.ts`, `src/ai/restarts.ts`  | `RULES_DESIGN.md`                        |
+| Menus, settings, HUD       | `src/ui/`, `src/app/App.tsx`, `src/localization/`     |                                          |
+| Camera, players, hall      | `src/camera/`, `src/rendering/`                       | `CAMERA_DESIGN.md`, `ART_DIRECTION.md`   |
+| Original M6 specification  |                                                       | `docs/prompts/M6-rotation-library.md`    |
+
+## Decisions from the user that are easy to break
+
+- No 180-degree turn with a man on the back, except the pivot; challenges only facing the attack.
+- Pohjakasi: the ball goes to both wings first, then the pivot; the middle runner only when completely free;
+  one man stays back by the halfway line.
+- After a ball into the pivot the passer and the nearest man run up; runs are finished, never ending behind a
+  defender. The keeper is the last passing option. With no passing lane, shoot: do not wait.
+- Lab patterns end in a goal at least 90 % of the time (drill only).
+- Not a high press: the last man stays deep, men are handed over, their keeper is pressed only carefully.
+- The computer plays forward when it is safe, and a computer defender is no wider than his legs.
