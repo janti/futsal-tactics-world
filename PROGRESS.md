@@ -66,6 +66,8 @@ AI vs AI is out of date, see the balance above.
 
 ## Decisions from the user that are easy to break
 
+- The human player's passes are crisp (tap 8.7 m/s at the receiver); the computer's `arrivalSpeed` stays at 8,
+  because raising it raises the shots in AI vs AI.
 - No 180-degree turn with a man on the back, except the pivot; challenges only facing the attack.
 - Pohjakasi: the ball goes to both wings first, then the pivot; the middle runner only when completely free;
   one man stays back by the halfway line.

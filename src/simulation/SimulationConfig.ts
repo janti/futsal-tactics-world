@@ -220,9 +220,9 @@ export const PASS = {
   /** AI passes to feet arrive this fast (firm passes, controlled cleanly by a teammate). */
   arrivalSpeed: 8,
   /** The human player's assisted passes: a quick tap arrives this fast at the receiver... */
-  humanArrivalSpeed: 7.5,
+  humanArrivalSpeed: 8.7,
   /** ...and a fully charged pass this fast (always along the floor). */
-  humanMaxArrivalSpeed: 14,
+  humanMaxArrivalSpeed: 15,
   /** Holding the pass button this long gives full power. */
   chargeTime: 0.7,
   throughArrivalSpeed: 6.5,

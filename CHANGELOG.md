@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Crisper passes by the human player
+
+- A quick tap arrives at 8.7 m/s (was 7.5), a fully charged pass at 15 (was 14). The computer's passes stay at
+  8 m/s: 9 raised AI vs AI shots by 40-80 %, 8.4 by about 20 % (goals unchanged at 8.4).
+
 ### Rotation statistics at full time
 
 - The full-time screen shows both teams' rotations: completed / started, shots and goals from them, and the
