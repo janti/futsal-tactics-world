@@ -138,6 +138,15 @@ describe('Tactical Lab scenarios', () => {
     expect(goals).toBeGreaterThanOrEqual(n * 0.7)
     // (25 scenarios x 12 attempts: about 8 s alone, more with the whole suite in parallel.)
   }, 60000)
+  it('wing clearance, paralela and isolation: the normal selection also picks their own move', () => {
+    // Their layouts leave the competing moves (cross run, pivot, back post) without their conditions.
+    const n = 12
+    for (const id of ['wingClearance', 'paralela', 'isolation'] as ScenarioId[]) {
+      let rotated = 0
+      for (let k = 0; k < n; k++) if (attempt(id, 100 + k, (k % 2) as TeamId).rotated) rotated++
+      expect(rotated, id).toBeGreaterThanOrEqual(n * 0.6)
+    }
+  }, 60000)
 
   it('back post: the man is a metre or two from the far post when the ball across gets to him', () => {
     const sc = SCENARIOS.backPost

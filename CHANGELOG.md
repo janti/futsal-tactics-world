@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Tactical Lab layouts
+
+- The wing clearance, paralela and isolation scenarios are now picked by the normal selection too
+  (12/12, 12/12, 11/12 before 0/12): their layouts leave the cross run, pivot and back post without their
+  conditions. The paralela starts nearer goal, under the "both wings first" depth. New test for the three.
+
 ### Keeper throws and catches
 
 - A goal cannot be scored straight from a keeper's throw at either end (own goal: corner to the

@@ -220,8 +220,8 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
   wingClearance: {
     id: 'wingClearance',
     // The right wing is marked tight ahead of the ball; the left ala waits deeper on that side.
-    attackers: { FIXO: s(0, 22), ALA_R: s(7, 18), ALA_L: s(3, 24.5), PIVOT: s(-1, 10) },
-    defenders: { ALA_L: s(6.6, 16.6), PIVOT: s(0.5, 18.8), FIXO: s(-0.8, 8.8), ALA_R: s(-4, 19.5) },
+    attackers: { FIXO: s(0, 22), ALA_R: s(7, 19.3), ALA_L: s(3, 24.5), PIVOT: s(-1, 10) },
+    defenders: { ALA_L: s(6.6, 17.9), PIVOT: s(0.3, 19.3), FIXO: s(-2.2, 8.2), ALA_R: s(-4, 19.5) },
     carrier: 'FIXO',
     attackFormation: '3-1',
     defendPressing: 'mid',
@@ -257,8 +257,8 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
   paralela: {
     id: 'paralela',
     // The right wing has time; the man behind him goes down the line into the space behind.
-    attackers: { ALA_R: s(7, 18), FIXO: s(5, 20.5), ALA_L: s(-6, 20), PIVOT: s(-3, 9) },
-    defenders: { ALA_L: s(4.8, 13.5), PIVOT: s(-3, 7.8), ALA_R: s(-5, 18), FIXO: s(-2, 17.5) },
+    attackers: { ALA_R: s(7, 14.5), FIXO: s(6, 15.8), ALA_L: s(-6, 16.5), PIVOT: s(-2, 8) },
+    defenders: { ALA_L: s(4.5, 8.8), PIVOT: s(-3.5, 5.5), ALA_R: s(-5, 14.5), FIXO: s(-2, 14) },
     carrier: 'ALA_R',
     attackFormation: '3-1',
     defendPressing: 'mid',
@@ -378,8 +378,8 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
   isolation: {
     id: 'isolation',
     // A 1 v 1 in the right half-space near goal; the teammates near him clear the corridor.
-    attackers: { ALA_R: s(4, 14), PIVOT: s(1.5, 10), ALA_L: s(-4.5, 14), FIXO: s(0, 22) },
-    defenders: { ALA_L: s(4, 12), PIVOT: s(-4, 9), FIXO: s(-0.5, 8), ALA_R: s(-4.5, 18) },
+    attackers: { ALA_R: s(4, 15), PIVOT: s(1.5, 10), ALA_L: s(-4.5, 14), FIXO: s(0, 22) },
+    defenders: { ALA_L: s(4, 12.8), PIVOT: s(-2.5, 5), FIXO: s(0.8, 5), ALA_R: s(-4.5, 18) },
     carrier: 'ALA_R',
     attackFormation: '3-1',
     defendPressing: 'mid',
