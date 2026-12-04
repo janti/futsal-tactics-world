@@ -75,7 +75,9 @@ marks man-to-man and runs set-piece routines.
 - **Rotations** (continuous off-ball movement): pohjakasi and its variation from the wing in the
   3-1, perhonen and the 4-player rotation in the 4-0 — the ball goes to a side, a man moves up, back
   into shape if nothing is on and round again. **Combinations** where space opens: wall pass,
-  overlap, pivot switch, back post. Formations 3-1 / 4-0 / 2-2, pressing height and pressing triggers.
+  overlap, pivot switch, back post — 26 movement families in all, with their frequency, priorities and
+  freedom in the tactics (also from the pause menu) and the moves used on the full-time screen. The
+  defence tracks the back-post man. Formations 3-1 / 4-0 / 2-2, pressing height and pressing triggers.
 - **Tactical Lab:** set situations (breakaway, 2 v 0, 3 v 2 counter, the rotations, build-up against a
   high press) played again and again — watch, attack or defend, change the tactics and the speed, count
   the outcomes. The AI view (key 7) shows what every computer player intends and who marks whom.
@@ -205,8 +207,8 @@ Tactical tests check behaviour against numbers, for example:
 | 3   | Gameplay physics and controls polish                                                  | ✅ Done |
 | 4   | Camera and visual identity (all camera presets, Camera Lab, radar, graphics settings) | ✅ Done |
 | 5   | Tactical AI foundation (utility AI, spatial reasoning)                                | ✅ Done |
-| 6   | Advanced futsal tactics (formations, rotations, pressing triggers, Tactical Lab)      | Next    |
-| 7   | Rules and tactical editor (fouls, cards, substitutions, timeouts, flying keeper)      | Planned |
+| 6   | Advanced futsal tactics (formations, rotations, pressing triggers, Tactical Lab)      | ✅ Done |
+| 7   | Rules and tactical editor (fouls, cards, substitutions, timeouts, flying keeper)      | Next    |
 | 8   | Presentation and analysis (audio, crowd, replays, statistics)                         | Planned |
 | 9   | Career mode                                                                           | Planned |
 | 10  | Release preparation (performance, accessibility, offline play)                        | Planned |

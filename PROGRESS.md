@@ -3,16 +3,16 @@
 The single starting point for a new session. History: `TASKS.md` (completed items), `CHANGELOG.md`.
 Milestones and acceptance criteria: `ROADMAP.md`.
 
-## State (2026-12-03, main at c4f503d)
+## State (2026-12-04, main at 205236d)
 
-M0-M5 done, M6 nearly done. 363 unit/tactical tests and 9 browser tests pass. Working today: full matches
+M0-M6 done (criteria in `ROADMAP.md`). 374 unit/tactical tests and 9 browser tests pass. Working today: full matches
 against the computer, 26 movement families (3-1, 4-0, 2-2), Tactical Lab, pressing, official 2 x 20 min clock
 scaled to real time, half-time and full-time screens with scorers, goal celebration.
 Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: 6.5.
+Next: 7.1 (first read `RULES_DESIGN.md` and decide the rules edition with the user).
 
 M6, finishing:
 
@@ -23,7 +23,7 @@ M6, finishing:
 - [x] 6.3 Defending AI reads rotations: back-post tracking first. Files: `src/ai/team/defending.ts`
 - [x] 6.4 Lab scenarios in which normal selection picks another move (wing clearance, paralela, isolation).
       Files: `src/lab/scenarios.ts`
-- [ ] 6.5 M6 acceptance criteria in `ROADMAP.md`, README check, milestone closed
+- [x] 6.5 M6 acceptance criteria in `ROADMAP.md`, README check, milestone closed
 
 M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rules edition with the user):
 

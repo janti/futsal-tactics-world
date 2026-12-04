@@ -1,18 +1,18 @@
 # Roadmap
 
-| #   | Milestone                                                                                                                                                | Status      |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| 0   | Project foundation (Vite, strict TS, Three.js, React, Zustand, Vitest, lint, docs, RNG, vectors)                                                         | ✅ Done     |
-| 1   | Playable 3D prototype (court, goals, procedural players, ball physics, 78° camera, keyboard, pass, shoot, goals, animations)                             | ✅ Done     |
-| 2   | Complete basic arcade match (match clock + halves, full restarts, match end, Quick Match menu with team/length choice)                                   | ✅ Done     |
-| 3   | Gameplay physics and controls polish (touch-based dribbling, shielding, interceptions, gamepad completeness, assistance levels)                          | ✅ Done     |
-| 4   | Camera and visual identity (all presets incl. horizontal, Camera Lab, radar, graphics settings UI, polished hall)                                        | ✅ Done     |
-| 5   | Tactical AI foundation (utility AI, phases, spatial grid, time-to-reach model, role assignment, coverage)                                                | ✅ Done     |
-| 6   | Advanced futsal tactics (formations, rotation library of 25 movement families, pivot play, back post, pressing triggers, Tactical Lab, AI debug overlay) | In progress |
-| 7   | Rules and tactical editor (versioned rules engine, fouls, cards, substitutions, stamina, timeouts, flying GK, AI coach)                                  |             |
-| 8   | Presentation and analysis (arenas, audio, crowd, replays, statistics, analysis, coach/spectator/training modes)                                          |             |
-| 9   | Career mode (clubs, players, competitions, saves, transfers, training, finances, multi-season)                                                           |             |
-| 10  | Release preparation (performance, compatibility, accessibility, localisation review, offline, deployment)                                                |             |
+| #   | Milestone                                                                                                                                                | Status  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 0   | Project foundation (Vite, strict TS, Three.js, React, Zustand, Vitest, lint, docs, RNG, vectors)                                                         | ✅ Done |
+| 1   | Playable 3D prototype (court, goals, procedural players, ball physics, 78° camera, keyboard, pass, shoot, goals, animations)                             | ✅ Done |
+| 2   | Complete basic arcade match (match clock + halves, full restarts, match end, Quick Match menu with team/length choice)                                   | ✅ Done |
+| 3   | Gameplay physics and controls polish (touch-based dribbling, shielding, interceptions, gamepad completeness, assistance levels)                          | ✅ Done |
+| 4   | Camera and visual identity (all presets incl. horizontal, Camera Lab, radar, graphics settings UI, polished hall)                                        | ✅ Done |
+| 5   | Tactical AI foundation (utility AI, phases, spatial grid, time-to-reach model, role assignment, coverage)                                                | ✅ Done |
+| 6   | Advanced futsal tactics (formations, rotation library of 25 movement families, pivot play, back post, pressing triggers, Tactical Lab, AI debug overlay) | ✅ Done |
+| 7   | Rules and tactical editor (versioned rules engine, fouls, cards, substitutions, stamina, timeouts, flying GK, AI coach)                                  |         |
+| 8   | Presentation and analysis (arenas, audio, crowd, replays, statistics, analysis, coach/spectator/training modes)                                          |         |
+| 9   | Career mode (clubs, players, competitions, saves, transfers, training, finances, multi-season)                                                           |         |
+| 10  | Release preparation (performance, compatibility, accessibility, localisation review, offline, deployment)                                                |         |
 
 ## Acceptance criteria used so far
 
@@ -44,6 +44,19 @@
   explicit team phases with a counter-attack window; pitch-control spatial grid; time-to-reach model
   with turning shared by all AI; dynamic role assignment in attack; utility-scored carrier decisions;
   AI debug overlay on the radar (key 7) — met (automated: `tests/tactical/aiFoundation.test.ts`).
+
+- **M6**: formations 3-1 / 4-0 / 2-2 with their own attacking and defending shapes; pressing height
+  (low block, mid-block, high press) and pressing triggers; a rotation library of 26 movement families
+  (formation rotations, combinations, individual moves) chosen by context, deterministic, mirrored for
+  both sides and directions, cancelled on a lost ball and never moving the human player; tactics and
+  rotation settings (frequency, priorities, freedom), also changed from the pause menu during a match;
+  pivot play and back-post runs, and a defence that tracks the back-post man; Tactical Lab scenarios
+  for the moves (drill moves end in a goal at least nine times in ten; wing clearance, paralela and
+  isolation also picked by the normal selection); rotation statistics on the full-time screen; the AI
+  view shows intentions, marking and rotations — met (automated: `tests/tactical/rotationLibrary.test.ts`,
+  `rotations.test.ts`, `tactics.test.ts`, `pressTriggers.test.ts`, `backPostTracking.test.ts`,
+  `tacticalLab.test.ts`, `tests/unit/rotationSummary.test.ts`, browser tests "formation and pressing
+  changed in the pause menu…" and "Tactical Lab…").
 
 ## Dependencies between milestones
 

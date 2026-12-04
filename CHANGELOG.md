@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Milestone 6 closed
+
+- M6 acceptance criteria written in `ROADMAP.md` and the milestone marked done there and in the README;
+  the README's tactical AI section names the 26 movement families, the tactics settings, the full-time
+  rotation statistics and the back-post tracking.
+
 ### Tactical Lab layouts
 
 - The wing clearance, paralela and isolation scenarios are now picked by the normal selection too
