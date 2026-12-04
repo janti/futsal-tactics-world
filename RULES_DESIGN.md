@@ -22,6 +22,10 @@ exact penalty-area geometry, accumulated-foul thresholds, timeout and four-secon
 
 ### Goalkeeper rules
 
+- No goal straight from the keeper's throw (or any release from the hands) at either end: into his own
+  goal a corner to the opponents, into theirs a goal clearance to them; a touch by anybody else on the
+  way makes it count. A keeper who gathers the ball in his hands turns to face the court.
+
 - Four seconds: the keeper may control the ball (hands or feet) in the own half for 4 s; after that
   the opponents get an indirect free kick where the ball is, or on the nearest point of the penalty
   area line if the offence was inside the area.

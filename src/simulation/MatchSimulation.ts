@@ -568,6 +568,7 @@ export class MatchSimulation implements AIActions {
     b.contest = null
     p.touchCooldown = PLAYER.kickCooldown
     p.action = fromHands ? 'throw' : action
+    b.thrownBy = fromHands ? p.id : null
     p.actionTime = 0
     p.buffered = null
     p.facing = Math.atan2(vel.y, vel.x)
@@ -836,7 +837,10 @@ export class MatchSimulation implements AIActions {
     b.lastKickerId = null
     b.handsTimer = 0
     if (b.inHands) {
-      // Gathered into the hands at once (no frame with the ball on the floor).
+      // Gathered into the hands at once (no frame with the ball on the floor), turned to the court: a
+      // save or a catch never leaves him facing his own goal.
+      p.facing = s.teams[p.team].attackDir > 0 ? Math.PI / 2 : -Math.PI / 2
+      p.faceTarget = null
       b.pos = addScaled(p.pos, fromAngle(p.facing), HANDS.forward)
       b.vel = { x: p.vel.x, y: p.vel.y }
       b.z = HANDS.height
@@ -906,6 +910,22 @@ export class MatchSimulation implements AIActions {
       const defending: TeamId = s.teams[0].attackDir === goal ? 1 : 0
       s.indirectKickBy = null
       this.beginRestart('goalClearance', defending, { x: 0, y: goal * (COURT.halfLength - 1.2) }, true)
+      return
+    }
+    if (goal !== 0 && b.thrownBy !== null && b.lastTouchId === b.thrownBy) {
+      // Straight in from a keeper's throw: no goal at either end. Into his own goal a corner to the
+      // opponents, into theirs a goal clearance to them.
+      const defending: TeamId = s.teams[0].attackDir === goal ? 1 : 0
+      const own = this.player(b.thrownBy).team === defending
+      b.thrownBy = null
+      if (own)
+        this.beginRestart(
+          'corner',
+          defending === 0 ? 1 : 0,
+          { x: Math.sign(b.pos.x || 1) * (COURT.halfWidth - 0.15), y: goal * (COURT.halfLength - 0.15) },
+          true,
+        )
+      else this.beginRestart('goalClearance', defending, { x: 0, y: goal * (COURT.halfLength - 1.2) }, true)
       return
     }
     if (goal !== 0) {
@@ -2085,6 +2105,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
       inHands: false,
       handsTimer: 0,
       keeperRetouchId: null,
+      thrownBy: null,
       shotScreen: 0,
       shotLongRange: false,
       shotPlaced: false,

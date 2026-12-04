@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Keeper throws and catches
+
+- A goal cannot be scored straight from a keeper's throw at either end (own goal: corner to the
+  opponents; their goal: goal clearance to them); a touch by anybody else on the way makes it count.
+- A keeper who gathers the ball in his hands turns to face the court, so a quick throw or pass from a
+  save no longer goes back towards his own goal. A ball played to his feet is played as before.
+
 ### A human sprint that is less dominant
 
 - The human player's top sprint speed is 90 % of the computer's (same attributes), and his close-contact

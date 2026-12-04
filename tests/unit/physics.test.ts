@@ -28,6 +28,7 @@ function ball(partial: Partial<BallState> = {}): BallState {
     inHands: false,
     handsTimer: 0,
     keeperRetouchId: null,
+    thrownBy: null,
     shotScreen: 0,
     shotLongRange: false,
     shotPlaced: false,

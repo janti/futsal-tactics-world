@@ -177,6 +177,11 @@ export interface BallState {
    */
   keeperRetouchId: number | null
   /**
+   * The keeper who threw (or released from the hands) the ball, until anybody else touches it: a goal
+   * cannot be scored straight from a keeper's throw at either end. Null otherwise.
+   */
+  thrownBy: number | null
+  /**
    * For the current shot: how much the keeper's view was screened at the moment of the shot
    * (0 = clear view, 1 = fully screened), and whether it was a long-range or tight-angle shot.
    */
