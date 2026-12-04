@@ -77,4 +77,6 @@ AI vs AI is out of date, see the balance above.
   defender. The keeper is the last passing option. With no passing lane, shoot: do not wait.
 - Lab patterns end in a goal at least 90 % of the time (drill only).
 - Not a high press: the last man stays deep, men are handed over, their keeper is pressed only carefully.
+- A human keeper on the ball near his goal never plays or carries it back into it (`KEEPER_SAFETY`):
+  a direction held from defending is mirrored to the court.
 - The computer plays forward when it is safe, and a computer defender is no wider than his legs.

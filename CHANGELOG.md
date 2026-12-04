@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### No own goal by a human keeper just switched to
+
+- A human keeper on the ball near his own goal no longer carries out a direction still held back at it
+  (control often switches to him from a defender running back): kicks and throws aimed at his goal
+  within 10 m are mirrored to the court, and within 6 m he does not step back with the ball.
+
 ### Versioned rules
 
 - New `src/rules/RulesEdition.ts`: the FIFA Futsal Laws of the Game 2025-26 (in force in 2026) as data,

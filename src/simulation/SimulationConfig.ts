@@ -144,6 +144,16 @@ export const HANDS = {
 } as const
 
 /**
+ * A human keeper with the ball (often just switched to from a defender running back): a direction
+ * held towards his own goal is not carried out near it. Kicks and throws aimed back are mirrored to
+ * the court within `aimDepth` of his goal line; within `moveDepth` he does not step back with it.
+ */
+export const KEEPER_SAFETY = {
+  aimDepth: 10,
+  moveDepth: 6,
+} as const
+
+/**
  * Long-range / tight-angle shots and screening ("maski"). With a clear view the keeper deals with
  * almost every shot from 10 m or more (or from a tight angle); a player in his line of sight hides the
  * shot, delays his reaction and makes such shots dangerous.

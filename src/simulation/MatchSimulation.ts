@@ -47,6 +47,7 @@ import {
   COURT,
   DT,
   HANDS,
+  KEEPER_SAFETY,
   PASS,
   CHIP,
   MARKED_PASS,
@@ -198,7 +199,7 @@ export class MatchSimulation implements AIActions {
             if (len(c.dir) > 0.1) p.faceTarget = addScaled(p.pos, c.dir, 3)
             break
           }
-          p.moveIntent = { x: c.dir.x, y: c.dir.y }
+          p.moveIntent = this.keeperSafeMove(p, c.dir)
           p.sprint = c.sprint
           p.sole = c.sole
           p.faceTarget = c.sole && s.ball.ownerId !== p.id ? s.ball.pos : null
@@ -207,13 +208,15 @@ export class MatchSimulation implements AIActions {
           if (c.sole && s.ball.ownerId === p.id && len(c.dir) < 0.15) p.faceTarget = this.shieldFacing(p)
           break
         case 'Throw':
-          if (s.ball.ownerId === p.id && s.ball.inHands) this.throwBall(p, c.dir, c.power)
-          else if (s.ball.ownerId === p.id) this.pass(p, c.dir, false, null)
+          if (s.ball.ownerId === p.id && s.ball.inHands)
+            this.throwBall(p, this.keeperSafeAim(p, c.dir), c.power)
+          else if (s.ball.ownerId === p.id) this.pass(p, this.keeperSafeAim(p, c.dir), false, null)
           break
         case 'Pass':
           if (s.ball.ownerId === p.id) {
-            if (c.chip) this.chip(p, c.dir, c.power ?? 0)
-            else this.pass(p, c.dir, c.through, null, c.power)
+            const dir = this.keeperSafeAim(p, c.dir)
+            if (c.chip) this.chip(p, dir, c.power ?? 0)
+            else this.pass(p, dir, c.through, null, c.power)
           } else if (this.shouldBuffer(p))
             p.buffered = {
               kind: 'pass',
@@ -226,7 +229,7 @@ export class MatchSimulation implements AIActions {
           else this.tackle(p)
           break
         case 'Shoot':
-          if (s.ball.ownerId === p.id) this.shoot(p, c.dir, c.power)
+          if (s.ball.ownerId === p.id) this.shoot(p, this.keeperSafeAim(p, c.dir), c.power)
           else if (this.shouldBuffer(p))
             p.buffered = { kind: 'shot', power: c.power, dir: c.dir, ttl: CONTROL.inputBufferTime }
           break
@@ -880,10 +883,34 @@ export class MatchSimulation implements AIActions {
     const buf = p.buffered
     if (buf) {
       p.buffered = null
-      if (buf.kind === 'pass' && buf.chip) this.chip(p, buf.dir, buf.power ?? 0)
-      else if (buf.kind === 'pass') this.pass(p, buf.dir, buf.through, null, buf.power)
-      else this.shoot(p, buf.dir, buf.power)
+      const dir = this.keeperSafeAim(p, buf.dir)
+      if (buf.kind === 'pass' && buf.chip) this.chip(p, dir, buf.power ?? 0)
+      else if (buf.kind === 'pass') this.pass(p, dir, buf.through, null, buf.power)
+      else this.shoot(p, dir, buf.power)
     }
+  }
+
+  /** Distance from the player's own goal line (metres). */
+  private ownGoalDepth(p: PlayerState): number {
+    return COURT.halfLength + this.state.teams[p.team].attackDir * p.pos.y
+  }
+
+  /** The human keeper on the ball near his goal: an aim back at his own goal is mirrored to the court. */
+  private keeperSafeAim(p: PlayerState, dir: Vec2): Vec2 {
+    const s = this.state
+    if (p.role !== 'GK' || p.id !== s.controlledId || s.ball.ownerId !== p.id) return dir
+    const a = s.teams[p.team].attackDir
+    if (dir.y * a >= 0 || this.ownGoalDepth(p) > KEEPER_SAFETY.aimDepth) return dir
+    return { x: dir.x, y: -dir.y }
+  }
+
+  /** The human keeper on the ball close to his goal does not step back with it (sideways is kept). */
+  private keeperSafeMove(p: PlayerState, dir: Vec2): Vec2 {
+    const s = this.state
+    if (p.role !== 'GK' || s.ball.ownerId !== p.id) return { x: dir.x, y: dir.y }
+    const a = s.teams[p.team].attackDir
+    if (dir.y * a >= 0 || this.ownGoalDepth(p) > KEEPER_SAFETY.moveDepth) return { x: dir.x, y: dir.y }
+    return { x: dir.x, y: 0 }
   }
 
   // ---------------------------------------------------------------- ball physics + contacts

@@ -191,4 +191,32 @@ describe('a ball in the keeper hands faces the court; no goal straight from a th
     expect(s.phase).toBe('goal')
     expect(s.score[0]).toBe(1)
   })
+
+  it('a human keeper on the ball near his goal: a direction held back at it is not carried out', () => {
+    // Control has just switched to him from a defender running back towards his own goal.
+    for (const kind of ['shoot', 'pass', 'move'] as const) {
+      const sim = new MatchSimulation({
+        seed: 21,
+        home: TEAM_LIBRARY[0]!,
+        away: TEAM_LIBRARY[1]!,
+        humanTeam: 1,
+      })
+      for (let i = 0; i < 900 && sim.state.phase !== 'play'; i++) sim.step()
+      sim.state.phase = 'play'
+      sim.state.restart = null
+      rollToKeeper(sim, 6) // a team-mate's kick: at his feet
+      const s = sim.state
+      expect(s.ball.inHands).toBe(false)
+      expect(s.controlledId).toBe(5)
+      const back = { x: 0.1, y: 1 } // towards his own goal at y = +20
+      const move = { type: 'Move' as const, dir: back, sprint: false, sole: false }
+      if (kind === 'shoot') sim.step([move, { type: 'Shoot', dir: back, power: 1 }])
+      if (kind === 'pass') sim.step([move, { type: 'Pass', dir: back, through: false }])
+      const y0 = sim.player(5).pos.y
+      for (let i = 0; i < TICK_RATE * 1.5 && s.phase === 'play'; i++) sim.step([move])
+      expect(s.score[0], kind).toBe(0)
+      if (kind === 'move') expect(sim.player(5).pos.y, kind).toBeLessThan(y0 + 0.2)
+      else expect(s.ball.lastTouchId === 5 ? s.ball.pos.y : 0, kind).toBeLessThan(18)
+    }
+  })
 })
