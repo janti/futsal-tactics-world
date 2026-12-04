@@ -4,7 +4,7 @@ import type { PlayerState } from '../simulation/MatchState'
 import { COURT, PLAYER, POST_X, POST_Y } from '../simulation/SimulationConfig'
 
 /** Maximum speed the player is currently allowed, from attributes, sprint, ball and fatigue. */
-export function maxSpeedFor(p: PlayerState, hasBall: boolean): number {
+export function maxSpeedFor(p: PlayerState, hasBall: boolean, human = false): number {
   const a = p.profile.attributes
   if (p.sole) return PLAYER.soleSpeed
   const fatigue = 0.85 + 0.15 * p.stamina
@@ -14,7 +14,8 @@ export function maxSpeedFor(p: PlayerState, hasBall: boolean): number {
   const factor = p.sprint ? PLAYER.withBallSprintFactor : PLAYER.withBallSpeedFactor
   const withBall = hasBall ? factor + 0.06 * (a.dribbling / 100) : 1
   const tackleBurst = p.action === 'tackle' ? 1.25 : 1
-  const v = base * withBall * fatigue * tackleBurst
+  const sprintCap = human && p.sprint ? PLAYER.humanSprintFactor : 1
+  const v = base * withBall * fatigue * tackleBurst * sprintCap
   // (The cap is for guarding the goal: to a celebration and back he runs like anybody.)
   const running = p.aiState === 'celebrate' || p.aiState === 'return'
   return p.role === 'GK' && !running ? Math.min(v, PLAYER.goalkeeperMaxSpeed) : v
@@ -48,7 +49,7 @@ export function updatePlayerMovement(p: PlayerState, hasBall: boolean, dt: numbe
 
   // Moving away from the facing direction is slower (sidestep / backpedal). The human player turning
   // to where the stick points is not slowed down by the turn itself (only when he aims elsewhere).
-  let maxSpeed = maxSpeedFor(p, hasBall)
+  let maxSpeed = maxSpeedFor(p, hasBall, human)
   if (intentLen > 0.15) {
     const facingRef = human && !p.faceTarget ? desiredFacing : p.facing
     const off = Math.abs(angleDiff(facingRef, angleOf(intent)))

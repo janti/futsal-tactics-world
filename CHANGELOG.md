@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### A human sprint that is less dominant
+
+- The human player's top sprint speed is 90 % of the computer's (same attributes), and his close-contact
+  steal from a carrier while sprinting faster than 4.5 m/s is half as likely (tackles unchanged). Against
+  a bot that always sprints (10 x 3 min): its goals 17 -> 11, the computer's shots 3 -> 20, steals 97 -> 76.
+
 ### Back-post tracking
 
 - With the ball out wide near goal, the marker of a man at or running to the far post stays between the

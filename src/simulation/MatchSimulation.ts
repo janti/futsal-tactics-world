@@ -698,6 +698,8 @@ export class MatchSimulation implements AIActions {
         this.emit({ type: 'Tackle', tick: s.tick, playerId: o.id, success })
       } else {
         let rate = CONTROL.stealRate * ratio * (owner.sole ? 0.4 : 1)
+        if (o.id === s.controlledId && o.sprint && len(o.vel) > CONTROL.chargeSpeed)
+          rate *= CONTROL.humanChargeStealFactor
         const toBall = sub(b.pos, owner.pos)
         const toOpp = sub(o.pos, owner.pos)
         const ballDist = len(toBall)

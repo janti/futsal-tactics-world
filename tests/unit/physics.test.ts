@@ -155,6 +155,14 @@ describe('player movement', () => {
     expect(maxSpeedFor(p, true)).toBe(PLAYER.soleSpeed)
   })
 
+  it("the human player's sprint is a little slower than the computer's; his jog is not", () => {
+    const p = player()
+    expect(maxSpeedFor(p, false, true)).toBe(maxSpeedFor(p, false))
+    p.sprint = true
+    expect(maxSpeedFor(p, false, true)).toBeCloseTo(maxSpeedFor(p, false) * PLAYER.humanSprintFactor)
+    expect(PLAYER.humanSprintFactor).toBeLessThan(1)
+  })
+
   it('turns at a limited rate', () => {
     const p = player()
     p.facing = 0

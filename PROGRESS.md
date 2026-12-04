@@ -68,6 +68,8 @@ AI vs AI is out of date, see the balance above.
 
 - The human player's passes are crisp (tap 8.7 m/s at the receiver); the computer's `arrivalSpeed` stays at 8,
   because raising it raises the shots in AI vs AI.
+- The human player's sprint is capped (`humanSprintFactor` 0.9) and his sprinting steal halved: with his quicker
+  turns a full sprint made the game too easy. The computer's sprint is unchanged.
 - No 180-degree turn with a man on the back, except the pivot; challenges only facing the attack.
 - Pohjakasi: the ball goes to both wings first, then the pivot; the middle runner only when completely free;
   one man stays back by the halfway line.

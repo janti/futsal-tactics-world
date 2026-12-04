@@ -100,6 +100,11 @@ export const PLAYER = {
   humanTurnBoost: 1.9,
   humanAccelBoost: 1.35,
   /**
+   * The human player's top sprint speed: with his quicker turns and acceleration a full-speed sprint
+   * made him too strong in attack and defence (the computer's sprint is unchanged).
+   */
+  humanSprintFactor: 0.9,
+  /**
    * Human: the running direction itself bends towards the stick (a curve that keeps speed) at up to
    * this rate (rad/s), limited by a realistic sideways acceleration (m/s²): a sprinter curves wide, a
    * jogging player turns tight.
@@ -214,6 +219,12 @@ export const CONTROL = {
   looseBallStealFactor: 3,
   /** Shielding: steal rate factor when the dribbler's body is between the opponent and the ball. */
   shieldFactor: [0.5, 0.2] as const,
+  /**
+   * The human player charging into the carrier at full sprint (faster than `chargeSpeed`): his
+   * close-contact steal rate is multiplied by this (a sprint overruns the ball; a tackle is unaffected).
+   */
+  chargeSpeed: 4.5,
+  humanChargeStealFactor: 0.5,
 } as const
 
 export const PASS = {
