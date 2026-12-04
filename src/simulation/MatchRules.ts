@@ -1,3 +1,5 @@
+import { GAME_RULES } from '../rules/RulesEdition'
+
 /**
  * Match format. Official futsal: two 20-minute halves of effective playing time (the clock stops
  * whenever the ball is dead). Arcade lengths are shorter; a running clock is available as an option.
@@ -12,7 +14,7 @@ export interface MatchRules {
 }
 
 /** Official length of a half (seconds): the clock shown is always 2 x 20 min, scaled to the real time. */
-export const OFFICIAL_HALF = 20 * 60
+export const OFFICIAL_HALF = GAME_RULES.time.periodMinutes * 60
 
 /** Match-clock seconds as official playing time (a half of any real length shows as 20 minutes). */
 export const officialTime = (seconds: number, halfLength: number): number =>

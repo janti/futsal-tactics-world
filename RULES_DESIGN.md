@@ -6,6 +6,31 @@
 Futsal Laws of the Game must be verified from the official source and recorded here, including the
 exact penalty-area geometry, accumulated-foul thresholds, timeout and four-second rules.
 
+**Selected (2026-12-04, the user: "the 2026 rules"):** FIFA Futsal Laws of the Game 2025-26, effective
+from 5 September 2025, the edition in force in 2026 (no futsal 2026-27 edition was found). Verified from
+the official booklet and its summary of changes. Data in `src/rules/RulesEdition.ts`
+(`FIFA_FUTSAL_2025_26`); the game plays `GAME_RULES` = the edition with the deviations in
+`GAME_DEVIATIONS`, which `tests/unit/rulesEdition.test.ts` keeps complete.
+
+- Penalty area: two 6 m lines from the outside of each post, quarter circles of 6 m radius joined by a
+  3.16 m line. Penalty mark 6 m, 10 m mark (DFKSAF) 10 m; centre circle 3 m; corner arc 25 cm, corner
+  distance mark 5 m from it. Goals 3 x 2 m, lines 8 cm. International court 38-42 x 20-25 m.
+- Five players (at least three), up to nine substitutes; substitution zones 5 m from the halfway line,
+  5 m long, in the own half.
+- 2 x 20 min playing time, half-time at most 15 min; one 1-minute timeout per team per period (none
+  unused carried over, none in extra time).
+- Accumulated fouls: the direct-free-kick fouls; from the sixth in a period a DFKSAF (no wall, from the
+  10 m mark or, within 10 m of the end line, from the foul spot; in the area a penalty). Second-period
+  fouls count on in extra time.
+- Restarts: opponents 5 m away; kick-ins, corners, free kicks and goal clearances within 4 s (kick-off:
+  no limit). Direct goals: kick-off, corner, direct free kick yes; kick-in, goal clearance, indirect free
+  kick and the keeper's throw no. The goal clearance is in play once thrown and clearly moving (it need
+  not leave the area).
+- Keeper: 4 s control in the own half; no second touch in the own half after a team-mate's deliberate
+  pass until an opponent plays it; no hands for a team-mate's deliberate kick (kick-in included).
+- Sending-off: the team plays short for 2 min of playing time unless a goal is scored (Law 3).
+- Game deviations (kept from the prototype): opponents 4 m away; the goal clearance must leave the area.
+
 ## Implemented (prototype simplifications)
 
 | Rule                                                                | Status                                                                                                                                                                            |

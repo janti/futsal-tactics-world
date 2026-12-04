@@ -1,3 +1,5 @@
+import { GAME_RULES } from '../rules/RulesEdition'
+
 /**
  * Static simulation configuration. Court geometry follows the standard 40 x 20 m futsal court.
  * Physics values are initial tuning values for playtesting, not final.
@@ -8,22 +10,25 @@ export const DT = 1 / TICK_RATE
 /** Never simulate more than this much real time per rendered frame (prevents catch-up spirals). */
 export const MAX_FRAME_TIME = 0.25
 
+const LAW1 = GAME_RULES.court
+
+/** Court geometry: the markings from the rules edition; 40 x 20 m is the game's choice within it. */
 export const COURT = {
   length: 40,
   width: 20,
   halfLength: 20,
   halfWidth: 10,
-  goalWidth: 3,
-  goalHalfWidth: 1.5,
-  goalHeight: 2,
+  goalWidth: LAW1.goalWidth,
+  goalHalfWidth: LAW1.goalWidth / 2,
+  goalHeight: LAW1.goalHeight,
   goalDepth: 1,
-  postSize: 0.08,
-  centerCircleRadius: 3,
+  postSize: LAW1.lineWidth,
+  centerCircleRadius: LAW1.centreCircleRadius,
   /** Penalty area: quarter circles of this radius centred on the outside of each post, joined by a straight line. */
-  penaltyAreaRadius: 6,
-  penaltyMark: 6,
-  secondPenaltyMark: 10,
-  cornerArcRadius: 0.25,
+  penaltyAreaRadius: LAW1.penaltyAreaRadius,
+  penaltyMark: LAW1.penaltyMark,
+  secondPenaltyMark: LAW1.secondPenaltyMark,
+  cornerArcRadius: LAW1.cornerArcRadius,
   /** Players may run a little outside the lines (run-off area); the ball is dead once fully across. */
   runOff: 1.6,
 } as const
@@ -135,7 +140,7 @@ export const HANDS = {
   forward: 0.3,
   height: 0.98,
   /** A human keeper may hold the ball this long before the AI distributes it. */
-  holdLimit: 4,
+  holdLimit: GAME_RULES.goalkeeper.ownHalfControlLimit,
 } as const
 
 /**
@@ -324,14 +329,14 @@ export const KEEPER_NARROW = {
 
 export const RESTART = {
   /** Opponent distance at kick-ins, corners and free kicks (metres). */
-  opponentDistance: 4,
+  opponentDistance: GAME_RULES.restarts.opponentDistance,
   celebrationTime: 2.6,
   /** Goal celebration: together for this long (s), and at the latest over after this long. */
   celebrateTogether: 1.5,
   celebrateMax: 8,
   minRestartDelay: 0.8,
   /** Kick-ins and corners must be taken within this time once the taker is ready. */
-  kickTimeLimit: 4,
+  kickTimeLimit: GAME_RULES.restarts.timeLimit,
   /**
    * After the ball goes out it keeps flying (to the boards, bouncing back) before it is placed on the
    * restart spot: at least the minimum time, then once it has slowed down, at most the maximum.

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Versioned rules
+
+- New `src/rules/RulesEdition.ts`: the FIFA Futsal Laws of the Game 2025-26 (in force in 2026) as data,
+  and the game's rules with their listed deviations (opponents 4 m away, a goal clearance must leave the
+  area). Court markings, restart and keeper four-second limits and the official half length read from
+  it; behaviour unchanged. `RULES_DESIGN.md` records the edition.
+
 ### Milestone 6 closed
 
 - M6 acceptance criteria written in `ROADMAP.md` and the milestone marked done there and in the README;

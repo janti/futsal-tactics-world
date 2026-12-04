@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: 7.1 (first read `RULES_DESIGN.md` and decide the rules edition with the user).
+Next: 7.2. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -27,7 +27,7 @@ M6, finishing:
 
 M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rules edition with the user):
 
-- [ ] 7.1 Versioned rules module (data only, current behaviour unchanged)
+- [x] 7.1 Versioned rules module (data only, current behaviour unchanged)
 - [ ] 7.2 Fouls and direct / indirect free kicks
 - [ ] 7.3 Accumulated fouls and the second penalty spot; penalties
 - [ ] 7.4 Yellow and red cards, playing a man short (guards exist in `rotationSelect.ts`)
