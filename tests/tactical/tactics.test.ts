@@ -119,8 +119,9 @@ describe('pressing height', () => {
   function defDepth(pressing: TeamTactics['pressing']): number {
     let depth = 0
     let n = 0
-    // (Twelve matches: with six the difference moved by half a metre between seed sets.)
-    for (let seed = 1; seed <= 12; seed++) {
+    // (Twenty matches: with six the difference moved by half a metre between seed sets, and with twelve
+    // the low / mid gap went from 1.5 to 3 m depending on where the opponents happened to keep the ball.)
+    for (let seed = 1; seed <= 20; seed++) {
       const m = sim([{ pressing, rotations: false }], seed)
       const s = m.state
       for (let i = 0; i < TICK_RATE * 90; i++) {
@@ -146,7 +147,7 @@ describe('pressing height', () => {
     const high = defDepth('high')
     expect(low).toBeLessThan(mid - 1.5)
     expect(high).toBeGreaterThan(mid + 1)
-  }, 180000)
+  }, 300000)
 
   it('the top of the block follows the pressing height', () => {
     const ball = { x: 0, y: 18 } // by the opponents' goal

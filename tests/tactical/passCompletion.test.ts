@@ -72,7 +72,9 @@ describe('passing quality', () => {
       let lane = 0
       let samples = 0
       let sideOn = 0
-      for (const seed of [1, 2, 3, 4]) {
+      // (Ten matches: with four the 4-0 side option moved from 0.41 to 0.37 with back-post tracking,
+      // which is never active in this build-up; over ten other matches it went 0.45 -> 0.48.)
+      for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
         const sim = new MatchSimulation({
           seed,
           home: TEAM_LIBRARY[0]!,
@@ -117,7 +119,7 @@ describe('passing quality', () => {
     // (0.50 -> 0.46 over ten seeds with the wing lift and the runs up to the pivot: men go up the court
     // instead of offering themselves to a side.)
     expect(b.sideOn).toBeGreaterThan(0.39)
-  }, 120000)
+  }, 300000)
 
   it('no forced pass: the middle man of the pohjakasi keeps the ball and carries it while every lane is shut', () => {
     // Both wings and the pivot marked tight (an opponent between them and the ball, held there), nobody

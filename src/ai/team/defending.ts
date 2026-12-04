@@ -95,6 +95,10 @@ export function markingPosition(state: MatchState, p: PlayerState, pressing: (nu
   if (man === undefined) return anchor
   const a = state.players[man]!
   const ownGoal = { x: 0, y: -dir * COURT.halfLength }
+  // The ball out wide near our goal and his man at (or going to) the back post: stay between the ball
+  // and him, so the ball across to the far post is cut out (goal-side would be in the net).
+  const backPost = backPostThreat(state, p.team, a)
+  if (backPost) return backPost
   // A run in behind: his man is going for our goal (or has got goal-side of him) — he goes with him,
   // goal-side and tight, whatever his zone (no lane screening, no staying in the middle).
   if (isRunningAtGoal(state, p, a)) {
@@ -164,6 +168,40 @@ export function markingPosition(state: MatchState, p: PlayerState, pressing: (nu
     if (-ownSide * pos.x > 2) return { x: -ownSide * 2, y: pos.y }
   }
   return pos
+}
+
+/** Back-post tracking (see `backPostThreat`): metres from the man towards the ball, and goal-side. */
+const BACK_POST = { side: 3, depth: 14, near: 5, reach: 11, runSpeed: 2, ballSide: 0.9, goalSide: 0.3 }
+
+/**
+ * The ball is with an opponent out wide near our goal (more than 3 m from the middle, within 14 m) and
+ * `man`, on the far side of the goal, is at the far post (within 5 m of it) or running there (within 11 m, at 2 m/s or faster): the
+ * spot that cuts out the ball across to him — on the line from the ball to him, just ball-side and a
+ * touch goal-side. Otherwise null.
+ */
+export function backPostThreat(state: MatchState, team: TeamId, man: PlayerState): Vec2 | null {
+  const b = state.ball
+  const owner = b.ownerId !== null ? state.players[b.ownerId]! : null
+  if (!owner || owner.team === team || owner.id === man.id || state.phase !== 'play') return null
+  // (The Lab drill lets the move be practised: its defenders do not read it.)
+  if (state.drill) return null
+  const dir = state.teams[team].attackDir
+  const goalY = -dir * COURT.halfLength
+  if (Math.abs(b.pos.x) < BACK_POST.side || Math.hypot(b.pos.x, b.pos.y - goalY) > BACK_POST.depth)
+    return null
+  const side = Math.sign(b.pos.x)
+  const farPost = { x: -side * 1.9, y: goalY + dir * 1.3 }
+  const d = dist(man.pos, farPost)
+  const to = normalize(sub(farPost, man.pos))
+  const running = d < BACK_POST.reach && man.vel.x * to.x + man.vel.y * to.y > BACK_POST.runSpeed
+  if (d > BACK_POST.near && !running) return null
+  // (Only a man on the far side: one in front of goal or on the ball's side is marked as usual.)
+  if (man.pos.x * side > -1) return null
+  const toBall = normalize(sub(b.pos, man.pos))
+  return {
+    x: man.pos.x + toBall.x * BACK_POST.ballSide,
+    y: man.pos.y + toBall.y * BACK_POST.ballSide + dir * -BACK_POST.goalSide,
+  }
 }
 
 /**

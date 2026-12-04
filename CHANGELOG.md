@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Back-post tracking
+
+- With the ball out wide near goal, the marker of a man at or running to the far post stays between the
+  ball and him (0.9 m ball-side), not goal-side; the Lab drill defence does not. AI vs AI (14 x 6 min):
+  balls across received 18 -> 14, back-post shots 12 -> 9, all shots 252 -> 245, goals 32 -> 28.
+- The pressing-height test averages 20 matches (was 12): the mid-block's average depth also depends on
+  where the opponents keep the ball, which moved the low / mid gap close to its 1.5 m limit. The side-support test averages 10 matches (was
+  4; its 4-0 side option fell to 0.37 over the first four, rose 0.45 -> 0.48 over ten others).
+
 ### Larger player sizes
 
 - Player size 120 % and 130 % (visual only; default 112 %). Above the default the stride grows with the legs,

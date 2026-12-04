@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: 6.3.
+Next: 6.4.
 
 M6, finishing:
 
@@ -20,7 +20,7 @@ M6, finishing:
       command exists. Files: `src/app/App.tsx`, `src/app/GameSession.ts`, `src/ui/store.ts`
 - [x] 6.2 Rotation statistics on the full-time screen. Files: `src/ui/hud/MatchEnd.tsx`, `GameSession.ts`
       (`summary`); data in `state.rotationStats`
-- [ ] 6.3 Defending AI reads rotations: back-post tracking first. Files: `src/ai/team/defending.ts`
+- [x] 6.3 Defending AI reads rotations: back-post tracking first. Files: `src/ai/team/defending.ts`
 - [ ] 6.4 Lab scenarios in which normal selection picks another move (wing clearance, paralela, isolation).
       Files: `src/lab/scenarios.ts`
 - [ ] 6.5 M6 acceptance criteria in `ROADMAP.md`, README check, milestone closed
