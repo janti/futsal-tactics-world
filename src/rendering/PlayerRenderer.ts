@@ -15,16 +15,15 @@ import { facingToThreeYaw } from '../core/coords'
 import { lerp, lerpAngle } from '../core/math/scalar'
 import type { MatchSnapshot } from '../simulation/MatchSnapshot'
 import type { MatchState } from '../simulation/MatchState'
-import { PlayerModel, type KitMaterials } from './PlayerModel'
+import { PLAYER_VISUAL_SCALE, PlayerModel, type KitMaterials } from './PlayerModel'
 
-/** Default visual scale (readability): visual size is independent of the physical collision radius. */
-export const PLAYER_VISUAL_SCALE = 1.12
+export { PLAYER_VISUAL_SCALE }
 
 /** Controlled-player marker: stands out from the wooden floor, the blue surround and every kit. */
 export const CONTROLLED_COLOR = 0x00c23c
 
 /** Player size options offered in the settings (1 = true size). */
-export const PLAYER_SCALE_OPTIONS = [1, 1.06, 1.12] as const
+export const PLAYER_SCALE_OPTIONS = [1, 1.06, 1.12, 1.2, 1.3] as const
 
 const GK_KITS = [
   { shirt: 0xe9bb48, shorts: 0x1a1a1a, socks: 0xe9bb48 },

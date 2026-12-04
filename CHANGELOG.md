@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Larger player sizes
+
+- Player size 120 % and 130 % (visual only; default 112 %). Above the default the stride grows with the legs,
+  so the feet do not slide; the default and smaller sizes animate as before.
+- In the vertical views (seen almost from above, where a taller player hardly shows) these sizes bring the
+  camera closer instead (130 %: 1.3 times); a view narrower than the court follows the ball sideways.
+
 ### Crisper passes by the human player
 
 - A quick tap arrives at 8.7 m/s (was 7.5), a fully charged pass at 15 (was 14). The computer's passes stay at

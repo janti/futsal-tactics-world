@@ -48,6 +48,9 @@ export interface Appearance {
  * Model proportions (metres) for a 1.78 m player at scale 1. Shared with tests so the model's real
  * size can be checked against the court and goals.
  */
+/** Default visual scale (readability): visual size is independent of the physical collision radius. */
+export const PLAYER_VISUAL_SCALE = 1.12
+
 export const MODEL_DIMENSIONS = {
   hip: 0.88,
   thigh: 0.42,
@@ -231,6 +234,8 @@ export class PlayerModel {
   private lean = 0
   private torsoTwist = 0
   private smoothSpeed = 0
+  /** Stride length factor from the visual size (1 up to the default size). */
+  private strideScale = 1
   /** Celebration clock; starts at a different point for each player. */
   private readonly cheerStart = Math.random()
   private cheer = 0
@@ -341,7 +346,9 @@ export class PlayerModel {
     // Smoothed speed: the rendered speed is noisy frame to frame; filtering it keeps the gait fluid.
     this.smoothSpeed = lerp(this.smoothSpeed, p.speed, 1 - Math.exp(-dt * 12))
     const speed = this.smoothSpeed
-    const cycle = 1.15 + 0.22 * speed // metres per full stride cycle
+    // Metres per full stride cycle. Longer legs (a player size above the default) take longer strides,
+    // so the feet do not slide on the floor; the default and smaller sizes keep the tuned stride.
+    const cycle = (1.15 + 0.22 * speed) * this.strideScale
     // Travel direction relative to the body: forwards strides normally, backwards plays the stride in
     // reverse (backpedal) and sideways turns the swing into short side-steps instead of the legs
     // "running on the spot".
@@ -607,6 +614,7 @@ export class PlayerModel {
     // The keeper stands in front of a 2 m goal: enlarging him as much as the outfield players makes
     // him look too big for it, so he gets half of the enlargement.
     if (this.goalkeeper) k = 1 + (k - 1) * 0.5
+    this.strideScale = Math.max(1, k / PLAYER_VISUAL_SCALE)
     this.root.scale.set(this.baseScale.x * k, this.baseScale.y * k, this.baseScale.z * k)
   }
 

@@ -22,6 +22,7 @@ import {
   type CameraPresetId,
   type CameraSettings,
 } from '../camera/CameraSettings'
+import { PLAYER_SCALE_OPTIONS } from '../rendering/PlayerRenderer'
 import { isGraphicsPreset, type GraphicsPreset } from '../rendering/ThreeRenderer'
 import type { Lang, TranslationKey } from '../localization/i18n'
 import type { MatchPhase, RestartType } from '../simulation/MatchState'
@@ -310,7 +311,7 @@ function loadKeyBindings(): KeyBindings {
 function loadPlayerScale(): number {
   try {
     const v = Number(localStorage.getItem(PLAYER_SCALE_KEY))
-    if ([1, 1.06, 1.12].includes(v)) return v
+    if ((PLAYER_SCALE_OPTIONS as readonly number[]).includes(v)) return v
   } catch {
     /* default */
   }

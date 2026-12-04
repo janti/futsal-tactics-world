@@ -32,6 +32,42 @@ describe('camera framing', () => {
   })
 })
 
+describe('larger player sizes in the vertical views: the camera comes closer', () => {
+  it('a zoom shows less length, and on a narrow screen less than the full width', () => {
+    const f = computeFrustum(16 / 9, 27, 78, 1.6, 'vertical', 1.3)
+    expect(f.visibleLength).toBeCloseTo(27 / 1.3)
+    const narrow = computeFrustum(0.8, 27, 78, 1.6, 'vertical', 1.3)
+    expect(narrow.width).toBeCloseTo((COURT.width + 3.2) / 1.3)
+  })
+
+  it('the default size and below keep the view; 130 % is 1.3 times closer', async () => {
+    const { verticalZoom } = await import('../../src/rendering/ThreeRenderer')
+    expect(verticalZoom(1)).toBe(1)
+    expect(verticalZoom(1.12)).toBe(1)
+    expect(verticalZoom(1.2)).toBeGreaterThan(1.1)
+    expect(verticalZoom(1.3)).toBeCloseTo(1.3)
+  })
+
+  it('a view narrower than the court follows the ball sideways and keeps it in the frame', () => {
+    const c = new CameraController('verticalSmart')
+    c.setAspect(0.8)
+    c.zoom = 1.3
+    const wide = { ...focus(0), ballX: 9 }
+    c.snap(wide)
+    const half = (c.camera.right - c.camera.left) / 2
+    expect(half * 2).toBeLessThan(COURT.width)
+    expect(c.camera.position.x).toBeGreaterThan(9 - half + 1)
+    // Never further out than the court and its margin.
+    expect(c.camera.position.x + half).toBeLessThanOrEqual(COURT.halfWidth + 1.6 + 1e-9)
+    for (let i = 0; i < 120; i++) c.update({ ...focus(0), ballX: -9 }, 1 / 60)
+    expect(c.camera.position.x).toBeLessThan(-9 + half - 1)
+    // Unzoomed the full width shows and the camera stays in the middle.
+    c.zoom = 1
+    c.snap(wide)
+    expect(c.camera.position.x).toBe(0)
+  })
+})
+
 describe('camera controller', () => {
   it('uses a 78 degree orthographic view by default', () => {
     const c = new CameraController('verticalSmart')

@@ -14,6 +14,8 @@ export function PlayerScaleSelect({ testId = 'setting-player-scale' }: { testId?
       <option value={1}>{t('settings.playerScale.real')}</option>
       <option value={1.06}>106 %</option>
       <option value={1.12}>{t('settings.playerScale.default')}</option>
+      <option value={1.2}>120 %</option>
+      <option value={1.3}>130 %</option>
     </select>
   )
 }

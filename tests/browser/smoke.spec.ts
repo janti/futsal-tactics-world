@@ -407,6 +407,18 @@ test('camera and visuals: radar, horizontal camera, Camera Lab and graphics sett
   await page.keyboard.press('Escape')
   await page.getByTestId('pause-menu').getByTestId('setting-player-scale').selectOption('1')
   await expect.poll(playerScales).toBeLessThan(big / 1.1)
+  // Above the default the horizontal views enlarge the models and the vertical views zoom in: either
+  // way the players are drawn larger on screen (model size / view height).
+  const onScreen = async () =>
+    (await playerScales()) /
+    (await page.evaluate(() => {
+      const c = window.__FTW__!.camera as { top: number; bottom: number }
+      return c.top - c.bottom
+    }))
+  await page.getByTestId('pause-menu').getByTestId('setting-player-scale').selectOption('1.12')
+  const usual = await onScreen()
+  await page.getByTestId('pause-menu').getByTestId('setting-player-scale').selectOption('1.3')
+  await expect.poll(onScreen).toBeGreaterThan(usual * 1.1)
   await page.getByTestId('pause-menu').getByTestId('setting-player-scale').selectOption('1.12')
   await expect.poll(playerScales).toBeCloseTo(big, 5)
 })

@@ -1,5 +1,6 @@
 import { OrthographicCamera } from 'three'
 import { clamp, damp } from '../core/math/scalar'
+import { COURT } from '../simulation/SimulationConfig'
 import type { MatchSnapshot } from '../simulation/MatchSnapshot'
 import type { AttackDir } from '../simulation/MatchState'
 import { clampTargetY, computeFrustum } from './CameraFraming'
@@ -38,6 +39,10 @@ export class CameraController {
   upSign: AttackDir = 1
   private aspect = 16 / 9
   private targetY = 0
+  /** Sideways position: 0 unless a zoomed vertical view is narrower than the court. */
+  private targetX = 0
+  /** Vertical views: closer than the preset (1 = as set); see computeFrustum. */
+  zoom = 1
   private goalY = 0
   private visibleLength: number
   private basis: ScreenBasis
@@ -75,6 +80,7 @@ export class CameraController {
     this.goalY = this.desiredY(focus)
     this.targetY = this.goalY
     this.applyProjection()
+    this.targetX = this.sideways(focus.ballX, this.targetX, 0)
     this.applyPose()
   }
 
@@ -90,7 +96,24 @@ export class CameraController {
     // The damping lags a fast ball (a quick ball up the court, a long throw): never let it leave the
     // frame. The view is pushed along with the ball once it gets close to an edge.
     if (!s.fixed) this.targetY = this.keepBallInView(this.targetY, focus)
+    this.targetX = this.sideways(focus.ballX, this.targetX, dt)
     this.applyPose()
+  }
+
+  /**
+   * A view narrower than the court (zoomed vertical view) follows the ball sideways within the court and
+   * its margins, and always keeps the ball inside the frame; a view that shows the full width stays at 0.
+   */
+  private sideways(ballX: number, x: number, dt: number): number {
+    const s = this.settings
+    const half = this.frustum().width / 2
+    const bound = Math.max(0, COURT.halfWidth + s.sideMargin - half)
+    if (s.orientation === 'horizontal' || bound === 0) return 0
+    const goal = clamp(ballX, -bound, bound)
+    let out = dt > 0 ? damp(x, goal, s.positionSmoothing, dt) : goal
+    const edge = half - BALL_EDGE_MARGIN
+    out = clamp(out, ballX - edge, ballX + edge)
+    return clamp(out, -bound, bound)
   }
 
   /** Ball position along the length as drawn: in the vertical views height shows as screen-up. */
@@ -139,7 +162,8 @@ export class CameraController {
 
   private frustum() {
     const s = this.settings
-    return computeFrustum(this.aspect, this.visibleLength, s.elevationDeg, s.sideMargin, s.orientation)
+    const zoom = s.orientation === 'vertical' ? this.zoom : 1
+    return computeFrustum(this.aspect, this.visibleLength, s.elevationDeg, s.sideMargin, s.orientation, zoom)
   }
 
   private applyProjection(): void {
@@ -155,7 +179,7 @@ export class CameraController {
     const e = (this.settings.elevationDeg * Math.PI) / 180
     const distance = 120
     // Three.js: X = sim x, Y = height, Z = sim y. Camera sits "below" the screen-up direction.
-    const tx = 0
+    const tx = this.targetX
     const tz = this.targetY
     if (this.settings.orientation === 'horizontal') {
       // Side view from a touch line: looking along +X the screen right is +Z (sim +y), so the camera

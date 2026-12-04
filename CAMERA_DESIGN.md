@@ -65,4 +65,5 @@ both ends and against `Vector3.project`.
 ## Known limitation
 
 At 27 m visible length on a 16:9 screen the players are fairly small; the Camera Lab makes this
-tunable live. Player visual scale is 112 % (collision size unchanged).
+tunable live. Player visual scale is 112 % (collision size unchanged); 100-130 % in the settings; above the default the vertical views zoom in instead (the
+horizontal views enlarge the players) and follow the ball sideways when the court width no longer fits.

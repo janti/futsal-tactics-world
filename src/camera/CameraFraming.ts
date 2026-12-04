@@ -15,6 +15,8 @@ export interface Frustum {
  * A ground length L seen at elevation e spans L * sin(e) of view height.
  * The full court width plus side margins always fits; if the desired length would cut the width
  * (portrait screens), the frustum grows and more length becomes visible instead.
+ * `zoom` (vertical views) brings the camera closer: less length, and the width may be cut too (the
+ * camera then follows the ball sideways).
  */
 export function computeFrustum(
   aspect: number,
@@ -22,6 +24,7 @@ export function computeFrustum(
   elevationDeg: number,
   sideMargin: number,
   orientation: CameraOrientation = 'vertical',
+  zoom = 1,
 ): Frustum {
   const s = Math.sin((elevationDeg * Math.PI) / 180)
   if (orientation === 'horizontal') {
@@ -36,8 +39,8 @@ export function computeFrustum(
     }
     return { width, height, visibleLength: width }
   }
-  const minWidth = COURT.width + sideMargin * 2
-  let height = visibleLength * s
+  const minWidth = (COURT.width + sideMargin * 2) / zoom
+  let height = (visibleLength / zoom) * s
   let width = height * aspect
   if (width < minWidth) {
     width = minWidth

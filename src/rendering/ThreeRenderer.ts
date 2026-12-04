@@ -7,7 +7,7 @@ import { BallRenderer } from './BallRenderer'
 import { createCourt } from './CourtRenderer'
 import { GoalRenderer } from './GoalRenderer'
 import { createLighting, type ShadowQuality } from './LightingSystem'
-import { PlayerRenderer } from './PlayerRenderer'
+import { PLAYER_VISUAL_SCALE, PlayerRenderer } from './PlayerRenderer'
 import { createBlobTexture } from './textures'
 
 export interface GraphicsOptions {
@@ -46,6 +46,7 @@ export class ThreeRenderer {
   readonly renderer: WebGLRenderer
   readonly scene = new Scene()
   readonly cameraController: CameraController
+  private playerScale = PLAYER_VISUAL_SCALE
   private readonly players: PlayerRenderer
   private readonly goals: GoalRenderer
   private readonly ball: BallRenderer
@@ -91,15 +92,30 @@ export class ThreeRenderer {
 
   /** Player visual size multiplier (1 = true size). Collision sizes are unaffected. */
   setPlayerScale(k: number): void {
-    this.players.setVisualScale(k)
+    this.playerScale = k
+    this.applyPlayerScale()
   }
 
   setCameraPreset(id: CameraPresetId): void {
     this.cameraController.setPreset(id)
+    this.applyPlayerScale()
   }
 
   setCameraSettings(settings: CameraSettings): void {
     this.cameraController.setSettings(settings)
+    this.applyPlayerScale()
+  }
+
+  /**
+   * Sizes above the default: the horizontal views enlarge the players; the vertical views look almost
+   * straight down, where a taller player hardly shows, so they keep the default size and bring the
+   * camera closer instead (130 % = 1.3 times closer).
+   */
+  private applyPlayerScale(): void {
+    const k = this.playerScale
+    const vertical = this.cameraController.settings.orientation === 'vertical'
+    this.players.setVisualScale(vertical ? Math.min(k, PLAYER_VISUAL_SCALE) : k)
+    this.cameraController.zoom = vertical ? verticalZoom(k) : 1
   }
 
   resize(): void {
@@ -173,4 +189,9 @@ export class ThreeRenderer {
     this.renderer.dispose()
     this.renderer.domElement.remove()
   }
+}
+
+/** Vertical views: how much closer the camera comes for a player size above the default. */
+export function verticalZoom(playerScale: number): number {
+  return 1 + (Math.max(0, playerScale - PLAYER_VISUAL_SCALE) / (1.3 - PLAYER_VISUAL_SCALE)) * 0.3
 }
