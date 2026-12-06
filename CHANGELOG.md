@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Runs on past the human pivot
+
+- When the human pivot keeps the ball, a teammate who has run up beside him does not stop there behind
+  his man: he goes on down the line or out to the wing into free space with an open lane from the ball
+  (`PIVOT_RUN`). The computer's pivot is unchanged (it lays the ball off at once).
+
 ### No own goal by a human keeper just switched to
 
 - A human keeper on the ball near his own goal no longer carries out a direction still held back at it

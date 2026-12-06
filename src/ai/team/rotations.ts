@@ -253,6 +253,7 @@ function updatePivotRuns(state: MatchState, team: TeamId, rt: RotationTeamState)
     rt.pivotRuns = null
     return
   }
+  if (runs) extendPivotRuns(state, team, runs)
   if (runs || !state.teams[team].tactics.rotations || state.phase !== 'play') return
   if (b.mode !== 'free' || b.isShot || b.lastTouchTeam !== team || b.lastTouchId === null) return
   if (b.intendedReceiverId === null || b.landing !== null || state.time - b.kickTime > 0.1) return
@@ -285,6 +286,63 @@ function updatePivotRuns(state: MatchState, team: TeamId, rt: RotationTeamState)
     t.aiMove = null
   }
   rt.pivotRuns = { ids: runners.map((t) => t.id), until: state.time + 2.8, kick: b.kickTime }
+}
+
+/** Runs after a ball into the pivot, while he keeps the ball: going on down the line. */
+export const PIVOT_RUN = {
+  /** A runner this close to his spot has got there. */
+  arrived: 1.5,
+  /** Each further step towards the end line (m), never deeper than `minDepth` from it. */
+  step: 2.5,
+  minDepth: 3,
+  /** The wing lane he may go out to (|x|, m). */
+  wing: 6.8,
+  /** No step into a spot an opponent is this close to. */
+  space: 1.8,
+  /** The runs end at the latest this long after the ball into the pivot (s). */
+  maxTime: 5,
+} as const
+
+/**
+ * The pivot still has the ball (the human pivot often holds it): a runner who has got to his spot does
+ * not stop there, behind his man, but goes on down the line into the free space behind the defence.
+ */
+function extendPivotRuns(
+  state: MatchState,
+  team: TeamId,
+  runs: { ids: number[]; until: number; kick: number },
+) {
+  const id = state.ball.ownerId
+  // (Only the human pivot: the computer's lays the ball off at once, and its balance stays as it is.)
+  if (id === null || id !== state.controlledId || runs.ids.includes(id) || state.players[id]!.team !== team)
+    return
+  const dir = attackDir(state, team)
+  for (const rid of runs.ids) {
+    const t = state.players[rid]!
+    const at = t.aiRunTarget
+    if (!at || t.id === state.controlledId || dist(t.pos, at) > PIVOT_RUN.arrived) continue
+    // On down the line, or out to the wing and on: the free spot with an open lane from the ball.
+    const fwd = Math.max(0, Math.min(PIVOT_RUN.step, depthToGoal(state, team, at) - PIVOT_RUN.minDepth))
+    const side = Math.sign(at.x - state.ball.pos.x) || Math.sign(at.x) || 1
+    const wide = side * PIVOT_RUN.wing
+    const options = [
+      { x: at.x, y: at.y + dir * fwd },
+      { x: wide, y: at.y + dir * fwd },
+      { x: wide, y: at.y },
+    ].map((q) => inCourt(q))
+    let next: Vec2 | null = null
+    let best = -Infinity
+    for (const q of options) {
+      const space = spaceAt(state, team, q)
+      if (dist(q, at) < 1 || space < PIVOT_RUN.space) continue
+      const score = Math.min(space, 4) + Math.min(laneOpenness(state, team, state.ball.pos, q), 1.6) * 1.5
+      if (score > best) [best, next] = [score, q]
+    }
+    if (!next) continue
+    t.aiRunTarget = next
+    t.aiRunTimer = Math.max(t.aiRunTimer, 1.2)
+    runs.until = Math.min(Math.max(runs.until, state.time + 1.2), runs.kick + PIVOT_RUN.maxTime)
+  }
 }
 
 /** The formation's rotations are played (a Lab demonstration of a combination switches them off). */

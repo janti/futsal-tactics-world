@@ -118,6 +118,51 @@ describe('after the ball into the pivot', () => {
     expect(seen).toBeGreaterThanOrEqual(5)
     expect(up / seen).toBeGreaterThanOrEqual(0.7)
   }, 60000)
+
+  it('the human pivot keeps the ball: the runner goes on into the free space, he does not stop there', () => {
+    const sim = new MatchSimulation({ seed: 5, home: TEAM_LIBRARY[0]!, away: TEAM_LIBRARY[1]!, humanTeam: 0 })
+    sim.step()
+    const s = sim.state
+    s.phase = 'play'
+    s.restart = null
+    const dir = s.teams[0].attackDir
+    const at = (x: number, depth: number) => ({ x, y: dir * (20 - depth) })
+    const of = (team: number, role: string) => s.players.find((p) => p.team === team && p.role === role)!
+    const [pivot, passer, ala, fixo] = ['PIVOT', 'ALA_R', 'ALA_L', 'FIXO'].map((r) => of(0, r))
+    pivot!.pos = at(0, 9)
+    passer!.pos = at(5, 17)
+    ala!.pos = at(-4, 15)
+    fixo!.pos = at(0, 24)
+    // Their pivot on his back, a man level with him on the runner's side, the others far.
+    of(1, 'FIXO').pos = at(0.3, 8)
+    of(1, 'ALA_R').pos = at(-3, 9.5)
+    of(1, 'ALA_L').pos = at(5, 14)
+    of(1, 'PIVOT').pos = at(1, 20)
+    for (const p of s.players) p.vel = { x: 0, y: 0 }
+    s.ball.ownerId = passer!.id
+    s.ball.pos = { ...passer!.pos }
+    s.possessionTeam = 0
+    s.controlledId = passer!.id
+    sim.pass(passer!, { x: -5 * dir, y: 8 * dir }, false, pivot!)
+    let got = false
+    let ran = 0
+    for (let i = 0; i < 60 * 4.5; i++) {
+      sim.step() // the human pivot holds the ball and does nothing
+      if (s.ball.ownerId === pivot!.id) got = true
+      if (got && s.ball.ownerId !== pivot!.id) break
+      if (s.rotationTeam[0].pivotRuns?.ids.includes(ala!.id)) ran++
+    }
+    expect(got).toBe(true)
+    expect(ran).toBeGreaterThan(0)
+    // Down to about the end-line zone, not standing level with the pivot behind his man.
+    expect(20 - ala!.pos.y * dir).toBeLessThan(6)
+    const space = Math.min(
+      ...s.players
+        .filter((p) => p.team === 1 && p.role !== 'GK')
+        .map((p) => Math.hypot(p.pos.x - ala!.pos.x, p.pos.y - ala!.pos.y)),
+    )
+    expect(space).toBeGreaterThan(1.5)
+  }, 30000)
 })
 
 describe('wing lift (4-0)', () => {
