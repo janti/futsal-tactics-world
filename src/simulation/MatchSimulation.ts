@@ -294,7 +294,10 @@ export class MatchSimulation implements AIActions {
     const firm = arrival ?? (human && !through && power === undefined ? PASS.humanArrivalSpeed : undefined)
     const plan = planPass(s, p, dir, through, this.rng, receiver, assist, power, firm)
     this.kick(p, plan.velocity, 0, 0, 'pass')
-    if (human && plan.receiverId !== null) s.ball.duel = this.markedPass(p, this.player(plan.receiverId))
+    // (Any pass on the human's side, also a computer teammate's to him: a man tight on the receiver's
+    // shoulder must not win every such ball.)
+    if (p.team === s.humanTeam && plan.receiverId !== null)
+      s.ball.duel = this.markedPass(p, this.player(plan.receiverId), plan.target)
     s.ball.intendedReceiverId = plan.receiverId
     s.ball.isShot = false
     this.emit({ type: 'PassStarted', tick: s.tick, playerId: p.id, receiverId: plan.receiverId, through })
@@ -308,13 +311,14 @@ export class MatchSimulation implements AIActions {
   }
 
   /**
-   * The human player's pass to a man whose marker (within 2 m) stands in the ball's way: the marker
-   * usually gets there first, but now and then the receiver beats him to it. Any other pass: null.
+   * A pass on the human's side to a man whose marker (within 2 m, also at his shoulder) stands in the
+   * ball's way to where it is played (his feet or the space ahead of him): the marker usually gets
+   * there first, but now and then the receiver beats him to it. Any other pass: null.
    */
-  private markedPass(p: PlayerState, t: PlayerState): BallState['duel'] {
+  private markedPass(p: PlayerState, t: PlayerState, target: Vec2): BallState['duel'] {
     if (t.role === 'GK') return null
-    const way = normalize(sub(t.pos, p.pos))
-    const d = dist(t.pos, p.pos)
+    const way = normalize(sub(target, p.pos))
+    const d = Math.max(dist(t.pos, p.pos), dist(target, p.pos))
     let marker: PlayerState | null = null
     for (const o of this.state.players) {
       if (o.team === p.team || o.role === 'GK' || dist(o.pos, t.pos) > MARKED_PASS.distance) continue

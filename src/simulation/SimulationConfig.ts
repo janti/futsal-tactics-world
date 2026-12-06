@@ -315,10 +315,13 @@ export const PASS = {
  */
 /** The human player's pass along the floor to a teammate whose marker stands in its way. */
 export const MARKED_PASS = {
-  /** Marker within this distance (m) of the receiver. */
-  distance: 2,
+  /**
+   * Marker within this distance (m) of the receiver. (Was 2: a defender a runner had just got past,
+   * left 2.5 m off him in the passing lane, then won every ball to the runner's feet; user, 2026-12.)
+   */
+  distance: 3,
   /** The marker is on the ball's way: within this (m) of the line to the receiver. */
-  lane: 1.5,
+  lane: 2, // (was 1.5: a man running across just outside it still cut out every such ball)
   /** How often the receiver gets to it before his marker. */
   receiverWins: 0.3,
 } as const

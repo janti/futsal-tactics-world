@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### A runner can beat the man at his shoulder
+
+- A pass on the human's side (also a computer teammate's pass to him) to a man with a defender at his shoulder or
+  in the lane now sometimes reaches him first (`MARKED_PASS` 2 m -> 3 m, lane 1.5 m -> 2 m; was human passes only).
+  Measured: pivot's ball to a runner with a beaten man left in the lane 0/20 -> 7-9/20 won by the runner.
+
 ### Switching to the defender goal-side, whistle before the walk-off
 
 - Defensive switching no longer stays on a defender the carrier has got past: nearest mode picks the defender

@@ -131,6 +131,10 @@ AI vs AI is out of date, see the balance above.
   The signal is the timekeeper's siren (1.6 s horn, `src/audio/endSignal.ts`), not a whistle (user, 2026-12-06).
   Play goes on right up to the siren: the ball is no longer lifted to the centre at 0:00 but runs on loose, and
   the audio is woken at match start / first input so the siren is not late (`primeEndSignal`).
+- Marked passes (2026-12-06): the duel (receiver beats his marker 30 %) now covers every pass on the human's
+  side and the lane to the ball's target (`MARKED_PASS.distance` 3, `lane` 2). Next: a human pivot's through
+  ball to a computer ala running with a man goal-side is still won by the defender (0-5/20; the ala does not
+  attack it).
 - Closer press (2026-12-06): `PRESSING.engageDistance` low 18 / mid 25 (was 15 / 22), `PRESSING.standOff`
   low 2.8 / mid 1.6 (was 4.5 / 3), pressers sprint in to 1.8 m (was 2.5 m) and ease off less. Measured (AI
   matches, 3 x 4 min): nearest defender to the carrier 2.01 -> 1.81 m, more than 3 m away 19 % -> 16 %.
