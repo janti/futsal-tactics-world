@@ -5,12 +5,13 @@ import { freeKickShot } from '../../src/ai/restarts'
 import type { Vec2 } from '../../src/core/math/vec2'
 import { COURT } from '../../src/simulation/SimulationConfig'
 import type { MatchEvent } from '../../src/simulation/Events'
+import { kickPositionLegal } from '../../src/simulation/RestartGeometry'
 
 /**
  * Team 1's carrier (id 7, attacking -y) at `at` facing up the court; team 0's defender (id 2) right
  * behind him (`behind`) or in front, tackling at once. Everybody else far away.
  */
-function tackle(seed: number, at: Vec2, behind: boolean, drill = false) {
+function tackle(seed: number, at: Vec2, behind: boolean, drill = false, fouls = 0) {
   const sim = new MatchSimulation({ seed, home: TEAM_LIBRARY[0]!, away: TEAM_LIBRARY[1]!, humanTeam: null })
   const s = sim.state
   sim.step()
@@ -34,6 +35,7 @@ function tackle(seed: number, at: Vec2, behind: boolean, drill = false) {
   s.ball.lastTouchTeam = 1
   s.ball.lastTouchId = 7
   s.possessionTeam = 1
+  s.accumulatedFouls[0] = fouls
   sim.drainEvents()
   def.tackleCooldown = 0
   def.touchCooldown = 0
@@ -118,12 +120,9 @@ describe('fouls', () => {
     }
   })
 
-  it("not called in the offender's own penalty area (penalties come later), nor in a Lab drill", () => {
-    for (let seed = 1; seed <= 60; seed++) {
-      // Team 0 defends the goal at y = -20.
-      expect(tackle(seed, { x: 0, y: -16 }, true).foul).toBeUndefined()
+  it('not called in a Lab drill', () => {
+    for (let seed = 1; seed <= 60; seed++)
       expect(tackle(seed, { x: 0, y: 0 }, true, true).foul).toBeUndefined()
-    }
   })
 
   it('a goal may be scored straight from a direct free kick; the computer shoots from close in', () => {
@@ -149,5 +148,113 @@ describe('fouls', () => {
       return
     }
     throw new Error('no foul near goal')
+  })
+
+  /** The first foul in tackles from behind at `at` (team 0, defending y = -20, fouls team 1). */
+  function firstFoul(at: Vec2, fouls = 0) {
+    for (let seed = 1; seed <= 300; seed++) {
+      const r = tackle(seed, at, true, false, fouls)
+      if (r.foul?.type === 'Foul') return { sim: r.sim, foul: r.foul }
+    }
+    throw new Error(`no foul at ${at.x}, ${at.y}`)
+  }
+
+  it("a foul in the offender's own penalty area is a penalty from the 6 m mark", () => {
+    const { sim, foul } = firstFoul({ x: 1, y: -16 })
+    const r = sim.state.restart!
+    expect(foul.kick).toBe('penalty')
+    expect(foul.count).toBe(1)
+    expect(r.kick).toBe('penalty')
+    expect(r.team).toBe(1)
+    expect(r.spot).toEqual({ x: 0, y: -(COURT.halfLength - COURT.penaltyMark) })
+  })
+
+  it('fouls count per team; from the sixth a DFKSAF from the 10 m mark or, within 10 m, the foul spot', () => {
+    const fifth = firstFoul({ x: 3, y: 2 }, 4)
+    expect(fifth.foul.count).toBe(5)
+    expect(fifth.sim.state.restart!.kick).toBeUndefined()
+    // Far out: the 10 m mark.
+    const sixth = firstFoul({ x: 3, y: 2 }, 5)
+    expect(sixth.foul.count).toBe(6)
+    expect(sixth.foul.kick).toBe('dfksaf')
+    expect(sixth.sim.state.accumulatedFouls).toEqual([6, 0])
+    expect(sixth.sim.state.restart!.spot).toEqual({ x: 0, y: -10 })
+    // Within 10 m of the end line, central: the foul spot (the goal looks wider from there).
+    const close = firstFoul({ x: 1, y: -12.5 }, 5)
+    expect(close.foul.kick).toBe('dfksaf')
+    expect(
+      Math.hypot(close.sim.state.restart!.spot.x - 1, close.sim.state.restart!.spot.y + 12.5),
+    ).toBeLessThan(1)
+    // Within 10 m but wide: the 10 m mark.
+    const wide = firstFoul({ x: 8.5, y: -16.5 }, 5)
+    expect(wide.foul.kick).toBe('dfksaf')
+    expect(wide.sim.state.restart!.spot).toEqual({ x: 0, y: -10 })
+  })
+
+  it('accumulated fouls are reset at half-time', () => {
+    const { sim } = firstFoul({ x: 3, y: 2 }, 4)
+    const s = sim.state
+    s.phase = 'play'
+    s.restart = null
+    s.clock = 0.01
+    for (let i = 0; i < 60 * 30 && s.half === 1; i++) sim.step()
+    expect(s.half).toBe(2)
+    expect(s.accumulatedFouls).toEqual([0, 0])
+  })
+
+  for (const kind of ['penalty', 'dfksaf'] as const)
+    it(`${kind}: only the taker and the keeper near the ball, the computer shoots, the ball is live`, () => {
+      const { sim } = firstFoul(
+        kind === 'penalty' ? { x: 1, y: -16 } : { x: 3, y: 2 },
+        kind === 'penalty' ? 0 : 5,
+      )
+      const s = sim.state
+      const r = s.restart!
+      expect(r.kick).toBe(kind)
+      const keeper = s.players.find((p) => p.team === 0 && p.role === 'GK')!
+      let resumed = false
+      let shot = false
+      for (let i = 0; i < 60 * 12 && !shot; i++) {
+        sim.step()
+        for (const e of sim.drainEvents()) {
+          expect(e.type).not.toBe('RestartTimeout')
+          if (e.type === 'PlayResumed') {
+            resumed = true
+            for (const p of s.players) {
+              if (p.id === r.takerId || p.id === keeper.id) continue
+              expect(kickPositionLegal(s, r, p.pos, 0.35), `player ${p.id} at ${p.pos.x}, ${p.pos.y}`).toBe(
+                true,
+              )
+            }
+            if (kind === 'penalty') expect(Math.abs(keeper.pos.y) - COURT.halfLength).toBeGreaterThan(-0.8)
+            else expect(Math.hypot(keeper.pos.x - r.spot.x, keeper.pos.y - r.spot.y)).toBeGreaterThan(4.7)
+          }
+          if (e.type === 'ShotTaken' && e.team === 1) shot = true
+        }
+      }
+      expect(resumed).toBe(true)
+      expect(shot).toBe(true)
+      expect(s.phase === 'play' || s.phase === 'goal' || s.phase === 'restart').toBe(true)
+      expect(s.indirectKickBy).toBeNull()
+    })
+
+  it('a human taker has no four-second limit at a penalty and shoots with the normal controls', () => {
+    const { sim } = firstFoul({ x: 1, y: -16 })
+    const s = sim.state
+    s.humanTeam = 1
+    s.controlledId = s.restart!.takerId
+    for (let i = 0; i < 60 * 10; i++) {
+      sim.step()
+      expect(sim.drainEvents().some((e) => e.type === 'RestartTimeout')).toBe(false)
+    }
+    expect(s.restart?.kick).toBe('penalty')
+    expect(s.restart?.ready).toBe(true)
+    let shot = false
+    for (let i = 0; i < 30 && !shot; i++) {
+      sim.step(i === 0 ? [{ type: 'Shoot', dir: { x: 0.2, y: -1 }, power: 0.9 }] : [])
+      shot = sim.drainEvents().some((e) => e.type === 'ShotTaken' && e.team === 1)
+    }
+    expect(shot).toBe(true)
+    expect(s.phase).not.toBe('restart')
   })
 })

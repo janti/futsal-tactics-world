@@ -2,6 +2,7 @@ import { keyLabel, type InputAction } from '../../input/InputMapping'
 import { useEffect, useState } from 'react'
 import { formatClock } from '../formatClock'
 import { useUi } from '../store'
+import { PENALTY_KICK } from '../../simulation/SimulationConfig'
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 import { useT } from '../useT'
@@ -14,7 +15,12 @@ const RESTART_KEYS: Record<string, TranslationKey> = {
   goalClearance: 'hud.goalClearance',
   freeKick: 'hud.freeKick',
   directFreeKick: 'hud.directFreeKick',
+  penalty: 'hud.penalty',
+  dfksaf: 'hud.dfksaf',
 }
+
+/** From this many accumulated fouls the next one is a DFKSAF: the counter is highlighted. */
+const FOUL_WARNING = PENALTY_KICK.accumulatedBeforeDfksaf
 
 export function Hud() {
   const hud = useUi((s) => s.hud)
@@ -56,6 +62,17 @@ export function Hud() {
         <div className="sb-clock" data-testid="clock">
           {formatClock(Math.ceil(hud.clock))}
         </div>
+      </div>
+      <div className="sb-fouls" data-testid="fouls" title={t('hud.foulsHelp')}>
+        {[0, 1].map((i) => (
+          <span
+            key={i}
+            className={'sb-foul' + (hud.fouls[i]! >= FOUL_WARNING ? ' warn' : '')}
+            style={{ borderLeft: `3px solid ${i === 0 ? hud.homeColor : hud.awayColor}` }}
+          >
+            {t('hud.fouls', { n: hud.fouls[i]! })}
+          </span>
+        ))}
       </div>
 
       {hud.phase === 'restart' && hud.restartType && (

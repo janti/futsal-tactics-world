@@ -25,7 +25,7 @@ import {
 import { PLAYER_SCALE_OPTIONS } from '../rendering/PlayerRenderer'
 import { isGraphicsPreset, type GraphicsPreset } from '../rendering/ThreeRenderer'
 import type { Lang, TranslationKey } from '../localization/i18n'
-import type { MatchPhase, RestartType } from '../simulation/MatchState'
+import type { MatchPhase, PenaltyKind, RestartType } from '../simulation/MatchState'
 import { HALF_LENGTH_OPTIONS, type HalfLengthMinutes, type TeamStats } from '../simulation/MatchRules'
 import {
   DEFAULT_CONTROL_OPTIONS,
@@ -48,8 +48,10 @@ export interface HudState {
   score: [number, number]
   clock: number
   phase: MatchPhase
-  /** A direct free kick shows as its own kind. */
-  restartType: RestartType | 'directFreeKick' | null
+  /** A direct free kick, a penalty and a DFKSAF show as their own kinds. */
+  restartType: RestartType | 'directFreeKick' | PenaltyKind | null
+  /** Accumulated fouls of each team in this half. */
+  fouls: [number, number]
   half: 1 | 2
   controlledName: string | null
   controlledNumber: number | null
@@ -445,6 +447,7 @@ export const useUi = create<UiState>((set) => ({
     clock: 0,
     phase: 'restart',
     restartType: null,
+    fouls: [0, 0],
     half: 1,
     controlledName: null,
     controlledNumber: null,

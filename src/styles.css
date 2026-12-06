@@ -169,6 +169,28 @@ button.primary:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+.sb-fouls {
+  position: absolute;
+  top: 52px;
+  left: 14px;
+  display: flex;
+  gap: 2px;
+  font-size: 0.75em;
+  font-weight: 700;
+  text-transform: uppercase;
+  pointer-events: auto;
+}
+.sb-foul {
+  background: rgba(16, 25, 35, 0.85);
+  color: var(--text2);
+  padding: 2px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.sb-foul.warn {
+  background: var(--amber);
+  color: var(--bg);
+}
+
 .restart-banner {
   position: absolute;
   top: 60px;

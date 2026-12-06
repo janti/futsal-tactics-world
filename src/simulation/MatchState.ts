@@ -241,7 +241,16 @@ export interface RestartInfo {
   routineIds?: number[]
   /** Free kick: direct (after a foul; a goal may be scored from it), else indirect. */
   direct?: boolean
+  /**
+   * Direct free kick taken as a penalty (from the penalty mark) or a DFKSAF (no wall): only the taker
+   * and the defending keeper near the ball, no four-second limit.
+   */
+  kick?: PenaltyKind
+  /** AI: the side of the goal the taker of a penalty or DFKSAF aims at (fixed once). */
+  shotSide?: 1 | -1
 }
+
+export type PenaltyKind = 'penalty' | 'dfksaf'
 
 export type TeamPhase = 'attack' | 'transitionAttack' | 'defence' | 'transitionDefence' | 'setPiece' | 'dead'
 
@@ -323,6 +332,8 @@ export interface MatchState {
    * from it does not count (goal clearance instead).
    */
   indirectKickBy: number | null
+  /** Direct-free-kick fouls each team has committed in this half (accumulated fouls, Law 12). */
+  accumulatedFouls: [number, number]
   /**
    * Goal clearance in progress: the team taking it, whether the keeper has released the ball and the
    * spot. Until the released ball has left the penalty area nobody may touch it (otherwise it is

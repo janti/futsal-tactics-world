@@ -1,6 +1,6 @@
 import type { Vec2 } from '../core/math/vec2'
-import type { MatchState, RestartInfo } from './MatchState'
-import { COURT } from './SimulationConfig'
+import type { MatchState, RestartInfo, TeamId } from './MatchState'
+import { COURT, PENALTY_KICK, POST_X } from './SimulationConfig'
 
 /**
  * Where a player within `radius` of a restart spot goes to keep his distance: straight away from the
@@ -32,6 +32,8 @@ export const TAKER_BEHIND = 0.5
 export const KICKOFF_BEHIND = 0.35
 /** Kick-ins must be played into the court: minimum component of the aim across the touch line. */
 const KICK_IN_MIN_INWARD = 0.15
+/** Penalties and DFKSAFs are kicked forward: minimum component of the aim towards the goal. */
+const PENALTY_MIN_FORWARD = 0.3
 
 /**
  * Direction pointing into the court from a restart spot: kick-ins face across the court, corners
@@ -53,7 +55,7 @@ export function restartInward(state: MatchState, r: Pick<RestartInfo, 'type' | '
  */
 export function clampRestartAim(
   state: MatchState,
-  r: Pick<RestartInfo, 'type' | 'spot' | 'team'>,
+  r: Pick<RestartInfo, 'type' | 'spot' | 'team' | 'kick'>,
   dir: Vec2,
 ): Vec2 {
   const l = Math.hypot(dir.x, dir.y)
@@ -74,6 +76,13 @@ export function clampRestartAim(
     const n = Math.hypot(x, y)
     x /= n
     y /= n
+  } else if (r.kick) {
+    // Penalty and DFKSAF: kicked forward, towards the goal.
+    const fwd = state.teams[r.team].attackDir
+    if (y * fwd < PENALTY_MIN_FORWARD) {
+      y = fwd * PENALTY_MIN_FORWARD
+      x = Math.sign(x || 1) * Math.sqrt(1 - PENALTY_MIN_FORWARD * PENALTY_MIN_FORWARD)
+    }
   }
   return { x, y }
 }
@@ -91,4 +100,95 @@ export function restartTakerSpot(state: MatchState, r: RestartInfo): Vec2 {
   const bx = COURT.halfWidth + COURT.runOff - 0.05
   const by = COURT.halfLength + COURT.runOff - 0.05
   return { x: Math.max(-bx, Math.min(bx, p.x)), y: Math.max(-by, Math.min(by, p.y)) }
+}
+
+/** The mark `mark` metres in front of the goal `defending` defends (penalty mark 6, 10 m mark 10). */
+export function markSpot(state: MatchState, defending: TeamId, mark: number): Vec2 {
+  return { x: 0, y: -state.teams[defending].attackDir * (COURT.halfLength - mark) }
+}
+
+/** The angle (radians) the goal mouth `defending` defends subtends from `pos`. */
+export function goalMouthAngle(state: MatchState, defending: TeamId, pos: Vec2): number {
+  const gy = -state.teams[defending].attackDir * COURT.halfLength
+  const a1 = Math.atan2(gy - pos.y, COURT.goalHalfWidth - pos.x)
+  const a2 = Math.atan2(gy - pos.y, -COURT.goalHalfWidth - pos.x)
+  const d = Math.abs(a1 - a2)
+  return d > Math.PI ? 2 * Math.PI - d : d
+}
+
+/**
+ * Where a DFKSAF against `offenders` is taken for a foul at `foulPos`: the 10 m mark; for a foul
+ * within 10 m of the end line the fouled team may take it where it happened instead, and does when
+ * the goal mouth looks wider from there than from the mark (the same choice for both teams).
+ */
+export function dfksafSpot(state: MatchState, offenders: TeamId, foulPos: Vec2): Vec2 {
+  const mark = markSpot(state, offenders, COURT.secondPenaltyMark)
+  const depth = COURT.halfLength + state.teams[offenders].attackDir * foulPos.y
+  if (depth >= PENALTY_KICK.dfksafChoiceDepth) return mark
+  return goalMouthAngle(state, offenders, foulPos) > goalMouthAngle(state, offenders, mark)
+    ? { ...foulPos }
+    : mark
+}
+
+/** Inside the penalty area of the goal `defending` defends (with a margin outside the line). */
+function inPenaltyArea(state: MatchState, defending: TeamId, pos: Vec2, margin: number): boolean {
+  const depth = COURT.halfLength + state.teams[defending].attackDir * pos.y
+  const ax = Math.abs(pos.x)
+  const r = COURT.penaltyAreaRadius + margin
+  return ax <= POST_X ? depth <= r : Math.hypot(ax - POST_X, Math.max(0, depth)) <= r
+}
+
+/**
+ * Penalty or DFKSAF: whether a player other than the taker and the defending keeper stands legally:
+ * on the court, behind the ball (no nearer the goal line than the ball), outside the penalty area
+ * and at least `PENALTY_KICK.distance` from the ball.
+ */
+export function kickPositionLegal(state: MatchState, r: RestartInfo, pos: Vec2, slack = 0): boolean {
+  const dir = state.teams[r.team].attackDir
+  const defending: TeamId = r.team === 0 ? 1 : 0
+  return (
+    (pos.y - r.spot.y) * dir <= slack &&
+    Math.abs(pos.x) <= COURT.halfWidth + slack &&
+    Math.abs(pos.y) <= COURT.halfLength + slack &&
+    !inPenaltyArea(state, defending, pos, -slack) &&
+    Math.hypot(pos.x - r.spot.x, pos.y - r.spot.y) >= PENALTY_KICK.distance - slack
+  )
+}
+
+/** The legal spot (see `kickPositionLegal`) nearest `pos` for a penalty or DFKSAF. */
+export function kickLegalSpot(state: MatchState, r: RestartInfo, pos: Vec2): Vec2 {
+  if (kickPositionLegal(state, r, pos)) return pos
+  const margin = 0.3
+  const dir = state.teams[r.team].attackDir
+  const bx = COURT.halfWidth - margin
+  const by = COURT.halfLength - margin
+  const behindY = (pos.y - r.spot.y) * dir > -0.2 ? r.spot.y - dir * 0.2 : pos.y
+  const q = { x: Math.max(-bx, Math.min(bx, pos.x)), y: Math.max(-by, Math.min(by, behindY)) }
+  if (kickPositionLegal(state, r, q)) return q
+  // Search rings round the ball for the legal point nearest him.
+  let best: Vec2 | null = null
+  let bestD = Infinity
+  for (const rad of [0.2, 1.2, 2.6, 4.5]) {
+    for (let k = 0; k < 72; k++) {
+      const a = (k * Math.PI) / 36
+      const c = {
+        x: r.spot.x + Math.cos(a) * (PENALTY_KICK.distance + rad),
+        y: r.spot.y + Math.sin(a) * (PENALTY_KICK.distance + rad),
+      }
+      if (Math.abs(c.x) > bx || Math.abs(c.y) > by || !kickPositionLegal(state, r, c)) continue
+      const d = Math.hypot(c.x - pos.x, c.y - pos.y)
+      if (d < bestD) {
+        bestD = d
+        best = c
+      }
+    }
+    if (best) return best
+  }
+  return q
+}
+
+/** The defending keeper at a penalty: on his goal line between the posts. */
+export function penaltyKeeperSpot(state: MatchState, r: RestartInfo, pos: Vec2): Vec2 {
+  const dir = state.teams[r.team].attackDir
+  return { x: Math.max(-1, Math.min(1, pos.x)), y: dir * (COURT.halfLength - 0.3) }
 }

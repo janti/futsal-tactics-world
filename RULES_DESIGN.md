@@ -110,12 +110,37 @@ the official booklet and its summary of changes. Data in `src/rules/RulesEdition
   it like any free kick. The HUD says "Foul!" and "Direct free kick"; fouls are in the match statistics.
 - Not yet: fouls in the offender's own penalty area are not called (the penalty arrives in 7.3 with
   the accumulated fouls), no advantage, no cards, no wall rules. No fouls in a Lab drill.
+  (7.3: fouls in the own penalty area are now called, see below.)
+
+### Accumulated fouls, DFKSAF and penalties (7.3)
+
+- Every foul is a direct-free-kick foul and counts in the offender's accumulated fouls
+  (`state.accumulatedFouls`), reset at half-time. The HUD shows both counts under the scoreboard,
+  highlighted from five (the next one is a DFKSAF).
+- A foul in the offender's own penalty area is a penalty from the 6 m mark (also counted).
+- From a team's sixth foul in a half every further one outside its area is a DFKSAF: no wall, from the
+  10 m mark (wherever the foul was, the other half too).
+- **Decision (2026-12-06): the spot choice within 10 m of the end line.** The Laws let the fouled team
+  choose the 10 m mark or the foul spot. The game chooses for both teams, the computer and the human:
+  the spot from which the goal mouth looks wider (`dfksafSpot` in `RestartGeometry.ts`). A central foul
+  7-9 m out is taken where it happened, a wide one from the mark. No choice dialog.
+- Positions: everybody but the taker and the defending keeper stands on the court behind the ball,
+  outside the penalty area and 5 m from the ball (the official 5 m, not the game's 4 m setting); at a
+  penalty the keeper stays on his line between the posts, at a DFKSAF 5 m from the ball. Players are
+  walked there (`enforceKickPositions`); the computer kicks once everybody is legal (or after 8 s).
+- No four-second limit for these kicks (the referee's signal). The kick must go forward (the aim is
+  kept forward, `clampRestartAim`); the human may otherwise take it with the normal restart controls,
+  the computer always shoots (a placed shot, measured: about 68 % scored from 6 m, 30 % from the 10 m
+  mark). The ball is live after the kick; the long-range "clear view" save rule does not apply to these
+  shots. Not enforced: the taker's intention to score at a DFKSAF, the kicker's second touch before
+  anybody else, extending the half for a penalty with a running clock.
 
 ### Known arcade simplifications
 
 - Goalkeepers hold the ball at their feet; no hand-handling restrictions, four-second rule or
   return-pass restriction yet.
 - No fouls, cards, accumulated fouls, timeouts, substitutions or penalties yet.
+  (Fouls since 7.2; accumulated fouls, DFKSAF and penalties since 7.3.)
 - Goal clearances have no four-second limit yet. The only free kick is the indirect one for the
   keeper's four-second offence; it has its own four-second limit (late: indirect free kick to the
   other team) and a goal scored straight from it is a goal clearance.

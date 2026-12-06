@@ -1,4 +1,4 @@
-import { GAME_RULES } from '../rules/RulesEdition'
+import { GAME_RULES, OFFICIAL_RULES } from '../rules/RulesEdition'
 
 /**
  * Static simulation configuration. Court geometry follows the standard 40 x 20 m futsal court.
@@ -177,6 +177,19 @@ export const FOUL = {
   contactSide: 0.3,
   /** ...and the ball poked off a carrier turning into the man on his back (`CONTROL.exposedTurn`). */
   exposedTurn: 0.1,
+} as const
+
+/**
+ * Accumulated fouls, DFKSAF and penalties (7.3). From the sixth direct-free-kick foul of a team in a
+ * half every further one is a DFKSAF; a foul in the offender's own penalty area is a penalty.
+ */
+export const PENALTY_KICK = {
+  accumulatedBeforeDfksaf: GAME_RULES.fouls.accumulatedBeforeDfksaf,
+  dfksafChoiceDepth: GAME_RULES.fouls.dfksafChoiceDepth,
+  /** Everybody but the taker and the defending keeper this far from the ball, behind it (Laws 13-14). */
+  distance: OFFICIAL_RULES.restarts.opponentDistance,
+  /** The computer kicks once everybody stands legally, or after this long regardless (s). */
+  setupMax: 8,
 } as const
 
 /**

@@ -1,5 +1,5 @@
 import type { Vec2 } from '../core/math/vec2'
-import type { RestartType, TeamId } from './MatchState'
+import type { PenaltyKind, RestartType, TeamId } from './MatchState'
 
 export type MatchEvent =
   | { type: 'RotationStarted'; tick: number; team: TeamId; kind: string; instance: number; score: number }
@@ -26,7 +26,17 @@ export type MatchEvent =
   | { type: 'GoalScored'; tick: number; team: TeamId; scorerId: number | null; score: [number, number] }
   | { type: 'BallOut'; tick: number; restart: RestartType; team: TeamId; spot: Vec2 }
   /** A foul by `offenderId` (of `team`) on `fouledId`: a direct free kick to the other team at `spot`. */
-  | { type: 'Foul'; tick: number; offenderId: number; fouledId: number; team: TeamId; spot: Vec2 }
+  | {
+      type: 'Foul'
+      tick: number
+      offenderId: number
+      fouledId: number
+      team: TeamId
+      spot: Vec2
+      /** The offending team's accumulated fouls in this half, this one included. */
+      count: number
+      kick?: PenaltyKind
+    }
   | { type: 'PossessionChanged'; tick: number; team: TeamId | null }
   | { type: 'PlayerSwitched'; tick: number; playerId: number }
   | { type: 'PlayResumed'; tick: number }

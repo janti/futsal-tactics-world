@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Accumulated fouls, DFKSAF and penalties (7.3)
+
+- Fouls are counted per team and half (HUD, under the scoreboard); from the sixth a direct free kick without a
+  wall from the 10 m mark (or the foul spot within 10 m when the goal looks wider from there); a foul in the
+  own penalty area is now a penalty. Only the taker and the keeper near the ball, no four-second limit; the
+  computer takes a placed shot (about 68 % scored from 6 m, 30 % from 10 m).
+
 ### Receivers attack the ball
 
 - With an opponent within 3 m, a receiver (computer or the human's automatic receive) sprints and meets the pass

@@ -53,7 +53,15 @@ import { STARTING_NUMBERS, STARTING_ROLES, type TeamDefinition } from '../data/t
 import type { Command } from './Commands'
 import { DIFFICULTY, type Difficulty } from './Difficulty'
 import type { MatchEvent } from './Events'
-import type { BallState, MatchState, PlayerState, RestartType, TeamId } from './MatchState'
+import type {
+  BallState,
+  MatchState,
+  PenaltyKind,
+  PlayerState,
+  RestartInfo,
+  RestartType,
+  TeamId,
+} from './MatchState'
 import {
   BALL,
   CONTROL,
@@ -71,6 +79,7 @@ import {
   POST_X,
   SIDE_SHOT,
   KEEPER_NARROW,
+  PENALTY_KICK,
   RESTART,
   SCREEN,
   SWITCHING,
@@ -78,7 +87,17 @@ import {
 } from './SimulationConfig'
 import { DEFAULT_CONTROL_OPTIONS, type ControlOptions } from './ControlOptions'
 import { DEFAULT_RULES, emptyStats, type MatchRules } from './MatchRules'
-import { clampRestartAim, restartInward, restartRingSpot, restartTakerSpot } from './RestartGeometry'
+import {
+  clampRestartAim,
+  dfksafSpot,
+  kickLegalSpot,
+  kickPositionLegal,
+  markSpot,
+  penaltyKeeperSpot,
+  restartInward,
+  restartRingSpot,
+  restartTakerSpot,
+} from './RestartGeometry'
 
 export interface MatchSetup {
   seed: number
@@ -485,7 +504,8 @@ export class MatchSimulation implements AIActions {
     const plan = planShot(s, p, dir, power, this.rng)
     // Long range / tight angle and screening are judged at the moment of the shot.
     const keeper = s.players.find((q) => q.team !== p.team && q.role === 'GK')
-    s.ball.shotLongRange = isLongRangeShot(p.pos, s.teams[p.team].attackDir)
+    // (Not a penalty or DFKSAF: from the 10 m mark with nobody in the way it is a real chance.)
+    s.ball.shotLongRange = !s.restart?.kick && isLongRangeShot(p.pos, s.teams[p.team].attackDir)
     s.ball.shotScreen = keeper ? screenFactor(s, p, keeper) : 0
     if (keeper) {
       keeper.shotStartX = keeper.pos.x
@@ -1571,16 +1591,34 @@ export class MatchSimulation implements AIActions {
 
   /**
    * A foul in a challenge with this chance: a direct free kick to the fouled player's team where it
-   * happened. Not called in the offender's own penalty area (the penalty comes with the accumulated
-   * fouls) nor in a Lab drill.
+   * happened, counted in the offender's accumulated fouls. In the offender's own penalty area it is a
+   * penalty; from the team's sixth foul in a half on, a DFKSAF (`dfksafSpot`). None in a Lab drill.
    */
   private tryFoul(o: PlayerState, victim: PlayerState, chance: number): boolean {
     const s = this.state
-    if (s.drill || this.inOwnPenaltyArea(o, victim.pos) || !this.rng.chance(chance)) return false
-    const spot = this.freeKickSpot(o.team, victim.pos)
+    if (s.drill || !this.rng.chance(chance)) return false
+    const count = ++s.accumulatedFouls[o.team]
+    let spot = this.freeKickSpot(o.team, victim.pos)
+    let kick: PenaltyKind | undefined
+    if (this.inOwnPenaltyArea(o, victim.pos)) {
+      kick = 'penalty'
+      spot = markSpot(s, o.team, COURT.penaltyMark)
+    } else if (count > PENALTY_KICK.accumulatedBeforeDfksaf) {
+      kick = 'dfksaf'
+      spot = dfksafSpot(s, o.team, spot)
+    }
     o.action = 'none'
-    this.emit({ type: 'Foul', tick: s.tick, offenderId: o.id, fouledId: victim.id, team: o.team, spot })
-    this.beginRestart('freeKick', victim.team, spot, false, true)
+    this.emit({
+      type: 'Foul',
+      tick: s.tick,
+      offenderId: o.id,
+      fouledId: victim.id,
+      team: o.team,
+      spot,
+      count,
+      ...(kick ? { kick } : {}),
+    })
+    this.beginRestart('freeKick', victim.team, spot, false, true, kick)
     return true
   }
 
@@ -1590,6 +1628,7 @@ export class MatchSimulation implements AIActions {
     spot: Vec2,
     ballInFlight = false,
     direct = false,
+    kick?: PenaltyKind,
   ): void {
     const s = this.state
     const b = s.ball
@@ -1628,6 +1667,7 @@ export class MatchSimulation implements AIActions {
       ballPlaced: !ballInFlight,
       aimDir: restartInward(s, { type, spot, team }),
       ...(direct ? { direct: true } : {}),
+      ...(kick ? { kick } : {}),
     }
     for (const p of s.players) p.buffered = null
     if (team === s.humanTeam) this.setControlled(taker.id)
@@ -1719,6 +1759,7 @@ export class MatchSimulation implements AIActions {
     for (const t of s.teams) t.attackDir = t.attackDir === 1 ? -1 : 1
     s.half = 2
     s.clock = s.rules.halfLength
+    s.accumulatedFouls = [0, 0] // (accumulated fouls are counted per half)
     s.possessionTeam = null
     this.setupKickoff(s.firstKickoffTeam === 0 ? 1 : 0)
     this.emit({ type: 'SecondHalfStarted', tick: s.tick })
@@ -1782,6 +1823,7 @@ export class MatchSimulation implements AIActions {
       r.readyTimer += DT
       if (
         (r.type === 'kickIn' || r.type === 'corner' || r.type === 'freeKick') &&
+        !r.kick && // (no four-second limit at a penalty or DFKSAF)
         r.readyTimer >= RESTART.kickTimeLimit
       ) {
         // Four-second rule: kick-in to the opponents, or a goal clearance after a late corner; a
@@ -1821,7 +1863,9 @@ export class MatchSimulation implements AIActions {
     }
     if (r.type === 'kickoff') this.returnToKickoffPositions()
     const minDelay = r.type === 'kickoff' ? 1.4 : RESTART.minRestartDelay
-    const positionsOk = r.type !== 'kickoff' || (this.kickoffPositionsLegal() && this.keepersHome())
+    const positionsOk = r.kick
+      ? this.kickPositionsLegal(r) || r.timer >= PENALTY_KICK.setupMax
+      : r.type !== 'kickoff' || (this.kickoffPositionsLegal() && this.keepersHome())
     if (r.ballPlaced && r.timer >= minDelay && positionsOk && dist(taker.pos, takerSpot) < 0.3) {
       s.ball.mode = 'free'
       taker.touchCooldown = 0
@@ -1960,6 +2004,10 @@ export class MatchSimulation implements AIActions {
       }
     }
     const r = s.restart
+    if (s.phase === 'restart' && r?.kick) {
+      this.enforceKickPositions(r)
+      return
+    }
     if (s.phase !== 'restart' || !r || (r.type !== 'kickIn' && r.type !== 'corner' && r.type !== 'freeKick'))
       return
     const radius = RESTART.opponentDistance
@@ -1975,6 +2023,47 @@ export class MatchSimulation implements AIActions {
       const inward = p.vel.x * n.x + p.vel.y * n.y
       if (inward < 0) p.vel = { x: p.vel.x - n.x * inward, y: p.vel.y - n.y * inward }
     }
+  }
+
+  /**
+   * Penalty and DFKSAF: everybody but the taker and the defending keeper is walked to the nearest
+   * legal spot (behind the ball, outside the area, 5 m away); the keeper stays on his line at a
+   * penalty and 5 m from the ball at a DFKSAF.
+   */
+  private enforceKickPositions(r: RestartInfo): void {
+    const s = this.state
+    for (const p of s.players) {
+      if (p.id === r.takerId) continue
+      let target: Vec2
+      if (p.role === 'GK' && p.team !== r.team) {
+        if (r.kick === 'penalty') target = penaltyKeeperSpot(s, r, p.pos)
+        else {
+          const d = dist(p.pos, r.spot)
+          if (d >= PENALTY_KICK.distance) continue
+          target = addScaled(r.spot, normalize(sub(p.pos, r.spot)), PENALTY_KICK.distance)
+        }
+      } else target = kickLegalSpot(s, r, p.pos)
+      const to = sub(target, p.pos)
+      const d = len(to)
+      if (d < 1e-3) continue
+      const n = normalize(to)
+      p.pos = addScaled(p.pos, n, Math.min(d, 4 * DT))
+      const inward = p.vel.x * n.x + p.vel.y * n.y
+      if (inward < 0) p.vel = { x: p.vel.x - n.x * inward, y: p.vel.y - n.y * inward }
+    }
+  }
+
+  /** Penalty and DFKSAF: everybody stands where `enforceKickPositions` puts him. */
+  private kickPositionsLegal(r: RestartInfo): boolean {
+    const s = this.state
+    return s.players.every((p) => {
+      if (p.id === r.takerId) return true
+      if (p.role === 'GK' && p.team !== r.team)
+        return r.kick === 'penalty'
+          ? dist(p.pos, penaltyKeeperSpot(s, r, p.pos)) < 0.4
+          : dist(p.pos, r.spot) >= PENALTY_KICK.distance - 0.2
+      return kickPositionLegal(s, r, p.pos, 0.3)
+    })
   }
 
   /** Put a (new) ball at rest on a restart spot. */
@@ -2341,6 +2430,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
     control: { ...DEFAULT_CONTROL_OPTIONS, ...setup.control },
     difficulty: setup.difficulty ?? 'normal',
     indirectKickBy: null,
+    accumulatedFouls: [0, 0],
     clearance: null,
     defTransition: [false, false],
     pressTrigger: [null, null],

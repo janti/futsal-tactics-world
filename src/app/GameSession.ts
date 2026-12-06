@@ -520,7 +520,8 @@ export class GameSession {
       clock: this.shownClock(),
       half: s.half,
       phase: s.phase,
-      restartType: s.restart?.direct ? 'directFreeKick' : (s.restart?.type ?? null),
+      restartType: s.restart?.kick ?? (s.restart?.direct ? 'directFreeKick' : (s.restart?.type ?? null)),
+      fouls: [s.accumulatedFouls[0], s.accumulatedFouls[1]],
       score: [s.score[0], s.score[1]],
       controlledName: c ? [c.profile.firstName, c.profile.lastName].filter(Boolean).join(' ') : null,
       controlledNumber: c ? c.profile.shirtNumber : null,
@@ -533,6 +534,7 @@ export class GameSession {
       keeperHands: this.humanKeeperHolding(),
       restartCountdown:
         s.restart?.ready &&
+        !s.restart.kick &&
         (s.restart.type === 'kickIn' || s.restart.type === 'corner' || s.restart.type === 'freeKick')
           ? Math.max(0, RESTART.kickTimeLimit - s.restart.readyTimer)
           : null,
@@ -574,6 +576,7 @@ export class GameSession {
     if (
       s.phase === 'restart' &&
       r?.ready &&
+      !r.kick &&
       (r.type === 'kickIn' || r.type === 'corner' || r.type === 'freeKick')
     )
       return { elapsed: r.readyTimer, team: r.team, kind: 'restart' }

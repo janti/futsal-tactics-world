@@ -4,9 +4,15 @@ import type { SeededRandom } from '../core/random/SeededRandom'
 import { dist, sub, type Vec2 } from '../core/math/vec2'
 import { laneOpenness, predictPassTarget } from '../physics/PassingPhysics'
 import type { MatchState, PlayerState } from '../simulation/MatchState'
-import { COURT, PASS, RESTART } from '../simulation/SimulationConfig'
+import { COURT, PASS, PENALTY_KICK, RESTART } from '../simulation/SimulationConfig'
 import { dynamicAnchor } from './positioning/Formation'
-import { clampRestartAim, restartRingSpot, restartTakerSpot } from '../simulation/RestartGeometry'
+import {
+  clampRestartAim,
+  kickLegalSpot,
+  penaltyKeeperSpot,
+  restartRingSpot,
+  restartTakerSpot,
+} from '../simulation/RestartGeometry'
 import {
   type AIActions,
   GOAL_CLEARANCE_ALA_DROP,
@@ -32,12 +38,21 @@ export function restartBehaviour(
       // Kick-in / corner / kick-off: the ball must be kicked, never dribbled. Pick a pass in time.
       p.moveIntent = { x: 0, y: 0 }
       p.aiHoldTimer += dt
-      // Direct free kick in range: straight at goal, to the side away from the keeper.
-      const shot = r.type === 'freeKick' && r.direct ? freeKickShot(state, p, r.spot) : null
+      // Direct free kick in range: straight at goal, to the side away from the keeper. A penalty or
+      // DFKSAF is always shot; the side is picked once.
+      if (r.kick && r.shotSide === undefined) r.shotSide = rng.chance(0.5) ? 1 : -1
+      const shot = r.type === 'freeKick' && r.direct ? freeKickShot(state, p, r.spot, r.shotSide) : null
       if (shot) {
         r.aimDir = clampRestartAim(state, r, shot)
         const inPlace = dist(p.pos, restartTakerSpot(state, r)) < 0.15
-        if ((p.aiHoldTimer >= 0.7 && inPlace) || r.readyTimer > 2.8) actions.shoot(p, r.aimDir, 0.95)
+        if ((p.aiHoldTimer >= 0.7 && inPlace) || r.readyTimer > 2.8) {
+          if (r.kick) {
+            // (The sideways part of the direction picks the corner, see `planShot`.)
+            const side = Math.sign(shot.x) || r.shotSide!
+            const fwd = state.teams[p.team].attackDir
+            actions.shoot(p, { x: side * FREE_KICK_SHOT.kickLateral, y: fwd }, FREE_KICK_SHOT.kickPower)
+          } else actions.shoot(p, r.aimDir, 0.95)
+        }
         return
       }
       let best = bestPassOption(state, p, rng)
@@ -115,7 +130,9 @@ export function restartBehaviour(
     return
   }
   let target: Vec2
-  if (r.type === 'kickoff') {
+  if (r.kick) {
+    target = kickSpot(state, p)
+  } else if (r.type === 'kickoff') {
     target = kickoffAnchor(state, p)
   } else {
     const mode = r.team === p.team ? 'attack' : 'defend'
@@ -211,17 +228,87 @@ export function cornerDefenceSpot(state: MatchState, p: PlayerState, spot: Vec2)
 }
 
 /** Direct free kicks are shot from at most this far (m), and not from a tighter angle than this. */
-export const FREE_KICK_SHOT = { range: 12, minFacing: 0.55, postAim: 1.1 } as const
+export const FREE_KICK_SHOT = {
+  range: 12,
+  minFacing: 0.55,
+  postAim: 1.1,
+  /** Penalty and DFKSAF: a placed shot (scores about 68 % from 6 m, 30 % from 10 m), and the sideways part of the aim that picks the corner. */
+  kickPower: 0.32,
+  kickLateral: 0.5,
+} as const
 
-/** The direction of a direct free-kick shot, or null when it is too far or too wide to shoot. */
-export function freeKickShot(state: MatchState, p: PlayerState, spot: Vec2): Vec2 | null {
+/**
+ * The direction of a direct free-kick shot, or null when it is too far or too wide to shoot. With
+ * `side` (a penalty or DFKSAF) it is always shot, at that side unless the keeper is off-centre.
+ */
+export function freeKickShot(state: MatchState, p: PlayerState, spot: Vec2, side?: 1 | -1): Vec2 | null {
   const dir = state.teams[p.team].attackDir
   const goalY = dir * COURT.halfLength
   const d = Math.hypot(spot.x, goalY - spot.y)
-  if (d > FREE_KICK_SHOT.range || ((goalY - spot.y) * dir) / d < FREE_KICK_SHOT.minFacing) return null
+  if (
+    side === undefined &&
+    (d > FREE_KICK_SHOT.range || ((goalY - spot.y) * dir) / d < FREE_KICK_SHOT.minFacing)
+  )
+    return null
   const keeper = state.players.find((q) => q.team !== p.team && q.role === 'GK')
-  const side = keeper && Math.abs(keeper.pos.x) > 0.15 ? -Math.sign(keeper.pos.x) : -Math.sign(spot.x) || 1
-  return sub({ x: side * FREE_KICK_SHOT.postAim, y: goalY }, spot)
+  const aim =
+    keeper && Math.abs(keeper.pos.x) > 0.15 ? -Math.sign(keeper.pos.x) : (side ?? (-Math.sign(spot.x) || 1))
+  return sub({ x: aim * FREE_KICK_SHOT.postAim, y: goalY }, spot)
+}
+
+/**
+ * Penalty and DFKSAF, everybody but the taker: the defending keeper on his line (penalty) or off it
+ * between the ball and the goal, 5 m from the ball (DFKSAF); the others on an arc behind the ball,
+ * 5 m away, the kicking team wide to follow up a rebound, the defenders inside them.
+ */
+export const KICK_SLOTS = {
+  /** Degrees from straight back (away from the goal) and distance beyond the 5 m. */
+  attack: [
+    { angle: 80, extra: 0.6 },
+    { angle: -80, extra: 0.6 },
+    { angle: 0, extra: 4 },
+  ],
+  defend: [
+    { angle: 55, extra: 0.6 },
+    { angle: -55, extra: 0.6 },
+    { angle: 25, extra: 0.8 },
+    { angle: -25, extra: 0.8 },
+  ],
+  /** DFKSAF: the keeper this far off his line at most. */
+  keeperOut: 1.2,
+} as const
+
+function kickSpot(state: MatchState, p: PlayerState): Vec2 {
+  const r = state.restart!
+  const dir = state.teams[r.team].attackDir
+  const goal = { x: 0, y: dir * COURT.halfLength }
+  if (p.role === 'GK') {
+    if (p.team !== r.team) {
+      if (r.kick === 'penalty') return penaltyKeeperSpot(state, r, { x: 0, y: 0 })
+      const to = sub(r.spot, goal)
+      const l = Math.hypot(to.x, to.y)
+      const out = clamp(l - PENALTY_KICK.distance - 0.3, 0.3, KICK_SLOTS.keeperOut)
+      return { x: goal.x + (to.x / l) * out, y: goal.y + (to.y / l) * out }
+    }
+    return kickLegalSpot(state, r, { x: 0, y: -dir * (COURT.halfLength - 1) })
+  }
+  const mates = state.players.filter((q) => q.team === p.team && q.role !== 'GK' && q.id !== r.takerId)
+  const slots = p.team === r.team ? KICK_SLOTS.attack : KICK_SLOTS.defend
+  const slot =
+    slots[
+      Math.max(
+        0,
+        mates.findIndex((q) => q.id === p.id),
+      ) % slots.length
+    ]!
+  const a = (slot.angle * Math.PI) / 180
+  const back = { x: 0, y: -dir }
+  const rad = PENALTY_KICK.distance + slot.extra
+  const c = {
+    x: r.spot.x + (back.x * Math.cos(a) - back.y * Math.sin(a)) * rad,
+    y: r.spot.y + (back.x * Math.sin(a) + back.y * Math.cos(a)) * rad,
+  }
+  return kickLegalSpot(state, r, c)
 }
 
 /**
