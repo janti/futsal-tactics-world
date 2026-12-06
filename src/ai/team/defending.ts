@@ -150,11 +150,15 @@ export function markingPosition(state: MatchState, p: PlayerState, pressing: (nu
     state.ball.ownerId === null &&
     state.ball.intendedReceiverId === a.id &&
     state.ball.lastTouchTeam !== p.team
-  // (Inside `PIVOT_MARK.closeIn` he is a man in front of our goal: marked tight as below.)
+  // In front of our goal (inside `PIVOT_MARK.closeIn`) he is always tight on his back: the turn
+  // there is a shot.
   const pivotToGoal = dist(a.pos, ownGoal)
-  if ((isPivot || passToHim) && pivotToGoal < PIVOT_MARK.followFrom && pivotToGoal >= PIVOT_MARK.closeIn) {
+  if ((isPivot || passToHim) && pivotToGoal < PIVOT_MARK.followFrom) {
     const lag = ((((state.possessionSinceTick * 7 + p.id * 13) % 10) + 10) % 10) / 9
-    const late = lag < PIVOT_MARK.tightShare ? 0 : (lag - PIVOT_MARK.tightShare) / (1 - PIVOT_MARK.tightShare)
+    const late =
+      pivotToGoal < PIVOT_MARK.closeIn || lag < PIVOT_MARK.tightShare
+        ? 0
+        : (lag - PIVOT_MARK.tightShare) / (1 - PIVOT_MARK.tightShare)
     const gap = PIVOT_MARK.tight + (PIVOT_MARK.late - PIVOT_MARK.tight) * late
     return addScaled(a.pos, normalize(sub(ownGoal, a.pos)), gap)
   }
@@ -436,7 +440,7 @@ function fixoHasMan(state: MatchState, fixo: PlayerState, carrierId: number): bo
  * between `tight` and `late` m goal-side of him (varies per spell of possession), never more than
  * `maxGap` m off.
  */
-export const PIVOT_MARK = { followFrom: 18, closeIn: 10, tight: 0.8, late: 2.3, tightShare: 0.6 } as const
+export const PIVOT_MARK = { followFrom: 18, closeIn: 10, tight: 0.7, late: 2, tightShare: 0.7 } as const
 
 /** Within this distance (m) of our goal a defender keeps the man (or the carrier) he has: no swapping. */
 export const NEAR_GOAL_MARKING = 12

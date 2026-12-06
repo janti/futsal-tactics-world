@@ -25,7 +25,16 @@ export function maxSpeedFor(p: PlayerState, hasBall: boolean, human = false): nu
  * Integrate one player for dt: acceleration-limited velocity change, direction-dependent speed,
  * limited turn rate and run-off area bounds. Responsive arcade feel within realistic limits.
  */
-export function updatePlayerMovement(p: PlayerState, hasBall: boolean, dt: number, human = false): void {
+export function updatePlayerMovement(
+  p: PlayerState,
+  hasBall: boolean,
+  dt: number,
+  human = false,
+  /** Turn-rate factor from a man on his back (`pinnedTurnFactor`). */
+  pinned = 1,
+  /** He is turning round into that man (`turningAgainst`). */
+  turningIn = false,
+): void {
   const a = p.profile.attributes
   const intent = clampLen(p.moveIntent, 1)
   const intentLen = len(intent)
@@ -34,7 +43,7 @@ export function updatePlayerMovement(p: PlayerState, hasBall: boolean, dt: numbe
   // The human-controlled player turns and accelerates faster so he answers the stick at once.
   const turnRate =
     attr(a.agility, PLAYER.turnRate[0], PLAYER.turnRate[1]) *
-    (hasBall ? 0.85 : 1) *
+    (hasBall ? 0.85 * pinned : 1) *
     (human ? PLAYER.humanTurnBoost : 1)
   let desiredFacing = p.facing
   if (p.faceTarget) desiredFacing = angleOf(sub(p.faceTarget, p.pos))
@@ -50,6 +59,8 @@ export function updatePlayerMovement(p: PlayerState, hasBall: boolean, dt: numbe
   // Moving away from the facing direction is slower (sidestep / backpedal). The human player turning
   // to where the stick points is not slowed down by the turn itself (only when he aims elsewhere).
   let maxSpeed = maxSpeedFor(p, hasBall, human)
+  // Turning a man on his back with the ball: no burst away until he has come round.
+  if (turningIn) maxSpeed *= PLAYER.pinnedSpeed
   if (intentLen > 0.15) {
     const facingRef = human && !p.faceTarget ? desiredFacing : p.facing
     const off = Math.abs(angleDiff(facingRef, angleOf(intent)))
@@ -282,4 +293,37 @@ export function routeAroundGoals(from: Vec2, target: Vec2): Vec2 {
     }
   }
   return best
+}
+
+/**
+ * Turn-rate factor for a carrier with an opponent's outfield player tight on his back (see
+ * `PLAYER.pinnedTurn`); 1 when nobody is there.
+ */
+export function pinnedTurnFactor(p: PlayerState, players: readonly PlayerState[]): number {
+  const f = { x: Math.cos(p.facing), y: Math.sin(p.facing) }
+  for (const o of players) {
+    if (o.team === p.team || o.role === 'GK') continue
+    const rel = sub(o.pos, p.pos)
+    const d = len(rel)
+    if (d > PLAYER.pinnedRange || d < 1e-6) continue
+    // (Behind him or, half-way round, beside him: the turn is slow all the way round.)
+    if (dot(rel, f) < 0.3 * d) return p.sole ? PLAYER.pinnedTurn[1] : PLAYER.pinnedTurn[0]
+  }
+  return 1
+}
+
+/**
+ * The carrier is turning with the ball (the way he wants to go is well off his facing) while `o` is
+ * tight on his back or beside him: the ball is exposed to `o` during the turn.
+ */
+export function turningAgainst(p: PlayerState, o: PlayerState): boolean {
+  if (o.team === p.team || o.role === 'GK' || len(p.moveIntent) < 0.15) return false
+  if (Math.abs(angleDiff(p.facing, angleOf(p.moveIntent))) < 0.6) return false
+  const rel = sub(o.pos, p.pos)
+  const d = len(rel)
+  if (d > PLAYER.pinnedRange || d < 1e-6) return false
+  if (dot(rel, { x: Math.cos(p.facing), y: Math.sin(p.facing) }) > 0.3 * d) return false
+  // Going round to the man's side (his way to goal), not a sideways step along with him: that is
+  // how a feint starts.
+  return dot(rel, p.moveIntent) / (d * len(p.moveIntent)) > PLAYER.pinnedTurnTowards
 }

@@ -50,6 +50,8 @@ Defence fixes 2026-12-06: no swapping men near goal, pivot followed 10-18 m out.
 in the save animation was not reproduced (guard added); the pivot gap in play vs a human pivot needs a look.
 Round 3 2026-12-06: keeper save timing and side, away goal list order, goal-clearance shape higher, corner Y.
 Round 4 2026-12-06: corner gate on the arc, shot charging fixed (pass button was fine), pivot marked on his back.
+Round 5 2026-12-06: keeper dive size, slower turn and exposed ball with a man on the back (pivot turns 5-13
+of 20 instead of 14-19). To check in play: the balance of pivot turns and fouls.
 
 Known issues and technical debt: end of `TASKS.md` (from "## Known bugs"). The line there about many goals in
 AI vs AI is out of date, see the balance above.
@@ -99,6 +101,16 @@ AI vs AI is out of date, see the balance above.
   possession (`PIVOT_MARK`), never more than about 5 m off.
   Changed 2026-12-06: mostly tight on his back (0.8 m), otherwise at most 2.3 m off, always on the line from him
   to our goal (blocks the turn); no fronting, and a back-to-goal pivot near our goal is pressed from behind.
+  Changed again 2026-12-06: in front of our goal (inside 10 m) always tight on his back too; containing a
+  back-to-goal pivot the presser stands 0.65 m goal-side (`BACK_CONTAIN`, was 1.05; the Lab drill keeps 1.05).
+- Turning with a man on the back: a carrier with an opponent within 1.5 m behind or beside him turns at 0.3 of
+  his rate (0.6 with a sole feint) and moves at 0.45 of his speed until he has come round. Not in the Lab drill.
+  While he turns into the man's side (`turningAgainst`) the ball is exposed to him: reach 1.05 m, steal rate x4,
+  foul risk 0.1 (`CONTROL.exposedTurn`, `FOUL.exposedTurn`); a sideways step or a sole feint is not exposed.
+  Measured (scripted human pivot turning at once, 20 seeds, 8/11/14 m out): turns 5/13/7 (before 14-19);
+  with a sole feint 11/14/5. pivotDuel: plain <= 5, feint >= 6 of 20 still holds.
+- Keeper dive pose: the figure from feet to gloves stays about as long as the player is tall (hands at head
+  height, elbows bent).
 - Corner gate (2026-12-06): the second gate man is on the penalty arc, 50° from the near post; the attacking
   deep man at a corner waits about 11 m out.
 - Shot charging: a tap (up to `SHOT.tapTime`) is the placed shot; any longer press is a driven shot whose

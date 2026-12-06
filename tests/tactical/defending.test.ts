@@ -241,6 +241,8 @@ describe('marking the pivot in front of goal', () => {
         s.ball.mode = 'controlled'
         s.ball.pos = { x: 7, y: -12.4 }
         s.possessionTeam = 1
+        // (Positioning only: no ball won off the held carrier, so no foul and free kick either.)
+        for (const q of s.players) if (q.team === 0) q.touchCooldown = 1
         sim.step()
       }
       const goal = { x: 0, y: -COURT.halfLength }

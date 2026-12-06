@@ -103,6 +103,20 @@ export const PLAYER = {
   turnRate: [9, 15] as const,
   /** Human-controlled player: faster turning and acceleration for immediate response to the stick. */
   humanTurnBoost: 1.9,
+  /**
+   * A carrier with an opponent tight on his back (within `pinnedRange` m, behind or beside him) turns with the
+   * ball this much slower: [plain turn, turn with a sole feint]. Turning a man who is on your back
+   * takes time (and the ball is exposed meanwhile); a feint gets round him more often.
+   */
+  pinnedRange: 1.5,
+  pinnedTurn: [0.3, 0.6] as const,
+  /** ...and moves at most this share of his speed until he has come round. */
+  pinnedSpeed: 0.45,
+  /**
+   * A turn into the man (for `pinnedSpeed` and the exposed ball): the way he goes points this much
+   * (cosine) towards the man's side; a sideways step along with him is not one.
+   */
+  pinnedTurnTowards: 0.25,
   humanAccelBoost: 1.35,
   /**
    * The human player's top sprint speed: with his quicker turns and acceleration a full-speed sprint
@@ -161,6 +175,8 @@ export const FOUL = {
   /** The loser of an even race for a loose ball fouls the winner with up to this chance. */
   looseBall: 0.15,
   contactSide: 0.3,
+  /** ...and the ball poked off a carrier turning into the man on his back (`CONTROL.exposedTurn`). */
+  exposedTurn: 0.1,
 } as const
 
 /**
@@ -260,6 +276,12 @@ export const CONTROL = {
    */
   chargeSpeed: 4.5,
   humanChargeStealFactor: 0.5,
+  /**
+   * A carrier turning on a man tight on his back (`turningAgainst`): that man reaches the ball from
+   * this far (m) and wins it at this multiple of the steal rate (no shielding) until the turn is done.
+   * Not while he turns with a sole feint (slower, but the ball stays away from the man).
+   */
+  exposedTurn: { reach: 1.05, rateFactor: 4 },
 } as const
 
 export const PASS = {

@@ -96,12 +96,14 @@ describe('after the ball into the pivot', () => {
       let w: { ids: number[]; from: number[]; t: number } | null = null
       let kick = -1
       for (let i = 0; i < 60 * 300; i++) {
+        // (The passer: in a rare case a team-mate next to him takes the ball in the same tick.)
+        const before = s.ball.lastTouchId
         sim.step()
         const dir = s.teams[0].attackDir
         const r = s.rotationTeam[0].pivotRuns
         if (r && r.kick !== kick) {
           kick = r.kick
-          expect(r.ids).toContain(s.ball.lastTouchId)
+          expect(r.ids.includes(s.ball.lastTouchId!) || r.ids.includes(before!)).toBe(true)
           expect(r.ids.length).toBe(2)
           const [a, b] = r.ids.map((id) => s.players[id]!)
           expect(Math.abs(a!.aiRunTarget.x - b!.aiRunTarget.x)).toBeGreaterThan(1.5)

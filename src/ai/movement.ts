@@ -28,6 +28,12 @@ function marksPivot(state: MatchState, p: PlayerState): boolean {
   return opponentPivot(state, p.team, owner)?.id === p.aiMarkId
 }
 
+/**
+ * Containing a back-to-goal pivot near our goal: the presser this far goal-side of him (in contact,
+ * so a turn brings the ball round to him). Was 1.05 m: the pivot turned on him too easily.
+ */
+export const BACK_CONTAIN = 0.65
+
 export function steer(state: MatchState, p: PlayerState): void {
   const owner = state.ball.ownerId !== null ? state.players[state.ball.ownerId]! : null
   const engage =
@@ -69,13 +75,16 @@ export function steer(state: MatchState, p: PlayerState): void {
     dist(owner.pos, ownGoalPos) < 17 &&
     dist(owner.pos, p.pos) < 3.2
   ) {
-    // A pivot with his back to our goal: stop him turning. Stay about a metre goal-side of him (not
-    // on the ball — diving in lets him spin off), mirroring his movement so that when he turns we are
+    // A pivot with his back to our goal: stop him turning. Stay tight goal-side of him, on his back
+    // (`BACK_CONTAIN`; not on the ball — diving in lets him spin off), mirroring his movement so that when he turns we are
     // in front of him. He reads the way the pivot is moving and leans that way, so a feint one way
     // and a turn the other can still wrong-foot him.
     const toGoal = normalize(sub(ownGoalPos, owner.pos))
-    const lean = { x: owner.vel.x * 0.15, y: owner.vel.y * 0.15 }
-    const spot = { x: owner.pos.x + toGoal.x * 1.05 + lean.x, y: owner.pos.y + toGoal.y * 1.05 + lean.y }
+    const lk = state.drill ? 0.15 : 0.35
+    const lean = { x: owner.vel.x * lk, y: owner.vel.y * lk }
+    // (The Lab drill's passive defence stands off as before: it only shows the shape.)
+    const off = state.drill ? 1.05 : BACK_CONTAIN
+    const spot = { x: owner.pos.x + toGoal.x * off + lean.x, y: owner.pos.y + toGoal.y * off + lean.y }
     const to = sub(spot, p.pos)
     const l = len(to)
     const k = l > 0.45 ? 1 : Math.max(0.25, l / 0.45)

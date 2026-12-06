@@ -507,16 +507,18 @@ export class PlayerModel {
           // A compact side dive: the body tips about 45 degrees towards the ball and drops, the hands
           // go out together towards the ball with the elbows bent, and the knees stay bent under him
           // (no stretched-out "superman" figure).
-          this.pelvis.rotation.z = -side * 0.8 * w
-          this.pelvis.position.x = side * 0.3 * w
-          this.pelvis.position.y = lerp(this.pelvis.position.y, 0.62, w)
-          this.torso.rotation.z = -side * 0.12 * w
-          near.upper.rotation.x = -0.55 * w
-          near.upper.rotation.z = side * (0.15 + 1.75 * w)
-          near.lower.rotation.x = -1.25 * w
-          far.upper.rotation.x = -0.9 * w
-          far.upper.rotation.z = side * 1.45 * w
-          far.lower.rotation.x = -1.35 * w
+          // (Hands at about head height, elbows bent: the figure from feet to gloves stays about as long
+          // as the player is tall. Arms straight over the head made him look far too big for the goal.)
+          this.pelvis.rotation.z = -side * 0.75 * w
+          this.pelvis.position.x = side * 0.22 * w
+          this.pelvis.position.y = lerp(this.pelvis.position.y, 0.6, w)
+          this.torso.rotation.z = -side * 0.1 * w
+          near.upper.rotation.x = -0.75 * w
+          near.upper.rotation.z = side * (0.15 + 1.2 * w)
+          near.lower.rotation.x = -1.5 * w
+          far.upper.rotation.x = -1.0 * w
+          far.upper.rotation.z = side * 1.0 * w
+          far.lower.rotation.x = -1.55 * w
           const push = side > 0 ? this.legR : this.legL
           const lead = side > 0 ? this.legL : this.legR
           push.upper.rotation.set(-0.35 * w, 0, -side * 0.05 * w)

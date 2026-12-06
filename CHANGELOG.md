@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Keeper dive size, turning the pivot
+
+- Keeper dive: hands at head height with the elbows bent (was arms straight over the head), so the diving keeper
+  is no longer much longer than the players (about 1.8 m wide at full stretch).
+- A carrier with a man tight on his back turns slowly with the ball and cannot burst away until he has come
+  round (`PLAYER.pinnedTurn`, `pinnedSpeed`); a sole feint turns faster. Their pivot in front of our goal is
+  always marked tight on his back; the presser containing him stands 0.65 m goal-side (was 1.05 m).
+- Turning into the man on his back exposes the ball: that man reaches it from 1.05 m and wins it four times as
+  readily, seldom a foul (`CONTROL.exposedTurn`). A sideways step first, or a sole feint, is not exposed.
+
 ### Corner gate, shot charging, pivot marking
 
 - Corner defence: the second gate man stands on the penalty arc (not on an attacker); the attacking deep man

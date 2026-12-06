@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { checkOutOfPlay, isGoal, rollingLaunchSpeed, stepBall } from '../../src/physics/BallPhysics'
-import { resolvePlayerCollisions, updatePlayerMovement, maxSpeedFor } from '../../src/physics/PlayerPhysics'
+import {
+  pinnedTurnFactor,
+  resolvePlayerCollisions,
+  updatePlayerMovement,
+  maxSpeedFor,
+} from '../../src/physics/PlayerPhysics'
 import { createInitialState } from '../../src/simulation/MatchSimulation'
 import { TEAM_LIBRARY } from '../../src/data/teams'
 import type { BallState, PlayerState } from '../../src/simulation/MatchState'
@@ -227,5 +232,40 @@ describe('goal net', () => {
     expect(b.pos.y).toBeGreaterThan(COURT.halfLength + BALL.radius)
     expect(b.pos.y).toBeLessThanOrEqual(COURT.halfLength + COURT.goalDepth)
     expect(Math.hypot(b.vel.x, b.vel.y)).toBeLessThan(0.5)
+  })
+})
+
+describe('turning with a man on the back', () => {
+  it('a carrier turns slower with an opponent tight behind him, less so with a sole feint', () => {
+    const s = createInitialState({ seed: 3, home: TEAM_LIBRARY[0]!, away: TEAM_LIBRARY[1]!, humanTeam: 0 })
+    const c = s.players[1]!
+    const o = s.players.find((q) => q.team !== c.team && q.role !== 'GK')!
+    const others = s.players.filter((q) => q !== c && q !== o)
+    for (const q of others) q.pos = { x: 15, y: 15 }
+    c.pos = { x: 0, y: 0 }
+    c.facing = Math.PI / 2 // facing +y
+    o.pos = { x: 0, y: -0.8 } // on his back
+    expect(pinnedTurnFactor(c, s.players)).toBe(PLAYER.pinnedTurn[0])
+    c.sole = true
+    expect(pinnedTurnFactor(c, s.players)).toBe(PLAYER.pinnedTurn[1])
+    c.sole = false
+    o.pos = { x: 0, y: 0.9 } // in front of him: no drag
+    expect(pinnedTurnFactor(c, s.players)).toBe(1)
+    o.pos = { x: 0, y: -2.5 } // too far off
+    expect(pinnedTurnFactor(c, s.players)).toBe(1)
+    // The turn itself takes much longer with the man on him.
+    const turned = (pinned: number) => {
+      c.facing = Math.PI / 2
+      c.vel = { x: 0, y: 0 }
+      c.moveIntent = { x: 0, y: -1 }
+      c.faceTarget = null
+      let t = 0
+      while (Math.abs(c.facing + Math.PI / 2) > 0.2 && t < 2) {
+        updatePlayerMovement(c, true, DT, true, pinned)
+        t += DT
+      }
+      return t
+    }
+    expect(turned(PLAYER.pinnedTurn[0])).toBeGreaterThan(turned(1) * 2.5)
   })
 })

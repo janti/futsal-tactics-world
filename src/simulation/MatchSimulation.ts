@@ -32,6 +32,8 @@ import {
   resolvePlayerCollisions,
   routeAroundGoals,
   updatePlayerMovement,
+  pinnedTurnFactor,
+  turningAgainst,
 } from '../physics/PlayerPhysics'
 import { planShot } from '../physics/ShootingPhysics'
 import { generatePlayer } from '../data/playerGenerator'
@@ -160,7 +162,14 @@ export class MatchSimulation implements AIActions {
     const prev = kickoff ? s.players.map((p) => ({ x: p.pos.x, y: p.pos.y })) : null
     const holder = s.ball.inHands && s.ball.ownerId !== null ? this.player(s.ball.ownerId) : null
     const holderPrev = holder ? { ...holder.pos } : null
-    for (const p of s.players) updatePlayerMovement(p, s.ball.ownerId === p.id, DT, p.id === s.controlledId)
+    for (const p of s.players) {
+      const owns = s.ball.ownerId === p.id
+      // (A man tight on the carrier's back slows his turn with the ball. Not against the Lab drill's
+      // passive defence, which never takes the ball either.)
+      const pinned = owns && s.phase === 'play' && !s.drill ? pinnedTurnFactor(p, s.players) : 1
+      const turningIn = pinned < 1 && s.players.some((o) => turningAgainst(p, o))
+      updatePlayerMovement(p, owns, DT, p.id === s.controlledId, pinned, turningIn)
+    }
     resolvePlayerCollisions(s.players)
     resolveGoalCollisions(s.players)
     if (prev) this.enforceKickoffPositions(prev)
@@ -688,7 +697,11 @@ export class MatchSimulation implements AIActions {
       if (s.drill && o.id !== s.controlledId) continue
       const d = dist(o.pos, b.pos)
       const tackling = o.action === 'tackle'
-      const reach = tackling ? 0.8 : CONTROL.pickupRadius
+      // Turning on a man who is on his back, the carrier exposes the ball to him (longer reach, a
+      // higher steal rate, no shielding) until he has come round.
+      // (A sole feint keeps the ball away from him: the turn is slower, but not exposed.)
+      const exposed = !tackling && !s.drill && !owner.sole && turningAgainst(owner, o)
+      const reach = tackling ? 0.8 : exposed ? CONTROL.exposedTurn.reach : CONTROL.pickupRadius
       if (d > reach) continue
       const ta = o.profile.attributes
       const oa = owner.profile.attributes
@@ -713,7 +726,8 @@ export class MatchSimulation implements AIActions {
         const toBall = sub(b.pos, owner.pos)
         const toOpp = sub(o.pos, owner.pos)
         const ballDist = len(toBall)
-        if (ballDist > CONTROL.touchReach + 0.2)
+        if (exposed) rate *= CONTROL.exposedTurn.rateFactor
+        else if (ballDist > CONTROL.touchReach + 0.2)
           rate *= CONTROL.looseBallStealFactor // knocked ahead
         else if (toBall.x * toOpp.x + toBall.y * toOpp.y < 0)
           // Shielded: the dribbler's body is between the opponent and the ball.
@@ -723,7 +737,10 @@ export class MatchSimulation implements AIActions {
         if (success) {
           const risk =
             FOUL.contactSteal *
-            (FOUL.contactSide + (1 - FOUL.contactSide) * this.behindness(o, owner)) *
+            // (Not "from behind" when he turned the ball into the man on his back.)
+            (exposed
+              ? FOUL.exposedTurn
+              : FOUL.contactSide + (1 - FOUL.contactSide) * this.behindness(o, owner)) *
             attr(ta.tackling, FOUL.skill[0], FOUL.skill[1])
           if (this.tryFoul(o, owner, risk)) return
         }
