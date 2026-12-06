@@ -151,6 +151,11 @@ AI vs AI is out of date, see the balance above.
   man in the middle a little deeper, one at the back post, keeper just in front of the near post; man-to-man
   once the ball is played.
 - Goal clearance: the whole attacking shape starts 0.75 m higher (`GOAL_CLEARANCE_LIFT`).
+- Falls (2026-12-06, the user): a fouled player falls or stumbles only in harder fouls, never in all
+  (`FALL` severity, no random draw); fall and stumble poses in `PlayerModel.ts`.
+- Arm proportions (2026-12-06, the user: arms too big, thick and long in falls and keeper saves): arms,
+  sleeves, hands and gloves slimmer; the build scales only the torso and hips meshes, never the whole model
+  (a non-uniform root scale stretched horizontal limbs).
 - Tackle fouls (2026-12-06, the user): full sprint into a shielding carrier, or tapping tackle on him again
   and again, is a foul (`FOUL.sprintIntoShield`, `FOUL.hacking`); measured 88 % and 86 % (standing 38 %).
 - Cards (7.4, 2026-12-06): rare, the user's choice (about 0.5-1 caution a team per AI match; measured 0.67

@@ -167,12 +167,14 @@ function buildGeometries() {
   const nose = new ConeGeometry(0.017, 0.04, 4)
   nose.rotateX(Math.PI / 2)
   const neck = taper(0.048, 0.055, 0.1)
-  const upperArm = taper(0.05, 0.041, 0.29)
-  const sleeve = taper(0.064, 0.058, 0.14)
-  const forearm = taper(0.04, 0.031, 0.25)
-  const hand = new SphereGeometry(0.043, 6, 5)
+  // (Arms slimmed 2026-12: 10 cm upper arms, 13 cm sleeves and 9 cm-wide gloves looked swollen,
+  // above all stretched out in a keeper's dive or a fall.)
+  const upperArm = taper(0.043, 0.035, 0.29)
+  const sleeve = taper(0.054, 0.048, 0.13)
+  const forearm = taper(0.035, 0.026, 0.25)
+  const hand = new SphereGeometry(0.037, 6, 5)
   hand.scale(0.8, 1.15, 0.6)
-  const glove = new SphereGeometry(0.058, 6, 5)
+  const glove = new SphereGeometry(0.048, 6, 5)
   glove.scale(0.8, 1.2, 0.6)
   const thigh = taper(0.088, 0.058, MODEL_DIMENSIONS.thigh)
   const shortsLeg = taper(0.104, 0.096, 0.2)
@@ -249,7 +251,10 @@ export class PlayerModel {
     const g = G
     this.goalkeeper = a.goalkeeper
     const scale = a.heightCm / 178
-    this.baseScale = { x: scale * a.build, y: scale, z: scale * a.build }
+    // The build widens only the torso and hips (below): a non-uniform scale of the whole model also
+    // stretched every limb turned sideways or flat (dives, falls) by up to 10 %.
+    this.baseScale = { x: scale, y: scale, z: scale }
+    const build = a.build
     this.root.scale.set(this.baseScale.x, this.baseScale.y, this.baseScale.z)
 
     const mesh = (geo: BufferGeometry, mat: Material) => {
@@ -261,12 +266,16 @@ export class PlayerModel {
     // Pelvis at hip height
     this.pelvis.position.y = MODEL_DIMENSIONS.hip
     this.root.add(this.pelvis)
-    this.pelvis.add(mesh(g.hips, a.kit.shorts))
+    const hipsM = mesh(g.hips, a.kit.shorts)
+    hipsM.scale.set(build, 1, build)
+    this.pelvis.add(hipsM)
 
     // Torso
     this.torso.position.y = 0.04
     this.pelvis.add(this.torso)
-    this.torso.add(mesh(g.torso, a.kit.shirt))
+    const torsoM = mesh(g.torso, a.kit.shirt)
+    torsoM.scale.set(build, 1, build)
+    this.torso.add(torsoM)
     const numTex = createNumberTexture(a.number, a.numberColor)
     this.numberMaterial = new MeshStandardMaterial({
       map: numTex,
@@ -275,7 +284,7 @@ export class PlayerModel {
       depthWrite: false,
     })
     const num = new Mesh(g.numberPlane, this.numberMaterial)
-    num.position.set(0, 0.36, -0.118)
+    num.position.set(0, 0.36, -0.118 * build)
     this.torso.add(num)
 
     // Neck + head
@@ -299,7 +308,7 @@ export class PlayerModel {
     // Arms
     const makeArm = (side: 1 | -1): Limb => {
       const upper = new Group()
-      upper.position.set(side * 0.2, 0.53, 0)
+      upper.position.set(side * 0.2 * build, 0.53, 0)
       this.torso.add(upper)
       upper.add(mesh(g.upperArm, a.goalkeeper ? a.kit.shirt : a.skin))
       upper.add(mesh(g.sleeve, a.kit.shirt))
@@ -320,7 +329,7 @@ export class PlayerModel {
     // Legs
     const makeLeg = (side: 1 | -1): Limb => {
       const upper = new Group()
-      upper.position.set(side * 0.095, -0.04, 0)
+      upper.position.set(side * 0.095 * build, -0.04, 0)
       this.pelvis.add(upper)
       upper.add(mesh(g.thigh, a.skin))
       upper.add(mesh(g.shortsLeg, a.kit.shorts))
@@ -432,7 +441,41 @@ export class PlayerModel {
 
     // Actions
     const t = p.actionTime
+    this.pelvis.rotation.x = 0
     switch (p.action) {
+      case 'fall': {
+        // Fouled hard: he pitches forward onto the floor (hands first), lies there a moment and gets
+        // back up. The whole body turns about the hips, so the legs end up stretched out behind him.
+        // (Times as in the simulation's FALL.fallDuration, 1.8 s.)
+        const w =
+          t < 0.35 ? Math.sin((t / 0.35) * Math.PI * 0.5) : t < 1.15 ? 1 : Math.max(0, 1 - (t - 1.15) / 0.6)
+        this.pelvis.rotation.x = 1.42 * w
+        this.pelvis.position.y = lerp(this.pelvis.position.y, 0.17, w)
+        this.torso.rotation.x = 0.05 * w
+        this.head.rotation.x = -0.6 * w
+        this.armL.upper.rotation.set(-2.2 * w, 0, 0.45 * w)
+        this.armR.upper.rotation.set(-2.2 * w, 0, -0.45 * w)
+        this.armL.lower.rotation.x = -0.9 * w
+        this.armR.lower.rotation.x = -0.9 * w
+        this.legL.upper.rotation.x = 0.1 * w
+        this.legR.upper.rotation.x = -0.15 * w
+        this.legL.lower.rotation.x = 0.25 * w
+        this.legR.lower.rotation.x = 0.6 * w
+        break
+      }
+      case 'stumble': {
+        // Knocked off balance: he lurches forward, arms out to the sides, a quick catch step.
+        const k = clamp(t / 0.7, 0, 1)
+        const w = Math.sin(k * Math.PI)
+        this.torso.rotation.x = this.lean + 0.45 * w
+        this.pelvis.position.y -= 0.08 * w
+        this.head.rotation.x = -0.3 * w
+        this.armL.upper.rotation.set(-0.5 * w, 0, 0.1 + 1.0 * w)
+        this.armR.upper.rotation.set(-0.3 * w, 0, -0.1 - 1.1 * w)
+        this.legL.upper.rotation.x = -0.7 * w
+        this.legL.lower.rotation.x = 0.5 * w
+        break
+      }
       case 'pass':
       case 'shot': {
         const power = p.action === 'shot' ? 1 : 0.6

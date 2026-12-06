@@ -77,6 +77,7 @@ import {
   PASS,
   CARDS,
   CHIP,
+  FALL,
   MARKED_PASS,
   LOOSE_BALL,
   PLAYER,
@@ -597,7 +598,7 @@ export class MatchSimulation implements AIActions {
   }
 
   tackle(p: PlayerState): void {
-    if (p.tackleCooldown > 0 || this.state.phase !== 'play') return
+    if (p.tackleCooldown > 0 || this.state.phase !== 'play' || p.action === 'fall') return
     p.action = 'tackle'
     p.actionTime = 0
     p.tackleCooldown = PLAYER.tackleCooldown
@@ -694,8 +695,21 @@ export class MatchSimulation implements AIActions {
               ? p.saveDive
                 ? 0.9
                 : 0.6
-              : 0.35
+              : p.action === 'fall'
+                ? FALL.fallDuration
+                : p.action === 'stumble'
+                  ? FALL.stumbleDuration
+                  : 0.35
         if (p.actionTime > duration) p.action = 'none'
+      }
+      // Fouled: on the floor he neither moves nor plays the ball; stumbling, he is slowed.
+      if (p.action === 'fall') {
+        p.moveIntent = { x: 0, y: 0 }
+        p.sprint = false
+        p.touchCooldown = Math.max(p.touchCooldown, DT * 2)
+      } else if (p.action === 'stumble') {
+        p.moveIntent = { x: p.moveIntent.x * FALL.stumbleSlow, y: p.moveIntent.y * FALL.stumbleSlow }
+        p.sprint = false
       }
       if (p.action === 'tackle') {
         // Lunge towards the ball.
@@ -1649,6 +1663,17 @@ export class MatchSimulation implements AIActions {
     // (Never below the minimum on the court: then a caution only.)
     if (card === 'red' && onCourt(s, o.team) <= CARDS.minOnCourt) card = secondYellow ? undefined : 'yellow'
     if (card === 'yellow') o.yellowCards++
+    // A hard foul knocks him down, a lesser one off balance; a light one neither.
+    const severity =
+      this.behindness(o, victim) +
+      FALL.offenderSpeed * clamp(len(o.vel) / 6, 0, 1) +
+      FALL.victimSpeed * clamp(len(victim.vel) / 6, 0, 1) +
+      (card ? FALL.card : 0)
+    if (severity >= FALL.stumbleAt) {
+      victim.action = severity >= FALL.fallAt ? 'fall' : 'stumble'
+      victim.actionTime = 0
+      victim.buffered = null
+    }
     this.emit({
       type: 'Foul',
       tick: s.tick,

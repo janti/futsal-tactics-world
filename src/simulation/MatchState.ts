@@ -76,7 +76,18 @@ export interface PlayerProfile {
   hairStyle: number
 }
 
-export type PlayerActionKind = 'none' | 'pass' | 'shot' | 'throw' | 'tackle' | 'save' | 'receive'
+export type PlayerActionKind =
+  | 'none'
+  | 'pass'
+  | 'shot'
+  | 'throw'
+  | 'tackle'
+  | 'save'
+  | 'receive'
+  /** Fouled hard: goes down and gets up again (`FALL`). */
+  | 'fall'
+  /** Fouled: knocked off balance for a moment. */
+  | 'stumble'
 
 export interface PlayerState {
   id: number

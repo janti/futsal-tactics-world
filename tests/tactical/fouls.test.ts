@@ -123,6 +123,33 @@ describe('fouls', () => {
     expect(fouled / runs).toBeGreaterThan(0.75)
   })
 
+  it('the fouled player goes down after a hard foul, stumbles after a lesser one, neither after a light one', () => {
+    const seen = { fall: 0, stumble: 0, none: 0 }
+    for (const [behind, speed] of [
+      [true, 6.5],
+      [true, 0],
+      [false, 0],
+    ] as const)
+      for (let seed = 1; seed <= 150; seed++) {
+        const { sim, foul } = tackle(seed, { x: 0, y: 0 }, behind, false, 0, speed)
+        if (foul?.type !== 'Foul') continue
+        const v = sim.player(foul.fouledId)
+        const kind = v.action === 'fall' || v.action === 'stumble' ? v.action : 'none'
+        seen[kind]++
+        if (kind === 'fall') {
+          // Down: he cannot move for a while, then he is up again.
+          const at = { ...v.pos }
+          for (let i = 0; i < 50; i++) sim.step()
+          expect(Math.hypot(v.pos.x - at.x, v.pos.y - at.y)).toBeLessThan(0.6)
+          for (let i = 0; i < 80; i++) sim.step()
+          expect(v.action).not.toBe('fall')
+        }
+      }
+    expect(seen.fall).toBeGreaterThan(5)
+    expect(seen.stumble).toBeGreaterThan(5)
+    expect(seen.none).toBeGreaterThan(5)
+  })
+
   it('a foul: a direct free kick to the fouled team where it happened, counted for the offender', () => {
     for (let seed = 1; seed <= 120; seed++) {
       const { sim, foul } = tackle(seed, { x: 3, y: 2 }, true)

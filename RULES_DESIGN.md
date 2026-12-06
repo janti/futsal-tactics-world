@@ -118,6 +118,10 @@ the official booklet and its summary of changes. Data in `src/rules/RulesEdition
   carrier is a foul at least 85 % of the time, the second / third tackle in a run on him 80 / 95 %
   (`sprintIntoShield`, `hacking`). A won tackle may be a foul too (`wonTackle`). Only the human tackles.
 
+- **Falls (2026-12-06, the user):** in some fouls the fouled player goes down (`action: 'fall'`, 1.8 s on
+  the floor and up again, no movement or touches) or stumbles (0.7 s slowed), from a severity score of the
+  foul without a random draw (`FALL`: behindness, both players' speeds, a card). Light fouls: neither.
+
 ### Accumulated fouls, DFKSAF and penalties (7.3)
 
 - Every foul is a direct-free-kick foul and counts in the offender's accumulated fouls

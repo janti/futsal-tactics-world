@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Fouled players go down
+
+- Slimmer arms, sleeves, hands and keeper gloves; a player's build now widens only his torso and hips (it
+  stretched limbs turned sideways or flat in dives and falls).
+- After a hard foul (from behind, at speed, or with a card) the fouled player falls forward and gets up again
+  (1.8 s, he cannot move or play the ball meanwhile); after a lesser one he stumbles; a light foul neither.
+
 ### Stricter tackle fouls
 
 - A tackle's foul chance now counts the tackler's speed, a carrier shielding the ball and repeated tackles on

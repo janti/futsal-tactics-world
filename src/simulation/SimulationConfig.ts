@@ -197,6 +197,25 @@ export const FOUL = {
 } as const
 
 /**
+ * A fouled player goes down or stumbles in some fouls, not all, from how hard the foul was (no random
+ * draw): severity = behindness + `offenderSpeed` x the offender's speed / 6 m/s + `victimSpeed` x the
+ * fouled player's speed / 6 m/s + `card` when a card is shown.
+ */
+export const FALL = {
+  offenderSpeed: 0.6,
+  victimSpeed: 0.4,
+  card: 0.8,
+  /** Severity from which he goes down, and from which he at least stumbles. */
+  fallAt: 1.2,
+  stumbleAt: 0.65,
+  /** Down and up again (s): he cannot move or play the ball meanwhile. */
+  fallDuration: 1.8,
+  /** Stumbling (s): his movement is slowed to `stumbleSlow`. */
+  stumbleDuration: 0.7,
+  stumbleSlow: 0.35,
+} as const
+
+/**
  * Accumulated fouls, DFKSAF and penalties (7.3). From the sixth direct-free-kick foul of a team in a
  * half every further one is a DFKSAF; a foul in the offender's own penalty area is a penalty.
  */
