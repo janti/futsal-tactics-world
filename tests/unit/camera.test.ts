@@ -219,3 +219,28 @@ describe('custom camera (Camera Lab)', () => {
     expect(cam.visibleRange().maxY - cam.visibleRange().minY).toBeGreaterThanOrEqual(40 - 1e-6)
   })
 })
+
+describe('camera on an opponent long pass', () => {
+  it('follows the ball, not the controlled defender left behind it', () => {
+    const c = new CameraController('verticalSmart')
+    c.setAspect(16 / 9)
+    const f = (by: number, vy: number) => ({
+      ballX: 0,
+      ballY: by,
+      ballVx: 0,
+      ballVy: vy,
+      ballZ: 0,
+      controlledY: 12, // the human defender stays high up
+      possessionDir: -0.4,
+    })
+    c.snap(f(8, 0))
+    let by = 8
+    for (let t = 0; t < 1.1; t += 1 / 60) {
+      by -= 15 / 60
+      c.update(f(by, -15), 1 / 60)
+    }
+    const r = c.visibleRange()
+    // (Before: the frame stayed about 3 m behind the ball, holding the defender in view.)
+    expect((r.minY + r.maxY) / 2).toBeLessThan(by + 0.5)
+  })
+})

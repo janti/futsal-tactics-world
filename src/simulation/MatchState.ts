@@ -311,7 +311,10 @@ export interface MatchState {
   /** Human-controlled team, or null for AI vs AI. */
   humanTeam: TeamId | null
   controlledId: number | null
+  /** Blocks the next switch button press briefly (the button's own repeat guard). */
   switchCooldown: number
+  /** Between two automatic switches (it does not block the switch button). */
+  autoSwitchCooldown: number
   /** After a manual switch, automatic defensive switching pauses for this long (seconds). */
   autoSwitchHold: number
   control: ControlOptions

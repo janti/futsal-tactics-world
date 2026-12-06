@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Defensive switching, keeper facing in a save
+
+- A shot or pass off one of the human team's outfield players (a block) gives him control, in every mode.
+- Automatic switching no longer blocks the switch button; nearest mode switches sooner (0.6 m hysteresis,
+  0.25 s cooldown, 1 s pause after a manual switch) and goes to the defender nearest an opponent's pass target.
+- A keeper keeps his facing until the save pose is over: turning after the ball swung the dive round (it looked
+  like a dive the wrong way, towards the near post).
+- Camera: on a fast ball (an opponent's long pass) the frame follows the ball and shows where it goes instead of
+  trailing behind it to keep a defender left upfield in view.
+
 ### Keeper dive size, turning the pivot
 
 - Keeper dive: hands at head height with the elbows bent (was arms straight over the head), so the diving keeper

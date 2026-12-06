@@ -412,9 +412,10 @@ export const RESTART = {
 
 export const SWITCHING = {
   /** Nearest-player mode: another player must be this much closer to the ball before control moves. */
-  nearestHysteresis: 1.0,
-  /** Minimum time between automatic switches (prevents flicker). */
-  autoCooldown: 0.4,
+  // (Was 1.0 m, 0.4 s and 1.5 s, sharing the button's cooldown: control came late or not at all.)
+  nearestHysteresis: 0.6,
+  /** Minimum time between automatic switches (prevents flicker; the switch button is not blocked). */
+  autoCooldown: 0.25,
   /** Automatic switching pauses this long after a manual switch. */
-  manualHold: 1.5,
+  manualHold: 1.0,
 } as const

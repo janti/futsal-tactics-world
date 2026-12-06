@@ -5,7 +5,7 @@ import type { DefensiveSwitchMode } from '../../src/simulation/ControlOptions'
 import type { MatchEvent } from '../../src/simulation/Events'
 import { MatchSimulation } from '../../src/simulation/MatchSimulation'
 import type { MatchState } from '../../src/simulation/MatchState'
-import { RESTART, TICK_RATE } from '../../src/simulation/SimulationConfig'
+import { RESTART, SWITCHING, TICK_RATE } from '../../src/simulation/SimulationConfig'
 
 function newSim(seed = 99, humanTeam: 0 | 1 | null = 0, defensiveSwitch?: DefensiveSwitchMode) {
   return new MatchSimulation({
@@ -263,7 +263,8 @@ describe('defensive player selection', () => {
       sim.step()
       switches += sim.drainEvents().filter((e) => e.type === 'PlayerSwitched').length
     }
-    expect(switches / 5).toBeLessThanOrEqual(1 / 0.4 + 1e-9)
+    // (The cooldown came down from 0.4 s to 0.25 s: control was late. Still no flicker.)
+    expect(switches / 5).toBeLessThanOrEqual(1 / SWITCHING.autoCooldown + 1e-9)
   })
 
   it('a manual switch temporarily overrides nearest mode', () => {
@@ -309,6 +310,45 @@ describe('defensive player selection', () => {
     s.controlledId = 4
     sim.pass(opp, { x: 6, y: -6 }, false, oppReceiver)
     expect(s.controlledId).toBe(2)
+  })
+
+  it('a shot off a defender (a block) gives him control, in every mode', () => {
+    for (const mode of ['nearest', 'assisted', 'manual'] as const) {
+      const sim = defendingScenario(mode, {
+        4: { x: -7, y: 12 },
+        1: { x: 7, y: 12 },
+        3: { x: -8, y: 14 },
+      })
+      const s = sim.state
+      const toGoal = -s.teams[0].attackDir // team 0's goal is this way (y)
+      const blocker = sim.player(2)
+      blocker.pos = { x: 0, y: toGoal * 2.5 }
+      blocker.vel = { x: 0, y: 0 }
+      s.controlledId = 4
+      sim.shoot(sim.player(9), { x: 0, y: toGoal }, 0.9)
+      let blocked = false
+      for (let i = 0; i < 30 && !blocked; i++) {
+        sim.step()
+        blocked = s.ball.lastTouchId === 2
+      }
+      expect(blocked).toBe(true)
+      expect(s.controlledId).toBe(2)
+    }
+  })
+
+  it('nearest mode: an automatic switch does not block the switch button', () => {
+    const sim = defendingScenario('nearest', {
+      4: { x: 0, y: 12 },
+      1: { x: 0, y: -2 },
+      2: { x: 6, y: 6 },
+      3: { x: -6, y: 6 },
+    })
+    const s = sim.state
+    s.controlledId = 4
+    sim.step()
+    expect(s.controlledId).toBe(1) // automatic
+    sim.step([{ type: 'SwitchPlayer', dir: { x: 1, y: 0 } }])
+    expect(s.controlledId).not.toBe(1) // the button works at once
   })
 
   it('the mode can be changed mid-match with a command', () => {

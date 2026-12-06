@@ -52,6 +52,9 @@ Round 3 2026-12-06: keeper save timing and side, away goal list order, goal-clea
 Round 4 2026-12-06: corner gate on the arc, shot charging fixed (pass button was fine), pivot marked on his back.
 Round 5 2026-12-06: keeper dive size, slower turn and exposed ball with a man on the back (pivot turns 5-13
 of 20 instead of 14-19). To check in play: the balance of pivot turns and fouls.
+Round 6 2026-12-06: defensive switching, keeper facing frozen in a save. Camera on an opponent's long pass: the
+controlled player's framing fades out with ball speed 5-10 m/s (`FAST_BALL`): frame centre now about 1.3 m
+ahead of the ball (was up to 3.2 m behind it with the defender left upfield).
 
 Known issues and technical debt: end of `TASKS.md` (from "## Known bugs"). The line there about many goals in
 AI vs AI is out of date, see the balance above.
@@ -111,6 +114,11 @@ AI vs AI is out of date, see the balance above.
   with a sole feint 11/14/5. pivotDuel: plain <= 5, feint >= 6 of 20 still holds.
 - Keeper dive pose: the figure from feet to gloves stays about as long as the player is tall (hands at head
   height, elbows bent).
+- Defensive switching (2026-12-06): a ball off a human-team outfield player (`deflect`) gives him control in
+  every mode; automatic switches have their own cooldown (`autoSwitchCooldown`) and never block the button;
+  `SWITCHING` 0.6 m / 0.25 s / 1 s (was 1 m / 0.4 s / 1.5 s); nearest mode aims at an opponent pass's receiver.
+- Keeper facing is frozen during the save pose (0.9 s dive, 0.55 s standing). Dives are still only for an
+  off-centre keeper beaten towards the far post (measured: no near-post dives in 380 shots).
 - Corner gate (2026-12-06): the second gate man is on the penalty arc, 50° from the near post; the attacking
   deep man at a corner waits about 11 m out.
 - Shot charging: a tap (up to `SHOT.tapTime`) is the placed shot; any longer press is a driven shot whose

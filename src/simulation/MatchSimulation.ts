@@ -147,6 +147,7 @@ export class MatchSimulation implements AIActions {
     }
     if (this.updateClock()) return
     s.switchCooldown = Math.max(0, s.switchCooldown - DT)
+    s.autoSwitchCooldown = Math.max(0, s.autoSwitchCooldown - DT)
     s.autoSwitchHold = Math.max(0, s.autoSwitchHold - DT)
 
     this.applyCommands(commands)
@@ -435,7 +436,7 @@ export class MatchSimulation implements AIActions {
    */
   private assistDefensiveSwitch(target: Vec2): void {
     const s = this.state
-    if (s.controlledId === null || s.switchCooldown > 0) return
+    if (s.controlledId === null || s.autoSwitchCooldown > 0) return
     const current = this.player(s.controlledId)
     const currentT = estimateTimeToReach(current, target)
     let best: PlayerState | null = null
@@ -450,7 +451,7 @@ export class MatchSimulation implements AIActions {
     }
     if (best) {
       this.setControlled(best.id)
-      s.switchCooldown = PLAYER.switchCooldown
+      s.autoSwitchCooldown = SWITCHING.autoCooldown
     }
   }
 
@@ -1330,6 +1331,12 @@ export class MatchSimulation implements AIActions {
     b.intendedReceiverId = null
     b.isShot = false
     p.touchCooldown = 0.18
+    // The ball off one of the human team's outfield players (a block, a deflection): he is the one
+    // the human now controls, in every switching mode.
+    if (p.team === this.state.humanTeam && p.role !== 'GK' && this.state.phase === 'play') {
+      this.setControlled(p.id)
+      this.state.autoSwitchHold = 0
+    }
     if (intercepted)
       this.emit({ type: 'BallIntercepted', tick: this.state.tick, playerId: p.id, team: p.team })
   }
@@ -2018,10 +2025,13 @@ export class MatchSimulation implements AIActions {
   private updateNearestDefenderSwitch(): void {
     const s = this.state
     if (s.control.defensiveSwitch !== 'nearest' || s.controlledId === null) return
-    if (s.switchCooldown > 0 || s.autoSwitchHold > 0 || !this.humanDefending()) return
+    if (s.autoSwitchCooldown > 0 || s.autoSwitchHold > 0 || !this.humanDefending()) return
     const current = this.player(s.controlledId)
     if (current.action === 'tackle') return
-    const target = s.ball.pos
+    // A pass of theirs on its way: the defender nearest where it goes (he is the one to get there).
+    const b = s.ball
+    const to = b.ownerId === null && b.intendedReceiverId !== null ? this.player(b.intendedReceiverId) : null
+    const target = to && to.team !== s.humanTeam ? to.pos : b.pos
     let best: PlayerState | null = null
     let bestD = dist(current.pos, target) - SWITCHING.nearestHysteresis
     for (const p of s.players) {
@@ -2034,7 +2044,7 @@ export class MatchSimulation implements AIActions {
     }
     if (best) {
       this.setControlled(best.id)
-      s.switchCooldown = SWITCHING.autoCooldown
+      s.autoSwitchCooldown = SWITCHING.autoCooldown
     }
   }
 
@@ -2243,6 +2253,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
         ? null
         : players.find((p) => p.team === setup.humanTeam && p.role === 'PIVOT')!.id,
     switchCooldown: 0,
+    autoSwitchCooldown: 0,
     autoSwitchHold: 0,
     control: { ...DEFAULT_CONTROL_OPTIONS, ...setup.control },
     difficulty: setup.difficulty ?? 'normal',

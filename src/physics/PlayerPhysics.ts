@@ -54,7 +54,10 @@ export function updatePlayerMovement(
     if (Math.abs(angleDiff(desiredFacing, angleOf(intent))) > (100 * Math.PI) / 180)
       desiredFacing = angleOf(intent)
   }
-  p.facing = turnTowards(p.facing, desiredFacing, turnRate * dt)
+  // A keeper in a save keeps the facing he squared up with until the pose is over: turning after the
+  // ball would swing the whole dive round (it looked like a dive the wrong way, to the near post).
+  const saving = p.role === 'GK' && p.action === 'save' && p.actionTime < (p.saveDive ? 0.9 : 0.55)
+  if (!saving) p.facing = turnTowards(p.facing, desiredFacing, turnRate * dt)
 
   // Moving away from the facing direction is slower (sidestep / backpedal). The human player turning
   // to where the stick points is not slowed down by the turn itself (only when he aims elsewhere).

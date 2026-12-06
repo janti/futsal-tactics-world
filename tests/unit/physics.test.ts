@@ -269,3 +269,20 @@ describe('turning with a man on the back', () => {
     expect(turned(PLAYER.pinnedTurn[0])).toBeGreaterThan(turned(1) * 2.5)
   })
 })
+
+describe('keeper facing in a save', () => {
+  it('keeps the facing he squared up with until the save pose is over', () => {
+    const s = createInitialState({ seed: 3, home: TEAM_LIBRARY[0]!, away: TEAM_LIBRARY[1]!, humanTeam: 0 })
+    const gk = s.players.find((q) => q.role === 'GK')!
+    gk.facing = 0.5
+    gk.action = 'save'
+    gk.saveDive = true
+    gk.actionTime = 0.2
+    gk.faceTarget = { x: gk.pos.x - 5, y: gk.pos.y } // the ball gone past him
+    for (let i = 0; i < 20; i++) updatePlayerMovement(gk, false, DT)
+    expect(gk.facing).toBe(0.5)
+    gk.actionTime = 1 // the pose is over: he turns again
+    updatePlayerMovement(gk, false, DT)
+    expect(gk.facing).not.toBe(0.5)
+  })
+})

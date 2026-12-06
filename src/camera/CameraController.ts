@@ -11,6 +11,9 @@ import { basisFromCamera, type ScreenBasis } from './ScreenToWorld'
 const BALL_EDGE_MARGIN = 1.5
 /** Furthest look-ahead (m) along the ball's path that the frame keeps in view. */
 const LEAD_MAX = 6
+/** Ball speed along the court (m/s) from which the controlled player stops holding the frame back, and
+ * from which he no longer does at all. */
+const FAST_BALL = [5, 10] as const
 
 export interface CameraFocus {
   ballX: number
@@ -145,11 +148,16 @@ export class CameraController {
     const frustum = this.frustum()
     if (s.fixed) return 0
     let y = f.ballY + f.ballVy * s.lookAhead + f.possessionDir * s.attackBias
-    // Keep the controlled player on screen whenever physically possible.
+    // Keep the controlled player on screen whenever physically possible — less so while a fast ball
+    // travels (an opponent's long pass away from him): then the frame goes with the ball and shows
+    // where it is going instead of trailing behind it (he is on the radar meanwhile).
     if (f.controlledY !== null) {
       const half = frustum.visibleLength / 2 - 3
-      if (f.controlledY > y + half) y = f.controlledY - half
-      if (f.controlledY < y - half) y = f.controlledY + half
+      let yc = y
+      if (f.controlledY > yc + half) yc = f.controlledY - half
+      if (f.controlledY < yc - half) yc = f.controlledY + half
+      const w = clamp(1 - (Math.abs(f.ballVy) - FAST_BALL[0]) / (FAST_BALL[1] - FAST_BALL[0]), 0, 1)
+      y += (yc - y) * w
     }
     // ...but never at the cost of losing the ball: a fast ball is kept well inside the frame on the
     // side it travels to (where the play goes), not at the edge behind a deep controlled player.
