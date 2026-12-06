@@ -52,7 +52,7 @@ function assignmentCost(state: MatchState, team: TeamId, roles: Map<number, Play
 
 function bestAssignment(state: MatchState, team: TeamId): Map<number, PlayerRole> {
   const dir = state.teams[team].attackDir
-  const players = state.players.filter((p) => p.team === team && p.role !== 'GK')
+  const players = state.players.filter((p) => p.team === team && p.role !== 'GK' && !p.sentOff)
   const formation = attackShape(state, team)
   const anchors = ROLES.map((r) => dynamicAnchor(r, 'attack', dir, state.ball.pos, formation))
   let best: number[] = []
@@ -130,7 +130,7 @@ const LAST_MAN_GAP = 2.5
 function defensiveAssignment(state: MatchState, team: TeamId): Map<number, PlayerRole> {
   const dir = state.teams[team].attackDir
   const t = state.teams[team].tactics
-  const all = state.players.filter((p) => p.team === team && p.role !== 'GK')
+  const all = state.players.filter((p) => p.team === team && p.role !== 'GK' && !p.sentOff)
   // The last man stays the last man: the deepest outfield player is the fixo (he never leaves the
   // goal open by going up to an ala's place while somebody further up runs back).
   let deepest = all[0]!

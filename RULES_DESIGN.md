@@ -135,12 +135,25 @@ the official booklet and its summary of changes. Data in `src/rules/RulesEdition
   shots. Not enforced: the taker's intention to score at a DFKSAF, the kicker's second touch before
   anybody else, extending the half for a penalty with a running clock.
 
+### Cards and playing a man short (7.4)
+
+- Decided from the foul itself, no random draw (`CARDS` in `SimulationConfig.ts`): a caution for a challenge
+  straight from behind, or for the last man (nobody else of his team goal-side of the fouled player) stopping
+  a promising attack within 20 m of goal; a sending-off for the last man denying an obvious goal-scoring
+  opportunity (within 13 m, central) outside his area (inside it: penalty and caution); a second caution is a
+  sending-off. Rare by the user's choice: about 0.67 cautions and 0.08 sendings-off a team per AI match.
+- Sent off: off the court by the bench; the team plays a man short for 2 minutes of playing time, or until it
+  concedes while it has fewer players (Law 3). Never below 3 on the court (then a caution only).
+- Simplifications: keepers are not booked; no bench yet, so the same player returns as the substitute,
+  without cautions; no cards for other offences (dissent, persistent fouling); the formation of the short team
+  is the best three of the four roles.
+
 ### Known arcade simplifications
 
 - Goalkeepers hold the ball at their feet; no hand-handling restrictions, four-second rule or
   return-pass restriction yet.
 - No fouls, cards, accumulated fouls, timeouts, substitutions or penalties yet.
-  (Fouls since 7.2; accumulated fouls, DFKSAF and penalties since 7.3.)
+  (Fouls since 7.2; accumulated fouls, DFKSAF and penalties since 7.3; cards since 7.4.)
 - Goal clearances have no four-second limit yet. The only free kick is the indirect one for the
   keeper's four-second offence; it has its own four-second limit (late: indirect free kick to the
   other team) and a goal scored straight from it is a goal clearance.

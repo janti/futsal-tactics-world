@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: 7.4. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: 7.5. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -30,7 +30,7 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
 - [x] 7.1 Versioned rules module (data only, current behaviour unchanged)
 - [x] 7.2 Fouls and direct / indirect free kicks
 - [x] 7.3 Accumulated fouls and the second penalty spot; penalties
-- [ ] 7.4 Yellow and red cards, playing a man short (guards exist in `rotationSelect.ts`)
+- [x] 7.4 Yellow and red cards, playing a man short (guards exist in `rotationSelect.ts`)
 - [ ] 7.5 Bench and flying substitutions
 - [ ] 7.6 Stamina that makes substitutions matter
 - [ ] 7.7 Time-outs
@@ -151,6 +151,10 @@ AI vs AI is out of date, see the balance above.
   man in the middle a little deeper, one at the back post, keeper just in front of the near post; man-to-man
   once the ball is played.
 - Goal clearance: the whole attacking shape starts 0.75 m higher (`GOAL_CLEARANCE_LIFT`).
+- Cards (7.4, 2026-12-06): rare, the user's choice (about 0.5-1 caution a team per AI match; measured 0.67
+  cautions and 0.08 sendings-off a team, 6 matches). Decided from the foul, no random draw (`CARDS`). A
+  sent-off player stays in `state.players` (ids are indexes) with `sentOff`, parked by the bench and skipped
+  by the AI, passing, marking, roles and switching. He comes back as the "substitute" (no bench until 7.5).
 - Accumulated fouls (7.3, 2026-12-06): within 10 m of the end line the DFKSAF spot is chosen for both teams
   (the one the goal looks wider from), no choice dialog. Penalties and DFKSAFs: 5 m (official), no four
   seconds, the computer takes a placed shot (about 68 % from 6 m, 30 % from 10 m).

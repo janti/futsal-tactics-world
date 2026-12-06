@@ -64,7 +64,7 @@ export function goalkeeperBehaviour(
       let bestScore = -Infinity
       let bestRisky = false
       for (const t of state.players) {
-        if (t.team !== p.team || t.id === p.id) continue
+        if (t.team !== p.team || t.id === p.id || t.sentOff) continue
         const open = clamp(laneOpenness(state, p.team, p.pos, t.pos), 0, 3)
         // Never throw or pass to a teammate an opponent can cut off: along the floor the ball's path,
         // for an arced throw the place where it comes down (he must get there first).

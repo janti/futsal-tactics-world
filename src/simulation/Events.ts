@@ -1,5 +1,5 @@
 import type { Vec2 } from '../core/math/vec2'
-import type { PenaltyKind, RestartType, TeamId } from './MatchState'
+import type { CardKind, PenaltyKind, RestartType, TeamId } from './MatchState'
 
 export type MatchEvent =
   | { type: 'RotationStarted'; tick: number; team: TeamId; kind: string; instance: number; score: number }
@@ -36,7 +36,12 @@ export type MatchEvent =
       /** The offending team's accumulated fouls in this half, this one included. */
       count: number
       kick?: PenaltyKind
+      /** A caution or a sending-off for the foul (a second caution is `red` with `secondYellow`). */
+      card?: CardKind
+      secondYellow?: boolean
     }
+  /** A sent-off player's team is complete again (2 minutes played or a goal against it). */
+  | { type: 'PlayerReturned'; tick: number; playerId: number; team: TeamId }
   | { type: 'PossessionChanged'; tick: number; team: TeamId | null }
   | { type: 'PlayerSwitched'; tick: number; playerId: number }
   | { type: 'PlayResumed'; tick: number }

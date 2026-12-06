@@ -52,6 +52,8 @@ export interface HudState {
   restartType: RestartType | 'directFreeKick' | PenaltyKind | null
   /** Accumulated fouls of each team in this half. */
   fouls: [number, number]
+  /** Playing time left of each team's earliest sending-off (playing a man short), null: complete. */
+  shortHanded: [number | null, number | null]
   half: 1 | 2
   controlledName: string | null
   controlledNumber: number | null
@@ -448,6 +450,7 @@ export const useUi = create<UiState>((set) => ({
     phase: 'restart',
     restartType: null,
     fouls: [0, 0],
+    shortHanded: [null, null],
     half: 1,
     controlledName: null,
     controlledNumber: null,

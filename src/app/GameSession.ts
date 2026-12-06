@@ -472,7 +472,18 @@ export class GameSession {
         playEndSignal()
         this.breakPending = 'full'
       } else if (e.type === 'Foul') {
-        ui.showFlash({ key: 'hud.foul', until: performance.now() + 1500, info: true })
+        const p = this.sim.player(e.offenderId).profile
+        const name = [p.firstName, p.lastName].filter(Boolean).join(' ')
+        if (e.card)
+          ui.showFlash({
+            key: e.secondYellow ? 'hud.secondYellow' : e.card === 'red' ? 'hud.redCard' : 'hud.yellowCard',
+            vars: { name },
+            until: performance.now() + 2200,
+            info: true,
+          })
+        else ui.showFlash({ key: 'hud.foul', until: performance.now() + 1500, info: true })
+      } else if (e.type === 'PlayerReturned') {
+        ui.showFlash({ key: 'hud.playerReturned', until: performance.now() + 1800, info: true })
       } else if (e.type === 'KeeperHoldTimeout') {
         ui.showFlash({ key: 'hud.keeperHoldTimeout', until: performance.now() + 1800, info: true })
       } else if (e.type === 'ClearanceRetaken') {
@@ -522,6 +533,10 @@ export class GameSession {
       phase: s.phase,
       restartType: s.restart?.kick ?? (s.restart?.direct ? 'directFreeKick' : (s.restart?.type ?? null)),
       fouls: [s.accumulatedFouls[0], s.accumulatedFouls[1]],
+      shortHanded: [0, 1].map((t) => s.shortHanded.find((h) => h.team === t)?.remaining ?? null) as [
+        number | null,
+        number | null,
+      ],
       score: [s.score[0], s.score[1]],
       controlledName: c ? [c.profile.firstName, c.profile.lastName].filter(Boolean).join(' ') : null,
       controlledNumber: c ? c.profile.shirtNumber : null,

@@ -52,7 +52,7 @@ export function chooseReceiver(
   let best: PlayerState | null = null
   let bestScore = -Infinity
   for (const t of state.players) {
-    if (t.team !== passer.team || t.id === passer.id) continue
+    if (t.team !== passer.team || t.id === passer.id || t.sentOff) continue
     if (t.id === state.ball.keeperRetouchId) continue
     const to = sub(t.pos, passer.pos)
     const d = len(to)
@@ -101,7 +101,8 @@ export function receiverOnLine(
   let best: PlayerState | null = null
   let bestOff = 2.5
   for (const t of state.players) {
-    if (t.team !== passer.team || t.id === passer.id || t.id === state.ball.keeperRetouchId) continue
+    if (t.team !== passer.team || t.id === passer.id || t.id === state.ball.keeperRetouchId || t.sentOff)
+      continue
     const to = sub(t.pos, passer.pos)
     const along = dot(to, aim)
     if (along < 1.5 || along > reach + 4) continue

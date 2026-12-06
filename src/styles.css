@@ -190,6 +190,9 @@ button.primary:focus-visible {
   background: var(--amber);
   color: var(--bg);
 }
+.sb-short {
+  color: #ff6b5e;
+}
 
 .restart-banner {
   position: absolute;

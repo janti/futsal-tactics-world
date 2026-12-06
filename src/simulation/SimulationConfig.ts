@@ -443,6 +443,29 @@ export const RESTART = {
  * the bench side (sim x < 0) and wait there in two short lines; the break or result screen follows
  * after `walkOff` seconds.
  */
+/**
+ * Cautions and sendings-off (7.4), decided from the foul itself (no random draw): a reckless foul
+ * from behind or a last man stopping a promising attack is a caution; a last man denying an obvious
+ * goal-scoring opportunity outside his area a sending-off; a second caution too. Keepers are not
+ * booked (simplification). Tuned to about 0.5-1 caution a team per AI match (the user's choice).
+ */
+export const CARDS = {
+  /** `behindness` of a reckless challenge (1: straight from behind). */
+  recklessBehind: 0.95,
+  /** Obvious goal-scoring opportunity: the fouled player this close to the goal and this central. */
+  dogsoDistance: 13,
+  dogsoWidth: 6,
+  /** Promising attack stopped by the last man: the fouled player this close to the goal. */
+  promisingDistance: 20,
+  /** Playing time a team plays short after a sending-off (Law 3). */
+  reductionSeconds: GAME_RULES.discipline.sendOffReductionSeconds,
+  /** A team never goes below this many on the court (else no sending-off, a caution only). */
+  minOnCourt: GAME_RULES.players.minOnCourt,
+  /** Where a sent-off player waits: beyond the bench-side touch line, in his own half. */
+  benchX: -(COURT.halfWidth + 3.2),
+  benchY: 4,
+}
+
 export const BREAK = {
   /** First everybody stops where he is for the siren (seconds)... */
   stand: 1.9, // (the siren lasts 1.6 s)

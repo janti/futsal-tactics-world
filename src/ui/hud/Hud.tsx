@@ -71,6 +71,13 @@ export function Hud() {
             style={{ borderLeft: `3px solid ${i === 0 ? hud.homeColor : hud.awayColor}` }}
           >
             {t('hud.fouls', { n: hud.fouls[i]! })}
+            {/* (Optional: a HUD state kept from before this field, e.g. over a hot reload.) */}
+            {hud.shortHanded?.[i] != null && (
+              <span className="sb-short" data-testid={`short-${i}`} title={t('hud.shortHandedHelp')}>
+                {' '}
+                {t('hud.shortHanded', { time: formatClock(Math.ceil(hud.shortHanded[i])) })}
+              </span>
+            )}
           </span>
         ))}
       </div>

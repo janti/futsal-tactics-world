@@ -53,13 +53,16 @@ import { STARTING_NUMBERS, STARTING_ROLES, type TeamDefinition } from '../data/t
 import type { Command } from './Commands'
 import { DIFFICULTY, type Difficulty } from './Difficulty'
 import type { MatchEvent } from './Events'
+import { onCourt } from './MatchState'
 import type {
   BallState,
+  CardKind,
   MatchState,
   PenaltyKind,
   PlayerState,
   RestartInfo,
   RestartType,
+  ShortHanded,
   TeamId,
 } from './MatchState'
 import {
@@ -72,6 +75,7 @@ import {
   KEEPER_SAFETY,
   FOUL,
   PASS,
+  CARDS,
   CHIP,
   MARKED_PASS,
   LOOSE_BALL,
@@ -167,6 +171,7 @@ export class MatchSimulation implements AIActions {
     if (s.phase === 'play') {
       s.playingTime += DT
       if (s.possessionTeam !== null) s.stats[s.possessionTeam].possessionTicks++
+      this.updateShortHanded()
     }
     if (s.phase === 'fulltime') {
       // Match over: the players walk off (see BREAK), nothing else happens.
@@ -220,6 +225,7 @@ export class MatchSimulation implements AIActions {
       holder.vel = { x: 0, y: 0 }
     }
 
+    this.parkSentOff()
     this.updateBallControl()
     this.updateBall()
     this.updateClearance()
@@ -436,7 +442,7 @@ export class MatchSimulation implements AIActions {
       const cone = assist === 'semi' ? PASS.semiAssistConeCos : PASS.assistConeCos
       let best = Infinity
       for (const t of s.players) {
-        if (t.team !== p.team || t.id === p.id || t.role === 'GK') continue
+        if (t.team !== p.team || t.id === p.id || t.role === 'GK' || t.sentOff) continue
         const to = sub(t.pos, s.ball.pos)
         const d = len(to)
         if (d < 2.5 || d > CHIP.maxDistance + 4) continue
@@ -485,7 +491,7 @@ export class MatchSimulation implements AIActions {
     let best: PlayerState | null = null
     let bestT = currentT - 0.45
     for (const p of s.players) {
-      if (p.team !== s.humanTeam || p.role === 'GK' || p.id === current.id) continue
+      if (p.team !== s.humanTeam || p.role === 'GK' || p.sentOff || p.id === current.id) continue
       const t = estimateTimeToReach(p, target)
       if (t < bestT) {
         bestT = t
@@ -577,7 +583,7 @@ export class MatchSimulation implements AIActions {
     let best: PlayerState | null = null
     let bestD = 3
     for (const t of this.state.players) {
-      if (t.team !== p.team || t.id === p.id) continue
+      if (t.team !== p.team || t.id === p.id || t.sentOff) continue
       const to = sub(t.pos, p.pos)
       const along = to.x * dirN.x + to.y * dirN.y
       if (along < 1.5 || along > 32) continue
@@ -1071,6 +1077,7 @@ export class MatchSimulation implements AIActions {
           since: null,
         }
       }
+      this.goalAgainstShortTeam((1 - team) as TeamId)
       this.emit({ type: 'GoalScored', tick: s.tick, team, scorerId: scorer, score: [s.score[0], s.score[1]] })
       return
     }
@@ -1608,6 +1615,12 @@ export class MatchSimulation implements AIActions {
       spot = dfksafSpot(s, o.team, spot)
     }
     o.action = 'none'
+    let card = this.cardFor(o, victim, kick)
+    const secondYellow = card === 'yellow' && o.yellowCards >= 1
+    if (secondYellow) card = 'red'
+    // (Never below the minimum on the court: then a caution only.)
+    if (card === 'red' && onCourt(s, o.team) <= CARDS.minOnCourt) card = secondYellow ? undefined : 'yellow'
+    if (card === 'yellow') o.yellowCards++
     this.emit({
       type: 'Foul',
       tick: s.tick,
@@ -1617,9 +1630,120 @@ export class MatchSimulation implements AIActions {
       spot,
       count,
       ...(kick ? { kick } : {}),
+      ...(card ? { card } : {}),
+      ...(card === 'red' && secondYellow ? { secondYellow } : {}),
     })
     this.beginRestart('freeKick', victim.team, spot, false, true, kick)
+    if (card === 'red') this.sendOff(o)
     return true
+  }
+
+  /**
+   * The card for a foul (`CARDS`), without a random draw: denying an obvious goal-scoring opportunity
+   * outside the own area (the offender's team has nobody else goal-side of the fouled player, close in
+   * and central) is a sending-off, inside the area a caution (the penalty is given); a last man
+   * stopping a promising attack or a reckless challenge from behind is a caution. Keepers: none.
+   */
+  private cardFor(o: PlayerState, victim: PlayerState, kick: PenaltyKind | undefined): CardKind | undefined {
+    const s = this.state
+    if (o.role === 'GK') return undefined
+    const dir = s.teams[o.team].attackDir
+    const goal = { x: 0, y: -dir * COURT.halfLength }
+    const toGoal = dist(victim.pos, goal)
+    const covered = s.players.some(
+      (t) =>
+        t.team === o.team &&
+        t.role !== 'GK' &&
+        t.id !== o.id &&
+        !t.sentOff &&
+        t.pos.y * dir < victim.pos.y * dir,
+    )
+    if (!covered && toGoal < CARDS.dogsoDistance && Math.abs(victim.pos.x) < CARDS.dogsoWidth)
+      return kick === 'penalty' ? 'yellow' : 'red'
+    if (!covered && toGoal < CARDS.promisingDistance) return 'yellow'
+    if (this.behindness(o, victim) >= CARDS.recklessBehind) return 'yellow'
+    return undefined
+  }
+
+  /** Sent off: off the court by the bench; his team plays short (`updateShortHanded`). */
+  private sendOff(p: PlayerState): void {
+    const s = this.state
+    p.sentOff = true
+    p.buffered = null
+    p.aiMarkId = null
+    if (s.ball.ownerId === p.id) {
+      s.ball.ownerId = null
+      s.ball.inHands = false
+    }
+    s.shortHanded.push({ team: p.team, playerId: p.id, remaining: CARDS.reductionSeconds })
+    this.parkSentOff()
+    if (s.controlledId === p.id) {
+      const next = s.players
+        .filter((q) => q.team === p.team && !q.sentOff && q.role !== 'GK')
+        .sort((a, b) => dist(a.pos, s.ball.pos) - dist(b.pos, s.ball.pos))[0]
+      if (next) this.setControlled(next.id)
+    }
+    // (Nobody keeps marking him.)
+    for (const q of s.players) if (q.aiMarkId === p.id) q.aiMarkId = null
+  }
+
+  /** Sent-off players stand by the bench, out of everybody's way (whatever moved them this tick). */
+  private parkSentOff(): void {
+    const s = this.state
+    for (const p of s.players) {
+      if (!p.sentOff) continue
+      const k = s.shortHanded.findIndex((h) => h.playerId === p.id)
+      p.pos = {
+        x: CARDS.benchX - Math.max(0, k) * 0.8,
+        y: -s.teams[p.team].attackDir * CARDS.benchY,
+      }
+      p.vel = { x: 0, y: 0 }
+      p.moveIntent = { x: 0, y: 0 }
+      p.faceTarget = null
+      p.facing = 0
+      p.sprint = false
+      p.sole = false
+      p.action = 'none'
+      p.aiTarget = { ...p.pos }
+    }
+  }
+
+  /** The two minutes of a sending-off run in playing time; then the team is complete again. */
+  private updateShortHanded(): void {
+    const s = this.state
+    for (const h of [...s.shortHanded]) {
+      h.remaining -= DT
+      if (h.remaining <= 0) this.completeTeam(h)
+    }
+  }
+
+  /**
+   * A goal: the team that conceded, if it was playing with fewer players than the scorers, is
+   * completed again (its oldest sending-off). Not when both are short by as many (Law 3).
+   */
+  private goalAgainstShortTeam(conceding: TeamId): void {
+    const s = this.state
+    if (onCourt(s, conceding) >= onCourt(s, (1 - conceding) as TeamId)) return
+    const h = s.shortHanded.find((x) => x.team === conceding)
+    if (h) this.completeTeam(h)
+  }
+
+  /**
+   * The team plays complete again: the sent-off player's place is taken (no bench yet: the same
+   * player object comes back as the substitute, without cautions) at the substitution zone.
+   */
+  private completeTeam(h: ShortHanded): void {
+    const s = this.state
+    s.shortHanded = s.shortHanded.filter((x) => x !== h)
+    const p = this.player(h.playerId)
+    p.sentOff = false
+    p.yellowCards = 0
+    const dir = s.teams[p.team].attackDir
+    p.pos = { x: -COURT.halfWidth + 0.4, y: -dir * 7.5 }
+    p.vel = { x: 0, y: 0 }
+    p.facing = 0
+    p.aiTarget = { ...p.pos }
+    this.emit({ type: 'PlayerReturned', tick: s.tick, playerId: p.id, team: p.team })
   }
 
   private beginRestart(
@@ -1648,9 +1772,10 @@ export class MatchSimulation implements AIActions {
     s.indirectKickBy = null
     s.clearance = null
     let taker: PlayerState
-    const teamPlayers = s.players.filter((p) => p.team === team)
+    const teamPlayers = s.players.filter((p) => p.team === team && !p.sentOff)
     if (type === 'goalClearance') taker = teamPlayers.find((p) => p.role === 'GK')!
-    else if (type === 'kickoff') taker = teamPlayers.find((p) => p.role === 'PIVOT')!
+    else if (type === 'kickoff')
+      taker = teamPlayers.find((p) => p.role === 'PIVOT') ?? teamPlayers.find((p) => p.role !== 'GK')!
     else {
       taker = teamPlayers
         .filter((p) => p.role !== 'GK')
@@ -1724,6 +1849,7 @@ export class MatchSimulation implements AIActions {
   private walkOff(): void {
     const standing = this.state.phaseTimer < BREAK.stand // the siren first: everybody pulls up
     for (const p of this.state.players) {
+      if (p.sentOff) continue // (already off, by the bench)
       if (standing) {
         const dv = clampLen({ x: -p.vel.x, y: -p.vel.y }, BREAK.stop * DT)
         p.vel = { x: p.vel.x + dv.x, y: p.vel.y + dv.y }
@@ -1778,7 +1904,10 @@ export class MatchSimulation implements AIActions {
     const s = this.state
     const c = s.celebration
     if (!c) return true
-    if (c.since === null && s.players.every((p) => p.team !== c.team || dist(p.pos, c.spot) < 2.6))
+    if (
+      c.since === null &&
+      s.players.every((p) => p.team !== c.team || p.sentOff || dist(p.pos, c.spot) < 2.6)
+    )
       c.since = s.phaseTimer
     return (
       s.phaseTimer >= RESTART.celebrateMax ||
@@ -2144,7 +2273,7 @@ export class MatchSimulation implements AIActions {
     let best: PlayerState | null = null
     let bestScore = Infinity
     for (const p of s.players) {
-      if (p.team !== s.humanTeam || p.role === 'GK' || p.id === s.controlledId) continue
+      if (p.team !== s.humanTeam || p.role === 'GK' || p.sentOff || p.id === s.controlledId) continue
       let score = estimateTimeToReach(p, target)
       if (hasDir) {
         const to = normalize(sub(p.pos, this.player(s.controlledId ?? p.id).pos))
@@ -2206,7 +2335,7 @@ export class MatchSimulation implements AIActions {
     let best: PlayerState | null = null
     let bestD = score(current) - margin
     for (const p of s.players) {
-      if (p.team !== s.humanTeam || p.role === 'GK' || p.id === current.id) continue
+      if (p.team !== s.humanTeam || p.role === 'GK' || p.sentOff || p.id === current.id) continue
       if (mode === 'assisted' && beaten(p)) continue
       const d = score(p)
       if (d < bestD) {
@@ -2284,6 +2413,8 @@ export class MatchSimulation implements AIActions {
         if (e.restart === 'kickIn') st[e.team].kickIns++
         break
       case 'Foul':
+        if (e.card === 'yellow') st[e.team].yellowCards++
+        if (e.card === 'red') st[e.team].redCards++
         st[e.team].fouls++
         break
       default:
@@ -2351,6 +2482,8 @@ export function createInitialState(setup: MatchSetup): MatchState {
         aiRunTimer: 0,
         aiRunCooldown: 0,
         aiMarkId: null,
+        yellowCards: 0,
+        sentOff: false,
         aiRunTarget: { x: 0, y: 0 },
         aiRecoverTimer: 0,
         aiMove: null,
@@ -2431,6 +2564,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
     difficulty: setup.difficulty ?? 'normal',
     indirectKickBy: null,
     accumulatedFouls: [0, 0],
+    shortHanded: [],
     clearance: null,
     defTransition: [false, false],
     pressTrigger: [null, null],

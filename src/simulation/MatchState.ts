@@ -128,6 +128,13 @@ export interface PlayerState {
   aiRunCooldown: number
   /** AI defending: the opponent this player is marking (kept unless a clearly better pairing appears). */
   aiMarkId: number | null
+  /** Cautions this match (Law 12); a second one is a sending-off. */
+  yellowCards: number
+  /**
+   * Sent off and not yet replaced: parked off the court by the bench, out of play for everybody
+   * (physics, AI, rules). His team plays a man short (`MatchState.shortHanded`).
+   */
+  sentOff: boolean
   aiRunTarget: Vec2
   /** Just lost the ball: time left of the immediate sprint back into the defensive shape. */
   aiRecoverTimer: number
@@ -251,6 +258,7 @@ export interface RestartInfo {
 }
 
 export type PenaltyKind = 'penalty' | 'dfksaf'
+/** A caution (yellow) or a sending-off (red). */ export type CardKind = 'yellow' | 'red'
 
 export type TeamPhase = 'attack' | 'transitionAttack' | 'defence' | 'transitionDefence' | 'setPiece' | 'dead'
 
@@ -287,6 +295,20 @@ export interface GoalRecord {
   ownGoal: boolean
   /** Playing time (s) since the start of the match. */
   at: number
+}
+
+/** Players of a team on the court (the keeper included; sent-off players not). */
+export function onCourt(s: MatchState, team: TeamId): number {
+  let n = 0
+  for (const p of s.players) if (p.team === team && !p.sentOff) n++
+  return n
+}
+
+export interface ShortHanded {
+  team: TeamId
+  playerId: number
+  /** Seconds of playing time left (counted only while the ball is in play). */
+  remaining: number
 }
 
 export interface MatchState {
@@ -334,6 +356,12 @@ export interface MatchState {
   indirectKickBy: number | null
   /** Direct-free-kick fouls each team has committed in this half (accumulated fouls, Law 12). */
   accumulatedFouls: [number, number]
+  /**
+   * Players sent off and not yet replaced, oldest first, each with the playing time left before his
+   * team may complete itself again (Law 3: 2 minutes, or at once when the opponents score while
+   * they have more players on the court).
+   */
+  shortHanded: ShortHanded[]
   /**
    * Goal clearance in progress: the team taking it, whether the keeper has released the ball and the
    * spot. Until the released ball has left the penalty area nobody may touch it (otherwise it is

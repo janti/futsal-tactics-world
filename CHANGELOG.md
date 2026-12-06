@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Cards and playing a man short (7.4)
+
+- Cautions for a reckless foul from behind or a last man stopping a promising attack; a sending-off for denying
+  an obvious goal-scoring opportunity outside the area, or a second caution. Keepers are not booked.
+- A sent-off player leaves the court; his team plays short for 2 minutes of playing time or until it concedes.
+  HUD: card toasts and a "man short" timer; cards in the match statistics.
+
 ### Accumulated fouls, DFKSAF and penalties (7.3)
 
 - Fouls are counted per team and half (HUD, under the scoreboard); from the sixth a direct free kick without a
