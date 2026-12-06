@@ -36,6 +36,11 @@ export interface AIActions {
 
 /** Goal clearance: the alas start this much deeper (metres) so the keeper has an easier angle out to the wing. */
 export const GOAL_CLEARANCE_ALA_DROP = 2.5
+/**
+ * Goal clearance: the whole team's starting shape (pohjakasi, 4-0, ...) stands this much higher
+ * (metres) than the formation anchors put it: they started the movement a little too deep (user, 2026-12).
+ */
+export const GOAL_CLEARANCE_LIFT = 0.75
 /** Our keeper has the ball in open play: the alas drop this much (metres) to offer an easy ball. */
 export const KEEPER_BALL_ALA_DROP = 2
 

@@ -13,6 +13,7 @@ import {
   opponentPivot,
   twoVersusOne,
   twoVersusOneSpot,
+  PIVOT_MARK,
 } from '../team/defending'
 import {
   runInBehind,
@@ -93,8 +94,13 @@ export function offBallDecision(
       p.aiState = 'press'
       const ownGoal = { x: 0, y: -dir * COURT.halfLength }
       const toGoal = normalize(sub(ownGoal, owner.pos))
-      if (defensiveRole(state, p) === 'PIVOT' && carrierBackToGoal(state, owner)) {
-        // Back-to-goal carrier: the pivot presses on the side he faces, closing the pass back.
+      if (
+        defensiveRole(state, p) === 'PIVOT' &&
+        carrierBackToGoal(state, owner) &&
+        dist(owner.pos, ownGoal) >= PIVOT_MARK.followFrom
+      ) {
+        // Back-to-goal carrier: the pivot presses on the side he faces, closing the pass back. (Within
+        // reach of our goal he stays on his back instead, below: goal-side, blocking the turn.)
         p.aiTarget = addScaled(owner.pos, { x: Math.cos(owner.facing), y: Math.sin(owner.facing) }, 1.1)
         return
       }

@@ -42,13 +42,16 @@ function MatchSummary({ result }: { result: MatchResult }) {
       {result.goals.length > 0 && (
         <ul className="goal-list" data-testid="goal-list" aria-label={t('end.goals')}>
           {result.goals.map((g, i) => (
+            // Scorer first, then the assist, for both teams (the away goals sit on the right with
+            // the minute at the outer edge).
             <li key={i} className={g.team === 0 ? 'home' : 'away'}>
-              <span className="goal-time">{g.minute}</span>
+              {g.team === 0 && <span className="goal-time">{g.minute}</span>}
               <span className="goal-scorer">
                 {g.scorer ?? '–'}
                 {g.ownGoal && ` (${t('end.ownGoal')})`}
               </span>
               {g.assist && <span className="goal-assist">({g.assist})</span>}
+              {g.team !== 0 && <span className="goal-time">{g.minute}</span>}
             </li>
           ))}
         </ul>

@@ -93,6 +93,7 @@ describe('goal clearance shape', () => {
     const { MatchSimulation } = await import('../../src/simulation/MatchSimulation')
     const { dynamicAnchor } = await import('../../src/ai/positioning/Formation')
     const { GOAL_CLEARANCE_ALA_DROP } = await import('../../src/ai/BasicAI')
+    const { GOAL_CLEARANCE_LIFT } = await import('../../src/ai/common')
     const sim = new MatchSimulation({
       seed: 2,
       home: TEAM_LIBRARY[0]!,
@@ -113,11 +114,16 @@ describe('goal clearance shape', () => {
     )
     for (let i = 0; i < 20; i++) sim.step()
     expect(GOAL_CLEARANCE_ALA_DROP).toBe(2.5)
+    // (2026-12: the whole shape stands GOAL_CLEARANCE_LIFT = 0.75 m higher, so the alas' net drop is
+    // 1.75 m instead of 2.5 m and the pivot is 0.75 m above his anchor.)
     for (const id of [2, 3]) {
       const p = sim.player(id)
       const shape = dynamicAnchor(p.role, 'attack', dir, s.restart!.spot)
-      expect((shape.y - p.aiTarget.y) * dir).toBeCloseTo(GOAL_CLEARANCE_ALA_DROP, 5)
+      expect((shape.y - p.aiTarget.y) * dir).toBeCloseTo(GOAL_CLEARANCE_ALA_DROP - GOAL_CLEARANCE_LIFT, 5)
     }
+    const pivot = sim.player(4)
+    const pivotShape = dynamicAnchor(pivot.role, 'attack', dir, s.restart!.spot)
+    expect((pivot.aiTarget.y - pivotShape.y) * dir).toBeCloseTo(GOAL_CLEARANCE_LIFT, 5)
   })
 })
 

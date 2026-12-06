@@ -142,9 +142,10 @@ export function markingPosition(state: MatchState, p: PlayerState, pressing: (nu
   mark = { x: mark.x + (middle.x - mark.x) * away, y: mark.y + (middle.y - mark.y) * away }
   mark = denyPivotLane(state, p, a, mark)
   // Their pivot within reach of our goal (or a pass on its way to him there): his marker goes up with
-  // him and does not sit back on the area line. How close varies from one spell of possession to the
-  // next — at times tight on his back, at times a step late (room to turn) — but never further than
-  // PIVOT_MARK.maxGap. Deterministic: from the possession's start tick and the defender.
+  // him and does not sit back on the area line. He stays on the line from the pivot to our goal — on
+  // his back, blocking the turn on the goal side — and never fronts him or steps past him to the ball.
+  // Most spells of possession he is tight on his back (PIVOT_MARK.tight); in the others a step late,
+  // never more than PIVOT_MARK.late. Deterministic: from the possession's start tick and the defender.
   const passToHim =
     state.ball.ownerId === null &&
     state.ball.intendedReceiverId === a.id &&
@@ -153,10 +154,9 @@ export function markingPosition(state: MatchState, p: PlayerState, pressing: (nu
   const pivotToGoal = dist(a.pos, ownGoal)
   if ((isPivot || passToHim) && pivotToGoal < PIVOT_MARK.followFrom && pivotToGoal >= PIVOT_MARK.closeIn) {
     const lag = ((((state.possessionSinceTick * 7 + p.id * 13) % 10) + 10) % 10) / 9
-    const gap = PIVOT_MARK.tight + (PIVOT_MARK.late - PIVOT_MARK.tight) * lag
-    const behind = addScaled(a.pos, normalize(sub(ownGoal, a.pos)), gap)
-    // (Tight: fronting him a little on the ball side as before.)
-    return lag < 0.35 ? mark : addScaled(behind, normalize(sub(ball, behind)), 0.15)
+    const late = lag < PIVOT_MARK.tightShare ? 0 : (lag - PIVOT_MARK.tightShare) / (1 - PIVOT_MARK.tightShare)
+    const gap = PIVOT_MARK.tight + (PIVOT_MARK.late - PIVOT_MARK.tight) * late
+    return addScaled(a.pos, normalize(sub(ownGoal, a.pos)), gap)
   }
   // A man in front of our goal is followed even outside the zone.
   if (dist(a.pos, ownGoal) < 9) return mark
@@ -436,7 +436,7 @@ function fixoHasMan(state: MatchState, fixo: PlayerState, carrierId: number): bo
  * between `tight` and `late` m goal-side of him (varies per spell of possession), never more than
  * `maxGap` m off.
  */
-export const PIVOT_MARK = { followFrom: 18, closeIn: 10, tight: 1.1, late: 4, maxGap: 5 } as const
+export const PIVOT_MARK = { followFrom: 18, closeIn: 10, tight: 0.8, late: 2.3, tightShare: 0.6 } as const
 
 /** Within this distance (m) of our goal a defender keeps the man (or the carrier) he has: no swapping. */
 export const NEAR_GOAL_MARKING = 12

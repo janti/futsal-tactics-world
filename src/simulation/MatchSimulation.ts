@@ -1389,6 +1389,9 @@ export class MatchSimulation implements AIActions {
     // A dive goes towards where the shot crosses the line (the far post).
     const sideX = (gk.saveDive ? crossX : b.pos.x) - gk.pos.x
     const sideY = gk.saveDive ? 0 : b.pos.y - gk.pos.y
+    // He squares up to the ball for the save (a keeper shuffling across, or a human keeper facing the
+    // way he was moving, would otherwise reach out to his front or back instead of to the side).
+    if (speed > 3) gk.facing = Math.atan2(-b.vel.y, -b.vel.x)
     const fwdX = Math.cos(gk.facing)
     const fwdY = Math.sin(gk.facing)
     // Mostly the ball's side of his body; at his body, the side it is heading to (the far post in a dive).
@@ -1415,7 +1418,15 @@ export class MatchSimulation implements AIActions {
     // Lab drill: the computer keeper is a practice keeper (the finish of the move is what is trained);
     // applied last so no other rule lifts it back.
     if (practice) p *= 0.25
-    if (!this.rng.chance(p)) return false
+    if (!this.rng.chance(p)) {
+      // Beaten: the hands go to the side where it goes in (a shot across him passes in front of one
+      // shoulder and into the net by the other), not to where the ball was at the attempt.
+      if (b.isShot) {
+        const inLocal = (crossX - gk.pos.x) * fwdY - (lineY - gk.pos.y) * fwdX
+        if (Math.abs(inLocal) > 0.12) gk.saveSide = inLocal >= 0 ? 1 : -1
+      }
+      return false
+    }
     // Catch when the ball is manageable and the keeper may use the hands (own penalty area);
     // otherwise parry it wide, away from goal.
     const clearLongShot = longShot && b.shotScreen < 0.25
@@ -1438,6 +1449,12 @@ export class MatchSimulation implements AIActions {
       b.vz = 0
       b.vel = { x: 0, y: 0 }
       this.giveBall(gk)
+      // Caught in a dive: the dive is still shown (the ball drawn between his gloves), not cut off by
+      // the receive pose.
+      if (gk.saveDive) {
+        gk.action = 'save'
+        gk.actionTime = 0
+      }
     } else {
       this.parryAway(gk, b, speed, 1)
     }

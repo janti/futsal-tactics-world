@@ -14,6 +14,17 @@ import {
 const ACTIONS = Object.keys(DEFAULT_KEYBOARD) as InputAction[]
 
 /**
+ * Shot power for a press of `seconds`: a tap (up to SHOT.tapTime) is the placed shot; any longer press
+ * is a driven shot that grows with the hold up to full power at SHOT.maxChargeTime. (A press up to a
+ * quarter of a second used to give the tap's power too, so most shots came out the same.)
+ */
+export function shotPowerForHold(seconds: number): number {
+  if (seconds <= SHOT.tapTime) return 0.3
+  const k = clamp((seconds - SHOT.tapTime) / (SHOT.maxChargeTime - SHOT.tapTime), 0, 1)
+  return SHOT.placedMaxPower + 0.01 + (1 - SHOT.placedMaxPower - 0.01) * k
+}
+
+/**
  * Collects keyboard and gamepad state and turns it into simulation commands once per fixed tick.
  * Movement is always relative to the visible screen orientation (via the camera basis).
  * Shot power is charged in simulation ticks so recorded command streams stay deterministic.
@@ -160,7 +171,7 @@ export class InputManager {
         }
       }
     } else if (this.shootTicks > 0) {
-      const power = clamp((this.shootTicks * DT) / SHOT.maxChargeTime, 0.3, 1)
+      const power = shotPowerForHold(this.shootTicks * DT)
       commands.push({ type: 'Shoot', dir: this.lastMove, power })
       this.shootTicks = 0
     } else {

@@ -35,7 +35,10 @@ export function setPieceRoutine(
   const inCourt = (v: Vec2) => ({ x: clamp(v.x, -9.2, 9.2), y: clamp(v.y, -18.8, 18.8) })
   const at = (a: number, b: number) =>
     inCourt({ x: r.spot.x + inward.x * a + back.x * b, y: r.spot.y + inward.y * a + back.y * b })
-  const start = [at(5.5, 4.5), { x: -side * 1.6, y: goalY - dir * 1.3 }, { x: side * -1.5, y: -dir * 1 }]
+  // (At a corner the deep man waits about 11 m from goal, near the shooting zone, not back on the
+  // halfway line; at a kick-in he stays behind the ball.)
+  const deep = r.type === 'corner' ? { x: side * -1.5, y: goalY - dir * 11 } : { x: side * -1.5, y: -dir * 1 }
+  const start = [at(5.5, 4.5), { x: -side * 1.6, y: goalY - dir * 1.3 }, deep]
   const roles: RoutineRole[] = ['short', 'pivot', 'deep']
   if (!r.routineIds) {
     const free = state.players.filter((p) => p.team === team && p.role !== 'GK' && p.id !== r.takerId)

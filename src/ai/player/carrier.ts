@@ -160,6 +160,9 @@ export function carrierBehaviour(
   }
   p.aiBreakawayCorner = 0
 
+  // A challenge decided but not begun is dropped once he no longer faces up (he turned meanwhile).
+  if (p.aiChallengeTimer > 0 && p.aiState !== 'challenge' && facingUp(state, p) < 0.35)
+    p.aiChallengeTimer = -1
   // 1v1 dribble challenge in progress: burst past the defender on the chosen side.
   if (p.aiChallengeTimer > 0) {
     p.aiChallengeTimer -= dt

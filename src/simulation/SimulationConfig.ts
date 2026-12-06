@@ -336,6 +336,8 @@ export const SHOT = {
   maxSpeed: 29,
   /** Holding the button longer than this fires a full-power shot automatically. */
   maxChargeTime: 0.75,
+  /** The human player's press up to this long (s) is a tap: the placed shot. */
+  tapTime: 0.1,
   aimInsidePost: 0.32,
   /** A tap (power up to this) is a quick, low, placed shot into the corner. */
   placedMaxPower: 0.32,

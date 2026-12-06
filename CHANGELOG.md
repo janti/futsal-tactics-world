@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Corner gate, shot charging, pivot marking
+
+- Corner defence: the second gate man stands on the penalty arc (not on an attacker); the attacking deep man
+  waits about 11 m out instead of near halfway. Team-mates walk round the taker at a set piece.
+- Shot button: a press longer than a tap now charges a driven shot that gets faster and higher with the hold.
+- Their pivot 10-18 m from our goal: his marker is mostly tight on his back (0.8 m), at times up to 2.3 m late,
+  always goal-side; no fronting or pressing round in front of a back-to-goal pivot near our goal.
+
+### Corners, goal clearances, keeper saves
+
+- Corner defence: a "Y" with the gate on the 5 m line, a man in the middle and one at the back post, keeper at
+  the near post; man-to-man once the ball is played. Goal clearance: the starting shape is 0.75 m higher.
+- Keeper saves: the pose is there as the ball arrives (not after it), he squares up to the ball, a beaten keeper
+  reaches to the side it goes in, and a dive is still shown when he catches it.
+- Match summary: the away goals list the scorer first, then the assist (as the home goals do).
+
 ### Defence near goal
 
 - Near the own goal defenders no longer swap men: the presser stays on the carrier, and a 2 v 2 with a defender

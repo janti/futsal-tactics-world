@@ -7,7 +7,13 @@ import type { MatchState, PlayerState } from '../simulation/MatchState'
 import { COURT, PASS, RESTART } from '../simulation/SimulationConfig'
 import { dynamicAnchor } from './positioning/Formation'
 import { clampRestartAim, restartRingSpot, restartTakerSpot } from '../simulation/RestartGeometry'
-import { type AIActions, GOAL_CLEARANCE_ALA_DROP, kickoffAnchor, outsideClearanceArea } from './common'
+import {
+  type AIActions,
+  GOAL_CLEARANCE_ALA_DROP,
+  GOAL_CLEARANCE_LIFT,
+  kickoffAnchor,
+  outsideClearanceArea,
+} from './common'
 import { walkTo } from './movement'
 import { markingPosition } from './team/defending'
 import { setPieceRoutine } from './team/attacking'
@@ -118,10 +124,14 @@ export function restartBehaviour(
     // Goal clearance: the alas start a metre deeper so the keeper has an easier angle out to the wing.
     if (r.type === 'goalClearance' && r.team === p.team && (p.role === 'ALA_L' || p.role === 'ALA_R'))
       target = { x: target.x, y: target.y - dir * GOAL_CLEARANCE_ALA_DROP }
+    // (The whole shape a little higher than the anchors, so the movement starts from the right height.)
+    if (r.type === 'goalClearance' && r.team === p.team && p.role !== 'GK')
+      target = { x: target.x, y: target.y + dir * GOAL_CLEARANCE_LIFT }
     const routineSpot =
       p.role !== 'GK' ? setPieceRoutine(state, r.team)?.find((rr) => rr.id === p.id)?.spot : undefined
     if (routineSpot && r.team === p.team) target = routineSpot
-    else if (r.team !== p.team && p.role !== 'GK' && (r.type === 'kickIn' || r.type === 'corner'))
+    else if (r.team !== p.team && r.type === 'corner') target = cornerDefenceSpot(state, p, r.spot)
+    else if (r.team !== p.team && p.role !== 'GK' && r.type === 'kickIn')
       target = markingPosition(state, p, [])
     if (r.team !== p.team && p.role === 'GK' && r.type === 'freeKick') {
       // Free kick near goal: the keeper stays on his line between the posts.
@@ -139,8 +149,65 @@ export function restartBehaviour(
   // Goal clearance: everybody but the keeper taking it keeps out of his penalty area.
   if (r.type === 'goalClearance' && p.role !== 'GK') target = outsideClearanceArea(state, target, r.team)
   p.aiTarget = target
-  walkTo(p, target, dist(p.pos, target) > 6)
+  walkTo(p, aroundTaker(state, p, target), dist(p.pos, target) > 6)
   p.faceTarget = dist(p.pos, target) < 3 ? state.ball.pos : null
+}
+
+/**
+ * Defending a corner: a "Y". The gate - one man on the 5 m line in front of the near post closing the
+ * ball along the goal line, one higher up on the penalty-area arc closing the ball into the area -
+ * one man in the middle a little deeper, one at the back post; the keeper just in front of his near
+ * post. Zonal until the kick; with the ball in play the normal man-to-man marking takes over.
+ * Offsets in metres from the corner spot (inward along the goal line, out from it).
+ */
+export const CORNER_DEFENCE = {
+  gateNear: { along: 5.25, out: 0.9 },
+  /** On the penalty-area arc round the near post, this many degrees up from the goal line. */
+  gateArcAngle: 50,
+  /** Middle and back post: across from the middle of the goal (towards the ball side) and off the line. */
+  middle: { x: 0.6, out: 3.4 },
+  backPost: { x: -1.6, out: 1.2 },
+  keeper: { x: 1.1, out: 0.5 },
+} as const
+
+/** This player's spot in the corner defence (see CORNER_DEFENCE). */
+export function cornerDefenceSpot(state: MatchState, p: PlayerState, spot: Vec2): Vec2 {
+  const side = Math.sign(spot.x) || 1 // the corner's side
+  const out = -Math.sign(spot.y) || 1 // from the goal line into the court
+  const lineY = Math.sign(spot.y) * COURT.halfLength
+  const C = CORNER_DEFENCE
+  if (p.role === 'GK') return { x: side * C.keeper.x, y: lineY + out * C.keeper.out }
+  const slots: Vec2[] = [
+    { x: spot.x - side * C.gateNear.along, y: lineY + out * C.gateNear.out },
+    {
+      x: side * (COURT.goalHalfWidth + COURT.penaltyAreaRadius * Math.cos((C.gateArcAngle * Math.PI) / 180)),
+      y: lineY + out * COURT.penaltyAreaRadius * Math.sin((C.gateArcAngle * Math.PI) / 180),
+    },
+    { x: side * C.middle.x, y: lineY + out * C.middle.out },
+    { x: side * C.backPost.x, y: lineY + out * C.backPost.out },
+  ]
+  // The team's outfield men (the controlled one too: he keeps a slot so the others fill the rest), each
+  // to a slot: the assignment with the least total walking.
+  const men = state.players.filter((q) => q.team === p.team && q.role !== 'GK')
+  let best: number[] = []
+  let bestCost = Infinity
+  const rec = (i: number, used: number[], cost: number) => {
+    if (cost >= bestCost) return
+    if (i === men.length) {
+      bestCost = cost
+      best = [...used]
+      return
+    }
+    for (let k = 0; k < slots.length; k++) {
+      if (used.includes(k)) continue
+      used.push(k)
+      rec(i + 1, used, cost + dist(men[i]!.pos, slots[k]!))
+      used.pop()
+    }
+  }
+  rec(0, [], 0)
+  const k = best[men.findIndex((q) => q.id === p.id)]
+  return k !== undefined ? slots[k]! : slots[2]!
 }
 
 /** Direct free kicks are shot from at most this far (m), and not from a tighter angle than this. */
@@ -155,4 +222,25 @@ export function freeKickShot(state: MatchState, p: PlayerState, spot: Vec2): Vec
   const keeper = state.players.find((q) => q.team !== p.team && q.role === 'GK')
   const side = keeper && Math.abs(keeper.pos.x) > 0.15 ? -Math.sign(keeper.pos.x) : -Math.sign(spot.x) || 1
   return sub({ x: side * FREE_KICK_SHOT.postAim, y: goalY }, spot)
+}
+
+/**
+ * A team-mate walking to his spot goes round the taker standing at the ball instead of walking into
+ * him (the bump would knock the taker off the ball).
+ */
+function aroundTaker(state: MatchState, p: PlayerState, target: Vec2): Vec2 {
+  const r = state.restart!
+  if (r.takerId === p.id) return target
+  const t = state.players[r.takerId]!
+  if (t.team !== p.team || dist(t.pos, p.pos) > 3) return target
+  const to = sub(target, p.pos)
+  const l = Math.hypot(to.x, to.y)
+  if (l < 0.3) return target
+  const n = { x: to.x / l, y: to.y / l }
+  const along = (t.pos.x - p.pos.x) * n.x + (t.pos.y - p.pos.y) * n.y
+  if (along <= 0 || along >= l) return target
+  const side = (t.pos.x - p.pos.x) * -n.y + (t.pos.y - p.pos.y) * n.x
+  if (Math.abs(side) > 0.9) return target
+  const s = side > 0 ? -1 : 1 // pass on the side away from him
+  return { x: t.pos.x - n.y * s * 1.1, y: t.pos.y + n.x * s * 1.1 }
 }

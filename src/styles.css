@@ -787,7 +787,7 @@ button.primary:focus-visible {
   align-items: baseline;
 }
 .goal-list li.away {
-  flex-direction: row-reverse;
+  justify-content: flex-end;
 }
 .goal-time {
   color: var(--amber);

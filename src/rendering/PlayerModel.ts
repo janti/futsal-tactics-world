@@ -500,8 +500,10 @@ export class PlayerModel {
         if (p.saveDive) {
           // Dive towards the corner: the whole body tips over to the side, low, arms reaching out,
           // then he gets back up.
+          // (The save is decided as the ball reaches him: the stretch is there within about 0.08 s,
+          // not a quarter of a second after the ball has gone by.)
           const k = clamp(t / 0.9, 0, 1)
-          const w = k < 0.25 ? Math.sin((k / 0.25) * Math.PI * 0.5) : k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4
+          const w = k < 0.09 ? Math.sin((k / 0.09) * Math.PI * 0.5) : k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4
           // A compact side dive: the body tips about 45 degrees towards the ball and drops, the hands
           // go out together towards the ball with the elbows bent, and the knees stay bent under him
           // (no stretched-out "superman" figure).
@@ -524,8 +526,9 @@ export class PlayerModel {
         } else {
           // Standing save: knees bent, a short step to the ball and the near arm sweeping out to the
           // side to steer the ball wide; the body stays upright.
+          // (Arm out within about 0.07 s of the attempt: the ball is at him then.)
           const k = clamp(t / 0.55, 0, 1)
-          const w = Math.sin(Math.min(1, k * 1.6) * Math.PI * 0.5) * (1 - Math.max(0, k - 0.65) / 0.35)
+          const w = Math.sin(Math.min(1, k * 8) * Math.PI * 0.5) * (1 - Math.max(0, k - 0.65) / 0.35)
           near.upper.rotation.z = side * (0.25 + 1.25 * w)
           near.upper.rotation.x = -0.7 * w
           near.lower.rotation.x = -0.25

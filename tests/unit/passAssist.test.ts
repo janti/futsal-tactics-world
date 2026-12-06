@@ -112,3 +112,24 @@ describe('input: manual pass charging', () => {
     key(target, 'keyup', 'KeyZ')
   })
 })
+
+describe('input: shot charging', () => {
+  it('only a tap is the placed shot; a longer press gives more power, a faster and higher shot', async () => {
+    const { shotPowerForHold } = await import('../../src/input/InputManager')
+    const { planShot } = await import('../../src/physics/ShootingPhysics')
+    expect(shotPowerForHold(0.05)).toBeCloseTo(0.3, 5)
+    // (A press of up to about 0.25 s used to give the tap's power too.)
+    expect(shotPowerForHold(0.17)).toBeGreaterThan(0.35)
+    const s = state()
+    s.controlledId = 1
+    s.ball.ownerId = 1
+    s.ball.pos = { x: 0, y: 0.4 }
+    const plans = [0.05, 0.17, 0.35, 0.55, 0.75].map((t) =>
+      planShot(s, s.players[1]!, { x: 0, y: 1 }, shotPowerForHold(t), new SeededRandom(1)),
+    )
+    for (let i = 1; i < plans.length; i++) {
+      expect(plans[i]!.speed).toBeGreaterThan(plans[i - 1]!.speed)
+      if (i > 1) expect(plans[i]!.vz).toBeGreaterThan(plans[i - 1]!.vz)
+    }
+  })
+})

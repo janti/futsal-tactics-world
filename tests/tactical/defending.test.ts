@@ -447,37 +447,117 @@ describe('2 v 1 against the last defender', () => {
   })
 })
 
+describe('defending a corner', () => {
+  it('a Y: the gate on the 5 m line, one in the middle, one at the back post; man-to-man once it is played', async () => {
+    const { CORNER_DEFENCE } = await import('../../src/ai/restarts')
+    const sim = new MatchSimulation({
+      seed: 3,
+      home: TEAM_LIBRARY[0]!,
+      away: TEAM_LIBRARY[1]!,
+      humanTeam: null,
+    })
+    const s = sim.state
+    for (let i = 0; i < 600 && !s.restart?.ready; i++) sim.step()
+    for (let i = 0; i < 120 && s.phase !== 'play'; i++) sim.step()
+    const dir = s.teams[0].attackDir
+    const lineY = -dir * COURT.halfLength // team 0's goal line; team 1 takes the corner
+    const spot = { x: 9.85, y: lineY - dir * -0.15 }
+    ;(sim as unknown as { beginRestart(t: string, team: number, spot: Vec2): void }).beginRestart(
+      'corner',
+      1,
+      spot,
+    )
+    for (let i = 0; i < TICK_RATE * 6 && s.phase === 'restart' && !(s.restart!.readyTimer > 1.8); i++)
+      sim.step()
+    expect(s.phase).toBe('restart')
+    const out = dir // from team 0's goal line into the court
+    const C = CORNER_DEFENCE
+    const slots = [
+      { x: spot.x - C.gateNear.along, y: lineY + out * C.gateNear.out },
+      {
+        x: COURT.goalHalfWidth + COURT.penaltyAreaRadius * Math.cos((C.gateArcAngle * Math.PI) / 180),
+        y: lineY + out * COURT.penaltyAreaRadius * Math.sin((C.gateArcAngle * Math.PI) / 180),
+      },
+      { x: C.middle.x, y: lineY + out * C.middle.out },
+      { x: C.backPost.x, y: lineY + out * C.backPost.out },
+    ]
+    const men = s.players.filter((p) => p.team === 0 && p.role !== 'GK')
+    for (const slot of slots) expect(Math.min(...men.map((m) => d(m.pos, slot)))).toBeLessThan(1.2)
+    // The gate keeps the distance from the ball; the keeper is just in front of his near post.
+    for (const m of men) expect(d(m.pos, spot)).toBeGreaterThan(RESTART.opponentDistance - 0.2)
+    expect(d(sim.player(0).pos, { x: C.keeper.x, y: lineY + out * C.keeper.out })).toBeLessThan(1)
+    // Their deep man waits near the shooting zone (about 11 m out), not on the halfway line.
+    const deep = setPieceRoutine(s, 1)!.find((x) => x.role === 'deep')!
+    expect(Math.abs(deep.spot.y - lineY)).toBeLessThan(13)
+    // Played: everybody picks up a man.
+    for (let i = 0; i < TICK_RATE * 3 && s.phase === 'restart'; i++) sim.step()
+    for (let i = 0; i < TICK_RATE * 0.4; i++) sim.step()
+    if (s.phase === 'play' && s.possessionTeam === 1)
+      expect(men.filter((m) => m.aiMarkId !== null || m.aiState === 'press').length).toBeGreaterThan(2)
+  })
+})
+
 describe('their pivot 15 m from our goal', () => {
-  it('his marker goes up with him: never more than 5 m off, sometimes tight, sometimes a step late', () => {
+  it('his marker goes up with him: goal-side on his back, mostly tight, at times a step late', () => {
     const gaps: number[] = []
     for (const k of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
       const { sim, s } = openPlay(3, { x: 7, y: -2 }) // carrier 7 out wide
-      s.possessionSinceTick = s.tick - k * 3 // a different spell of possession each time
+      const since = s.tick - k * 3 // a different spell of possession each time
       let worst = 0
       let sum = 0
       let n = 0
+      let goalSide = 0
       hold(
         sim,
         { 7: { x: 7, y: -2 }, 6: { x: -6, y: 0 }, 8: { x: 0, y: 6 }, 9: { x: 0.5, y: -5 } },
         2.5,
         () => {
+          s.possessionSinceTick = since // (one spell: holding the ball here would restart it)
           const mk = s.players.find((p) => p.team === 0 && p.aiMarkId === 9)
           if (!mk || s.phase !== 'play') return
-          const g = d(mk.pos, sim.player(9).pos)
+          const pv = sim.player(9)
+          const g = d(mk.pos, pv.pos)
           if (n++ > 60) {
             worst = Math.max(worst, g)
+            // Goal-side of him (our goal is at -y for team 0 here): never stepped past him.
+            if (mk.pos.y < pv.pos.y) goalSide++
             sum += g
           }
         },
       )
       if (n < 100) continue
-      // (Before: the fixo stayed on the area line, 6-8 m from him, and he turned freely.)
-      expect(worst).toBeLessThan(5)
+      // (Before: the fixo stayed on the area line, 6-8 m from him, and he turned freely. Then up to 4-5 m
+      // off at times, fronting him on the ball side when tight.)
+      expect(worst).toBeLessThan(3)
+      expect(goalSide / (n - 61)).toBeGreaterThan(0.9)
       gaps.push(sum / (n - 61))
     }
     expect(gaps.length).toBeGreaterThan(5)
-    expect(Math.min(...gaps)).toBeLessThan(2)
-    expect(Math.max(...gaps)).toBeGreaterThan(3)
+    expect(Math.min(...gaps)).toBeLessThan(1.3)
+    expect(Math.max(...gaps)).toBeGreaterThan(1.6)
+    expect(gaps.filter((g) => g < 1.3).length).toBeGreaterThan(gaps.length / 2)
+  })
+})
+
+describe('their pivot on the ball 14 m from our goal, back to goal', () => {
+  it('the presser stays on his back (goal-side) instead of stepping round in front of him', () => {
+    const { sim, s } = openPlay(3, { x: 0.5, y: -6 })
+    const c = sim.player(7)
+    const goalY = -s.teams[0].attackDir * COURT.halfLength // team 0's goal
+    let seen = 0
+    hold(sim, { 7: { x: 0.5, y: -6 } }, 2.5, () => {
+      c.facing = s.teams[1].attackDir === 1 ? -Math.PI / 2 : Math.PI / 2 // back to the goal he attacks
+      const pr = s.players.find((q) => q.team === 0 && q.aiState === 'press')
+      if (!pr || s.phase !== 'play') return
+      seen++
+      if (seen > 60) {
+        expect(Math.abs(pr.pos.y - goalY)).toBeLessThan(Math.abs(c.pos.y - goalY))
+        // He goes to a spot right on his back (before: round in front of him, on the side he faces).
+        expect(Math.abs(pr.aiTarget.y - goalY)).toBeLessThan(Math.abs(c.pos.y - goalY))
+        expect(d(pr.aiTarget, c.pos)).toBeLessThan(1.2)
+      }
+    })
+    expect(seen).toBeGreaterThan(80)
   })
 })
 

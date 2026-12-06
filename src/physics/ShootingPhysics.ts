@@ -66,9 +66,13 @@ export function planShot(
   }
 
   const maxSpeed = attr(a.shotPower, SHOT.maxSpeed - 5, SHOT.maxSpeed)
+  // The human player's driven shot is never slower than his tap (it came out slower at half power);
+  // the computer's shots are unchanged (their balance is tuned on them).
+  const byHuman = shooter.id === state.controlledId && shooter.team === state.humanTeam
+  const drivenFrom = byHuman ? SHOT.placedSpeed[1] : SHOT.placedSpeed[0]
   const speed = placed
     ? attr((a.shotAccuracy + a.finishing) / 2, SHOT.placedSpeed[0], SHOT.placedSpeed[1])
-    : lerp(SHOT.placedSpeed[0], maxSpeed, (p - SHOT.placedMaxPower) / (1 - SHOT.placedMaxPower))
+    : lerp(drivenFrom, maxSpeed, (p - SHOT.placedMaxPower) / (1 - SHOT.placedMaxPower))
   const d = dist(shooter.pos, { x: aimX, y: goalY })
   // (Lab drill: the computer defenders are cones; only a human defender puts the shooter off.)
   const human = state.controlledId !== null ? state.players[state.controlledId]! : null

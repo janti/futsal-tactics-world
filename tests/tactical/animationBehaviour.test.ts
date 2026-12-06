@@ -104,6 +104,59 @@ describe('goalkeeper save style', () => {
     expect(dives.some((x) => x === true)).toBe(true)
   })
 
+  it('beaten by a shot across him: his hands go to the side where it goes in', () => {
+    let beaten = 0
+    const cases: [number, number, number, number][] = []
+    for (const seed of [1, 2, 3, 4, 5, 6])
+      for (const gkX of [-1.3, -0.5, 0, 0.6, 1.2])
+        for (const crossX of [-1.4, -0.7, -0.2, 0.3, 0.9, 1.4])
+          for (const fromX of [-7, -2, 3, 8]) cases.push([seed, gkX, fromX, crossX])
+    for (const [seed, gkX, fromX, crossX] of cases) {
+      const sim = new MatchSimulation({
+        seed,
+        home: TEAM_LIBRARY[0]!,
+        away: TEAM_LIBRARY[1]!,
+        humanTeam: null,
+      })
+      const s = sim.state
+      sim.step()
+      s.phase = 'play'
+      s.restart = null
+      const gk = sim.player(0)
+      gk.pos = { x: gkX, y: -19.3 }
+      gk.vel = { x: 0, y: 0 }
+      gk.touchCooldown = 0
+      gk.shotStartX = gkX
+      for (const p of s.players) if (p.role !== 'GK') p.pos = { x: p.id % 2 ? 9 : -9, y: 5 }
+      const b = s.ball
+      Object.assign(b, { ownerId: null, mode: 'free', inHands: false, z: 0.3, vz: 0.5, isShot: true })
+      b.pos = { x: fromX, y: -10 }
+      const v = { x: crossX - fromX, y: -10 }
+      const l = Math.hypot(v.x, v.y)
+      b.vel = { x: (v.x / l) * 17, y: (v.y / l) * 17 }
+      b.lastTouchTeam = 1
+      b.lastTouchId = 8
+      b.lastKickerId = 8
+      b.kickPos = { ...b.pos }
+      sim.drainEvents()
+      for (let i = 0; i < 60; i++) {
+        sim.step()
+        const saved = sim.drainEvents().some((e) => e.type === 'Save')
+        if (saved || gk.action === 'receive') break
+        if (gk.action !== 'save') continue
+        // Where it goes in, in his frame as the renderer reads it (+1 = the model's left).
+        const yaw = facingToThreeYaw(gk.facing)
+        const lx = (crossX - gk.pos.x) * Math.cos(yaw) - (-20 - gk.pos.y) * Math.sin(yaw)
+        if (Math.abs(lx) > 0.25) {
+          beaten++
+          expect(gk.saveSide).toBe(lx >= 0 ? 1 : -1)
+        }
+        break
+      }
+    }
+    expect(beaten).toBeGreaterThan(2)
+  })
+
   it('the dive goes towards the far post and keeps its side after the catch', () => {
     for (const seed of [1, 2, 3, 4]) {
       if (save(seed, -1.35, 1.1) !== true) continue

@@ -48,6 +48,8 @@ Gameplay fixes 2026-12-06 (done): keeper dive side, nobody pushed off the court 
 four seconds, semi-assisted passing, chip balance. To check in play: the chip balance (one measuring round only).
 Defence fixes 2026-12-06: no swapping men near goal, pivot followed 10-18 m out. Open: the keeper "grey blob"
 in the save animation was not reproduced (guard added); the pivot gap in play vs a human pivot needs a look.
+Round 3 2026-12-06: keeper save timing and side, away goal list order, goal-clearance shape higher, corner Y.
+Round 4 2026-12-06: corner gate on the arc, shot charging fixed (pass button was fine), pivot marked on his back.
 
 Known issues and technical debt: end of `TASKS.md` (from "## Known bugs"). The line there about many goals in
 AI vs AI is out of date, see the balance above.
@@ -95,3 +97,15 @@ AI vs AI is out of date, see the balance above.
   right behind the carrier (3 m) makes it a 2 v 2, not a 2 v 1 (the fixo used to leave the shooter).
 - Their pivot 10-18 m from our goal: his marker goes up with him, between tight and a step late per spell of
   possession (`PIVOT_MARK`), never more than about 5 m off.
+  Changed 2026-12-06: mostly tight on his back (0.8 m), otherwise at most 2.3 m off, always on the line from him
+  to our goal (blocks the turn); no fronting, and a back-to-goal pivot near our goal is pressed from behind.
+- Corner gate (2026-12-06): the second gate man is on the penalty arc, 50° from the near post; the attacking
+  deep man at a corner waits about 11 m out.
+- Shot charging: a tap (up to `SHOT.tapTime`) is the placed shot; any longer press is a driven shot whose
+  pace and height grow with the hold (`shotPowerForHold`).
+- Corner defence is a "Y" (`CORNER_DEFENCE`): the gate on the 5 m line (near-post side and towards the arc), one
+  man in the middle a little deeper, one at the back post, keeper just in front of the near post; man-to-man
+  once the ball is played.
+- Goal clearance: the whole attacking shape starts 0.75 m higher (`GOAL_CLEARANCE_LIFT`).
+- Keeper saves: he squares up to the ball; beaten, his hands go to the side where it goes in; the save pose is
+  there within about 0.08 s of the attempt.
