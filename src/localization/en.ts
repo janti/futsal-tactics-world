@@ -108,9 +108,9 @@ export const en = {
   'settings.defensiveSwitch.assisted': 'Assisted',
   'settings.defensiveSwitch.manual': 'Manual',
   'settings.defensiveSwitch.nearest.help':
-    'You always control the outfield player nearest the ball when defending. Switch (V) overrides it briefly.',
+    'When defending you always control the outfield player best placed to stop the ball (not one left behind it). Switch (V) overrides it briefly.',
   'settings.defensiveSwitch.assisted.help':
-    'Control moves when the opponent passes or wins the ball, if another player is clearly better placed.',
+    'Control moves when the opponent passes, wins the ball or gets past your player, if another player is clearly better placed.',
   'settings.defensiveSwitch.manual.help': 'Only the switch button (V) changes your player when defending.',
   'settings.keys': 'Keyboard controls',
   'settings.keys.press': 'Press a key… (Esc cancels)',

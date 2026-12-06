@@ -411,14 +411,19 @@ export const RESTART = {
 } as const
 
 /**
- * End of a half or of the match: after the whistle the players jog off the court at the halfway line on
+ * End of a half or of the match: the players stop for the timekeeper's siren, then jog off the court at the halfway line on
  * the bench side (sim x < 0) and wait there in two short lines; the break or result screen follows
  * after `walkOff` seconds.
  */
 export const BREAK = {
-  walkOff: 4.5,
+  /** First everybody stops where he is for the siren (seconds)... */
+  stand: 1.9, // (the siren lasts 1.6 s)
+  /** ...then jogs off; the screen opens this long after the siren. */
+  walkOff: 6.3,
   jogSpeed: 6,
   accel: 8,
+  /** Pulling up for the siren (m/s²). */
+  stop: 16,
   exitX: -(COURT.halfWidth + 1.4),
 } as const
 
@@ -430,4 +435,10 @@ export const SWITCHING = {
   autoCooldown: 0.25,
   /** Automatic switching pauses this long after a manual switch. */
   manualHold: 1.0,
+  /** Judged at where the ball will be this far (s) ahead (the carrier's or the ball's velocity). */
+  lead: 0.5,
+  /** A defender behind the ball (beaten, goal-side of him nobody) counts as this much (m) further away. */
+  beatenPenalty: 2.5,
+  /** Assisted mode: a goal-side defender this much better placed (m) takes over from a beaten one. */
+  assistedMargin: 1.5,
 } as const

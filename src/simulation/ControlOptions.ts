@@ -6,8 +6,9 @@
 
 /**
  * How the controlled player is chosen while defending:
- * - `nearest`  (default): control automatically moves to the outfield player nearest the ball.
- * - `assisted`: control moves only when the opponent passes or wins the ball, to a clearly better defender.
+ * - `nearest`  (default): control automatically moves to the outfield player best placed to stop the ball.
+ * - `assisted`: control moves when the opponent passes, wins the ball or gets past the controlled player,
+ *   to a clearly better defender.
  * - `manual`:   only the switch button changes the defending player.
  */
 export type DefensiveSwitchMode = 'nearest' | 'assisted' | 'manual'

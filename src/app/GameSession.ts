@@ -8,7 +8,7 @@ import type { MatchEvent } from '../simulation/Events'
 import { MatchSimulation } from '../simulation/MatchSimulation'
 import { copySnapshot, createSnapshot, writeSnapshot, type MatchSnapshot } from '../simulation/MatchSnapshot'
 import { BREAK, DT, HANDS, MAX_FRAME_TIME, RESTART } from '../simulation/SimulationConfig'
-import { playWhistle } from '../audio/whistle'
+import { playEndSignal, primeEndSignal } from '../audio/endSignal'
 import type { Command } from '../simulation/Commands'
 import { opponentTactics } from '../ai/team/opponentTactics'
 import { officialTime } from '../simulation/MatchRules'
@@ -61,7 +61,7 @@ export class GameSession {
   private readonly prev: MatchSnapshot
   private readonly curr: MatchSnapshot
   private accumulator = 0
-  /** End of a half or the match whistled: its screen opens once the players have walked off. */
+  /** End of a half or the match signalled (siren): its screen opens once the players have walked off. */
   private breakPending: 'half' | 'full' | null = null
   private lastTime = -1
   private raf = 0
@@ -174,6 +174,7 @@ export class GameSession {
       if (s.lab && p.lab && s.matchKey === p.matchKey) this.labChanged(s.lab, p.lab)
     })
     if (lab) window.addEventListener('keydown', this.onLabKey)
+    else primeEndSignal()
 
     this.debug = { getState: () => this.sim.state, eventCounts: {}, frameTimeMs: 0, drawCalls: 0 }
     if (import.meta.env.DEV) {
@@ -228,7 +229,7 @@ export class GameSession {
         this.handleEvents(events)
         if (ui.lab) this.labTick(events)
         this.accumulator -= DT
-        // The whistle went: the break / result screen once the players have walked off the court
+        // The end-of-time siren went: the break / result screen once the players have walked off the court
         // (checked every tick: the half-time screen stops the stepping before the second half starts).
         if (this.breakPending && this.sim.state.phaseTimer >= BREAK.walkOff) {
           if (this.breakPending === 'half') useUi.getState().setHalftime(this.summary())
@@ -456,7 +457,7 @@ export class GameSession {
         ui.setHud({ score: [e.score[0], e.score[1]] })
       } else if (e.type === 'HalfTime') {
         this.input.reset()
-        playWhistle('half')
+        playEndSignal()
         this.breakPending = 'half'
       } else if (e.type === 'SecondHalfStarted') {
         if (!ui.lab)
@@ -468,7 +469,7 @@ export class GameSession {
         ui.showFlash({ key: 'hud.secondHalf', until: performance.now() + 1500, info: true })
       } else if (e.type === 'MatchFinished') {
         this.input.reset()
-        playWhistle('full')
+        playEndSignal()
         this.breakPending = 'full'
       } else if (e.type === 'Foul') {
         ui.showFlash({ key: 'hud.foul', until: performance.now() + 1500, info: true })

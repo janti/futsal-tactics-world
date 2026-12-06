@@ -63,16 +63,37 @@ describe('match clock and halves', () => {
     }
   })
 
-  it('after full time the match is frozen (score, ball and clock do not change)', () => {
+  it('after full time the match is frozen (nobody plays the ball, the score and clock do not change)', () => {
     const m = sim(20)
     runToEnd(m, 120)
     expect(m.state.phase).toBe('fulltime')
     const score = [...m.state.score]
-    const ball = { ...m.state.ball.pos }
-    for (let i = 0; i < 300; i++) m.step([{ type: 'Shoot', dir: { x: 0, y: 1 }, power: 1 }])
-    expect(m.drainEvents().length).toBe(0)
+    // (Play goes on up to the siren, so the ball is left to run out loose rather than frozen in place:
+    // only its own physics may still happen, never a touch, a kick or a goal.)
+    const ballEvents = new Set(['WallHit', 'PostHit', 'BallBounced'])
+    let fastest = Math.hypot(m.state.ball.vel.x, m.state.ball.vel.y)
+    for (let i = 0; i < 300; i++) {
+      m.step([{ type: 'Shoot', dir: { x: 0, y: 1 }, power: 1 }])
+      const speed = Math.hypot(m.state.ball.vel.x, m.state.ball.vel.y)
+      expect(speed).toBeLessThanOrEqual(fastest + 1e-9)
+      fastest = speed
+      expect(m.state.ball.ownerId).toBe(null)
+    }
+    expect(m.drainEvents().filter((e) => !ballEvents.has(e.type))).toEqual([])
     expect(m.state.score).toEqual(score)
-    expect(m.state.ball.pos).toEqual(ball)
+    expect(m.state.clock).toBe(0)
+  })
+
+  it('play goes on up to the siren: the ball is not lifted to the centre when time runs out', () => {
+    const m = sim(20)
+    let before = { ...m.state.ball.pos }
+    for (let i = 0; i < 60 * 120 && m.state.phase !== 'fulltime'; i++) {
+      if (m.state.phase === 'halftime') m.step()
+      before = { ...m.state.ball.pos }
+      m.step()
+    }
+    expect(m.state.phase).toBe('fulltime')
+    expect(Math.hypot(m.state.ball.pos.x - before.x, m.state.ball.pos.y - before.y)).toBeLessThan(0.5)
   })
 
   it('statistics are consistent with the match', () => {
@@ -116,13 +137,19 @@ describe('presentation orientation at half-time', () => {
   })
 })
 
-describe('walking off after the whistle', () => {
+describe('walking off after the end-of-time siren', () => {
   it('at half-time and full time everybody leaves the court at halfway on the bench side', () => {
     const m = sim(20)
     let i = 0
     for (; i < 120 * TICK_RATE && m.state.phase !== 'halftime'; i++) m.step()
     expect(m.state.phase).toBe('halftime')
-    for (let k = 0; k < BREAK.walkOff * TICK_RATE - 1; k++) m.step()
+    // The siren first: nobody leaves yet.
+    const at = m.state.players.map((p) => ({ ...p.pos }))
+    for (let k = 0; k < (BREAK.stand - 0.1) * TICK_RATE; k++) m.step()
+    m.state.players.forEach((p, k) =>
+      expect(Math.hypot(p.pos.x - at[k]!.x, p.pos.y - at[k]!.y)).toBeLessThan(2),
+    ) // (a pull-up from a sprint)
+    for (let k = 0; k < (BREAK.walkOff - BREAK.stand + 0.1) * TICK_RATE - 2; k++) m.step()
     expect(m.state.phase).toBe('halftime') // the break screen comes now: not yet the second half
     for (const p of m.state.players) {
       expect(p.pos.x).toBeLessThan(-COURT.halfWidth) // off the court on the bench side

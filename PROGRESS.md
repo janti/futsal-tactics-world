@@ -57,6 +57,7 @@ controlled player's framing fades out with ball speed 5-10 m/s (`FAST_BALL`): fr
 ahead of the ball (was up to 3.2 m behind it with the defender left upfield).
 Round 7 2026-12-06: closer press, end-of-half whistle and walk-off. To check in play: whether the press is
 close enough (measured gain is moderate).
+Round 8 2026-12-06: switching from a beaten defender, whistle before the walk-off.
 
 Known issues and technical debt: end of `TASKS.md` (from "## Known bugs"). The line there about many goals in
 AI vs AI is out of date, see the balance above.
@@ -121,6 +122,15 @@ AI vs AI is out of date, see the balance above.
   `SWITCHING` 0.6 m / 0.25 s / 1 s (was 1 m / 0.4 s / 1.5 s); nearest mode aims at an opponent pass's receiver.
 - Keeper facing is frozen during the save pose (0.9 s dive, 0.55 s standing). Dives are still only for an
   off-centre keeper beaten towards the far post (measured: no near-post dives in 380 shots).
+- Defensive switching, beaten defender (2026-12-06): the stuck case was a carrier past the controlled player,
+  who chased him and stayed nearest the ball: control reached the goal-side defender 1.1-1.3 s late (carrier
+  1.7-3 m from him) or never. Now judged at where the ball will be in 0.5 s, a defender behind the ball counting
+  2.5 m further (`SWITCHING.lead`, `beatenPenalty`); assisted mode switches from a beaten player to a goal-side
+  one 1.5 m better placed (`assistedMargin`). Manual mode unchanged.
+- End of a half: everybody stops for the whistle first (`BREAK.stand` 1.9 s), then walks off; screen at 6.3 s.
+  The signal is the timekeeper's siren (1.6 s horn, `src/audio/endSignal.ts`), not a whistle (user, 2026-12-06).
+  Play goes on right up to the siren: the ball is no longer lifted to the centre at 0:00 but runs on loose, and
+  the audio is woken at match start / first input so the siren is not late (`primeEndSignal`).
 - Closer press (2026-12-06): `PRESSING.engageDistance` low 18 / mid 25 (was 15 / 22), `PRESSING.standOff`
   low 2.8 / mid 1.6 (was 4.5 / 3), pressers sprint in to 1.8 m (was 2.5 m) and ease off less. Measured (AI
   matches, 3 x 4 min): nearest defender to the carrier 2.01 -> 1.81 m, more than 3 m away 19 % -> 16 %.

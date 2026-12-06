@@ -111,9 +111,9 @@ export const fi: Record<keyof typeof en, string> = {
   'settings.defensiveSwitch.assisted': 'Avustettu',
   'settings.defensiveSwitch.manual': 'Manuaalinen',
   'settings.defensiveSwitch.nearest.help':
-    'Puolustaessa ohjaat aina palloa lähintä kenttäpelaajaa. Vaihtonappi (V) ohittaa valinnan hetkeksi.',
+    'Puolustaessa ohjaat aina kenttäpelaajaa, joka pääsee parhaiten pallon eteen (et pallon taakse jäänyttä). Vaihtonappi (V) ohittaa valinnan hetkeksi.',
   'settings.defensiveSwitch.assisted.help':
-    'Ohjaus siirtyy, kun vastustaja syöttää tai voittaa pallon, jos toinen pelaaja on selvästi paremmassa paikassa.',
+    'Ohjaus siirtyy, kun vastustaja syöttää tai voittaa pallon tai ohittaa pelaajasi, jos toinen pelaaja on selvästi paremmassa paikassa.',
   'settings.defensiveSwitch.manual.help': 'Puolustaessa pelaaja vaihtuu vain vaihtonapista (V).',
   'settings.keys': 'Näppäimet',
   'settings.keys.press': 'Paina näppäintä… (Esc peruu)',

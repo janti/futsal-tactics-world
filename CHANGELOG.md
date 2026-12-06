@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Switching to the defender goal-side, whistle before the walk-off
+
+- Defensive switching no longer stays on a defender the carrier has got past: nearest mode picks the defender
+  best placed to stop the ball (a beaten one counts 2.5 m further away); assisted mode also switches then.
+- At the end of a half or the match everybody pulls up for the whistle (1.9 s) before jogging off.
+- The end of a half or the match is now signalled by the timekeeper's siren (a horn, as in real futsal), not a
+  referee's whistle (still a synthesised placeholder, `src/audio/endSignal.ts`).
+- Play goes on until the siren: at 0:00 the ball runs on loose instead of jumping to the centre spot, and the
+  siren sounds at once (the audio is started ahead of time).
+
 ### Closer press, end-of-half whistle and walk-off
 
 - The computer presses the carrier closer and sooner: tight from further out (mid 25 m, low 18 m), standing

@@ -153,6 +153,7 @@ export class MatchSimulation implements AIActions {
       // Match over: the players walk off (see BREAK), nothing else happens.
       s.phaseTimer += DT
       this.walkOff()
+      this.updateBall()
       return
     }
     if (this.updateClock()) return
@@ -1623,7 +1624,7 @@ export class MatchSimulation implements AIActions {
 
   /**
    * Match clock. Effective time runs only in open play; a running clock also runs through stoppages.
-   * When a half expires play stops at once: half-time (ends switch, the other team kicks off the
+   * When a half expires play stops at the siren (the ball runs on loose): half-time (ends switch, the other team kicks off the
    * second half) or full time. Returns true when this tick was consumed by a break.
    */
   private updateClock(): boolean {
@@ -1631,6 +1632,7 @@ export class MatchSimulation implements AIActions {
     if (s.phase === 'halftime') {
       s.phaseTimer += DT
       this.walkOff()
+      this.updateBall() // (the loose ball runs out; no contacts outside open play)
       // (Not before they have walked off: the half-time screen comes after that.)
       if (s.phaseTimer >= Math.max(s.rules.halftimeBreak, BREAK.walkOff + 0.3)) this.startSecondHalf()
       return true
@@ -1639,7 +1641,14 @@ export class MatchSimulation implements AIActions {
     if (running) s.clock = Math.max(0, s.clock - DT)
     if (s.clock > 0) return false
     const score: [number, number] = [s.score[0], s.score[1]]
-    this.placeBall({ x: 0, y: 0 })
+    // Play goes on right up to the siren: the ball is not lifted away, it just runs on loose (nobody
+    // plays it any more; the next kick-off places it again).
+    const b = s.ball
+    if (b.mode !== 'dead') {
+      b.ownerId = null
+      b.inHands = false
+      b.mode = 'free'
+    }
     s.restart = null
     s.celebration = null
     s.phaseTimer = 0
@@ -1655,12 +1664,22 @@ export class MatchSimulation implements AIActions {
   }
 
   /**
-   * After the whistle at the end of a half or the match: everybody jogs off the court at the halfway
+   * After the end-of-time siren at the end of a half or the match: everybody jogs off the court at the halfway
    * line on the bench side and waits in a short line of his team there (beyond the run-off bounds, so
    * moved here directly rather than by the player physics).
    */
   private walkOff(): void {
+    const standing = this.state.phaseTimer < BREAK.stand // the siren first: everybody pulls up
     for (const p of this.state.players) {
+      if (standing) {
+        const dv = clampLen({ x: -p.vel.x, y: -p.vel.y }, BREAK.stop * DT)
+        p.vel = { x: p.vel.x + dv.x, y: p.vel.y + dv.y }
+        p.pos = { x: p.pos.x + p.vel.x * DT, y: p.pos.y + p.vel.y * DT }
+        p.moveIntent = { x: 0, y: 0 }
+        p.sprint = false
+        p.action = 'none'
+        continue
+      }
       const k = p.id % 5
       // (Each team on its own side of the timekeepers' table, in front of the benches.)
       const target = { x: BREAK.exitX - (k % 2) * 0.7, y: (p.team === 0 ? -1 : 1) * (2.2 + k * 0.6) }
@@ -2054,24 +2073,40 @@ export class MatchSimulation implements AIActions {
   }
 
   /**
-   * `nearest` defensive switching: while defending, control follows the outfield player nearest the
-   * ball, with distance hysteresis and a cooldown so it never flickers. A manual switch pauses it.
+   * Automatic defensive switching while defending (a manual switch pauses it; a cooldown stops flicker).
+   * - `nearest`: control follows the defender best placed to stop the ball: nearest to where it is
+   *   going, a defender left behind it (beaten) counting as further away.
+   * - `assisted`: besides on their pass or on a lost ball, control moves once the controlled player has
+   *   been beaten and a defender goal-side of the ball is clearly better placed.
    */
   private updateNearestDefenderSwitch(): void {
     const s = this.state
-    if (s.control.defensiveSwitch !== 'nearest' || s.controlledId === null) return
+    const mode = s.control.defensiveSwitch
+    if (mode === 'manual' || s.controlledId === null) return
     if (s.autoSwitchCooldown > 0 || s.autoSwitchHold > 0 || !this.humanDefending()) return
     const current = this.player(s.controlledId)
     if (current.action === 'tackle') return
-    // A pass of theirs on its way: the defender nearest where it goes (he is the one to get there).
+    // A pass of theirs on its way: where it goes (the receiver); otherwise where the ball is going.
     const b = s.ball
     const to = b.ownerId === null && b.intendedReceiverId !== null ? this.player(b.intendedReceiverId) : null
-    const target = to && to.team !== s.humanTeam ? to.pos : b.pos
+    const mover = b.ownerId !== null ? this.player(b.ownerId) : null
+    const vel = mover ? mover.vel : b.vel
+    const target =
+      to && to.team !== s.humanTeam
+        ? to.pos
+        : { x: b.pos.x + vel.x * SWITCHING.lead, y: b.pos.y + vel.y * SWITCHING.lead }
+    const goal = { x: 0, y: -s.teams[s.humanTeam!].attackDir * COURT.halfLength }
+    const ballToGoal = dist(b.pos, goal)
+    const beaten = (p: PlayerState) => dist(p.pos, goal) > ballToGoal + 0.3
+    const score = (p: PlayerState) => dist(p.pos, target) + (beaten(p) ? SWITCHING.beatenPenalty : 0)
+    if (mode === 'assisted' && !beaten(current)) return
+    const margin = mode === 'assisted' ? SWITCHING.assistedMargin : SWITCHING.nearestHysteresis
     let best: PlayerState | null = null
-    let bestD = dist(current.pos, target) - SWITCHING.nearestHysteresis
+    let bestD = score(current) - margin
     for (const p of s.players) {
       if (p.team !== s.humanTeam || p.role === 'GK' || p.id === current.id) continue
-      const d = dist(p.pos, target)
+      if (mode === 'assisted' && beaten(p)) continue
+      const d = score(p)
       if (d < bestD) {
         bestD = d
         best = p
