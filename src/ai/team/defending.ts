@@ -45,7 +45,12 @@ export function pickBallWinner(state: MatchState, team: TeamId): number | null {
     const meet = loose ? meetBall(state, p).time : Infinity
     let t = meet < Infinity ? meet : estimateTimeToReach(p, target)
     // The current presser keeps the job unless someone is clearly faster (no flicker between two).
-    if (p.aiState === 'press' || p.aiState === 'chase') t -= 0.3
+    // Near our goal a presser who is on the carrier stays on him: a handover there leaves the
+    // shooter free while the two defenders swap men (the man near him is for the others).
+    const pressing = p.aiState === 'press' || p.aiState === 'chase'
+    const engaged =
+      pressing && owner !== null && dist(target, ownGoal) < NEAR_GOAL_MARKING && dist(p.pos, owner.pos) < 2.5
+    if (pressing) t -= engaged ? 1.2 : 0.3
     if (preferGoalSide && dist(p.pos, ownGoal) > dist(target, ownGoal) - 0.5) t += 1.0
     // Near our goal the fixo does not leave a man he is marking in front of goal to press the ball
     // (unless he is the last man: then he must).
@@ -53,7 +58,8 @@ export function pickBallWinner(state: MatchState, team: TeamId): number | null {
     const drole = defensiveRole(state, p)
     // The last man does not go up to press the ball outside his area (an ala or the pivot does).
     if (drole === 'FIXO' && owner && dist(target, ownGoal) > 15 && steadyDefence(state, team)) t += 0.9
-    if (drole === 'FIXO' && owner && dist(target, ownGoal) < 16 && fixoHasMan(state, p, owner.id)) t += 0.8
+    if (drole === 'FIXO' && owner && !engaged && dist(target, ownGoal) < 16 && fixoHasMan(state, p, owner.id))
+      t += 0.8
     // The pivot holds the middle and his man; the alas press the carrier. Only a carrier with his
     // back to our goal (facing his own) is the pivot's to press: he closes the pass back.
     // The pivot presses a carrier in the middle (he is the one there); out on a wing the ala on that
@@ -135,6 +141,23 @@ export function markingPosition(state: MatchState, p: PlayerState, pressing: (nu
   const middle = { x: a.pos.x * 0.3, y: (a.pos.y + ownGoal.y) / 2 }
   mark = { x: mark.x + (middle.x - mark.x) * away, y: mark.y + (middle.y - mark.y) * away }
   mark = denyPivotLane(state, p, a, mark)
+  // Their pivot within reach of our goal (or a pass on its way to him there): his marker goes up with
+  // him and does not sit back on the area line. How close varies from one spell of possession to the
+  // next — at times tight on his back, at times a step late (room to turn) — but never further than
+  // PIVOT_MARK.maxGap. Deterministic: from the possession's start tick and the defender.
+  const passToHim =
+    state.ball.ownerId === null &&
+    state.ball.intendedReceiverId === a.id &&
+    state.ball.lastTouchTeam !== p.team
+  // (Inside `PIVOT_MARK.closeIn` he is a man in front of our goal: marked tight as below.)
+  const pivotToGoal = dist(a.pos, ownGoal)
+  if ((isPivot || passToHim) && pivotToGoal < PIVOT_MARK.followFrom && pivotToGoal >= PIVOT_MARK.closeIn) {
+    const lag = ((((state.possessionSinceTick * 7 + p.id * 13) % 10) + 10) % 10) / 9
+    const gap = PIVOT_MARK.tight + (PIVOT_MARK.late - PIVOT_MARK.tight) * lag
+    const behind = addScaled(a.pos, normalize(sub(ownGoal, a.pos)), gap)
+    // (Tight: fronting him a little on the ball side as before.)
+    return lag < 0.35 ? mark : addScaled(behind, normalize(sub(ball, behind)), 0.15)
+  }
   // A man in front of our goal is followed even outside the zone.
   if (dist(a.pos, ownGoal) < 9) return mark
   const off = sub(mark, anchor)
@@ -318,6 +341,8 @@ export const TWO_V_ONE = {
   coverDistance: 9.8,
   markDistance: 8,
   maxDistance: 20,
+  /** A second defender this close (m) to the carrier makes it a 2 v 2, not a 2 v 1. */
+  helperDistance: 3,
 } as const
 
 export interface TwoVersusOne {
@@ -343,6 +368,18 @@ export function twoVersusOne(state: MatchState, team: TeamId): TwoVersusOne | nu
     (q) => q.team === team && q.role !== 'GK' && dist(q.pos, ownGoal) < carrierToGoal + 0.4,
   )
   if (goalSide.length !== 1) return null
+  // A second defender right on the carrier (just behind him) is still in it: that is a 2 v 2, where
+  // the man on the ball stays on him (handing him over there left the shooter free).
+  if (
+    state.players.some(
+      (q) =>
+        q.team === team &&
+        q.role !== 'GK' &&
+        q.id !== goalSide[0]!.id &&
+        dist(q.pos, carrier.pos) < TWO_V_ONE.helperDistance,
+    )
+  )
+    return null
   let mate: PlayerState | null = null
   for (const m of state.players) {
     if (m.team !== carrier.team || m.id === carrier.id || m.role === 'GK') continue
@@ -393,6 +430,17 @@ function fixoHasMan(state: MatchState, fixo: PlayerState, carrierId: number): bo
   return false
 }
 
+/**
+ * Marking their pivot near our goal: followed while he is within `followFrom` m of our goal (but not
+ * yet inside `closeIn`, where every man is marked tight), standing
+ * between `tight` and `late` m goal-side of him (varies per spell of possession), never more than
+ * `maxGap` m off.
+ */
+export const PIVOT_MARK = { followFrom: 18, closeIn: 10, tight: 1.1, late: 4, maxGap: 5 } as const
+
+/** Within this distance (m) of our goal a defender keeps the man (or the carrier) he has: no swapping. */
+export const NEAR_GOAL_MARKING = 12
+
 /** One-to-one marking assignment for a defending team: defender id -> opponent id. */
 export function markingAssignment(
   state: MatchState,
@@ -414,6 +462,7 @@ export function markingAssignment(
   // pairing that already exists is kept unless another is clearly better (no swapping men to and fro).
   const steady = steadyDefence(state, team)
   const over = overloadedWing(state, team)
+  const ownGoal = { x: 0, y: -dir * COURT.halfLength }
   const pairCost = (i: number, j: number): number => {
     const d = defenders[i]!
     const o = attackers[j]!
@@ -432,6 +481,8 @@ export function markingAssignment(
     const up = (o.pos.y - anchors[i]!.y) * dir
     if (dr === 'FIXO' && steady && up > 2) c += (up - 2) * 0.9
     if (d.aiMarkId === o.id) c -= steady ? 1 : 1.5
+    // Near our goal men are no longer swapped: whoever has a man there stays with him.
+    if (d.aiMarkId === o.id && dist(o.pos, ownGoal) < NEAR_GOAL_MARKING) c -= 4
     return c
   }
   // Brute force over assignments (at most 4 x 4 = 24 permutations): minimum total cost.

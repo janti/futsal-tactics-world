@@ -421,6 +421,64 @@ describe('2 v 1 against the last defender', () => {
     expect(d(def.pos, mate)).toBeLessThan(1.6)
     expect(gk.pos.y - -20).toBeGreaterThan(3) // well off his line, towards the ball
   })
+
+  it('2 v 2 near goal (a second defender right behind the carrier): the man on the ball stays on him', () => {
+    const carrier = { x: 1.5, y: -11 } // 9 m out
+    const mate = { x: -3, y: -12 }
+    const { sim, s } = openPlay(4, carrier)
+    sim.player(1).pos = { x: 1.3, y: -12.2 } // fixo on the ball, goal-side
+    let presser = 0
+    let away = 0
+    hold(
+      sim,
+      { 7: carrier, 8: mate, 4: { x: 1.6, y: -9.2 }, 2: { x: -3, y: 2 }, 3: { x: 3, y: 2 } },
+      1.5,
+      () => {
+        const fixo = sim.player(1)
+        if (fixo.aiState === 'press' || fixo.aiState === 'chase') presser++
+        if (d(fixo.pos, carrier) > 2.5) away++
+      },
+    )
+    // (Before: a "2 v 1" sent the fixo over to the second attacker and the pivot came round to the
+    // carrier, leaving him a free shot.)
+    expect(s.phase).toBe('play')
+    expect(presser).toBeGreaterThan(TICK_RATE * 1.2)
+    expect(away).toBe(0)
+  })
+})
+
+describe('their pivot 15 m from our goal', () => {
+  it('his marker goes up with him: never more than 5 m off, sometimes tight, sometimes a step late', () => {
+    const gaps: number[] = []
+    for (const k of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+      const { sim, s } = openPlay(3, { x: 7, y: -2 }) // carrier 7 out wide
+      s.possessionSinceTick = s.tick - k * 3 // a different spell of possession each time
+      let worst = 0
+      let sum = 0
+      let n = 0
+      hold(
+        sim,
+        { 7: { x: 7, y: -2 }, 6: { x: -6, y: 0 }, 8: { x: 0, y: 6 }, 9: { x: 0.5, y: -5 } },
+        2.5,
+        () => {
+          const mk = s.players.find((p) => p.team === 0 && p.aiMarkId === 9)
+          if (!mk || s.phase !== 'play') return
+          const g = d(mk.pos, sim.player(9).pos)
+          if (n++ > 60) {
+            worst = Math.max(worst, g)
+            sum += g
+          }
+        },
+      )
+      if (n < 100) continue
+      // (Before: the fixo stayed on the area line, 6-8 m from him, and he turned freely.)
+      expect(worst).toBeLessThan(5)
+      gaps.push(sum / (n - 61))
+    }
+    expect(gaps.length).toBeGreaterThan(5)
+    expect(Math.min(...gaps)).toBeLessThan(2)
+    expect(Math.max(...gaps)).toBeGreaterThan(3)
+  })
 })
 
 describe('measured press and the middle', () => {

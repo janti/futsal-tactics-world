@@ -44,6 +44,11 @@ Later (split into tasks like these when the milestone starts):
 - [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances
 - [ ] M10 performance, compatibility, accessibility, localisation review, offline, deployment
 
+Gameplay fixes 2026-12-06 (done): keeper dive side, nobody pushed off the court at a free kick after the
+four seconds, semi-assisted passing, chip balance. To check in play: the chip balance (one measuring round only).
+Defence fixes 2026-12-06: no swapping men near goal, pivot followed 10-18 m out. Open: the keeper "grey blob"
+in the save animation was not reproduced (guard added); the pivot gap in play vs a human pivot needs a look.
+
 Known issues and technical debt: end of `TASKS.md` (from "## Known bugs"). The line there about many goals in
 AI vs AI is out of date, see the balance above.
 
@@ -80,3 +85,13 @@ AI vs AI is out of date, see the balance above.
 - A human keeper on the ball near his goal never plays or carries it back into it (`KEEPER_SAFETY`):
   a direction held from defending is mirrored to the court.
 - The computer plays forward when it is safe, and a computer defender is no wider than his legs.
+- Keeper dives: only caught off-centre for an accurate far-post shot; the near post is covered standing. The
+  save side is fixed at the save (`saveSide`), never read from where the ball is afterwards.
+- Semi-assisted pass with no teammate near the input is played like a manual one (charged pace, the teammate on
+  the line as receiver), never a soft ball to nobody: that made semi easier than assisted.
+- Chips (2026-12): a tap clears the head of an opponent 1.5-2.3 m away; a full press peaks about 4.4 m and goes
+  further and quicker than before; the chip pass is less accurate (`CHIP.passError`).
+- Near our goal (12 m) defenders do not swap men: a presser on the carrier stays on him, and a second defender
+  right behind the carrier (3 m) makes it a 2 v 2, not a 2 v 1 (the fixo used to leave the shooter).
+- Their pivot 10-18 m from our goal: his marker goes up with him, between tight and a step late per spell of
+  possession (`PIVOT_MARK`), never more than about 5 m off.

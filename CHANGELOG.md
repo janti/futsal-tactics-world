@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Defence near goal
+
+- Near the own goal defenders no longer swap men: the presser stays on the carrier, and a 2 v 2 with a defender
+  right behind the carrier is no longer treated as a 2 v 1 (which sent the man on the ball away).
+- Their pivot 10-18 m from goal is followed up by his marker, sometimes tight, sometimes a step late, never far.
+- The keeper's save pose can no longer get an invalid side (a missing value would hide the model).
+
+### Gameplay fixes
+
+- Keeper dives no longer flip to the wrong side (the side was read from the ball every frame, so a caught ball in
+  front of him mirrored the dive); a dive goes towards where the shot crosses the line (the far post).
+- At a free kick or kick-in by the touchline, players keeping 5 m from the ball (also the human taker whose four
+  seconds ran out) are no longer pushed off the court.
+- Semi-assisted pass with no teammate near the input: played along it at the charged pace with the teammate on
+  that line as the receiver (it was a soft ball to nobody that the computer never tried to cut out).
+- Chips rebalanced: a tap rises over the head of a nearby opponent, a full press is lower, longer and quicker,
+  and the chip is less accurate.
+
 ### Fouls and direct free kicks
 
 - Challenges can be fouls: a failed tackle now and then, a ball won in close contact or an even race for

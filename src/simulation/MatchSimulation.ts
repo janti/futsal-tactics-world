@@ -64,7 +64,7 @@ import {
 } from './SimulationConfig'
 import { DEFAULT_CONTROL_OPTIONS, type ControlOptions } from './ControlOptions'
 import { DEFAULT_RULES, emptyStats, type MatchRules } from './MatchRules'
-import { clampRestartAim, restartInward, restartTakerSpot } from './RestartGeometry'
+import { clampRestartAim, restartInward, restartRingSpot, restartTakerSpot } from './RestartGeometry'
 
 export interface MatchSetup {
   seed: number
@@ -402,9 +402,9 @@ export class MatchSimulation implements AIActions {
       target = addScaled(receiver.pos, receiver.vel, 0.4)
       length = dist(s.ball.pos, target)
     }
-    const apex = CHIP.minApex + (CHIP.maxApex - CHIP.minApex) * Math.pow(pw, 0.9)
+    const apex = CHIP.minApex + (CHIP.maxApex - CHIP.minApex) * pw
     const vel = lobVelocity(s.ball.pos, target, apex, 0.85)
-    const err = this.rng.gaussian() * attr(p.profile.attributes.passing, CHIP.error[0], CHIP.error[1])
+    const err = this.rng.gaussian() * attr(p.profile.attributes.passing, CHIP.passError[0], CHIP.passError[1])
     const h = fromAngle(Math.atan2(vel.y, vel.x) + err, Math.hypot(vel.x, vel.y))
     this.kick(p, h, vel.vz, 0, 'pass')
     s.ball.intendedReceiverId = receiver ? receiver.id : null
@@ -1384,6 +1384,17 @@ export class MatchSimulation implements AIActions {
     const farPost = Math.sign(crossX) !== Math.sign(startX) && Math.abs(crossX) > 0.9
     gk.saveDive = b.isShot && offCentre && farPost && Math.abs(crossX - startX) > 1.4 && b.z < 1.7
     gk.shotStartX = null
+    // The side of the save in his own frame (+1 = his left), fixed now: once the ball is caught it sits
+    // in front of him (or a parry sends it away) and must not flip the dive to the other side.
+    // A dive goes towards where the shot crosses the line (the far post).
+    const sideX = (gk.saveDive ? crossX : b.pos.x) - gk.pos.x
+    const sideY = gk.saveDive ? 0 : b.pos.y - gk.pos.y
+    const fwdX = Math.cos(gk.facing)
+    const fwdY = Math.sin(gk.facing)
+    // Mostly the ball's side of his body; at his body, the side it is heading to (the far post in a dive).
+    const local = sideX * fwdY - sideY * fwdX
+    const heading = b.vel.x * fwdY - b.vel.y * fwdX
+    gk.saveSide = (Math.abs(local) > 0.12 ? local : heading || local) >= 0 ? 1 : -1
     // A placed low shot into the corner (a tap): reaching it is harder (the further he has to
     // stretch, the less likely) and it cannot be held.
     if (b.isShot && b.shotPlaced && !longShot) p = clamp(p - 0.3 * reachFrac, 0.05, 0.995)
@@ -1846,13 +1857,13 @@ export class MatchSimulation implements AIActions {
     const radius = RESTART.opponentDistance
     for (const p of s.players) {
       if (p.team === r.team || p.role === 'GK') continue
-      const off = sub(p.pos, r.spot)
-      const d = len(off)
-      if (d >= radius) continue
-      const n = d > 1e-3 ? normalize(off) : { x: -Math.sign(r.spot.x) || 1, y: 0 }
-      // Out at walking pace, and no velocity towards the ball.
-      const step = Math.min(radius - d, 4 * DT)
-      p.pos = addScaled(p.pos, n, step)
+      if (dist(p.pos, r.spot) >= radius) continue
+      // Out at walking pace, and no velocity towards the ball. Straight away from the ball, but never
+      // over a touchline: a player behind a ball on the line (the taker whose four seconds ran out)
+      // was pushed metres off the court and left standing there.
+      const to = sub(restartRingSpot(p.pos, r.spot, radius, true), p.pos)
+      const n = normalize(to)
+      p.pos = addScaled(p.pos, n, Math.min(len(to), 4 * DT))
       const inward = p.vel.x * n.x + p.vel.y * n.y
       if (inward < 0) p.vel = { x: p.vel.x - n.x * inward, y: p.vel.y - n.y * inward }
     }
@@ -2117,6 +2128,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
         aiChallengeSide: 0,
         dribbleTouchTimer: 0,
         saveDive: false,
+        saveSide: 1,
         shotStartX: null,
         shotStartOut: null,
         aiSetPieceTimer: 0,

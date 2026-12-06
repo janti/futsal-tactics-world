@@ -104,6 +104,7 @@ describe('chip (the old through-pass key)', () => {
     let maxZ = 0
     let landed: Vec2 | null = null
     let zAtOpponent = -1
+    let zOverOpponent = -1
     let air = 0
     const from = -dir * 7.6
     for (let i = 0; i < TICK_RATE * 3 && !landed; i++) {
@@ -113,22 +114,36 @@ describe('chip (the old through-pass key)', () => {
       const along = (s.ball.pos.y - from) * dir
       // Height as it reaches his feet (half a metre in front of him).
       if (opponentAt !== undefined && zAtOpponent < 0 && along >= opponentAt - 0.5) zAtOpponent = s.ball.z
+      if (opponentAt !== undefined && zOverOpponent < 0 && along >= opponentAt) zOverOpponent = s.ball.z
       if (i > 3 && s.ball.z <= 0.001) landed = { ...s.ball.pos }
     }
-    return { maxZ, landedAt: landed ? (landed.y - from) * dir : 0, zAtOpponent, airTime: air / TICK_RATE }
+    return {
+      maxZ,
+      landedAt: landed ? (landed.y - from) * dir : 0,
+      zAtOpponent,
+      zOverOpponent,
+      airTime: air / TICK_RATE,
+    }
   }
 
-  it('a dink: a tap lifts it just over a leg; a full press goes high but not far, and slowly', () => {
+  it('a dink: a tap goes over a man close by and drops short; a full press goes high, not far, and slowly', () => {
+    // (Rebalanced 2026-12: a tap now rises over head height, 1.8-2.6 m, instead of staying under
+    // 1.8 m and landing within 4.5 m; a full press peaks a little lower, over 4.2 m instead of 4.5 m,
+    // and goes further, 9-15 m, so it is quicker over the ground.)
     const tap = chip(0)
     const full = chip(1)
-    expect(tap.maxZ).toBeGreaterThan(0.9)
-    expect(tap.maxZ).toBeLessThan(1.8)
-    expect(tap.landedAt).toBeLessThan(4.5)
-    expect(full.maxZ).toBeGreaterThan(4.5)
-    expect(full.landedAt).toBeGreaterThan(8)
-    expect(full.landedAt).toBeLessThan(14)
-    // Slow: in the air for about two seconds.
-    expect(full.airTime).toBeGreaterThan(1.7)
+    expect(tap.maxZ).toBeGreaterThan(1.8)
+    expect(tap.maxZ).toBeLessThan(2.6)
+    expect(tap.landedAt).toBeLessThan(5)
+    expect(full.maxZ).toBeGreaterThan(4.2)
+    expect(full.landedAt).toBeGreaterThan(9)
+    expect(full.landedAt).toBeLessThan(15)
+    expect(full.airTime).toBeGreaterThan(1.6)
+    expect(full.airTime).toBeLessThan(2.7)
+  })
+
+  it('a quick chip clears the head of an opponent two metres in front (it is not headed away)', () => {
+    for (const at of [1.6, 2.2]) expect(chip(0, at).zOverOpponent, `opponent at ${at} m`).toBeGreaterThan(1.8)
   })
 
   it('a quick chip goes over the leg of an opponent close in front (above his reach with the foot)', () => {

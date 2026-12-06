@@ -38,6 +38,19 @@ describe('passing assistance levels', () => {
     expect(semi.receiverId).toBe(2)
   })
 
+  it('semi with no teammate near the input: along it with the charged pace, never a soft ball to nobody', () => {
+    const s = state()
+    s.players[2]!.pos = { x: 2.4, y: 4.2 } // 30 degrees off: outside the semi cone, near the line
+    const passer = s.players[1]!
+    const soft = planPass(s, passer, { x: 0, y: 1 }, false, new SeededRandom(1), null, 'semi', 0)
+    const hard = planPass(s, passer, { x: 0, y: 1 }, false, new SeededRandom(1), null, 'semi', 1)
+    expect(Math.abs(angleDeg(soft.velocity) - 90)).toBeLessThan(6)
+    expect(soft.speed).toBeGreaterThan(9)
+    expect(hard.speed).toBeGreaterThan(soft.speed + 6)
+    // The teammate on that line is the receiver (he meets it; the defenders read it as a pass).
+    expect(soft.receiverId).toBe(2)
+  })
+
   it('manual goes exactly along the input and power sets the pace', () => {
     const s = state()
     s.players[2]!.pos = { x: 6, y: 6 }

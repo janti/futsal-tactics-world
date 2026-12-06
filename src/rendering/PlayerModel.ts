@@ -492,7 +492,9 @@ export class PlayerModel {
         break
       }
       case 'save': {
-        const side = p.saveSide // +1 = the model's left (+x), -1 = its right
+        // +1 = the model's left (+x), -1 = its right (never anything else: a missing value would turn
+        // every limb transform into NaN and the model would vanish, leaving only its shadow).
+        const side = p.saveSide < 0 ? -1 : 1
         const near = side > 0 ? this.armL : this.armR
         const far = side > 0 ? this.armR : this.armL
         if (p.saveDive) {

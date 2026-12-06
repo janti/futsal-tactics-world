@@ -3,6 +3,7 @@ import { TEAM_LIBRARY } from '../../src/data/teams'
 import { MatchSimulation, createInitialState } from '../../src/simulation/MatchSimulation'
 import { updatePlayerMovement } from '../../src/physics/PlayerPhysics'
 import { DT, TICK_RATE } from '../../src/simulation/SimulationConfig'
+import { facingToThreeYaw } from '../../src/core/coords'
 
 function outfield() {
   const s = createInitialState({ seed: 3, home: TEAM_LIBRARY[0]!, away: TEAM_LIBRARY[1]!, humanTeam: 0 })
@@ -74,10 +75,21 @@ describe('goalkeeper save style', () => {
     for (let i = 0; i < 60; i++) {
       sim.step()
       // A save attempt (parried or caught: a caught ball turns into 'receive' at once).
-      if (gk.action === 'save' || sim.drainEvents().some((e) => e.type === 'Save')) return gk.saveDive
+      if (gk.action === 'save' || sim.drainEvents().some((e) => e.type === 'Save')) {
+        // The dive side in the model frame (as the renderer reads it): towards the far post, and it
+        // stays put while he holds the ball afterwards.
+        const yaw = facingToThreeYaw(gk.facing)
+        const lx = (crossX - gk.pos.x) * Math.cos(yaw)
+        lastSide = { side: gk.saveSide, far: lx >= 0 ? 1 : -1 }
+        const side = gk.saveSide
+        for (let j = 0; j < 20; j++) sim.step()
+        if (gk.saveSide !== side) lastSide.side = 0
+        return gk.saveDive
+      }
     }
     return null
   }
+  let lastSide = { side: 0, far: 0 }
 
   it('from the middle he never dives: shots near him or into a corner are saved standing up', () => {
     const results = [1, 2, 3].flatMap((seed) => [save(seed, 0.4), save(seed, 1.3), save(seed, -1.3)])
@@ -90,6 +102,13 @@ describe('goalkeeper save style', () => {
     const dives = [1, 2, 3, 4].map((seed) => save(seed, -1.35, 1.1)).filter((x) => x !== null)
     expect(dives.length).toBeGreaterThan(0)
     expect(dives.some((x) => x === true)).toBe(true)
+  })
+
+  it('the dive goes towards the far post and keeps its side after the catch', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      if (save(seed, -1.35, 1.1) !== true) continue
+      expect(lastSide.side).toBe(lastSide.far)
+    }
   })
 })
 

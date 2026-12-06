@@ -184,10 +184,8 @@ export class PlayerRenderer {
       const shownSpeed = dt > 0 ? Math.hypot(dx, dy) / dt : 0
       const simSpeed = Math.hypot(b.vx, b.vy)
       const speed = shownSpeed > 20 ? simSpeed : shownSpeed * 0.5 + simSpeed * 0.5
-      // Direction of travel relative to the body (0 = forwards) and the ball's side in the model frame.
-      const yaw = m.root.rotation.y
+      // Direction of travel relative to the body (0 = forwards).
       const moveOff = simSpeed > 0.3 ? angleDiffRad(Math.atan2(b.vy, b.vx), facing) : 0
-      const lx = (curr.ball.x - b.x) * Math.cos(yaw) - (curr.ball.y - b.y) * Math.sin(yaw)
       m.animate(dt, {
         speed,
         moveOff,
@@ -198,7 +196,7 @@ export class PlayerRenderer {
         action: b.action,
         actionTime: b.actionTime,
         leftFooted: this.leftFooted[i]!,
-        saveSide: lx >= 0 ? 1 : -1,
+        saveSide: b.saveSide,
         holding: b.hasBall && curr.ball.inHands,
       })
       this.shadows[i]!.position.set(x, 0.004, y)

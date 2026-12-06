@@ -19,6 +19,8 @@ export interface PlayerSnapshot {
   sole: boolean
   sprint: boolean
   saveDive: boolean
+  /** Side of the current save in the keeper's frame (+1 = his left). */
+  saveSide: number
   /** At the goal celebration (arms up). */
   celebrating: boolean
 }
@@ -65,6 +67,7 @@ export function createSnapshot(state: MatchState): MatchSnapshot {
       sole: false,
       sprint: false,
       saveDive: false,
+      saveSide: 1,
       celebrating: false,
     })),
     controlledId: null,
@@ -102,6 +105,7 @@ export function writeSnapshot(state: MatchState, out: MatchSnapshot): void {
     s.sole = p.sole
     s.sprint = p.sprint
     s.saveDive = p.saveDive
+    s.saveSide = p.saveSide
     const c = state.celebration
     s.celebrating =
       c !== null && c.team === p.team && Math.hypot(p.pos.x - c.spot.x, p.pos.y - c.spot.y) < 2.6

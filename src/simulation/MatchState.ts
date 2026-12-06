@@ -95,6 +95,8 @@ export interface PlayerState {
   sole: boolean
   /** Goalkeeper's current save is a dive (far corner) rather than a standing parry. */
   saveDive: boolean
+  /** Goalkeeper: side of the current save in his own frame (+1 = his left, -1 = his right), fixed at the save. */
+  saveSide: number
   /** Goalkeeper: where he stood across the goal when the current shot was struck (null: no shot). */
   shotStartX: number | null
   /** Goalkeeper: how far off his line he stood when the current shot was struck (null: no shot). */

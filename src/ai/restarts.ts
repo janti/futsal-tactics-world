@@ -6,9 +6,9 @@ import { laneOpenness, predictPassTarget } from '../physics/PassingPhysics'
 import type { MatchState, PlayerState } from '../simulation/MatchState'
 import { COURT, PASS, RESTART } from '../simulation/SimulationConfig'
 import { dynamicAnchor } from './positioning/Formation'
-import { clampRestartAim, restartTakerSpot } from '../simulation/RestartGeometry'
+import { clampRestartAim, restartRingSpot, restartTakerSpot } from '../simulation/RestartGeometry'
 import { type AIActions, GOAL_CLEARANCE_ALA_DROP, kickoffAnchor, outsideClearanceArea } from './common'
-import { walkTo, keepDistance } from './movement'
+import { walkTo } from './movement'
 import { markingPosition } from './team/defending'
 import { setPieceRoutine } from './team/attacking'
 import { bestPassOption, passInterceptable } from './passing'
@@ -127,7 +127,9 @@ export function restartBehaviour(
       // Free kick near goal: the keeper stays on his line between the posts.
       target = { x: clamp(r.spot.x * 0.3, -1, 1), y: -dir * (COURT.halfLength - 0.4) }
     } else if (r.team !== p.team) {
-      target = keepDistance(target, r.spot, RESTART.opponentDistance + 0.3)
+      // (Next to a touchline the push away from the ball does not take him off the court; the goal
+      // line is handled below.)
+      target = restartRingSpot(target, r.spot, RESTART.opponentDistance + 0.3, false)
       // Pushed back over the own goal line (free kick on the area line): stand on the goal line
       // between the posts instead, which the rules allow.
       if (target.y * -dir > COURT.halfLength - 0.4)

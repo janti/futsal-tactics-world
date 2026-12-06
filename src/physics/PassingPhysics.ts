@@ -227,11 +227,20 @@ export function planPass(
   const attackDir = state.teams[passer.team].attackDir
   const a = passer.profile.attributes
   const pressure = pressureOn(state, passer)
-  if (assist === 'manual' && !forcedReceiver) {
+  const coneCos = assist === 'semi' ? PASS.semiAssistConeCos : PASS.assistConeCos
+  const chosen =
+    forcedReceiver ?? (assist === 'manual' ? null : chooseReceiver(state, passer, dir, coneCos, power))
+  // Semi-assisted with no teammate near the input: played like a manual pass (along the input, power
+  // from the hold, the teammate on that line flagged as the receiver). It used to roll out softly
+  // into space with no receiver at all: a weak ball that looked like a failed pass, and one the
+  // computer's defenders never read as a pass to cut out (the game felt easier than assisted).
+  if (!chosen && assist !== 'assisted') {
     // Manual: exactly along the input, power from the button hold. The teammate nearest the line
     // ahead is flagged as the receiver (he moves to meet it and control follows the ball).
     const aim = len(dir) > 0.2 ? normalize(dir) : fromAngle(passer.facing)
-    const speed = lerp(PASS.minSpeed, PASS.maxSpeed, clamp(power ?? PASS.manualDefaultPower, 0, 1))
+    // (Semi: a tap is still a firm ball, as an assisted tap is.)
+    const pw = clamp(power ?? PASS.manualDefaultPower, assist === 'semi' ? PASS.manualDefaultPower : 0, 1)
+    const speed = lerp(PASS.minSpeed, PASS.maxSpeed, pw)
     const sigma = PASS.maxAngleErrorRad * attr(a.passing, 1, 0.15) * (0.6 + pressure) * 0.8
     const velocity = fromAngle(angleOf(aim) + rng.gaussian() * sigma, speed)
     const reach = rollingReach(speed)
@@ -239,8 +248,7 @@ export function planPass(
     const target = addScaled(passer.pos, aim, reach)
     return { receiverId: receiver ? receiver.id : null, target, velocity, speed }
   }
-  const coneCos = assist === 'semi' ? PASS.semiAssistConeCos : PASS.assistConeCos
-  const receiver = forcedReceiver ?? chooseReceiver(state, passer, dir, coneCos, power)
+  const receiver = chosen
   let target: Vec2
   // The human player's charged pass: the longer the press, the firmer it arrives (along the floor).
   const charged =

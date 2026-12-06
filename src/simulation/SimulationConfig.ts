@@ -288,8 +288,8 @@ export const PASS = {
 
 /**
  * The chip (the through-pass button): a dink lifted with the toe — slow and high, not much power. A
- * quick tap lifts it just over an opponent's leg a couple of metres away; holding longer lifts it
- * higher (up to about 5.5 m), and only a little further.
+ * quick tap lifts it over an opponent a couple of metres away; holding longer lifts it
+ * higher (up to about 4.8 m) and further (see the chip balance note on CHIP).
  */
 /** The human player's pass along the floor to a teammate whose marker stands in its way. */
 export const MARKED_PASS = {
@@ -314,14 +314,22 @@ export const LOOSE_BALL = {
   lostFor: 0.6,
 } as const
 
+/**
+ * Chip balance (2026-12): a tap rises over the head (about 1.8 m) of an opponent 1.5-3 m away, not just
+ * over a leg (a low dink was headed or cut out unless the opponent stood right in front); a full press
+ * is a little lower than before and travels further, so the ball is quicker over the ground; the aim
+ * is less exact (`passError`) so it is not a sure way past the defence.
+ */
 export const CHIP = {
-  minApex: 1.3,
-  maxApex: 5.5,
-  minDistance: 3,
-  maxDistance: 13,
+  minApex: 2.3,
+  maxApex: 4.8,
+  minDistance: 4,
+  maxDistance: 14,
   chargeTime: 0.8,
-  /** Angular error (radians) from the passing attribute (worst..best). */
+  /** Angular error (radians) from the passing attribute (worst..best): lob shot, lofted through ball. */
   error: [0.08, 0.02] as const,
+  /** The chip pass's angular error (worst..best passing). */
+  passError: [0.1, 0.035] as const,
 } as const
 
 export const SHOT = {

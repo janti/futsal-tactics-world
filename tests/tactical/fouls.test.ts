@@ -3,6 +3,7 @@ import { TEAM_LIBRARY } from '../../src/data/teams'
 import { MatchSimulation } from '../../src/simulation/MatchSimulation'
 import { freeKickShot } from '../../src/ai/restarts'
 import type { Vec2 } from '../../src/core/math/vec2'
+import { COURT } from '../../src/simulation/SimulationConfig'
 import type { MatchEvent } from '../../src/simulation/Events'
 
 /**
@@ -77,6 +78,44 @@ describe('fouls', () => {
       return
     }
     throw new Error('no foul in 120 tackles from behind')
+  })
+
+  it('the free kick after a human taker lets the four seconds run out: nobody is pushed off the court', () => {
+    // A free kick next to a touchline (the human aims across the court, standing behind the ball
+    // outside the line) and one next to the goal line.
+    for (const at of [
+      { x: 9.7, y: 2 },
+      { x: -6, y: 19.5 },
+    ]) {
+      let timedOut = false
+      for (let seed = 1; seed <= 200 && !timedOut; seed++) {
+        const { sim, foul } = tackle(seed, at, true)
+        if (!foul) continue
+        const s = sim.state
+        s.humanTeam = 1
+        let worst = 0
+        for (let i = 0; i < 60 * 9 && s.restart; i++) {
+          const r = s.restart
+          if (r.team === 1) {
+            if (r.takerId !== null) s.controlledId = r.takerId
+            r.aimDir = Math.abs(at.x) > 8 ? { x: -Math.sign(at.x), y: 0 } : { x: 0, y: -Math.sign(at.y) }
+          }
+          sim.step()
+          if (sim.drainEvents().some((e) => e.type === 'RestartTimeout')) timedOut = true
+          // (From 1.5 s on: the fouler may first slide on over the line with the tackle.)
+          if (timedOut && i > 90)
+            for (const p of s.players)
+              if (p.id !== s.restart?.takerId)
+                worst = Math.max(
+                  worst,
+                  Math.abs(p.pos.x) - COURT.halfWidth,
+                  Math.abs(p.pos.y) - COURT.halfLength,
+                )
+        }
+        if (timedOut) expect(worst, `free kick at ${at.x}, ${at.y}`).toBeLessThan(0.3)
+      }
+      expect(timedOut).toBe(true)
+    }
   })
 
   it("not called in the offender's own penalty area (penalties come later), nor in a Lab drill", () => {
