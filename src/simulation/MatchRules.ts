@@ -35,6 +35,8 @@ export interface TeamStats {
   saves: number
   corners: number
   kickIns: number
+  /** Fouls committed. */
+  fouls: number
   /** Ticks in possession during open play (for the possession percentage). */
   possessionTicks: number
 }
@@ -49,6 +51,7 @@ export function emptyStats(): TeamStats {
     saves: 0,
     corners: 0,
     kickIns: 0,
+    fouls: 0,
     possessionTicks: 0,
   }
 }

@@ -13,6 +13,7 @@ const RESTART_KEYS: Record<string, TranslationKey> = {
   corner: 'hud.corner',
   goalClearance: 'hud.goalClearance',
   freeKick: 'hud.freeKick',
+  directFreeKick: 'hud.directFreeKick',
 }
 
 export function Hud() {

@@ -75,6 +75,9 @@ describe('loose ball between two opponents', () => {
     for (let i = 0; i < 120 && s.ball.ownerId === null; i++) {
       sim.step()
       if (s.ball.contest) contested = true
+      // (The race may end in a foul on the winner: contested too, a free kick to him.)
+      if (sim.drainEvents().some((e) => e.type === 'Foul'))
+        return { contested: true, winner: s.restart!.team }
     }
     return { contested, winner: s.ball.ownerId === null ? null : sim.player(s.ball.ownerId).team }
   }

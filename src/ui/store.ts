@@ -48,7 +48,8 @@ export interface HudState {
   score: [number, number]
   clock: number
   phase: MatchPhase
-  restartType: RestartType | null
+  /** A direct free kick shows as its own kind. */
+  restartType: RestartType | 'directFreeKick' | null
   half: 1 | 2
   controlledName: string | null
   controlledNumber: number | null

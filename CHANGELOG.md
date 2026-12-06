@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Fouls and direct free kicks
+
+- Challenges can be fouls: a failed tackle now and then, a ball won in close contact or an even race for
+  a loose ball more rarely, all far more often from behind and for a poor tackler. A direct free kick to the fouled team where it
+  happened (a goal straight from it counts; the computer shoots from within 12 m). About 3-5 fouls a team
+  in an AI match. "Foul!" on the HUD, fouls in the match statistics. Not called in the own penalty area
+  until penalties arrive (7.3), nor in a Lab drill.
+- Tests: the formation-gap test runs 20 matches instead of 10 (the fouls changed the random stream; limits
+  unchanged); a loose-ball race ending in a foul counts as contested.
+
 ### Runs on past the human pivot
 
 - When the human pivot keeps the ball, a teammate who has run up beside him does not stop there behind

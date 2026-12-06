@@ -48,6 +48,7 @@ import {
   DT,
   HANDS,
   KEEPER_SAFETY,
+  FOUL,
   PASS,
   CHIP,
   MARKED_PASS,
@@ -579,7 +580,7 @@ export class MatchSimulation implements AIActions {
     const s = this.state
     if (s.phase === 'restart' && s.restart?.ready) {
       // Play restarts only with the kick. The taker may not touch the ball again until someone else has.
-      s.indirectKickBy = s.restart.type === 'freeKick' ? p.id : null
+      s.indirectKickBy = s.restart.type === 'freeKick' && !s.restart.direct ? p.id : null
       s.phase = 'play'
       s.restart = null
       b.blockedTouchId = p.id
@@ -700,6 +701,11 @@ export class MatchSimulation implements AIActions {
         o.action = 'none'
         o.touchCooldown = success ? 0 : 0.35
         this.emit({ type: 'Tackle', tick: s.tick, playerId: o.id, success })
+        const chance =
+          FOUL.failedTackle *
+          (1 + (FOUL.fromBehind - 1) * this.behindness(o, owner)) *
+          attr(ta.tackling, FOUL.skill[0], FOUL.skill[1])
+        if (!success && this.tryFoul(o, owner, chance)) return
       } else {
         let rate = CONTROL.stealRate * ratio * (owner.sole ? 0.4 : 1)
         if (o.id === s.controlledId && o.sprint && len(o.vel) > CONTROL.chargeSpeed)
@@ -713,6 +719,14 @@ export class MatchSimulation implements AIActions {
           // Shielded: the dribbler's body is between the opponent and the ball.
           rate *= attr(oa.strength, CONTROL.shieldFactor[0], CONTROL.shieldFactor[1])
         success = this.rng.chance(rateToChance(rate, DT))
+        // A ball won in close contact is now and then a foul instead, mostly from behind.
+        if (success) {
+          const risk =
+            FOUL.contactSteal *
+            (FOUL.contactSide + (1 - FOUL.contactSide) * this.behindness(o, owner)) *
+            attr(ta.tackling, FOUL.skill[0], FOUL.skill[1])
+          if (this.tryFoul(o, owner, risk)) return
+        }
       }
       if (success) {
         owner.touchCooldown = 0.45
@@ -1236,6 +1250,13 @@ export class MatchSimulation implements AIActions {
     }
     const chance = clamp(0.5 + (quality(home) - quality(away)) / 120 + lead * 1.2, 0.15, 0.85)
     const loser = this.rng.chance(chance) ? away : home
+    // The man who loses the race for it now and then fouls the winner, mostly from behind.
+    const winner = loser === home ? away : home
+    const risk =
+      FOUL.looseBall *
+      (FOUL.contactSide + (1 - FOUL.contactSide) * this.behindness(loser, winner)) *
+      attr(loser.profile.attributes.tackling, FOUL.skill[0], FOUL.skill[1])
+    if (this.tryFoul(loser, winner, risk)) return
     b.contest = { loserId: loser.id, until: s.time + LOOSE_BALL.lostFor }
   }
 
@@ -1465,7 +1486,35 @@ export class MatchSimulation implements AIActions {
    * Start a restart. With `ballInFlight` (the ball has just gone out) the ball keeps its trajectory
    * off the court — to the boards and back — and is placed on the spot a moment later.
    */
-  private beginRestart(type: RestartType, team: TeamId, spot: Vec2, ballInFlight = false): void {
+  /** How much the opponent comes from behind the carrier: 0 from the front, 0.3 from the side, 1 from behind-side on. */
+  private behindness(o: PlayerState, owner: PlayerState): number {
+    const f = fromAngle(owner.facing)
+    const u = normalize(sub(o.pos, owner.pos))
+    return clamp(0.3 - (f.x * u.x + f.y * u.y), 0, 1)
+  }
+
+  /**
+   * A foul in a challenge with this chance: a direct free kick to the fouled player's team where it
+   * happened. Not called in the offender's own penalty area (the penalty comes with the accumulated
+   * fouls) nor in a Lab drill.
+   */
+  private tryFoul(o: PlayerState, victim: PlayerState, chance: number): boolean {
+    const s = this.state
+    if (s.drill || this.inOwnPenaltyArea(o, victim.pos) || !this.rng.chance(chance)) return false
+    const spot = this.freeKickSpot(o.team, victim.pos)
+    o.action = 'none'
+    this.emit({ type: 'Foul', tick: s.tick, offenderId: o.id, fouledId: victim.id, team: o.team, spot })
+    this.beginRestart('freeKick', victim.team, spot, false, true)
+    return true
+  }
+
+  private beginRestart(
+    type: RestartType,
+    team: TeamId,
+    spot: Vec2,
+    ballInFlight = false,
+    direct = false,
+  ): void {
     const s = this.state
     const b = s.ball
     s.phase = 'restart'
@@ -1502,6 +1551,7 @@ export class MatchSimulation implements AIActions {
       readyTimer: 0,
       ballPlaced: !ballInFlight,
       aimDir: restartInward(s, { type, spot, team }),
+      ...(direct ? { direct: true } : {}),
     }
     for (const p of s.players) p.buffered = null
     if (team === s.humanTeam) this.setControlled(taker.id)
@@ -2005,6 +2055,9 @@ export class MatchSimulation implements AIActions {
       case 'BallOut':
         if (e.restart === 'corner') st[e.team].corners++
         if (e.restart === 'kickIn') st[e.team].kickIns++
+        break
+      case 'Foul':
+        st[e.team].fouls++
         break
       default:
         break

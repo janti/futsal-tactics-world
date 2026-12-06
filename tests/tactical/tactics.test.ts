@@ -61,7 +61,8 @@ describe('team tactics in the match state', () => {
 function topGap(formation: TeamTactics['formation']): number {
   let gap = 0
   let n = 0
-  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+  // (20 matches: fouls changed the random stream and 10 left the 4-0 gap at the edge.)
+  for (let seed = 1; seed <= 20; seed++) {
     const m = sim([{ formation }], seed)
     const s = m.state
     for (let i = 0; i < TICK_RATE * 90; i++) {
@@ -97,7 +98,7 @@ describe('formations', () => {
     expect(g40).toBeLessThan(2.8)
     // (The rotation runners come up close to the pivot between cycles: the gap is smaller than it was.)
     expect(g31).toBeGreaterThan(g40 * 1.7)
-  }, 60000)
+  }, 120000)
 
   it('2-2 defends in a box: two in front, two behind, one of each pair on either side', () => {
     const ball = { x: 0, y: 6 }

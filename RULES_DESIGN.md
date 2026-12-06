@@ -98,6 +98,19 @@ the official booklet and its summary of changes. Data in `src/rules/RulesEdition
   option. A half ends the instant the clock reaches zero (a ball in flight does not count after the
   signal in this prototype). No extra time or penalties in Quick Match (draws stand).
 
+### Fouls and free kicks (7.2)
+
+- A failed tackle is a foul now and then, a ball won in close contact more rarely, and the loser of an
+  even race for a loose ball now and then fouls the winner; all far more often from behind and for a
+  poor tackler (`FOUL` in `SimulationConfig.ts`). About 3-5 fouls a
+  team in an AI match (the user's choice; the computer never tackles, so most come from contact).
+- A foul gives the fouled team a direct free kick where it happened (`restart.direct`): a goal straight
+  from it counts; opponents 4 m away; 4 s to take it, late: an indirect free kick to the opponents. The
+  computer shoots from within 12 m at a fair angle, to the side away from the keeper; otherwise it plays
+  it like any free kick. The HUD says "Foul!" and "Direct free kick"; fouls are in the match statistics.
+- Not yet: fouls in the offender's own penalty area are not called (the penalty arrives in 7.3 with
+  the accumulated fouls), no advantage, no cards, no wall rules. No fouls in a Lab drill.
+
 ### Known arcade simplifications
 
 - Goalkeepers hold the ball at their feet; no hand-handling restrictions, four-second rule or

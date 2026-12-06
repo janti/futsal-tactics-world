@@ -26,6 +26,14 @@ export function restartBehaviour(
       // Kick-in / corner / kick-off: the ball must be kicked, never dribbled. Pick a pass in time.
       p.moveIntent = { x: 0, y: 0 }
       p.aiHoldTimer += dt
+      // Direct free kick in range: straight at goal, to the side away from the keeper.
+      const shot = r.type === 'freeKick' && r.direct ? freeKickShot(state, p, r.spot) : null
+      if (shot) {
+        r.aimDir = clampRestartAim(state, r, shot)
+        const inPlace = dist(p.pos, restartTakerSpot(state, r)) < 0.15
+        if ((p.aiHoldTimer >= 0.7 && inPlace) || r.readyTimer > 2.8) actions.shoot(p, r.aimDir, 0.95)
+        return
+      }
       let best = bestPassOption(state, p, rng)
       // Set-piece routine: once the movement has started, play the most open of the three runners
       // (the short man first, then the pivot coming out, then the deep man).
@@ -131,4 +139,18 @@ export function restartBehaviour(
   p.aiTarget = target
   walkTo(p, target, dist(p.pos, target) > 6)
   p.faceTarget = dist(p.pos, target) < 3 ? state.ball.pos : null
+}
+
+/** Direct free kicks are shot from at most this far (m), and not from a tighter angle than this. */
+export const FREE_KICK_SHOT = { range: 12, minFacing: 0.55, postAim: 1.1 } as const
+
+/** The direction of a direct free-kick shot, or null when it is too far or too wide to shoot. */
+export function freeKickShot(state: MatchState, p: PlayerState, spot: Vec2): Vec2 | null {
+  const dir = state.teams[p.team].attackDir
+  const goalY = dir * COURT.halfLength
+  const d = Math.hypot(spot.x, goalY - spot.y)
+  if (d > FREE_KICK_SHOT.range || ((goalY - spot.y) * dir) / d < FREE_KICK_SHOT.minFacing) return null
+  const keeper = state.players.find((q) => q.team !== p.team && q.role === 'GK')
+  const side = keeper && Math.abs(keeper.pos.x) > 0.15 ? -Math.sign(keeper.pos.x) : -Math.sign(spot.x) || 1
+  return sub({ x: side * FREE_KICK_SHOT.postAim, y: goalY }, spot)
 }

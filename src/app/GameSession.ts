@@ -458,6 +458,8 @@ export class GameSession {
       } else if (e.type === 'MatchFinished') {
         this.input.reset()
         ui.setResult(this.summary())
+      } else if (e.type === 'Foul') {
+        ui.showFlash({ key: 'hud.foul', until: performance.now() + 1500, info: true })
       } else if (e.type === 'KeeperHoldTimeout') {
         ui.showFlash({ key: 'hud.keeperHoldTimeout', until: performance.now() + 1800, info: true })
       } else if (e.type === 'ClearanceRetaken') {
@@ -505,7 +507,7 @@ export class GameSession {
       clock: this.shownClock(),
       half: s.half,
       phase: s.phase,
-      restartType: s.restart?.type ?? null,
+      restartType: s.restart?.direct ? 'directFreeKick' : (s.restart?.type ?? null),
       score: [s.score[0], s.score[1]],
       controlledName: c ? [c.profile.firstName, c.profile.lastName].filter(Boolean).join(' ') : null,
       controlledNumber: c ? c.profile.shirtNumber : null,

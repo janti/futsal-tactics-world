@@ -25,6 +25,8 @@ export type MatchEvent =
   | { type: 'Tackle'; tick: number; playerId: number; success: boolean }
   | { type: 'GoalScored'; tick: number; team: TeamId; scorerId: number | null; score: [number, number] }
   | { type: 'BallOut'; tick: number; restart: RestartType; team: TeamId; spot: Vec2 }
+  /** A foul by `offenderId` (of `team`) on `fouledId`: a direct free kick to the other team at `spot`. */
+  | { type: 'Foul'; tick: number; offenderId: number; fouledId: number; team: TeamId; spot: Vec2 }
   | { type: 'PossessionChanged'; tick: number; team: TeamId | null }
   | { type: 'PlayerSwitched'; tick: number; playerId: number }
   | { type: 'PlayResumed'; tick: number }

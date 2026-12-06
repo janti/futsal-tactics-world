@@ -17,6 +17,7 @@ const ROWS: Row[] = [
   ['stats.saves', (s) => String(s.saves)],
   ['stats.corners', (s) => String(s.corners)],
   ['stats.kickIns', (s) => String(s.kickIns)],
+  ['stats.fouls', (s) => String(s.fouls)],
 ]
 
 /** Score, goals (scorer and assist) and team statistics: shared by half-time and full time. */

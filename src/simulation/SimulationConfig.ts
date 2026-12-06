@@ -144,6 +144,26 @@ export const HANDS = {
 } as const
 
 /**
+ * Fouls in challenges (a direct free kick). A failed tackle is a foul with `failedTackle` chance, more
+ * from behind the carrier and for a poor tackler; a ball won in close contact is a foul instead with up
+ * to `contactSteal` chance (`contactSide` of it from the side or the front), and the loser of an even
+ * race for a loose ball fouls the winner with up to `looseBall` chance. About 3-5 fouls a team in
+ * an AI match (the user's choice). Not called in the offender's own penalty area (the
+ * penalty arrives with the accumulated fouls) nor in a Lab drill.
+ */
+export const FOUL = {
+  failedTackle: 0.2,
+  /** Multiplier for a challenge straight from behind (from the side: 1). */
+  fromBehind: 2.5,
+  /** Multiplier from the tackling attribute (worst..best). */
+  skill: [1.5, 0.6] as const,
+  contactSteal: 0.7,
+  /** The loser of an even race for a loose ball fouls the winner with up to this chance. */
+  looseBall: 0.15,
+  contactSide: 0.3,
+} as const
+
+/**
  * A human keeper with the ball (often just switched to from a defender running back): a direction
  * held towards his own goal is not carried out near it. Kicks and throws aimed back are mirrored to
  * the court within `aimDepth` of his goal line; within `moveDepth` he does not step back with it.

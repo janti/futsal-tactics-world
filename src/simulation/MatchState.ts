@@ -237,6 +237,8 @@ export interface RestartInfo {
   ballPlaced: boolean
   /** AI set-piece routine: player ids for the short man, the pivot and the deep man (fixed once). */
   routineIds?: number[]
+  /** Free kick: direct (after a foul; a goal may be scored from it), else indirect. */
+  direct?: boolean
 }
 
 export type TeamPhase = 'attack' | 'transitionAttack' | 'defence' | 'transitionDefence' | 'setPiece' | 'dead'
