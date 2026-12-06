@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Closer press, end-of-half whistle and walk-off
+
+- The computer presses the carrier closer and sooner: tight from further out (mid 25 m, low 18 m), standing
+  off 1.6 m on the inside further up (was 3 m), sprinting in to 1.8 m. The Lab drill defence is unchanged.
+- A placeholder referee's whistle (Web Audio) at the end of a half and of the match; the players then jog off
+  at halfway on the bench side, and the break or result screen follows (`BREAK.walkOff`, 4.5 s).
+
 ### Defensive switching, keeper facing in a save
 
 - A shot or pass off one of the human team's outfield players (a block) gives him control, in every mode.

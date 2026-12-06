@@ -154,8 +154,13 @@ describe('passing quality', () => {
         a: st.players.find((q) => q.team === 0 && q.role === attRole)!,
       })
       const pairs = [mark('ALA_L', 'ALA_R'), mark('ALA_R', 'ALA_L'), mark('PIVOT', 'PIVOT')]
+      // (Nobody pressing him: their fixo held back, as the closer press would send him up now.)
+      const fixo = st.players.find((q) => q.team === 1 && q.role === 'FIXO')!
+      const fixoAt = { ...fixo.pos }
       let passed = false
       for (let i = 0; i < 60; i++) {
+        fixo.pos = { ...fixoAt }
+        fixo.vel = { x: 0, y: 0 }
         const c = st.players[carrier]!.pos
         for (const { d, a } of pairs) {
           const l = Math.hypot(c.x - a.pos.x, c.y - a.pos.y) || 1

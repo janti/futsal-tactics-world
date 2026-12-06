@@ -68,7 +68,10 @@ export const PRESSING = {
    * The carrier is pressed tightly (engaged) within this distance of the defending team's goal;
    * further out the presser stands off on the inside.
    */
-  engageDistance: { low: 15, mid: 22, high: 40 },
+  // (Was low 15, mid 22: the carrier had too much time.)
+  engageDistance: { low: 18, mid: 25, high: 40 },
+  /** Further out the presser stands off this far (m), on the inside: the middle stays closed. */
+  standOff: { low: 2.8, mid: 1.6, high: 1.6 },
   /** Highest point of the defensive block (top of the diamond), as team-relative depth 0..1. */
   blockTop: { low: 0.42, mid: 0.68, high: 0.82 },
   /** The last man of the diamond stays at most this high (a high press takes him up with it). */

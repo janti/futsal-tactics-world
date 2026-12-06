@@ -1,3 +1,4 @@
+import { PRESSING } from '../../simulation/Tactics'
 /** Off-ball decisions: press, chase, cover, support or attacking runs. */
 import { addScaled, dist, normalize, sub, type Vec2 } from '../../core/math/vec2'
 import type { MatchState, PlayerState } from '../../simulation/MatchState'
@@ -106,7 +107,8 @@ export function offBallDecision(
       }
       if (dist(owner.pos, ownGoal) > pressEngageDistance(state, p.team)) {
         // A low block stands off further (it waits for the carrier to come to it).
-        const standOff = state.teams[p.team].tactics.pressing === 'low' ? 4.5 : 3
+        const height = state.teams[p.team].tactics.pressing
+        const standOff = state.drill ? (height === 'low' ? 4.5 : 3) : PRESSING.standOff[height]
         const off = addScaled(owner.pos, toGoal, standOff)
         p.aiTarget = { x: off.x * 0.75, y: off.y }
         // Cover shadow: come at him from the side of their pivot, so the body blocks the pass into

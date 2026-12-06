@@ -51,7 +51,10 @@ export const RECOVER_TIME = 1.6
 export function pressEngageDistance(state: MatchState, team: TeamId): number {
   // A pressing trigger: go in tight wherever the ball is.
   if (pressTriggerActive(state, team)) return 60
-  return PRESSING.engageDistance[state.teams[team].tactics.pressing]
+  const h = state.teams[team].tactics.pressing
+  // (The Lab drill's passive defence keeps the earlier, looser press: it only shows the shape.)
+  if (state.drill) return { low: 15, mid: 22, high: 40 }[h]
+  return PRESSING.engageDistance[h]
 }
 
 /**

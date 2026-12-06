@@ -136,9 +136,10 @@ export function steer(state: MatchState, p: PlayerState): void {
     // A marker left behind by his man (a run, a change of pace) sprints to get back to him; their
     // pivot's marker stays right with him (the pass into the pivot is the one to stop).
     (p.aiState === 'cover' && d > (marksPivot(state, p) || tracksRunner(state, p) ? 0.8 : 2)) ||
-    // Pressers sprint in from afar (on a trigger from further) but not over the last metres — arriving
+    // Pressers sprint in (from 1.8 m; was 2.5 m: too much time on the ball) but not over the last metre — arriving
     // at full speed, the carrier just goes past.
-    (p.aiState === 'press' && (d > 2.5 || (d > 1.8 && pressTriggerActive(state, p.team)))) ||
+    (p.aiState === 'press' &&
+      (d > (state.drill ? 2.5 : 1.8) || (d > 1.2 && pressTriggerActive(state, p.team)))) ||
     d > 5 ||
     recovering ||
     showing
@@ -156,7 +157,8 @@ export function steer(state: MatchState, p: PlayerState): void {
       : legal
   walkTo(p, target, urgent)
   if (p.aiState === 'press' && d < 1.5) {
-    p.moveIntent = { x: p.moveIntent.x * 0.6, y: p.moveIntent.y * 0.6 }
+    const ease = state.drill ? 0.6 : 0.8
+    p.moveIntent = { x: p.moveIntent.x * ease, y: p.moveIntent.y * ease }
   }
   // Watch the ball while positioning or close to the play; on a longer run face where you are going
   // (no long sideways or backwards runs).

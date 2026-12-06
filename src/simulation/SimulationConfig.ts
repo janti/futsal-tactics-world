@@ -410,6 +410,18 @@ export const RESTART = {
   kickoffGrace: 6,
 } as const
 
+/**
+ * End of a half or of the match: after the whistle the players jog off the court at the halfway line on
+ * the bench side (sim x < 0) and wait there in two short lines; the break or result screen follows
+ * after `walkOff` seconds.
+ */
+export const BREAK = {
+  walkOff: 4.5,
+  jogSpeed: 6,
+  accel: 8,
+  exitX: -(COURT.halfWidth + 1.4),
+} as const
+
 export const SWITCHING = {
   /** Nearest-player mode: another player must be this much closer to the ball before control moves. */
   // (Was 1.0 m, 0.4 s and 1.5 s, sharing the button's cooldown: control came late or not at all.)

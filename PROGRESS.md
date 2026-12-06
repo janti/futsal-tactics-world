@@ -55,6 +55,8 @@ of 20 instead of 14-19). To check in play: the balance of pivot turns and fouls.
 Round 6 2026-12-06: defensive switching, keeper facing frozen in a save. Camera on an opponent's long pass: the
 controlled player's framing fades out with ball speed 5-10 m/s (`FAST_BALL`): frame centre now about 1.3 m
 ahead of the ball (was up to 3.2 m behind it with the defender left upfield).
+Round 7 2026-12-06: closer press, end-of-half whistle and walk-off. To check in play: whether the press is
+close enough (measured gain is moderate).
 
 Known issues and technical debt: end of `TASKS.md` (from "## Known bugs"). The line there about many goals in
 AI vs AI is out of date, see the balance above.
@@ -119,6 +121,12 @@ AI vs AI is out of date, see the balance above.
   `SWITCHING` 0.6 m / 0.25 s / 1 s (was 1 m / 0.4 s / 1.5 s); nearest mode aims at an opponent pass's receiver.
 - Keeper facing is frozen during the save pose (0.9 s dive, 0.55 s standing). Dives are still only for an
   off-centre keeper beaten towards the far post (measured: no near-post dives in 380 shots).
+- Closer press (2026-12-06): `PRESSING.engageDistance` low 18 / mid 25 (was 15 / 22), `PRESSING.standOff`
+  low 2.8 / mid 1.6 (was 4.5 / 3), pressers sprint in to 1.8 m (was 2.5 m) and ease off less. Measured (AI
+  matches, 3 x 4 min): nearest defender to the carrier 2.01 -> 1.81 m, more than 3 m away 19 % -> 16 %.
+- End of a half / the match: whistle (`src/audio/whistle.ts`, synthesised placeholder until real sounds), then
+  everybody jogs off at halfway on the bench side (x < 0), each team on its side of the timekeepers' table;
+  the break / result screen opens after `BREAK.walkOff` (4.5 s).
 - Corner gate (2026-12-06): the second gate man is on the penalty arc, 50° from the near post; the attacking
   deep man at a corner waits about 11 m out.
 - Shot charging: a tap (up to `SHOT.tapTime`) is the placed shot; any longer press is a driven shot whose

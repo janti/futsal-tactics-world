@@ -573,7 +573,8 @@ describe('measured press and the middle', () => {
     })
     const presser = sim.state.players.find((q) => q.team === 0 && q.aiState === 'press')!
     expect(presser).toBeDefined()
-    expect(d(presser.pos, sim.player(7).pos)).toBeGreaterThan(2)
+    // (The stand-off came down from 3 m to 1.6 m: the carrier had too much time. Still not diving in.)
+    expect(d(presser.pos, sim.player(7).pos)).toBeGreaterThan(1.2)
     expect(Math.abs(presser.pos.x)).toBeLessThan(6) // inside the carrier, towards the middle
     expect(presser.pos.y).toBeLessThan(6) // goal-side
   })

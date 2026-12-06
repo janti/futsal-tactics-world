@@ -245,7 +245,8 @@ test('quick match setup, half-time and the full-time result screen', async ({ pa
     window.__FTW__!.getState().clock = 0.2
   })
   await page.waitForFunction(() => window.__FTW__!.getState().phase === 'halftime')
-  await expect(page.getByTestId('half-time')).toBeVisible()
+  // (The half-time screen opens once the players have walked off, BREAK.walkOff after the whistle.)
+  await expect(page.getByTestId('half-time')).toBeVisible({ timeout: 10_000 })
   await page.getByTestId('second-half').click()
   await expect(page.getByTestId('half-time')).toBeHidden()
   await page.waitForFunction(() => window.__FTW__!.getState().half === 2, undefined, { timeout: 15_000 })

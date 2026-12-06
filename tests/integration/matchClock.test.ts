@@ -3,7 +3,7 @@ import { TEAM_LIBRARY } from '../../src/data/teams'
 import { presentationUpSign } from '../../src/camera/CameraController'
 import type { MatchEvent } from '../../src/simulation/Events'
 import { MatchSimulation } from '../../src/simulation/MatchSimulation'
-import { TICK_RATE } from '../../src/simulation/SimulationConfig'
+import { BREAK, COURT, TICK_RATE } from '../../src/simulation/SimulationConfig'
 
 function sim(halfLength: number, effectiveClock = true, humanTeam: 0 | null = null, seed = 5) {
   return new MatchSimulation({
@@ -113,5 +113,28 @@ describe('presentation orientation at half-time', () => {
     expect(presentationUpSign(0, [-1, 1], true, 1)).toBe(-1) // second half: view rotates
     expect(presentationUpSign(0, [-1, 1], false, 1)).toBe(1) // traditional: fixed view
     expect(presentationUpSign(null, [-1, 1], true, 1)).toBe(1)
+  })
+})
+
+describe('walking off after the whistle', () => {
+  it('at half-time and full time everybody leaves the court at halfway on the bench side', () => {
+    const m = sim(20)
+    let i = 0
+    for (; i < 120 * TICK_RATE && m.state.phase !== 'halftime'; i++) m.step()
+    expect(m.state.phase).toBe('halftime')
+    for (let k = 0; k < BREAK.walkOff * TICK_RATE - 1; k++) m.step()
+    expect(m.state.phase).toBe('halftime') // the break screen comes now: not yet the second half
+    for (const p of m.state.players) {
+      expect(p.pos.x).toBeLessThan(-COURT.halfWidth) // off the court on the bench side
+      expect(Math.abs(p.pos.y)).toBeLessThan(5.5) // at the halfway line (either side of the table)
+    }
+    // The second half still starts (players back in place for the kick-off).
+    for (let k = 0; k < 2 * TICK_RATE && m.state.half === 1; k++) m.step()
+    expect(m.state.half).toBe(2)
+    expect(m.state.players.every((p) => Math.abs(p.pos.x) <= COURT.halfWidth)).toBe(true)
+    runToEnd(m, 120)
+    expect(m.state.phase).toBe('fulltime')
+    for (let k = 0; k < BREAK.walkOff * TICK_RATE; k++) m.step()
+    expect(m.state.players.every((p) => p.pos.x < -COURT.halfWidth)).toBe(true)
   })
 })

@@ -11,7 +11,18 @@
  */
 import { angleDiff, attr, clamp, rateToChance } from '../core/math/scalar'
 import { SeededRandom, deriveSeed } from '../core/random/SeededRandom'
-import { add, addScaled, angleOf, dist, fromAngle, len, normalize, sub, type Vec2 } from '../core/math/vec2'
+import {
+  add,
+  addScaled,
+  angleOf,
+  clampLen,
+  dist,
+  fromAngle,
+  len,
+  normalize,
+  sub,
+  type Vec2,
+} from '../core/math/vec2'
 import {
   assistControlledPlayer,
   outsideClearanceArea,
@@ -47,6 +58,7 @@ import {
   BALL,
   CONTROL,
   COURT,
+  BREAK,
   DT,
   HANDS,
   KEEPER_SAFETY,
@@ -138,11 +150,9 @@ export class MatchSimulation implements AIActions {
       if (s.possessionTeam !== null) s.stats[s.possessionTeam].possessionTicks++
     }
     if (s.phase === 'fulltime') {
-      // Match over: players come to a stop, nothing else happens.
-      for (const p of s.players) {
-        p.moveIntent = { x: 0, y: 0 }
-        updatePlayerMovement(p, false, DT)
-      }
+      // Match over: the players walk off (see BREAK), nothing else happens.
+      s.phaseTimer += DT
+      this.walkOff()
       return
     }
     if (this.updateClock()) return
@@ -1620,11 +1630,9 @@ export class MatchSimulation implements AIActions {
     const s = this.state
     if (s.phase === 'halftime') {
       s.phaseTimer += DT
-      for (const p of s.players) {
-        p.moveIntent = { x: 0, y: 0 }
-        updatePlayerMovement(p, false, DT)
-      }
-      if (s.phaseTimer >= s.rules.halftimeBreak) this.startSecondHalf()
+      this.walkOff()
+      // (Not before they have walked off: the half-time screen comes after that.)
+      if (s.phaseTimer >= Math.max(s.rules.halftimeBreak, BREAK.walkOff + 0.3)) this.startSecondHalf()
       return true
     }
     const running = s.rules.effectiveClock ? s.phase === 'play' : true
@@ -1644,6 +1652,33 @@ export class MatchSimulation implements AIActions {
       this.emit({ type: 'MatchFinished', tick: s.tick, score })
     }
     return true
+  }
+
+  /**
+   * After the whistle at the end of a half or the match: everybody jogs off the court at the halfway
+   * line on the bench side and waits in a short line of his team there (beyond the run-off bounds, so
+   * moved here directly rather than by the player physics).
+   */
+  private walkOff(): void {
+    for (const p of this.state.players) {
+      const k = p.id % 5
+      // (Each team on its own side of the timekeepers' table, in front of the benches.)
+      const target = { x: BREAK.exitX - (k % 2) * 0.7, y: (p.team === 0 ? -1 : 1) * (2.2 + k * 0.6) }
+      const to = sub(target, p.pos)
+      const d = len(to)
+      const want = d > 0.05 ? Math.min(BREAK.jogSpeed, d * 2) : 0
+      const goal = d > 0.05 ? { x: (to.x / d) * want, y: (to.y / d) * want } : { x: 0, y: 0 }
+      const dv = clampLen(sub(goal, p.vel), BREAK.accel * DT)
+      p.vel = { x: p.vel.x + dv.x, y: p.vel.y + dv.y }
+      p.pos = { x: p.pos.x + p.vel.x * DT, y: p.pos.y + p.vel.y * DT }
+      if (len(p.vel) > 0.4) p.facing = Math.atan2(p.vel.y, p.vel.x)
+      else p.facing = 0 // waiting there, facing the court
+      p.moveIntent = { x: 0, y: 0 }
+      p.sprint = false
+      p.sole = false
+      p.faceTarget = null
+      p.action = 'none'
+    }
   }
 
   /** Second half: teams switch ends; the team that did not kick off the first half kicks off. */
