@@ -7,7 +7,7 @@ import { estimateTimeToReach } from '../physics/PlayerPhysics'
 import { laneOpenness, pressureOn } from '../physics/PassingPhysics'
 import { rollingLaunchSpeed } from '../physics/BallPhysics'
 import type { MatchState, PlayerState, TeamId } from '../simulation/MatchState'
-import { BALL, COURT, PASS } from '../simulation/SimulationConfig'
+import { BALL, COURT, PASS, RECEIVE } from '../simulation/SimulationConfig'
 import { difficultyFor, scoringValue, spaceAhead } from './common'
 
 /** Earliest point on the ball's path the player can reach (sampled prediction). */
@@ -57,7 +57,29 @@ export function receivePoint(state: MatchState, p: PlayerState): Vec2 {
   const meet = interceptPoint(state, p)
   const toBall = sub(state.ball.pos, p.pos)
   if (dist(meet, p.pos) < 0.6 && len(toBall) > 1.6) return addScaled(p.pos, normalize(toBall), 1)
+  // A man close by: he attacks the ball, aiming a little up its path rather than waiting where it
+  // will come (the defender stepping in front of him won every such ball).
+  if (passContested(state, p, meet)) {
+    const back = dist(ball.pos, meet)
+    if (back > 0.8)
+      return addScaled(meet, normalize(sub(ball.pos, meet)), Math.min(RECEIVE.attack, back * 0.4))
+  }
   return meet
+}
+
+/**
+ * An opponent's outfield player is near enough to the receiver or his meeting point to nip in. (Not
+ * in the Lab drill, and not when a marked-pass duel already gave the ball to the marker: that one
+ * keeps its odds, see MARKED_PASS.)
+ */
+export function passContested(state: MatchState, p: PlayerState, meet: Vec2): boolean {
+  const duel = state.ball.duel
+  if (state.drill || (duel && duel.receiverId === p.id && !duel.receiverWins)) return false
+  for (const o of state.players) {
+    if (o.team === p.team || o.role === 'GK') continue
+    if (Math.min(dist(o.pos, meet), dist(o.pos, p.pos)) < RECEIVE.contested) return true
+  }
+  return false
 }
 
 /**

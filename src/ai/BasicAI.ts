@@ -13,7 +13,7 @@ import { COURT } from '../simulation/SimulationConfig'
 import { type AIActions, difficultyFor, kickoffAnchor } from './common'
 import { steer, walkTo } from './movement'
 import { pickBallWinner, updateDefensiveTransitions, pickHelper } from './team/defending'
-import { interceptPoint, meetBall, receivePoint } from './passing'
+import { interceptPoint, meetBall, passContested, receivePoint } from './passing'
 import { carrierBehaviour } from './player/carrier'
 import { goalkeeperBehaviour } from './player/goalkeeper'
 import { offBallDecision } from './player/offBall'
@@ -152,8 +152,10 @@ export function assistControlledPlayer(state: MatchState, p: PlayerState): void 
     quickestToBall(state, p.team)?.id === p.id
   if (!toHim && !loose) return
   const meet = toHim ? receivePoint(state, p) : interceptPoint(state, p)
-  // (Beating his marker to it, or a ball not quite to him: at full speed.)
-  walkTo(p, meet, dist(meet, p.pos) > (ball.duel?.receiverWins || loose || missesHim(state, p) ? 0.6 : 2.5))
+  // (Beating his marker to it, a man close by, or a ball not quite to him: at full speed.)
+  const hurry =
+    ball.duel?.receiverWins || loose || missesHim(state, p) || (toHim && passContested(state, p, meet))
+  walkTo(p, meet, dist(meet, p.pos) > (hurry ? 0.6 : 2.5))
   p.faceTarget = ball.pos
 }
 

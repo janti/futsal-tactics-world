@@ -1,7 +1,7 @@
 import { angleDiff, attr, clamp, turnTowards } from '../core/math/scalar'
 import { angleOf, clampLen, dot, len, sub, type Vec2 } from '../core/math/vec2'
 import type { PlayerState } from '../simulation/MatchState'
-import { COURT, PLAYER, POST_X, POST_Y } from '../simulation/SimulationConfig'
+import { COURT, PLAYER, POST_X, POST_Y, RECEIVE } from '../simulation/SimulationConfig'
 
 /** Maximum speed the player is currently allowed, from attributes, sprint, ball and fatigue. */
 export function maxSpeedFor(p: PlayerState, hasBall: boolean, human = false): number {
@@ -34,6 +34,8 @@ export function updatePlayerMovement(
   pinned = 1,
   /** He is turning round into that man (`turningAgainst`). */
   turningIn = false,
+  /** A computer player going to meet a pass to him: he turns and gets going quicker (`RECEIVE`). */
+  receiving = false,
 ): void {
   const a = p.profile.attributes
   const intent = clampLen(p.moveIntent, 1)
@@ -44,7 +46,7 @@ export function updatePlayerMovement(
   const turnRate =
     attr(a.agility, PLAYER.turnRate[0], PLAYER.turnRate[1]) *
     (hasBall ? 0.85 * pinned : 1) *
-    (human ? PLAYER.humanTurnBoost : 1)
+    (human ? PLAYER.humanTurnBoost : receiving ? RECEIVE.turnBoost : 1)
   let desiredFacing = p.facing
   if (p.faceTarget) desiredFacing = angleOf(sub(p.faceTarget, p.pos))
   else if (intentLen > 0.15) desiredFacing = angleOf(intent)
@@ -96,7 +98,13 @@ export function updatePlayerMovement(
       : PLAYER.deceleration
     : attr(a.acceleration, PLAYER.acceleration[0], PLAYER.acceleration[1]) *
       (0.8 + 0.2 * p.stamina) *
-      (human ? (hasBall ? PLAYER.humanAccelBoostOnBall : PLAYER.humanAccelBoost) : 1)
+      (human
+        ? hasBall
+          ? PLAYER.humanAccelBoostOnBall
+          : PLAYER.humanAccelBoost
+        : receiving
+          ? RECEIVE.accelBoost
+          : 1)
   const step = clampLen(dv, accel * dt)
   p.vel = { x: p.vel.x + step.x, y: p.vel.y + step.y }
 

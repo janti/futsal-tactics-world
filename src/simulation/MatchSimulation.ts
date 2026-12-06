@@ -180,7 +180,16 @@ export class MatchSimulation implements AIActions {
       // passive defence, which never takes the ball either.)
       const pinned = owns && s.phase === 'play' && !s.drill ? pinnedTurnFactor(p, s.players) : 1
       const turningIn = pinned < 1 && s.players.some((o) => turningAgainst(p, o))
-      updatePlayerMovement(p, owns, DT, p.id === s.controlledId, pinned, turningIn)
+      // (A computer player meeting a ground pass of his team's attacks it: quicker turn and start.)
+      const receiving =
+        s.phase === 'play' &&
+        !s.drill &&
+        p.role !== 'GK' &&
+        s.ball.mode === 'free' &&
+        s.ball.intendedReceiverId === p.id &&
+        s.ball.lastTouchTeam === p.team &&
+        !s.ball.isShot
+      updatePlayerMovement(p, owns, DT, p.id === s.controlledId, pinned, turningIn, receiving)
     }
     resolvePlayerCollisions(s.players)
     resolveGoalCollisions(s.players)

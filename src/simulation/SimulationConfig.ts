@@ -314,6 +314,18 @@ export const PASS = {
  * higher (up to about 4.8 m) and further (see the chip balance note on CHIP).
  */
 /** The human player's pass along the floor to a teammate whose marker stands in its way. */
+/** Receiving a pass with an opponent close by: the receiver attacks the ball (user, 2026-12). */
+export const RECEIVE = {
+  /** An opponent within this (m) of the receiver or his meeting point makes the pass contested. */
+  contested: 3,
+  /** A contested receiver aims up to this far (m) up the ball's path from the meeting point. */
+  attack: 1.2,
+  /** A computer receiver of a pass on its way turns this much quicker (x the turn rate). */
+  turnBoost: 1.6,
+  /** ... and accelerates this much harder. */
+  accelBoost: 1.25,
+} as const
+
 export const MARKED_PASS = {
   /**
    * Marker within this distance (m) of the receiver. (Was 2: a defender a runner had just got past,

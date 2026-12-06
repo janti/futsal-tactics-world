@@ -135,6 +135,8 @@ AI vs AI is out of date, see the balance above.
   side and the lane to the ball's target (`MARKED_PASS.distance` 3, `lane` 2). Next: a human pivot's through
   ball to a computer ala running with a man goal-side is still won by the defender (0-5/20; the ala does not
   attack it).
+- Receivers attack the ball (2026-12-06, `RECEIVE`, `passContested`): done for passes to feet. Still open: a
+  through ball 3 m ahead of an ala with the defender on the inside goes to the defender every time (0/20).
 - Closer press (2026-12-06): `PRESSING.engageDistance` low 18 / mid 25 (was 15 / 22), `PRESSING.standOff`
   low 2.8 / mid 1.6 (was 4.5 / 3), pressers sprint in to 1.8 m (was 2.5 m) and ease off less. Measured (AI
   matches, 3 x 4 min): nearest defender to the carrier 2.01 -> 1.81 m, more than 3 m away 19 % -> 16 %.

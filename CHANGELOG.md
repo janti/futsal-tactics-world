@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Receivers attack the ball
+
+- With an opponent within 3 m, a receiver (computer or the human's automatic receive) sprints and meets the pass
+  up to 1.2 m up its path; a computer receiver also turns and accelerates quicker (`RECEIVE`). Measured
+  (pivot's ball to an ala with a man at his side, 320 cases): 122 -> 166 won by the ala.
+
 ### A runner can beat the man at his shoulder
 
 - A pass on the human's side (also a computer teammate's pass to him) to a man with a defender at his shoulder or
