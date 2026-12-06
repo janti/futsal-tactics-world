@@ -11,7 +11,7 @@ import { kickPositionLegal } from '../../src/simulation/RestartGeometry'
  * Team 1's carrier (id 7, attacking -y) at `at` facing up the court; team 0's defender (id 2) right
  * behind him (`behind`) or in front, tackling at once. Everybody else far away.
  */
-function tackle(seed: number, at: Vec2, behind: boolean, drill = false, fouls = 0) {
+function tackle(seed: number, at: Vec2, behind: boolean, drill = false, fouls = 0, speed = 0) {
   const sim = new MatchSimulation({ seed, home: TEAM_LIBRARY[0]!, away: TEAM_LIBRARY[1]!, humanTeam: null })
   const s = sim.state
   sim.step()
@@ -28,6 +28,8 @@ function tackle(seed: number, at: Vec2, behind: boolean, drill = false, fouls = 
   const def = sim.player(2)
   def.pos = behind ? { x: at.x + 0.5, y: at.y + 0.25 } : { x: at.x, y: at.y - 0.85 }
   def.facing = behind ? -Math.PI / 2 : Math.PI / 2
+  // (Running at him: towards the carrier.)
+  def.vel = { x: 0, y: behind ? -speed : speed }
   s.ball.ownerId = 7
   s.ball.mode = 'controlled'
   s.ball.pos = { x: at.x, y: at.y - 0.3 }
@@ -46,7 +48,8 @@ function tackle(seed: number, at: Vec2, behind: boolean, drill = false, fouls = 
     events.push(...sim.drainEvents())
   }
   const failed = events.some((e) => e.type === 'Tackle' && !e.success)
-  return { sim, foul: events.find((e) => e.type === 'Foul'), failed }
+  const reached = events.some((e) => e.type === 'Tackle')
+  return { sim, foul: events.find((e) => e.type === 'Foul'), failed, reached }
 }
 
 describe('fouls', () => {
@@ -63,6 +66,61 @@ describe('fouls', () => {
     // (Seeds 1-300: about 39 % of failed tackles from behind are fouls, 17 % from the front.)
     expect(f.behind).toBeGreaterThan(8)
     expect(f.behind / n.behind).toBeGreaterThan((f.front / n.front) * 1.3)
+  })
+
+  it('a tackle at full sprint into a carrier shielding the ball is a foul nearly always', () => {
+    const rate = (speed: number) => {
+      let n = 0
+      let f = 0
+      for (let seed = 1; seed <= 120; seed++) {
+        const r = tackle(seed, { x: 0, y: 0 }, true, false, 0, speed)
+        if (!r.reached) continue
+        n++
+        if (r.foul) f++
+      }
+      return { n, rate: f / n }
+    }
+    const sprint = rate(6.5)
+    const standing = rate(0)
+    expect(sprint.n).toBeGreaterThan(60)
+    expect(sprint.rate).toBeGreaterThan(0.75)
+    expect(standing.rate).toBeLessThan(sprint.rate - 0.2)
+  })
+
+  it('tackling a shielding carrier again and again is a foul by the second or third time', () => {
+    let runs = 0
+    let fouled = 0
+    for (let seed = 1; seed <= 60; seed++) {
+      const { sim, foul } = tackle(seed, { x: 0, y: 0 }, true)
+      if (foul) continue // (the first tackle was not called)
+      runs++
+      const s = sim.state
+      const def = sim.player(2)
+      const att = sim.player(7)
+      let called = false
+      for (let k = 0; k < 2 && !called; k++) {
+        // (He has the ball again, shielding it from the man on his back.)
+        s.ball.ownerId = 7
+        s.ball.mode = 'controlled'
+        s.ball.vel = { x: 0, y: 0 }
+        att.touchCooldown = 0
+        // He stays on the man's back; the next tackle as soon as allowed.
+        def.pos = { x: att.pos.x + 0.15, y: att.pos.y + 0.35 }
+        def.vel = { x: 0, y: 0 }
+        def.tackleCooldown = 0
+        def.touchCooldown = 0
+        att.facing = -Math.PI / 2
+        s.ball.pos = { x: att.pos.x, y: att.pos.y - 0.3 }
+        sim.tackle(def)
+        for (let i = 0; i < 6; i++) {
+          sim.step()
+          if (sim.drainEvents().some((e) => e.type === 'Foul')) called = true
+        }
+      }
+      if (called) fouled++
+    }
+    expect(runs).toBeGreaterThan(15)
+    expect(fouled / runs).toBeGreaterThan(0.75)
   })
 
   it('a foul: a direct free kick to the fouled team where it happened, counted for the offender', () => {

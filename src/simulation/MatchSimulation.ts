@@ -601,6 +601,11 @@ export class MatchSimulation implements AIActions {
     p.action = 'tackle'
     p.actionTime = 0
     p.tackleCooldown = PLAYER.tackleCooldown
+    // (Counted per carrier: the next tackle on another man starts a new run.)
+    const owner = this.state.ball.ownerId
+    p.tackleStreak = p.tackleStreakTimer > 0 && owner === p.tackleStreakOn ? p.tackleStreak + 1 : 1
+    p.tackleStreakOn = owner
+    p.tackleStreakTimer = FOUL.repeatWindow
   }
 
   private kick(p: PlayerState, vel: Vec2, vz: number, spin: number, action: 'pass' | 'shot'): void {
@@ -678,6 +683,8 @@ export class MatchSimulation implements AIActions {
     for (const p of s.players) {
       p.touchCooldown = Math.max(0, p.touchCooldown - DT)
       p.tackleCooldown = Math.max(0, p.tackleCooldown - DT)
+      p.tackleStreakTimer = Math.max(0, p.tackleStreakTimer - DT)
+      if (p.tackleStreakTimer === 0) p.tackleStreak = 0
       if (p.action !== 'none') {
         p.actionTime += DT
         const duration =
@@ -765,11 +772,7 @@ export class MatchSimulation implements AIActions {
         o.action = 'none'
         o.touchCooldown = success ? 0 : 0.35
         this.emit({ type: 'Tackle', tick: s.tick, playerId: o.id, success })
-        const chance =
-          FOUL.failedTackle *
-          (1 + (FOUL.fromBehind - 1) * this.behindness(o, owner)) *
-          attr(ta.tackling, FOUL.skill[0], FOUL.skill[1])
-        if (!success && this.tryFoul(o, owner, chance)) return
+        if (this.tryFoul(o, owner, this.tackleFoulChance(o, owner, success))) return
       } else {
         let rate = CONTROL.stealRate * ratio * (owner.sole ? 0.4 : 1)
         if (o.id === s.controlledId && o.sprint && len(o.vel) > CONTROL.chargeSpeed)
@@ -1589,6 +1592,31 @@ export class MatchSimulation implements AIActions {
    * Start a restart. With `ballInFlight` (the ball has just gone out) the ball keeps its trajectory
    * off the court — to the boards and back — and is placed on the spot a moment later.
    */
+  /**
+   * Foul chance of a tackle that reached the carrier (`FOUL`): a failed one now and then, a won one
+   * rarely; far more often from behind, at full speed, through a man shielding the ball (his body
+   * between the tackler and the ball) and for the second or third tackle on him in a row. A tackle at
+   * full sprint into a shielding carrier, or hacking at one again and again, is a foul nearly always.
+   */
+  private tackleFoulChance(o: PlayerState, owner: PlayerState, success: boolean): number {
+    const b = this.state.ball
+    const toBall = sub(b.pos, owner.pos)
+    const toOpp = sub(o.pos, owner.pos)
+    const shielded = len(toBall) <= CONTROL.touchReach + 0.2 && toBall.x * toOpp.x + toBall.y * toOpp.y < 0
+    const speed = clamp((len(o.vel) - FOUL.speed[0]) / (FOUL.speed[1] - FOUL.speed[0]), 0, 1)
+    const repeats = o.tackleStreak - 1 // (this tackle is already counted)
+    let chance =
+      (success ? FOUL.wonTackle : FOUL.failedTackle) *
+      (1 + (FOUL.fromBehind - 1) * this.behindness(o, owner)) *
+      (shielded ? FOUL.shielded : 1) *
+      (1 + FOUL.atSpeed * speed) *
+      (1 + FOUL.repeated * repeats) *
+      attr(o.profile.attributes.tackling, FOUL.skill[0], FOUL.skill[1])
+    if (shielded && speed >= 0.8) chance = Math.max(chance, FOUL.sprintIntoShield)
+    if (shielded && repeats >= 1) chance = Math.max(chance, FOUL.hacking[Math.min(repeats, 2) - 1]!)
+    return Math.min(chance, FOUL.max)
+  }
+
   /** How much the opponent comes from behind the carrier: 0 from the front, 0.3 from the side, 1 from behind-side on. */
   private behindness(o: PlayerState, owner: PlayerState): number {
     const f = fromAngle(owner.facing)
@@ -2464,6 +2492,9 @@ export function createInitialState(setup: MatchSetup): MatchState {
         stamina: 1,
         touchCooldown: 0,
         tackleCooldown: 0,
+        tackleStreak: 0,
+        tackleStreakTimer: 0,
+        tackleStreakOn: null,
         action: 'none',
         actionTime: 0,
         buffered: null,

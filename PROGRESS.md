@@ -151,6 +151,8 @@ AI vs AI is out of date, see the balance above.
   man in the middle a little deeper, one at the back post, keeper just in front of the near post; man-to-man
   once the ball is played.
 - Goal clearance: the whole attacking shape starts 0.75 m higher (`GOAL_CLEARANCE_LIFT`).
+- Tackle fouls (2026-12-06, the user): full sprint into a shielding carrier, or tapping tackle on him again
+  and again, is a foul (`FOUL.sprintIntoShield`, `FOUL.hacking`); measured 88 % and 86 % (standing 38 %).
 - Cards (7.4, 2026-12-06): rare, the user's choice (about 0.5-1 caution a team per AI match; measured 0.67
   cautions and 0.08 sendings-off a team, 6 matches). Decided from the foul, no random draw (`CARDS`). A
   sent-off player stays in `state.players` (ids are indexes) with `sentOff`, parked by the bench and skipped

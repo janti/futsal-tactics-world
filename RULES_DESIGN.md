@@ -112,6 +112,12 @@ the official booklet and its summary of changes. Data in `src/rules/RulesEdition
   the accumulated fouls), no advantage, no cards, no wall rules. No fouls in a Lab drill.
   (7.3: fouls in the own penalty area are now called, see below.)
 
+- **Stricter tackles (2026-12-06, the user):** a tackle's foul chance grows with the tackler's speed
+  (`FOUL.speed`, `atSpeed`), through a carrier shielding the ball (`shielded`) and with every further
+  tackle on the same carrier within 2.5 s (`repeated`, `repeatWindow`); a full sprint into a shielding
+  carrier is a foul at least 85 % of the time, the second / third tackle in a run on him 80 / 95 %
+  (`sprintIntoShield`, `hacking`). A won tackle may be a foul too (`wonTackle`). Only the human tackles.
+
 ### Accumulated fouls, DFKSAF and penalties (7.3)
 
 - Every foul is a direct-free-kick foul and counts in the offender's accumulated fouls

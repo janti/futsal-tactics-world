@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Stricter tackle fouls
+
+- A tackle's foul chance now counts the tackler's speed, a carrier shielding the ball and repeated tackles on
+  the same man (`FOUL`): a full sprint into a shielding carrier is a foul about 88 % of the time (standing
+  still 38 %), hacking at him again and again by the second or third tackle (86 %); a won tackle can be a foul.
+
 ### Cards and playing a man short (7.4)
 
 - Cautions for a reckless foul from behind or a last man stopping a promising attack; a sending-off for denying

@@ -105,6 +105,13 @@ export interface PlayerState {
   /** Seconds before this player can touch the ball again. */
   touchCooldown: number
   tackleCooldown: number
+  /**
+   * Tackles in a row on the same carrier (`FOUL.repeatWindow` apart at most) and the time left before
+   * the run is over: hacking at a man again and again is a foul sooner or later.
+   */
+  tackleStreak: number
+  tackleStreakTimer: number
+  tackleStreakOn: number | null
   /** Current visible action, for animation and rules. */
   action: PlayerActionKind
   actionTime: number

@@ -167,6 +167,23 @@ export const HANDS = {
  */
 export const FOUL = {
   failedTackle: 0.2,
+  /** A tackle that wins the ball is a foul rarely (through the man rather than the ball). */
+  wonTackle: 0.04,
+  /** Tackler speed (m/s): from the first value up to the second (a full sprint) counts as "at speed". */
+  speed: [4.2, 5.6] as const,
+  /** Multiplier at full speed (1 + atSpeed). */
+  atSpeed: 1.5,
+  /** Multiplier through a carrier shielding the ball (his body between the tackler and the ball). */
+  shielded: 2.5,
+  /** Multiplier per earlier tackle on the same carrier in the run (1 + repeated * n). */
+  repeated: 0.8,
+  /** Tackles at most this far apart (s) on the same carrier are a run. */
+  repeatWindow: 2.5,
+  /** At least this chance: a full sprint into a shielding carrier. */
+  sprintIntoShield: 0.85,
+  /** At least these chances: the second / third (or later) tackle in a run on a shielding carrier. */
+  hacking: [0.8, 0.95] as const,
+  max: 0.95,
   /** Multiplier for a challenge straight from behind (from the side: 1). */
   fromBehind: 2.5,
   /** Multiplier from the tackling attribute (worst..best). */
