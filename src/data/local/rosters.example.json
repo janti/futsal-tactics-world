@@ -3,15 +3,15 @@
   "teams": {
     "FIN-M": {
       "players": [
-        { "name": "Matti Esimerkki", "number": 1, "position": "GK" },
-        { "name": "Pekka Malli", "number": 4, "position": "DF" },
-        { "name": "Jussi Testi", "number": 7, "position": "MF" },
-        { "name": "Kalle Kokeilu", "number": 10, "position": "MF" },
-        { "name": "Ville Mallinen", "number": 9, "position": "FW" }
+        { "name": "Matti Esimerkki", "number": 1, "position": "GK", "primaryPosition": "GK" },
+        { "name": "Pekka Malli", "number": 4, "position": "DF", "primaryPosition": "Fixo" },
+        { "name": "Jussi Testi", "number": 7, "position": "MF", "primaryPosition": "Ala" },
+        { "name": "Kalle Kokeilu", "number": 10, "position": "MF", "primaryPosition": "Ala" },
+        { "name": "Ville Mallinen", "number": 9, "position": "FW", "primaryPosition": "Pivot" }
       ]
     },
     "FIN-W": {
-      "players": [{ "name": "Anna Esimerkki", "number": 1, "position": "GK" }]
+      "players": [{ "name": "Anna Esimerkki", "number": 1, "position": "GK", "primaryPosition": "GK" }]
     }
   }
 }

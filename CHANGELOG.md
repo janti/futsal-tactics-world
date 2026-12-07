@@ -8,6 +8,7 @@
 - The last defender stays in a driving carrier's lane to goal; unscreened shots from 8 m+ rarely score.
 - Safer AI passes when the human presses at a sprint; the open pivot is found first.
 - Substitutions can be ordered and made while the opponents celebrate a goal.
+- Local rosters: the bench is filled by position (no keeper in an outfield slot); `primaryPosition` field.
 
 ### Player statistics, substitutions with the ball
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { TEAM_LIBRARY } from '../../src/data/teams'
+import { BENCH_ROLES, TEAM_LIBRARY } from '../../src/data/teams'
 import { NAME_POOLS } from '../../src/data/namePools'
 import { generatePlayer } from '../../src/data/playerGenerator'
-import { applyRosterPlayer, pickStartingFive, roleFromPosition } from '../../src/data/localRosters'
+import { applyRosterPlayer, pickBench, pickStartingFive, roleFromPosition } from '../../src/data/localRosters'
 import { SeededRandom } from '../../src/core/random/SeededRandom'
 
 describe('team library', () => {
@@ -52,6 +52,30 @@ describe('local rosters (format and selection; the files themselves are git-igno
       { name: 'Field C', position: 'FP' },
     ])
     expect(five.map((p) => p?.name)).toEqual(['Keeper One', 'Field A', 'Field B', 'Field C', 'Pivot P'])
+  })
+
+  it('fills the bench by position: spare keepers only in the keeper slot (before: list order)', () => {
+    const rest = [
+      { name: 'Keeper Two', position: 'GK' },
+      { name: 'Keeper Three', position: 'GK' },
+      { name: 'Back', position: 'DF' },
+      { name: 'Wide', position: 'MF' },
+      { name: 'Front', position: 'FW' },
+    ]
+    const bench = pickBench(rest, BENCH_ROLES)
+    expect(bench[0]?.name).toBe('Keeper Two')
+    for (let i = 1; i < bench.length; i++) expect(String(bench[i]?.name)).not.toMatch(/Keeper/)
+    expect(bench.filter(Boolean)).toHaveLength(4)
+  })
+
+  it('primaryPosition wins over the source position', () => {
+    const five = pickStartingFive([
+      { name: 'Keeper', position: 'GK' },
+      { name: 'Listed Forward', position: 'FW', primaryPosition: 'Fixo' },
+      { name: 'Real Pivot', position: 'DF', primaryPosition: 'Pivot' },
+    ])
+    expect(five[1]?.name).toBe('Listed Forward')
+    expect(five[4]?.name).toBe('Real Pivot')
   })
 
   it('a real name and number replace the generated ones (single names allowed)', () => {

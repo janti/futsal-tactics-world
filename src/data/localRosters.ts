@@ -11,6 +11,8 @@ export interface LocalRosterPlayer {
   number?: number
   /** As written by the source: GK, DF, MF, FW, FP, Fixo, Ala, Winger, Pivot, Universal... */
   position?: string
+  /** Primary futsal position (GK, Fixo, Ala, Pivot); wins over `position` when set. */
+  primaryPosition?: string
 }
 
 export interface LocalRosterFile {
@@ -38,30 +40,33 @@ export function roleFromPosition(position: string | undefined): RoleGuess {
   return null
 }
 
+/** The game role of a roster player: `primaryPosition` first, then the source's `position`. */
+export function rosterRole(player: LocalRosterPlayer): RoleGuess {
+  return roleFromPosition(player.primaryPosition?.trim() ? player.primaryPosition : player.position)
+}
+
+/** Preferred source roles per slot, best first (null = unspecified outfield player, e.g. "FP"). */
+const SLOT_PREFS: Record<PlayerRole, RoleGuess[]> = {
+  GK: ['GK'],
+  FIXO: ['FIXO', null, 'ALA', 'PIVOT'],
+  ALA_L: ['ALA', null, 'PIVOT', 'FIXO'],
+  ALA_R: ['ALA', null, 'PIVOT', 'FIXO'],
+  PIVOT: ['PIVOT', null, 'ALA', 'FIXO'],
+}
+
 /**
- * Pick the starting five (GK, Fixo, left Ala, right Ala, Pivot) from a roster: the first player listed
- * for each role; slots without an exact match take the best remaining fit (wings prefer forwards over
- * defenders, a keeper only in goal).
+ * Fill `slots` from `players`: first the exact role matches in list order, then each slot its next
+ * best preference. A keeper goes only in a keeper slot, a keeper slot takes only a keeper.
  */
-export function pickStartingFive(players: LocalRosterPlayer[]): (LocalRosterPlayer | null)[] {
-  const slots: PlayerRole[] = ['GK', 'FIXO', 'ALA_L', 'ALA_R', 'PIVOT']
-  // Preferred source roles per slot, best first (null = unspecified outfield player, e.g. "FP").
-  const prefs: Record<PlayerRole, RoleGuess[]> = {
-    GK: ['GK'],
-    FIXO: ['FIXO', null, 'ALA', 'PIVOT'],
-    ALA_L: ['ALA', null, 'PIVOT', 'FIXO'],
-    ALA_R: ['ALA', null, 'PIVOT', 'FIXO'],
-    PIVOT: ['PIVOT', null, 'ALA', 'FIXO'],
-  }
+function fillSlots(players: LocalRosterPlayer[], slots: PlayerRole[]): (LocalRosterPlayer | null)[] {
   const used = new Set<LocalRosterPlayer>()
-  const out: (LocalRosterPlayer | null)[] = [null, null, null, null, null]
-  // First pass: exact role matches in list order; then each slot takes its next best preference.
+  const out: (LocalRosterPlayer | null)[] = slots.map(() => null)
   for (let level = 0; level < 4; level++) {
     slots.forEach((slot, i) => {
       if (out[i]) return
-      const want = prefs[slot][level]
+      const want = SLOT_PREFS[slot][level]
       if (want === undefined) return
-      const p = players.find((q) => !used.has(q) && roleFromPosition(q.position) === want)
+      const p = players.find((q) => !used.has(q) && rosterRole(q) === want)
       if (p) {
         out[i] = p
         used.add(p)
@@ -69,6 +74,20 @@ export function pickStartingFive(players: LocalRosterPlayer[]): (LocalRosterPlay
     })
   }
   return out
+}
+
+/** The bench (`BENCH_ROLES` slots) from the roster players left after the starting five. */
+export function pickBench(rest: LocalRosterPlayer[], slots: PlayerRole[]): (LocalRosterPlayer | null)[] {
+  return fillSlots(rest, slots)
+}
+
+/**
+ * Pick the starting five (GK, Fixo, left Ala, right Ala, Pivot) from a roster: the first player listed
+ * for each role; slots without an exact match take the best remaining fit (wings prefer forwards over
+ * defenders, a keeper only in goal).
+ */
+export function pickStartingFive(players: LocalRosterPlayer[]): (LocalRosterPlayer | null)[] {
+  return fillSlots(players, ['GK', 'FIXO', 'ALA_L', 'ALA_R', 'PIVOT'])
 }
 
 function loadFiles(): LocalRosterFile[] {

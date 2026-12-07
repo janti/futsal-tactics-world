@@ -48,7 +48,7 @@ import {
 } from '../physics/PlayerPhysics'
 import { planShot } from '../physics/ShootingPhysics'
 import { generatePlayer } from '../data/playerGenerator'
-import { applyRosterPlayer, localRoster, pickStartingFive } from '../data/localRosters'
+import { applyRosterPlayer, localRoster, pickBench, pickStartingFive } from '../data/localRosters'
 import {
   BENCH_NUMBERS,
   BENCH_ROLES,
@@ -3050,14 +3050,20 @@ export function screenFactor(state: MatchState, shooter: PlayerState, keeper: Pl
 /**
  * A team's substitutes (7.5): a spare keeper and outfield players, from their own random stream so
  * the starting fives (and every match) are the same as before benches existed. A local roster fills
- * the bench with its players after the starting five, in list order.
+ * the bench with its players after the starting five, by position (the spare keeper slot only with a
+ * keeper; before: in list order, so a roster's third keeper came on as an outfield player).
  */
 function createBench(setup: MatchSetup, t: TeamId): BenchPlayer[] {
   const def = t === 0 ? setup.home : setup.away
   const rng = new SeededRandom(deriveSeed(setup.seed, `bench${t}`))
   const roster = localRoster(def.id)
   const five = roster ? pickStartingFive(roster) : []
-  const rest = roster ? roster.filter((r) => !five.includes(r)) : []
+  const rest = roster
+    ? pickBench(
+        roster.filter((r) => !five.includes(r)),
+        BENCH_ROLES,
+      )
+    : []
   const out: BenchPlayer[] = []
   for (let i = 0; i < BENCH_ROLES.length; i++) {
     const role = BENCH_ROLES[i]!

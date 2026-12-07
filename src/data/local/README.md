@@ -11,6 +11,10 @@ can give teams real squads with JSON files in this folder:
   `DF`/Fixo/Defender → fixo, `MF`/Ala/Winger/Universal → ala, `FW`/Pivot → pivot, anything else
   (e.g. `FP`) → any outfield slot. The first player of each role starts; the rest fill the remaining
   slots in list order.
+- `primaryPosition` (optional): the player's primary futsal position, `GK`, `Fixo`, `Ala` or `Pivot`.
+  It wins over `position`; empty or missing → `position` decides.
+- The bench is filled by position too: the spare keeper slot takes only a keeper (the next one listed),
+  the outfield slots never a keeper; keepers beyond that stay out of the squad.
 - Names and shirt numbers replace the generated ones; attributes stay generated from the team's
   rating.
 - Local rosters are read by the dev server (`npm run dev`) only. A production build leaves them out
