@@ -61,6 +61,8 @@ describe('stamina', () => {
     })
     const s = sim.state
     s.bench[0][1]!.stamina = 0.5
+    // (The fall of the same players over the half: no computer-coach substitutions here.)
+    for (const c of s.coach) c.nextSub = Infinity
     for (let i = 0; i < 60 * 100; i++) sim.step()
     const outfield = s.players.filter((p) => p.role !== 'GK')
     const avg = outfield.reduce((a, p) => a + p.stamina, 0) / outfield.length

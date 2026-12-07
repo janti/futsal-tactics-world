@@ -245,6 +245,9 @@ the official booklet and its summary of changes. Data in `src/rules/RulesEdition
   all done at once at the end (the substitute comes on in the zone). Everybody gets 0.35 of his shift and
   0.02 of his stamina back; the restart's four seconds start again.
 - Computer time-outs belong to the AI coach (7.9).
+- AI coach (7.9, added): a computer team asks for its time-out when behind in the last 3 official minutes
+  or after two goals against within 3, and ends it after 15 s; it substitutes at its own ball like the
+  human is offered (`src/ai/team/coach.ts`).
 
 ### Known arcade simplifications
 

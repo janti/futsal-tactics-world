@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: 7.9 AI coach (substitutions, time-outs, tactics changes). Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: 7.10 Tactical editor UI. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -109,7 +109,15 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       AI-vs-AI 24 min with `always` for one side: its goals 5 -> 5, conceded 6 -> 14 (21 empty-net
       shots); keeper up 39 % of possession. Not yet: keeper up at own restarts, a 1-2-1 profile, the
       defending team's 4 v 5 zone (the keeper is left free)
-- [ ] 7.9 AI coach: substitutions, time-outs, tactics changes
+- [x] 7.9 AI coach (`src/ai/team/coach.ts`): the computer team gives the human's commands. Substitutions
+      at its own ball (the quick-sub offer, moved to `src/ai/team/substitutions.ts`): at a restart's first
+      1.5 s the whole line once its shift is yellow, else the red / most tired men, only those within 16 m
+      of the zone; in open play only red men. Time-out when behind in the last 3 official minutes or after
+      two goals against in 3, ended after 15 s. Pressing high when behind in the last 8 minutes, low when
+      ahead in the last 4. AI vs AI, 6 matches of 2 x 3 min: 272 substitutions (about 23 per team and
+      match, 38 line changes), 3 time-outs. Fixes on the way: a man walking off still counts for playing
+      time and +/-; after a substitution the restart goes to the man nearest the ball. Tests: the stamina
+      fall test and the time-out rule tests switch the coach off (`coach[t].off`)
 - [ ] 7.10 Tactical editor UI over the existing settings; teammate-run command
 
 Later (split into tasks like these when the milestone starts):

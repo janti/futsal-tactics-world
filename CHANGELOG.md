@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### AI coach
+
+- The computer team changes tired players and whole lines, calls time-outs when behind late or after two quick goals against, and presses high when behind / sits deep when ahead late.
+
 ### Flying goalkeeper
 
 - Tactics setting: the keeper goes up as a fifth outfield player (off / when behind in the last 5 min / always); 3-2 with the keeper bottom left.

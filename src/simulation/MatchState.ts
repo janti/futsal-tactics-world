@@ -6,6 +6,7 @@ import type { MatchRules, TeamStats } from './MatchRules'
 import type { Rotation, RotationStats } from '../ai/team/rotations'
 import type { MovementKind } from '../ai/team/rotationLibrary'
 import type { IndividualMove, RotationTeamState } from '../ai/team/rotationState'
+import type { CoachState } from '../ai/team/coach'
 
 export type TeamId = 0 | 1
 export type AttackDir = 1 | -1
@@ -446,6 +447,8 @@ export interface MatchState {
   accumulatedFouls: [number, number]
   /** Time-outs (7.7): used this half, asked for and not yet granted, the one under way. */
   timeouts: TimeOuts
+  /** The computer coach of each team (7.9, `src/ai/team/coach.ts`; unused for the human team). */
+  coach: [CoachState, CoachState]
   /**
    * Players sent off and not yet replaced, oldest first, each with the playing time left before his
    * team may complete itself again (Law 3: 2 minutes, or at once when the opponents score while

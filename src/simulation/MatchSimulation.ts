@@ -33,6 +33,7 @@ import {
 import { meetBall } from '../ai/passing'
 import { baseAnchor } from '../ai/positioning/Formation'
 import { emptyRotationStats, emptyRotationTeam } from '../ai/team/rotations'
+import { coachCommands, newCoach } from '../ai/team/coach'
 import { DEFAULT_TACTICS, mergeTactics, type TeamTactics } from './Tactics'
 import { checkOutOfPlay, isGoal, stepBall } from '../physics/BallPhysics'
 import { lobVelocity, planPass } from '../physics/PassingPhysics'
@@ -202,7 +203,8 @@ export class MatchSimulation implements AIActions {
       this.updateBall()
       return
     }
-    this.applyTeamCommands(commands)
+    // (The computer coaches give the same commands as the human: substitutions, time-outs, tactics.)
+    this.applyTeamCommands([...commands, ...coachCommands(s)])
     if (this.updateTimeOut()) return
     if (this.updateClock()) return
     s.switchCooldown = Math.max(0, s.switchCooldown - DT)
@@ -2152,6 +2154,10 @@ export class MatchSimulation implements AIActions {
     p.shift = e.shift
     p.tackleStreak = 0
     this.placeAtZone(p)
+    // The team's restart not yet taken: the man now nearest the ball takes it (the one picked before may
+    // have been far away while the change was made; a penalty's taker stays).
+    const r = s.restart
+    if (s.phase === 'restart' && r && r.team === p.team && !r.ready && !r.kick) this.handOverRestart(r)
     // The substitute is the restart taker (a whole-line change): the human controls him again.
     if (s.restart?.takerId === p.id && p.team === s.humanTeam) this.setControlled(p.id)
     this.emit({
@@ -2859,7 +2865,9 @@ export class MatchSimulation implements AIActions {
     this.lastClock = s.clock
     // (A new half resets the clock: a jump, not playing time.)
     if (s.drill || d <= 0 || d > 0.5) return
-    for (const p of s.players) if (!p.offCourt && !p.sentOff) this.personStats(p.id).seconds += d
+    // (A man walking off to be replaced still holds the slot until the substitute comes on.)
+    for (const p of s.players)
+      if ((!p.offCourt || p.leaving !== null) && !p.sentOff) this.personStats(p.id).seconds += d
   }
 
   /** Team and player statistics are derived from the authoritative event stream. */
@@ -2903,7 +2911,8 @@ export class MatchSimulation implements AIActions {
           if (g.assistProfileId != null) this.personStatsFor(g.assistProfileId, e.team).assists++
         }
         for (const p of this.state.players)
-          if (!p.offCourt && !p.sentOff) this.personStats(p.id).plusMinus += p.team === e.team ? 1 : -1
+          if ((!p.offCourt || p.leaving !== null) && !p.sentOff)
+            this.personStats(p.id).plusMinus += p.team === e.team ? 1 : -1
         break
       }
       case 'PassStarted':
@@ -3082,6 +3091,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
     indirectKickBy: null,
     accumulatedFouls: [0, 0],
     timeouts: { used: [0, 0], requested: [false, false], active: null },
+    coach: [newCoach(), newCoach()],
     shortHanded: [],
     bench: [createBench(setup, 0), createBench(setup, 1)],
     substitutions: [],

@@ -14,6 +14,8 @@ function liveMatch() {
     away: TEAM_LIBRARY[1]!,
     humanTeam: null,
   })
+  // (Both teams' time-outs and substitutions by hand here: no computer coach.)
+  for (const c of sim.state.coach) c.off = true
   for (let i = 0; i < 60 * 30 && sim.state.phase !== 'play'; i++) sim.step()
   expect(sim.state.phase).toBe('play')
   return sim
