@@ -502,6 +502,14 @@ export const CARDS = {
   benchY: 4,
 }
 
+/** Flying substitutions (7.5). */
+export const SUBSTITUTION = {
+  /** The player going off jogs to this far outside the touch line in his zone... */
+  exitDepth: 0.6,
+  /** ...and within this distance of it the substitute takes his place. */
+  arrive: 0.7,
+}
+
 export const BREAK = {
   /** First everybody stops where he is for the siren (seconds)... */
   stand: 1.9, // (the siren lasts 1.6 s)

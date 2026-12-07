@@ -129,7 +129,7 @@ export function progressivePass(state: MatchState, p: PlayerState, careful = fal
   let best: PlayerState | null = null
   let bestScore = 0
   for (const t of state.players) {
-    if (t.team !== p.team || t.id === p.id || t.role === 'GK' || t.sentOff) continue
+    if (t.team !== p.team || t.id === p.id || t.role === 'GK' || t.offCourt) continue
     if (coveredBaseRunner(state, t)) continue
     const progress = (t.pos.y - p.pos.y) * dir
     if (progress < 2.5) continue
@@ -163,7 +163,7 @@ export function pivotPass(state: MatchState, p: PlayerState, minLane = PIVOT_PAS
   const dir = state.teams[p.team].attackDir
   let pivot: PlayerState | null = null
   for (const t of state.players) {
-    if (t.team !== p.team || t.role === 'GK' || t.sentOff) continue
+    if (t.team !== p.team || t.role === 'GK' || t.offCourt) continue
     if (!pivot || (t.pos.y - pivot.pos.y) * dir > 0) pivot = t
   }
   if (!pivot || pivot.id === p.id) return null
@@ -223,7 +223,7 @@ export function forwardChance(
   let bestScore = 0
   let bestThrough = false
   for (const t of state.players) {
-    if (t.team !== p.team || t.id === p.id || t.role === 'GK' || t.sentOff) continue
+    if (t.team !== p.team || t.id === p.id || t.role === 'GK' || t.offCourt) continue
     if (coveredBaseRunner(state, t)) continue
     const progress = (t.pos.y - p.pos.y) * dir
     const support = shut && progress < 1.5
@@ -332,7 +332,7 @@ export function safePassOption(
   let best: PlayerState | null = null
   let bestScore = -Infinity
   for (const t of state.players) {
-    if (t.team !== p.team || t.id === p.id || t.sentOff) continue
+    if (t.team !== p.team || t.id === p.id || t.offCourt) continue
     if (Math.abs(t.pos.x) < 4 && coveredBaseRunner(state, t)) continue
     if (t.role === 'GK') continue
     const d = dist(t.pos, p.pos)
@@ -372,7 +372,7 @@ export function bestPassOption(
   let best: PlayerState | null = null
   let bestScore = -Infinity
   for (const t of state.players) {
-    if (t.team !== p.team || t.id === p.id || t.sentOff) continue
+    if (t.team !== p.team || t.id === p.id || t.offCourt) continue
     if (Math.abs(t.pos.x) < 4 && coveredBaseRunner(state, t)) continue
     if (t.id === state.ball.keeperRetouchId) continue
     const d = dist(t.pos, p.pos)

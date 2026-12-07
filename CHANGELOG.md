@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Bench and flying substitutions (7.5)
+
+- Nine substitutes a team; the pause menu's "Substitutions" panel orders a flying substitution: the player
+  walks off to the substitution zone and the substitute comes on there (half-time: at once).
+- A sending-off is now completed by a substitute from the bench; the scorer list names the persons.
+- Team commands (tactics, settings, substitutions) are now taken at half-time too.
+
 ### Fouled players go down
 
 - Slimmer arms, sleeves, hands and keeper gloves; a player's build now widens only his torso and hips (it

@@ -389,7 +389,7 @@ function setBackPass(state: MatchState, p: PlayerState): PlayerState | null {
   let best: PlayerState | null = null
   let bestScore = -Infinity
   for (const t of state.players) {
-    if (t.team !== p.team || t.id === p.id || t.role === 'GK' || t.sentOff) continue
+    if (t.team !== p.team || t.id === p.id || t.role === 'GK' || t.offCourt) continue
     if (Math.abs(t.pos.x) < 4 && coveredBaseRunner(state, t)) continue
     const up = (t.pos.y - p.pos.y) * dir
     const d = dist(t.pos, p.pos)
@@ -884,7 +884,7 @@ function pinnedPass(
   let best: PlayerState | null = null
   let bestScore = -Infinity
   for (const t of state.players) {
-    if (t.team !== p.team || t.id === p.id || t.sentOff) continue
+    if (t.team !== p.team || t.id === p.id || t.offCourt) continue
     // Not to a keeper who may not touch it again (he has just played it in his half): it rolls past him.
     if (t.id === state.ball.keeperRetouchId || (t.role === 'GK' && !allowKeeper)) continue
     const to = sub(t.pos, p.pos)
@@ -943,7 +943,7 @@ function farPostMate(state: MatchState, p: PlayerState): PlayerState | null {
   const dir = state.teams[p.team].attackDir
   const goalY = dir * COURT.halfLength
   for (const t of state.players) {
-    if (t.team !== p.team || t.id === p.id || t.role === 'GK' || t.sentOff) continue
+    if (t.team !== p.team || t.id === p.id || t.role === 'GK' || t.offCourt) continue
     const depth = (goalY - t.pos.y) * dir
     if (depth > 0.5 && depth < 5 && Math.sign(t.pos.x) !== Math.sign(p.pos.x) && Math.abs(t.pos.x) < 3.5)
       return t
@@ -964,7 +964,7 @@ function backPostOption(state: MatchState, p: PlayerState): PlayerState | null {
   const farPost = { x: -side * COURT.goalHalfWidth, y: goalY }
   let best: PlayerState | null = null
   for (const t of state.players) {
-    if (t.team !== p.team || t.id === p.id || t.role === 'GK' || t.sentOff) continue
+    if (t.team !== p.team || t.id === p.id || t.role === 'GK' || t.offCourt) continue
     // There, or arriving as the ball does: within about two metres of the far post, off the line, on
     // the far side (a runner stops at his target: he is not extrapolated past it).
     const tBall = dist(p.pos, t.pos) / 12 + 0.15
@@ -1061,7 +1061,7 @@ export function twoOnKeeperMate(state: MatchState, p: PlayerState): PlayerState 
   if (myDepth > 18 || myDepth < 1) return null
   let best: PlayerState | null = null
   for (const t of state.players) {
-    if (t.team !== p.team || t.id === p.id || t.role === 'GK' || t.sentOff) continue
+    if (t.team !== p.team || t.id === p.id || t.role === 'GK' || t.offCourt) continue
     const d = depth(t)
     // Up with him (at most 4.5 m behind), not off at a touch line or past the goal line.
     if (d < 0.5 || d > myDepth + 4.5 || Math.abs(t.pos.x) > 8.5 || dist(t.pos, p.pos) > 12) continue

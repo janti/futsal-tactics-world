@@ -386,7 +386,7 @@ export function twoVersusOne(state: MatchState, team: TeamId): TwoVersusOne | nu
     return null
   let mate: PlayerState | null = null
   for (const m of state.players) {
-    if (m.team !== carrier.team || m.id === carrier.id || m.role === 'GK' || m.sentOff) continue
+    if (m.team !== carrier.team || m.id === carrier.id || m.role === 'GK' || m.offCourt) continue
     if (dist(m.pos, ownGoal) > carrierToGoal + 3 || dist(m.pos, carrier.pos) > 12) continue
     if (!mate || dist(m.pos, ownGoal) < dist(mate.pos, ownGoal)) mate = m
   }
@@ -459,10 +459,10 @@ export function markingAssignment(
       d.role !== 'GK' &&
       d.id !== state.controlledId &&
       !pressing.includes(d.id) &&
-      !d.sentOff,
+      !d.offCourt,
   )
   const attackers = state.players.filter(
-    (o) => o.team !== team && o.role !== 'GK' && o.id !== state.ball.ownerId && !o.sentOff,
+    (o) => o.team !== team && o.role !== 'GK' && o.id !== state.ball.ownerId && !o.offCourt,
   )
   const droles = defenders.map((d) => defensiveRole(state, d))
   const anchors = defenders.map((_, i) => diamondAnchor(droles[i]!, dir, ball, state.teams[team].tactics))

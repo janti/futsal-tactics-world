@@ -4,6 +4,7 @@ import { GamepadMenu } from '../input/GamepadMenu'
 import { KeyBindingsPanel } from '../ui/menus/KeyBindingsPanel'
 import { CameraLab } from '../ui/menus/CameraLab'
 import { TacticalLab } from '../ui/menus/TacticalLab'
+import { SubstitutionsPanel } from '../ui/menus/SubstitutionsPanel'
 import { TacticsSelect } from '../ui/menus/TacticsSelect'
 import { PlayerScaleSelect } from '../ui/menus/PlayerScaleSelect'
 import { CAMERA_PRESET_ORDER, type CameraPresetId } from '../camera/CameraSettings'
@@ -234,6 +235,7 @@ function PauseMenu() {
           {t('menu.resume')}
         </button>
         {!inTacticalLab && <TacticsSelect />}
+        {!inTacticalLab && <SubstitutionsPanel />}
         {!inTacticalLab && <button onClick={restartMatch}>{t('menu.restart')}</button>}
         {!inTacticalLab && (
           <button

@@ -25,7 +25,7 @@ import {
 import { PLAYER_SCALE_OPTIONS } from '../rendering/PlayerRenderer'
 import { isGraphicsPreset, type GraphicsPreset } from '../rendering/ThreeRenderer'
 import type { Lang, TranslationKey } from '../localization/i18n'
-import type { MatchPhase, PenaltyKind, RestartType } from '../simulation/MatchState'
+import type { MatchPhase, PenaltyKind, PlayerRole, RestartType } from '../simulation/MatchState'
 import { HALF_LENGTH_OPTIONS, type HalfLengthMinutes, type TeamStats } from '../simulation/MatchRules'
 import {
   DEFAULT_CONTROL_OPTIONS,
@@ -113,6 +113,18 @@ export interface MatchResult {
   colors: [string, string]
   stats: [TeamStats, TeamStats]
   rotations: [RotationSummary, RotationSummary]
+}
+
+/** The human team's squad for the substitutions panel (pause menu), pushed by GameSession. */
+export interface SquadInfo {
+  court: {
+    id: number
+    number: number
+    name: string
+    role: PlayerRole
+    status: 'on' | 'ordered' | 'leaving'
+  }[]
+  bench: { profileId: number; number: number; name: string; position: PlayerRole; ordered: boolean }[]
 }
 
 export interface Flash {
@@ -218,6 +230,11 @@ export interface UiState {
   matchKey: number
   hud: HudState
   flash: Flash | null
+  squad: SquadInfo | null
+  setSquad(squad: SquadInfo | null): void
+  /** A substitution asked for in the pause menu; GameSession turns it into a `Substitute` command. */
+  subRequest: { outId: number; inProfileId: number } | null
+  requestSubstitution(outId: number, inProfileId: number): void
   setLang(lang: Lang): void
   startMatch(): void
   restartMatch(): void
@@ -557,6 +574,10 @@ export const useUi = create<UiState>((set) => ({
   setHalftime: (halftime) => set({ halftime }),
   setHud: (h) => set((s) => ({ hud: { ...s.hud, ...h } })),
   showFlash: (flash) => set({ flash }),
+  squad: null,
+  setSquad: (squad) => set({ squad }),
+  subRequest: null,
+  requestSubstitution: (outId, inProfileId) => set({ subRequest: { outId, inProfileId } }),
   openLab: () =>
     set((s) => ({
       screen: 'match',

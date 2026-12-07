@@ -26,13 +26,13 @@ export function carrierOf(state: MatchState, team: TeamId): PlayerState | null {
 }
 
 export function outfield(state: MatchState, team: TeamId): PlayerState[] {
-  return state.players.filter((p) => p.team === team && p.role !== 'GK' && !p.sentOff)
+  return state.players.filter((p) => p.team === team && p.role !== 'GK' && !p.offCourt)
 }
 
 /** Outfield teammates the AI may move (never the human-controlled player). */
 export function movable(state: MatchState, team: TeamId): PlayerState[] {
   return state.players.filter(
-    (p) => p.team === team && p.role !== 'GK' && p.id !== state.controlledId && !p.sentOff,
+    (p) => p.team === team && p.role !== 'GK' && p.id !== state.controlledId && !p.offCourt,
   )
 }
 

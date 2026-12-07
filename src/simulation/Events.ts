@@ -42,6 +42,15 @@ export type MatchEvent =
     }
   /** A sent-off player's team is complete again (2 minutes played or a goal against it). */
   | { type: 'PlayerReturned'; tick: number; playerId: number; team: TeamId }
+  /** Court slot `playerId` now holds `inProfileId`; `outProfileId` went to the bench. */
+  | {
+      type: 'Substitution'
+      tick: number
+      team: TeamId
+      playerId: number
+      inProfileId: number
+      outProfileId: number
+    }
   | { type: 'PossessionChanged'; tick: number; team: TeamId | null }
   | { type: 'PlayerSwitched'; tick: number; playerId: number }
   | { type: 'PlayResumed'; tick: number }

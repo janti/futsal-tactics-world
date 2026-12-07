@@ -89,6 +89,7 @@ describe('cards', () => {
     const s = sim.state
     const p = sim.player(2)
     const parked = { ...p.pos }
+    const original = p.profile
     let returned = false
     let conceded = false // (a goal against the short team completes it earlier)
     const start = s.playingTime
@@ -111,6 +112,10 @@ describe('cards', () => {
     expect(returned).toBe(true)
     expect(p.sentOff).toBe(false)
     expect(p.yellowCards).toBe(0)
+    // A substitute from the bench came on; the sent-off player is out of the match.
+    expect(p.profile).not.toBe(original)
+    expect(s.dismissed).toContain(original)
+    expect(s.bench[0]).toHaveLength(8)
     expect(s.shortHanded).toEqual([])
     expect(onCourt(s, 0)).toBe(5)
     if (!conceded) expect(s.playingTime - start).toBeGreaterThanOrEqual(CARDS.reductionSeconds - 0.05)

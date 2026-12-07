@@ -556,6 +556,34 @@ button.primary:focus-visible {
   font-style: italic;
 }
 
+.subs-panel summary {
+  cursor: pointer;
+  color: var(--text2);
+}
+.subs-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 6px;
+}
+.subs-player {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: 0.85rem;
+  padding: 4px 8px;
+  margin-bottom: 3px;
+}
+.subs-player.active {
+  outline: 2px solid var(--amber);
+}
+.subs-num {
+  display: inline-block;
+  min-width: 1.6em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .keys-panel {
   margin: 8px 0 4px;
   font-size: 0.85rem;

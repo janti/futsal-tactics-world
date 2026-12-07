@@ -153,6 +153,13 @@ export interface PlayerState {
    * (physics, AI, rules). His team plays a man short (`MatchState.shortHanded`).
    */
   sentOff: boolean
+  /**
+   * Out of play for everybody (physics, AI, rules): sent off, or walking off to the substitution
+   * zone for a substitute (`leaving`).
+   */
+  offCourt: boolean
+  /** Walking off for this substitute (profile id from the bench), null when not being replaced. */
+  leaving: number | null
   aiRunTarget: Vec2
   /** Just lost the ball: time left of the immediate sprint back into the defensive shape. */
   aiRecoverTimer: number
@@ -307,9 +314,12 @@ export interface PressTrigger {
 /** One goal for the half-time and full-time screens. */
 export interface GoalRecord {
   team: TeamId
-  /** Scorer, or for an own goal the defender who put it in. */
+  /** Scorer, or for an own goal the defender who put it in (a court slot: the person is below). */
   scorerId: number | null
   assistId: number | null
+  /** The persons (profile ids): a slot may hold somebody else after a substitution. */
+  scorerProfileId?: number | null
+  assistProfileId?: number | null
   ownGoal: boolean
   /** Playing time (s) since the start of the match. */
   at: number
@@ -320,6 +330,27 @@ export function onCourt(s: MatchState, team: TeamId): number {
   let n = 0
   for (const p of s.players) if (p.team === team && !p.sentOff) n++
   return n
+}
+
+/** A substitute on the bench (7.5): the person and what he carries on and off the court. */
+export interface BenchPlayer {
+  profile: PlayerProfile
+  yellowCards: number
+  stamina: number
+}
+
+/** A substitution ordered for a team: `outId` (court slot) leaves, the bench player `inProfileId` comes on. */
+export interface SubstitutionOrder {
+  team: TeamId
+  outId: number
+  inProfileId: number
+}
+
+/** A player by profile id: on the court, on the bench or sent off. */
+export function profileById(s: MatchState, id: number): PlayerProfile | null {
+  for (const p of s.players) if (p.profile.id === id) return p.profile
+  for (const b of s.bench) for (const e of b) if (e.profile.id === id) return e.profile
+  return s.dismissed.find((p) => p.id === id) ?? null
 }
 
 export interface ShortHanded {
@@ -380,6 +411,12 @@ export interface MatchState {
    * they have more players on the court).
    */
   shortHanded: ShortHanded[]
+  /** Substitutes of each team (7.5). The court slots (`players`) stay; a substitution swaps persons. */
+  bench: [BenchPlayer[], BenchPlayer[]]
+  /** Substitutions ordered but not begun yet (the player is on the ball or taking a restart). */
+  substitutions: SubstitutionOrder[]
+  /** Players sent off and replaced: out of the match for good. */
+  dismissed: PlayerProfile[]
   /**
    * Goal clearance in progress: the team taking it, whether the keeper has released the ball and the
    * spot. Until the released ball has left the penalty area nobody may touch it (otherwise it is

@@ -157,6 +157,24 @@ the official booklet and its summary of changes. Data in `src/rules/RulesEdition
 - Simplifications: keepers are not booked; no bench yet, so the same player returns as the substitute,
   without cautions; no cards for other offences (dissent, persistent fouling); the formation of the short team
   is the best three of the four roles.
+  (Since 7.5 a substitute from the bench comes on instead; the sent-off player is out of the match.)
+
+### Bench and flying substitutions (7.5)
+
+- Each team has nine substitutes (a spare keeper and eight outfield players), generated from their own random
+  stream so the starting fives and every existing match stay the same; a local roster fills the bench with
+  its players after the starting five.
+- The ten court slots (`state.players`, ids are indexes) stay; a substitution swaps the person in a slot
+  (profile, cautions, stamina) with a bench player (`state.bench`). Goals record the persons
+  (`scorerProfileId`), so the scorer list stays right after a substitution.
+- Flying substitution (`Substitute` command; the human from the pause menu): the player walks off to his
+  team's substitution zone (bench-side touch line, 5-10 m from halfway in the own half), out of play for
+  everybody meanwhile, and the substitute comes on there. Begun only when he is not on the ball, not taking
+  a restart and not down after a foul; at half-time every ordered substitution is made at once. Unlimited
+  substitutions, any time.
+- After a sending-off's 2 minutes (or a goal against) the first outfield substitute takes the slot.
+- Not yet: keeper substitutions (outfield only), the computer making substitutions (7.9), the substitute
+  entering only after the player has left (it is one swap at the zone), benches drawn at the side.
 
 ### Known arcade simplifications
 

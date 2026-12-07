@@ -25,3 +25,5 @@ export type Command =
   | { type: 'SetControlOptions'; options: Partial<ControlOptions> }
   /** Change a team's tactics during the match (formation, pressing). */
   | { type: 'SetTactics'; team: TeamId; tactics: Partial<TeamTactics> }
+  /** A flying substitution: court slot `outId` walks off to the zone, bench player `inProfileId` comes on. */
+  | { type: 'Substitute'; team: TeamId; outId: number; inProfileId: number }

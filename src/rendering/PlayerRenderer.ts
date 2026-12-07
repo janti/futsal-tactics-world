@@ -14,7 +14,7 @@ import {
 import { facingToThreeYaw } from '../core/coords'
 import { lerp, lerpAngle } from '../core/math/scalar'
 import type { MatchSnapshot } from '../simulation/MatchSnapshot'
-import type { MatchState } from '../simulation/MatchState'
+import type { MatchState, PlayerState } from '../simulation/MatchState'
 import { PLAYER_VISUAL_SCALE, PlayerModel, type KitMaterials } from './PlayerModel'
 
 export { PLAYER_VISUAL_SCALE }
@@ -46,6 +46,8 @@ export class PlayerRenderer {
   private readonly leftFooted: boolean[]
   private readonly aimPivot: Group
   private readonly aimLength: Group
+  private readonly makeModel: (p: PlayerState) => PlayerModel
+  private visualScale = PLAYER_VISUAL_SCALE
 
   constructor(state: MatchState, blob: Texture) {
     const skinCache = new Map<number, MeshStandardMaterial>()
@@ -72,7 +74,8 @@ export class PlayerRenderer {
     const shadowGeo = new CircleGeometry(0.42, 16)
     shadowGeo.rotateX(-Math.PI / 2)
 
-    for (const p of state.players) {
+    // (Kept to build a new model when a substitute takes a court slot.)
+    this.makeModel = (p) => {
       const prof = p.profile
       const skin = skinCache.get(prof.skinTone) ?? mat(prof.skinTone, 0.65)
       skinCache.set(prof.skinTone, skin)
@@ -80,7 +83,7 @@ export class PlayerRenderer {
       hairCache.set(prof.hairColor, hair)
       const gk = p.role === 'GK'
       const team = state.teams[p.team]
-      const model = new PlayerModel({
+      return new PlayerModel({
         heightCm: prof.heightCm,
         build: 0.95 + (prof.weightKg - (prof.heightCm - 104)) / 120,
         skin,
@@ -91,6 +94,9 @@ export class PlayerRenderer {
         numberColor: gk ? '#101923' : hex(team.numberColor),
         goalkeeper: gk,
       })
+    }
+    for (const p of state.players) {
+      const model = this.makeModel(p)
       this.models.push(model)
       this.group.add(model.root)
       const sh = new Mesh(shadowGeo, shadowMat)
@@ -230,7 +236,23 @@ export class PlayerRenderer {
   }
 
   setVisualScale(k: number): void {
+    this.visualScale = k
     for (const m of this.models) m.setVisualScale(k)
+  }
+
+  /** A court slot holds another person now (a substitution): his own model replaces the old one. */
+  replacePlayer(p: PlayerState): void {
+    const old = this.models[p.id]
+    if (!old) return
+    const model = this.makeModel(p)
+    model.root.position.copy(old.root.position)
+    model.root.rotation.copy(old.root.rotation)
+    model.setVisualScale(this.visualScale)
+    this.group.remove(old.root)
+    old.dispose()
+    this.models[p.id] = model
+    this.group.add(model.root)
+    this.leftFooted[p.id] = p.profile.preferredFoot === 'left'
   }
 
   dispose(): void {

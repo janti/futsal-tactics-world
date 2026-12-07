@@ -150,6 +150,14 @@ export const fi: Record<keyof typeof en, string> = {
   'hud.redCard': 'Punainen kortti: {name}',
   'hud.secondYellow': 'Toinen keltainen, punainen kortti: {name}',
   'hud.playerReturned': 'Joukkue taas täysilukuinen',
+  'hud.substitution': 'Vaihto: {in} sisään, {out} ulos',
+  'subs.title': 'Vaihdot',
+  'subs.hint':
+    'Valitse kentällä oleva pelaaja ja sitten vaihtopelaaja. Vaihto tehdään vaihtoalueella, kun peli jatkuu.',
+  'subs.onCourt': 'Kentällä',
+  'subs.bench': 'Penkki',
+  'subs.ordered': 'tilattu',
+  'subs.leaving': 'menossa ulos',
   'hud.shortHanded': '· vajaalla {time}',
   'hud.shortHandedHelp':
     'Pelaaja ajettu ulos: joukkue pelaa vajaalla 2 minuuttia tai kunnes se päästää maalin',

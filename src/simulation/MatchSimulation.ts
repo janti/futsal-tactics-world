@@ -49,13 +49,21 @@ import {
 import { planShot } from '../physics/ShootingPhysics'
 import { generatePlayer } from '../data/playerGenerator'
 import { applyRosterPlayer, localRoster, pickStartingFive } from '../data/localRosters'
-import { STARTING_NUMBERS, STARTING_ROLES, type TeamDefinition } from '../data/teams'
+import {
+  BENCH_NUMBERS,
+  BENCH_ROLES,
+  STARTING_NUMBERS,
+  STARTING_ROLES,
+  type TeamDefinition,
+} from '../data/teams'
+import { GAME_RULES } from '../rules/RulesEdition'
 import type { Command } from './Commands'
 import { DIFFICULTY, type Difficulty } from './Difficulty'
 import type { MatchEvent } from './Events'
 import { onCourt } from './MatchState'
 import type {
   BallState,
+  BenchPlayer,
   CardKind,
   MatchState,
   PenaltyKind,
@@ -78,6 +86,7 @@ import {
   CARDS,
   CHIP,
   FALL,
+  SUBSTITUTION,
   MARKED_PASS,
   LOOSE_BALL,
   PLAYER,
@@ -181,6 +190,7 @@ export class MatchSimulation implements AIActions {
       this.updateBall()
       return
     }
+    this.applyTeamCommands(commands)
     if (this.updateClock()) return
     s.switchCooldown = Math.max(0, s.switchCooldown - DT)
     s.autoSwitchCooldown = Math.max(0, s.autoSwitchCooldown - DT)
@@ -190,7 +200,9 @@ export class MatchSimulation implements AIActions {
     this.updatePhase()
     this.updateNearestDefenderSwitch()
     this.updateLooseBall()
+    this.updateSubstitutions()
     updateAI(s, this, this.rng, DT)
+    this.walkOffSubstituted()
     if (s.controlledId !== null) assistControlledPlayer(s, this.player(s.controlledId))
     this.lockSetPieceTaker()
     this.updateActions()
@@ -235,12 +247,18 @@ export class MatchSimulation implements AIActions {
 
   // ---------------------------------------------------------------- commands
 
-  private applyCommands(commands: readonly Command[]): void {
+  /** Settings, tactics and substitutions: taken in every phase (half-time too). */
+  private applyTeamCommands(commands: readonly Command[]): void {
     const s = this.state
     for (const c of commands) {
       if (c.type === 'SetControlOptions') s.control = { ...s.control, ...c.options }
       if (c.type === 'SetTactics') s.teams[c.team].tactics = mergeTactics(s.teams[c.team].tactics, c.tactics)
+      if (c.type === 'Substitute') this.orderSubstitution(c.team, c.outId, c.inProfileId)
     }
+  }
+
+  private applyCommands(commands: readonly Command[]): void {
+    const s = this.state
     if (s.controlledId === null) return
     const p = this.player(s.controlledId)
     // Human intent is rebuilt from this tick's commands only (no stale movement).
@@ -443,7 +461,7 @@ export class MatchSimulation implements AIActions {
       const cone = assist === 'semi' ? PASS.semiAssistConeCos : PASS.assistConeCos
       let best = Infinity
       for (const t of s.players) {
-        if (t.team !== p.team || t.id === p.id || t.role === 'GK' || t.sentOff) continue
+        if (t.team !== p.team || t.id === p.id || t.role === 'GK' || t.offCourt) continue
         const to = sub(t.pos, s.ball.pos)
         const d = len(to)
         if (d < 2.5 || d > CHIP.maxDistance + 4) continue
@@ -492,7 +510,7 @@ export class MatchSimulation implements AIActions {
     let best: PlayerState | null = null
     let bestT = currentT - 0.45
     for (const p of s.players) {
-      if (p.team !== s.humanTeam || p.role === 'GK' || p.sentOff || p.id === current.id) continue
+      if (p.team !== s.humanTeam || p.role === 'GK' || p.offCourt || p.id === current.id) continue
       const t = estimateTimeToReach(p, target)
       if (t < bestT) {
         bestT = t
@@ -584,7 +602,7 @@ export class MatchSimulation implements AIActions {
     let best: PlayerState | null = null
     let bestD = 3
     for (const t of this.state.players) {
-      if (t.team !== p.team || t.id === p.id || t.sentOff) continue
+      if (t.team !== p.team || t.id === p.id || t.offCourt) continue
       const to = sub(t.pos, p.pos)
       const along = to.x * dirN.x + to.y * dirN.y
       if (along < 1.5 || along > 32) continue
@@ -764,7 +782,7 @@ export class MatchSimulation implements AIActions {
 
     // Opponent challenges: tackles and close-contact steals.
     for (const o of s.players) {
-      if (o.team === owner.team || o.touchCooldown > 0) continue
+      if (o.team === owner.team || o.touchCooldown > 0 || o.offCourt) continue
       // Lab drill: computer defenders do not take the ball off the carrier (a human defender does).
       if (s.drill && o.id !== s.controlledId) continue
       const d = dist(o.pos, b.pos)
@@ -1076,10 +1094,13 @@ export class MatchSimulation implements AIActions {
             : s.lastPass?.to === scorer
               ? s.lastPass.from
               : null
+      const scorerSlot = scorer ?? last
       s.goals.push({
         team,
-        scorerId: scorer ?? last,
+        scorerId: scorerSlot,
         assistId: assist,
+        scorerProfileId: scorerSlot !== null ? this.player(scorerSlot).profile.id : null,
+        assistProfileId: assist !== null ? this.player(assist).profile.id : null,
         ownGoal: scorer === null && last !== null,
         at: (s.half - 1) * s.rules.halfLength + (s.rules.halfLength - s.clock),
       })
@@ -1135,7 +1156,7 @@ export class MatchSimulation implements AIActions {
   private ballContacts(b: BallState): boolean {
     const s = this.state
     for (const p of s.players) {
-      if (p.id === b.blockedTouchId) continue
+      if (p.id === b.blockedTouchId || p.offCourt) continue
       // Beaten to a marked pass: he does not get a foot to it.
       if (b.duel?.receiverWins && p.id === b.duel.defenderId) continue
       // Beaten in the contest for a loose ball.
@@ -1319,6 +1340,7 @@ export class MatchSimulation implements AIActions {
         if (
           p.team === t &&
           p.role !== 'GK' &&
+          !p.offCourt &&
           p.touchCooldown <= 0 &&
           dist(p.pos, b.pos) < LOOSE_BALL.contestDistance
         )
@@ -1708,7 +1730,7 @@ export class MatchSimulation implements AIActions {
         t.team === o.team &&
         t.role !== 'GK' &&
         t.id !== o.id &&
-        !t.sentOff &&
+        !t.offCourt &&
         t.pos.y * dir < victim.pos.y * dir,
     )
     if (!covered && toGoal < CARDS.dogsoDistance && Math.abs(victim.pos.x) < CARDS.dogsoWidth)
@@ -1722,6 +1744,9 @@ export class MatchSimulation implements AIActions {
   private sendOff(p: PlayerState): void {
     const s = this.state
     p.sentOff = true
+    p.offCourt = true
+    p.leaving = null
+    s.substitutions = s.substitutions.filter((o) => o.outId !== p.id)
     p.buffered = null
     p.aiMarkId = null
     if (s.ball.ownerId === p.id) {
@@ -1732,7 +1757,7 @@ export class MatchSimulation implements AIActions {
     this.parkSentOff()
     if (s.controlledId === p.id) {
       const next = s.players
-        .filter((q) => q.team === p.team && !q.sentOff && q.role !== 'GK')
+        .filter((q) => q.team === p.team && !q.offCourt && q.role !== 'GK')
         .sort((a, b) => dist(a.pos, s.ball.pos) - dist(b.pos, s.ball.pos))[0]
       if (next) this.setControlled(next.id)
     }
@@ -1782,21 +1807,143 @@ export class MatchSimulation implements AIActions {
   }
 
   /**
-   * The team plays complete again: the sent-off player's place is taken (no bench yet: the same
-   * player object comes back as the substitute, without cautions) at the substitution zone.
+   * The team plays complete again: a substitute from the bench takes the sent-off player's court slot
+   * at the substitution zone; the sent-off player is out of the match (`dismissed`). With no outfield
+   * player left on the bench the same person comes back (a fallback only).
    */
   private completeTeam(h: ShortHanded): void {
     const s = this.state
     s.shortHanded = s.shortHanded.filter((x) => x !== h)
     const p = this.player(h.playerId)
     p.sentOff = false
-    p.yellowCards = 0
-    const dir = s.teams[p.team].attackDir
-    p.pos = { x: -COURT.halfWidth + 0.4, y: -dir * 7.5 }
+    p.offCourt = false
+    const bench = s.bench[p.team]
+    const k = bench.findIndex((e) => e.profile.position !== 'GK')
+    if (k >= 0) {
+      const e = bench.splice(k, 1)[0]!
+      s.dismissed.push(p.profile)
+      s.substitutions = s.substitutions.filter((o) => o.inProfileId !== e.profile.id)
+      p.profile = e.profile
+      p.yellowCards = e.yellowCards
+      p.stamina = e.stamina
+    } else p.yellowCards = 0
+    this.placeAtZone(p)
+    this.emit({ type: 'PlayerReturned', tick: s.tick, playerId: p.id, team: p.team })
+  }
+
+  // ---------------------------------------------------------------- substitutions (7.5)
+
+  /** The middle of a team's substitution zone, just outside the bench-side touch line. */
+  private zonePoint(team: TeamId, outside: number): Vec2 {
+    const z = GAME_RULES.court.substitutionZone
+    return {
+      x: -COURT.halfWidth - outside,
+      y: -this.state.teams[team].attackDir * (z.fromHalfway + z.length / 2),
+    }
+  }
+
+  /** A player coming on: at his zone on the court, facing across it. */
+  private placeAtZone(p: PlayerState): void {
+    p.pos = this.zonePoint(p.team, -0.4)
     p.vel = { x: 0, y: 0 }
     p.facing = 0
     p.aiTarget = { ...p.pos }
-    this.emit({ type: 'PlayerReturned', tick: s.tick, playerId: p.id, team: p.team })
+    p.action = 'none'
+  }
+
+  /**
+   * Order a flying substitution (`Substitute` command). Refused for a keeper (outfield substitutions
+   * only for now), a player off the court or already being replaced, a substitute not on this team's
+   * bench, a keeper substitute, or one already ordered.
+   */
+  private orderSubstitution(team: TeamId, outId: number, inProfileId: number): void {
+    const s = this.state
+    const p = s.players[outId]
+    if (!p || p.team !== team || p.role === 'GK' || p.offCourt || p.leaving !== null) return
+    const e = s.bench[team].find((b) => b.profile.id === inProfileId)
+    if (!e || e.profile.position === 'GK') return
+    if (s.substitutions.some((o) => o.outId === outId || o.inProfileId === inProfileId)) return
+    s.substitutions.push({ team, outId, inProfileId })
+  }
+
+  /**
+   * Ordered substitutions begin once the player is free to go (not on the ball, not taking a restart,
+   * not down after a foul): he is out of play and walks off to his zone (`walkOffSubstituted`).
+   */
+  private updateSubstitutions(): void {
+    const s = this.state
+    if (s.phase !== 'play' && s.phase !== 'restart' && s.phase !== 'goal') return
+    for (const o of [...s.substitutions]) {
+      const p = this.player(o.outId)
+      if (s.ball.ownerId === p.id || s.restart?.takerId === p.id || p.action === 'fall') continue
+      s.substitutions = s.substitutions.filter((x) => x !== o)
+      p.leaving = o.inProfileId
+      p.offCourt = true
+      p.buffered = null
+      p.aiMarkId = null
+      for (const q of s.players) if (q.aiMarkId === p.id) q.aiMarkId = null
+      if (s.controlledId === p.id) {
+        const next = s.players
+          .filter((q) => q.team === p.team && !q.offCourt && q.role !== 'GK')
+          .sort((a, b) => dist(a.pos, s.ball.pos) - dist(b.pos, s.ball.pos))[0]
+        if (next) this.setControlled(next.id)
+      }
+    }
+  }
+
+  /** Players being replaced jog to their zone; there the substitute takes the slot. */
+  private walkOffSubstituted(): void {
+    const s = this.state
+    for (const p of s.players) {
+      if (p.leaving === null || p.sentOff) continue
+      const target = this.zonePoint(p.team, SUBSTITUTION.exitDepth)
+      const to = sub(target, p.pos)
+      if (len(to) < SUBSTITUTION.arrive) {
+        this.completeSubstitution(p)
+        continue
+      }
+      p.moveIntent = normalize(to)
+      p.sprint = false
+      p.sole = false
+      p.faceTarget = null
+    }
+  }
+
+  /** The substitute comes on in the slot; the player going off goes to the bench in his place. */
+  private completeSubstitution(p: PlayerState): void {
+    const s = this.state
+    const bench = s.bench[p.team]
+    const k = bench.findIndex((e) => e.profile.id === p.leaving)
+    p.leaving = null
+    p.offCourt = false
+    if (k < 0) return
+    const e = bench[k]!
+    const out = p.profile
+    bench[k] = { profile: out, yellowCards: p.yellowCards, stamina: p.stamina }
+    p.profile = e.profile
+    p.yellowCards = e.yellowCards
+    p.stamina = e.stamina
+    p.tackleStreak = 0
+    this.placeAtZone(p)
+    this.emit({
+      type: 'Substitution',
+      tick: s.tick,
+      team: p.team,
+      playerId: p.id,
+      inProfileId: e.profile.id,
+      outProfileId: out.id,
+    })
+  }
+
+  /** At the break every substitution ordered or under way is done at once. */
+  private completeAllSubstitutions(): void {
+    const s = this.state
+    for (const o of [...s.substitutions]) {
+      const p = this.player(o.outId)
+      s.substitutions = s.substitutions.filter((x) => x !== o)
+      if (!p.offCourt) p.leaving = o.inProfileId
+    }
+    for (const p of s.players) if (p.leaving !== null) this.completeSubstitution(p)
   }
 
   private beginRestart(
@@ -1825,7 +1972,7 @@ export class MatchSimulation implements AIActions {
     s.indirectKickBy = null
     s.clearance = null
     let taker: PlayerState
-    const teamPlayers = s.players.filter((p) => p.team === team && !p.sentOff)
+    const teamPlayers = s.players.filter((p) => p.team === team && !p.offCourt)
     if (type === 'goalClearance') taker = teamPlayers.find((p) => p.role === 'GK')!
     else if (type === 'kickoff')
       taker = teamPlayers.find((p) => p.role === 'PIVOT') ?? teamPlayers.find((p) => p.role !== 'GK')!
@@ -1938,6 +2085,7 @@ export class MatchSimulation implements AIActions {
     for (const t of s.teams) t.attackDir = t.attackDir === 1 ? -1 : 1
     s.half = 2
     s.clock = s.rules.halfLength
+    this.completeAllSubstitutions()
     s.accumulatedFouls = [0, 0] // (accumulated fouls are counted per half)
     s.possessionTeam = null
     this.setupKickoff(s.firstKickoffTeam === 0 ? 1 : 0)
@@ -1959,7 +2107,7 @@ export class MatchSimulation implements AIActions {
     if (!c) return true
     if (
       c.since === null &&
-      s.players.every((p) => p.team !== c.team || p.sentOff || dist(p.pos, c.spot) < 2.6)
+      s.players.every((p) => p.team !== c.team || p.offCourt || dist(p.pos, c.spot) < 2.6)
     )
       c.since = s.phaseTimer
     return (
@@ -2326,7 +2474,7 @@ export class MatchSimulation implements AIActions {
     let best: PlayerState | null = null
     let bestScore = Infinity
     for (const p of s.players) {
-      if (p.team !== s.humanTeam || p.role === 'GK' || p.sentOff || p.id === s.controlledId) continue
+      if (p.team !== s.humanTeam || p.role === 'GK' || p.offCourt || p.id === s.controlledId) continue
       let score = estimateTimeToReach(p, target)
       if (hasDir) {
         const to = normalize(sub(p.pos, this.player(s.controlledId ?? p.id).pos))
@@ -2388,7 +2536,7 @@ export class MatchSimulation implements AIActions {
     let best: PlayerState | null = null
     let bestD = score(current) - margin
     for (const p of s.players) {
-      if (p.team !== s.humanTeam || p.role === 'GK' || p.sentOff || p.id === current.id) continue
+      if (p.team !== s.humanTeam || p.role === 'GK' || p.offCourt || p.id === current.id) continue
       if (mode === 'assisted' && beaten(p)) continue
       const d = score(p)
       if (d < bestD) {
@@ -2540,6 +2688,8 @@ export function createInitialState(setup: MatchSetup): MatchState {
         aiMarkId: null,
         yellowCards: 0,
         sentOff: false,
+        offCourt: false,
+        leaving: null,
         aiRunTarget: { x: 0, y: 0 },
         aiRecoverTimer: 0,
         aiMove: null,
@@ -2621,6 +2771,9 @@ export function createInitialState(setup: MatchSetup): MatchState {
     indirectKickBy: null,
     accumulatedFouls: [0, 0],
     shortHanded: [],
+    bench: [createBench(setup, 0), createBench(setup, 1)],
+    substitutions: [],
+    dismissed: [],
     clearance: null,
     defTransition: [false, false],
     pressTrigger: [null, null],
@@ -2675,4 +2828,42 @@ export function screenFactor(state: MatchState, shooter: PlayerState, keeper: Pl
     best = Math.max(best, (1 - perp / SCREEN.lineWidth) * near)
   }
   return clamp(best, 0, 1)
+}
+
+/**
+ * A team's substitutes (7.5): a spare keeper and outfield players, from their own random stream so
+ * the starting fives (and every match) are the same as before benches existed. A local roster fills
+ * the bench with its players after the starting five, in list order.
+ */
+function createBench(setup: MatchSetup, t: TeamId): BenchPlayer[] {
+  const def = t === 0 ? setup.home : setup.away
+  const rng = new SeededRandom(deriveSeed(setup.seed, `bench${t}`))
+  const roster = localRoster(def.id)
+  const five = roster ? pickStartingFive(roster) : []
+  const rest = roster ? roster.filter((r) => !five.includes(r)) : []
+  const out: BenchPlayer[] = []
+  for (let i = 0; i < BENCH_ROLES.length; i++) {
+    const role = BENCH_ROLES[i]!
+    const profile = generatePlayer(
+      rng,
+      10 + t * BENCH_ROLES.length + i,
+      role,
+      BENCH_NUMBERS[i]!,
+      def.quality,
+      {
+        ...(def.category !== 'club' ? { nation: def.nation } : {}),
+        women: def.category === 'women',
+      },
+    )
+    const real = rest[i]
+    if (real) applyRosterPlayer(profile, real)
+    if (setup.humanTeam !== null && t !== setup.humanTeam) {
+      const off = DIFFICULTY[setup.difficulty ?? 'normal'].attributeOffset
+      const attrs = { ...profile.attributes }
+      for (const k of Object.keys(attrs) as (keyof typeof attrs)[]) attrs[k] = clamp(attrs[k] + off, 1, 100)
+      profile.attributes = attrs
+    }
+    out.push({ profile, yellowCards: 0, stamina: 1 })
+  }
+  return out
 }

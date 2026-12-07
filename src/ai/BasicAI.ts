@@ -50,7 +50,7 @@ export function updateAI(state: MatchState, actions: AIActions, rng: SeededRando
     p.aiRunTimer = Math.max(0, p.aiRunTimer - dt)
     p.aiRunCooldown = Math.max(0, p.aiRunCooldown - dt)
     p.aiRecoverTimer = Math.max(0, p.aiRecoverTimer - dt)
-    if (p.sentOff) continue // (waiting by the bench)
+    if (p.offCourt) continue // (waiting by the bench)
     // The goal celebration takes everybody of the team along, the controlled player too.
     if (state.phase === 'goal' && state.celebration?.team === p.team) {
       celebrate(state, p)
@@ -113,7 +113,7 @@ export function updateAI(state: MatchState, actions: AIActions, rng: SeededRando
 /** To the gathering place, each to his own spot round it, then facing the middle of the group. */
 function celebrate(state: MatchState, p: PlayerState): void {
   const c = state.celebration!
-  const mates = state.players.filter((t) => t.team === p.team && !t.sentOff)
+  const mates = state.players.filter((t) => t.team === p.team && !t.offCourt)
   const a = (mates.indexOf(p) / mates.length) * Math.PI * 2
   const at = { x: c.spot.x + Math.cos(a) * 1.1, y: c.spot.y + Math.sin(a) * 1.1 }
   p.aiState = 'celebrate'
@@ -179,7 +179,7 @@ export function quickestToBall(
   let best: PlayerState | null = null
   let bestT = Infinity
   for (const t of state.players) {
-    if (t.team !== team || t.role === 'GK' || t.id === skip || t.sentOff) continue
+    if (t.team !== team || t.role === 'GK' || t.id === skip || t.offCourt) continue
     const time = meetBall(state, t).time
     if (time < bestT) {
       bestT = time

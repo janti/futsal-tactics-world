@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: 7.5. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: 7.6 (stamina: `p.stamina` already travels with the person on and off the bench). Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -31,7 +31,8 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
 - [x] 7.2 Fouls and direct / indirect free kicks
 - [x] 7.3 Accumulated fouls and the second penalty spot; penalties
 - [x] 7.4 Yellow and red cards, playing a man short (guards exist in `rotationSelect.ts`)
-- [ ] 7.5 Bench and flying substitutions
+- [x] 7.5 Bench and flying substitutions (court slots stay, persons swap; `state.bench`, `Substitute`
+      command, pause-menu panel `src/ui/menus/SubstitutionsPanel.tsx`; outfield only, no computer subs yet)
 - [ ] 7.6 Stamina that makes substitutions matter
 - [ ] 7.7 Time-outs
 - [ ] 7.8 Flying goalkeeper (and the 1-2-1 profile)

@@ -2,7 +2,7 @@ import { ACESFilmicToneMapping, Color, Fog, Scene, SRGBColorSpace, WebGLRenderer
 import { CameraController, focusFromSnapshot, presentationUpSign } from '../camera/CameraController'
 import type { CameraPresetId, CameraSettings } from '../camera/CameraSettings'
 import type { MatchSnapshot } from '../simulation/MatchSnapshot'
-import type { MatchState } from '../simulation/MatchState'
+import type { MatchState, PlayerState } from '../simulation/MatchState'
 import { BallRenderer } from './BallRenderer'
 import { createCourt } from './CourtRenderer'
 import { GoalRenderer } from './GoalRenderer'
@@ -91,6 +91,11 @@ export class ThreeRenderer {
   }
 
   /** Player visual size multiplier (1 = true size). Collision sizes are unaffected. */
+  /** A substitute took court slot `p.id`: draw him. */
+  replacePlayer(p: PlayerState): void {
+    this.players.replacePlayer(p)
+  }
+
   setPlayerScale(k: number): void {
     this.playerScale = k
     this.applyPlayerScale()

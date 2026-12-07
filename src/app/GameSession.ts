@@ -18,7 +18,7 @@ import { useUi, type HudState, type LabState, type MatchResult } from '../ui/sto
 import { AIDebugOverlay, type DebugLabels } from '../rendering/AIDebugOverlay'
 import { SCENARIOS, applyScenario, demoPriorities, scenarioOutcome } from '../lab/scenarios'
 import type { RotationSettings } from '../ai/team/rotationLibrary'
-import type { TeamId } from '../simulation/MatchState'
+import { profileById, type PlayerProfile, type TeamId } from '../simulation/MatchState'
 import { mergeTactics, type TeamTactics } from '../simulation/Tactics'
 import { DICTIONARIES, translate, type TranslationKey } from '../localization/i18n'
 
@@ -154,7 +154,15 @@ export class GameSession {
       if (s.showRadar !== p.showRadar) this.radar.setVisible(s.showRadar)
       if (s.keepAttackingUp !== p.keepAttackingUp) this.renderer.keepHumanAttackingUp = s.keepAttackingUp
       if (s.playerScale !== p.playerScale) this.renderer.setPlayerScale(s.playerScale)
-      if (s.paused !== p.paused) this.input.reset()
+      if (s.paused !== p.paused) {
+        this.input.reset()
+        if (s.paused) this.pushSquad()
+      }
+      const req = s.subRequest
+      if (req && req !== p.subRequest && this.sim.state.humanTeam !== null) {
+        this.pendingCommands.push({ type: 'Substitute', team: this.sim.state.humanTeam, ...req })
+        this.pushSquad()
+      }
       if (s.keyBindings !== p.keyBindings) this.input.setBindings(s.keyBindings)
       if (s.controls !== p.controls)
         this.pendingCommands.push({ type: 'SetControlOptions', options: s.controls })
@@ -483,7 +491,20 @@ export class GameSession {
           })
         else ui.showFlash({ key: 'hud.foul', until: performance.now() + 1500, info: true })
       } else if (e.type === 'PlayerReturned') {
+        this.renderer.replacePlayer(this.sim.player(e.playerId))
         ui.showFlash({ key: 'hud.playerReturned', until: performance.now() + 1800, info: true })
+      } else if (e.type === 'Substitution') {
+        const p = this.sim.player(e.playerId)
+        this.renderer.replacePlayer(p)
+        if (e.team === this.sim.state.humanTeam) {
+          const out = profileById(this.sim.state, e.outProfileId)
+          ui.showFlash({
+            key: 'hud.substitution',
+            vars: { in: p.profile.lastName, out: out?.lastName ?? '' },
+            until: performance.now() + 2000,
+            info: true,
+          })
+        }
       } else if (e.type === 'KeeperHoldTimeout') {
         ui.showFlash({ key: 'hud.keeperHoldTimeout', until: performance.now() + 1800, info: true })
       } else if (e.type === 'ClearanceRetaken') {
@@ -497,9 +518,10 @@ export class GameSession {
   /** Score, goals and statistics so far (half-time and full-time screens). */
   private summary(): MatchResult {
     const s = this.sim.state
-    const name = (id: number | null) => {
+    // (The person, not the court slot: a substitute may have taken the slot since.)
+    const name = (id: number | null, profileId?: number | null) => {
       if (id === null) return null
-      const p = this.sim.player(id).profile
+      const p = (profileId != null ? profileById(s, profileId) : null) ?? this.sim.player(id).profile
       return p.firstName ? `${p.firstName[0]}. ${p.lastName}` : p.lastName
     }
     return {
@@ -511,8 +533,8 @@ export class GameSession {
       goals: s.goals.map((g) => ({
         team: g.team,
         minute: formatClock(Math.floor(officialTime(g.at, s.rules.halfLength))),
-        scorer: name(g.scorerId),
-        assist: name(g.assistId),
+        scorer: name(g.scorerId, g.scorerProfileId),
+        assist: name(g.assistId, g.assistProfileId),
         ownGoal: g.ownGoal,
       })),
     }
@@ -522,6 +544,41 @@ export class GameSession {
   private shownClock(): number {
     const s = this.sim.state
     return useUi.getState().lab ? s.clock : officialTime(s.clock, s.rules.halfLength)
+  }
+
+  /** The human team's court players and bench for the substitutions panel. */
+  private pushSquad(): void {
+    const s = this.sim.state
+    const team = s.humanTeam
+    if (team === null) {
+      useUi.getState().setSquad(null)
+      return
+    }
+    const asked = this.pendingCommands.filter((c) => c.type === 'Substitute')
+    const orders = [...s.substitutions, ...asked]
+    const name = (p: PlayerProfile) => [p.firstName, p.lastName].filter(Boolean).join(' ')
+    useUi.getState().setSquad({
+      court: s.players
+        .filter((p) => p.team === team && p.role !== 'GK' && !p.sentOff)
+        .map((p) => ({
+          id: p.id,
+          number: p.profile.shirtNumber,
+          name: name(p.profile),
+          role: p.role,
+          status: p.leaving !== null ? 'leaving' : orders.some((o) => o.outId === p.id) ? 'ordered' : 'on',
+        })),
+      bench: s.bench[team]
+        .filter((e) => e.profile.position !== 'GK')
+        .map((e) => ({
+          profileId: e.profile.id,
+          number: e.profile.shirtNumber,
+          name: name(e.profile),
+          position: e.profile.position,
+          ordered:
+            orders.some((o) => o.inProfileId === e.profile.id) ||
+            s.players.some((p) => p.leaving === e.profile.id),
+        })),
+    })
   }
 
   private pushHud(): void {

@@ -219,3 +219,16 @@ export function teamDisplayName(t: TeamDefinition, lang: 'fi' | 'en'): string {
 /** Starting five in squad order: GK, Fixo, left Ala, right Ala, Pivot. */
 export const STARTING_ROLES: PlayerRole[] = ['GK', 'FIXO', 'ALA_L', 'ALA_R', 'PIVOT']
 export const STARTING_NUMBERS = [1, 4, 7, 11, 9]
+/** Substitutes (7.5): a spare keeper and eight outfield players (the Laws allow up to nine). */
+export const BENCH_ROLES: PlayerRole[] = [
+  'GK',
+  'FIXO',
+  'ALA_L',
+  'ALA_R',
+  'PIVOT',
+  'FIXO',
+  'ALA_L',
+  'ALA_R',
+  'PIVOT',
+]
+export const BENCH_NUMBERS = [12, 5, 8, 10, 14, 3, 6, 13, 15]

@@ -87,7 +87,7 @@ export function restartBehaviour(
       if (r.readyTimer >= 2.1) {
         let bestCos = -Infinity
         for (const t of state.players) {
-          if (t.team !== p.team || t.id === p.id || t.sentOff) continue
+          if (t.team !== p.team || t.id === p.id || t.offCourt) continue
           const to = sub(t.pos, r.spot)
           const l = Math.hypot(to.x, to.y)
           if (l < 1) continue
