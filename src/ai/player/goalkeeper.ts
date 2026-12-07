@@ -11,6 +11,7 @@ import type { AIActions } from '../common'
 import { walkTo } from '../movement'
 import { TWO_V_ONE, twoVersusOne } from '../team/defending'
 import { interceptPoint, passInterceptable } from '../passing'
+import { flyingShapeSpot, isFlyingKeeper } from '../team/flyingKeeper'
 
 /** Keeper coming off his line against a free shooting chance (metres off the line). */
 export const KEEPER_OUT = { base: 0.9, perMetre: 0.22, max: 2.8 } as const
@@ -141,13 +142,21 @@ export function goalkeeperBehaviour(
   if (ball.mode === 'free' && ball.intendedReceiverId === p.id && ball.keeperRetouchId !== p.id) {
     p.aiState = 'receive'
     let meet = interceptPoint(state, p)
-    // Never further than the halfway line.
-    if (dir * meet.y > -0.5) meet = { x: meet.x, y: -dir * 0.5 }
+    // Never further than the halfway line (a flying keeper goes anywhere).
+    if (dir * meet.y > -0.5 && !isFlyingKeeper(state, p)) meet = { x: meet.x, y: -dir * 0.5 }
     const myT = estimateTimeToReach(p, meet)
     let oppT = Infinity
     for (const o of state.players) if (o.team !== p.team) oppT = Math.min(oppT, estimateTimeToReach(o, meet))
     walkTo(p, meet, oppT < myT + 0.8 || dist(meet, p.pos) > 4)
     p.faceTarget = ball.pos
+    return
+  }
+
+  // Flying keeper (5 v 4): up to his spot in the shape, at the bottom on the left (flyingKeeper.ts).
+  const fly = flyingShapeSpot(state, p)
+  if (fly) {
+    p.aiState = 'support'
+    walkTo(p, fly, dist(fly, p.pos) > 4)
     return
   }
 

@@ -1,5 +1,6 @@
 /** Pass selection and interception: safe, progressive and direct passes; reading passes. */
 import { coveredBaseRunner } from './team/rotationSupport'
+import { isFlyingKeeper } from './team/flyingKeeper'
 import { attr, clamp } from '../core/math/scalar'
 import type { SeededRandom } from '../core/random/SeededRandom'
 import { addScaled, dist, len, normalize, sub, type Vec2 } from '../core/math/vec2'
@@ -352,7 +353,8 @@ export function safePassOption(
   for (const t of state.players) {
     if (t.team !== p.team || t.id === p.id || t.offCourt) continue
     if (Math.abs(t.pos.x) < 4 && coveredBaseRunner(state, t)) continue
-    if (t.role === 'GK') continue
+    // (Our flying keeper up the court is an outfield man: the ball back to him.)
+    if (t.role === 'GK' && !isFlyingKeeper(state, t)) continue
     const d = dist(t.pos, p.pos)
     if (d < (state.drill ? 2.5 : MIN_PASS) || d > 16) continue
     const lane = laneOpenness(state, p.team, p.pos, t.pos)

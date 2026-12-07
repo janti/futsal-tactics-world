@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest'
+import { TEAM_LIBRARY } from '../../src/data/teams'
+import { MatchSimulation } from '../../src/simulation/MatchSimulation'
+import { COURT, TICK_RATE } from '../../src/simulation/SimulationConfig'
+import { DEFAULT_TACTICS, type FlyingKeeperMode } from '../../src/simulation/Tactics'
+import { FLYING_KEEPER, flyingKeeperMode, flyingShapeSpot } from '../../src/ai/team/flyingKeeper'
+
+function match(mode: FlyingKeeperMode, humanTeam: 0 | null = null, seed = 2) {
+  return new MatchSimulation({
+    seed,
+    home: TEAM_LIBRARY[0]!,
+    away: TEAM_LIBRARY[1]!,
+    humanTeam,
+    tactics: [{ ...DEFAULT_TACTICS, flyingKeeper: mode }, { ...DEFAULT_TACTICS }],
+  })
+}
+
+describe('flying goalkeeper', () => {
+  it('modes: off, always, and trailing only when behind in the last minutes', () => {
+    const s = match('trailing', 0).state
+    expect(flyingKeeperMode(s, 0)).toBe(false)
+    s.half = 2
+    s.score = [0, 1]
+    s.clock = s.rules.halfLength * 0.5 // 10 official minutes left
+    expect(flyingKeeperMode(s, 0)).toBe(false)
+    s.clock = (s.rules.halfLength * (FLYING_KEEPER.trailingMinutes - 1)) / 20
+    expect(flyingKeeperMode(s, 0)).toBe(true)
+    s.score = [1, 1]
+    expect(flyingKeeperMode(s, 0)).toBe(false)
+    expect(flyingKeeperMode(match('always', 0).state, 0)).toBe(true)
+    expect(flyingKeeperMode(match('off', 0).state, 0)).toBe(false)
+    // A computer team with no setting goes for it when behind at the end.
+    s.score = [1, 0]
+    expect(flyingKeeperMode(s, 1)).toBe(true)
+  })
+
+  it('with the ball the keeper goes up to the bottom left of the 3-2 and the others fill the shape', () => {
+    let seen = 0
+    for (const seed of [2, 3, 4]) {
+      const sim = match('always', null, seed)
+      const s = sim.state
+      const dir = s.teams[0].attackDir
+      const gk = s.players.find((p) => p.team === 0 && p.role === 'GK')!
+      let held = 0
+      for (let i = 0; i < TICK_RATE * 120 && held < TICK_RATE * 6; i++) {
+        sim.step()
+        held = s.phase === 'play' && s.possessionTeam === 0 ? held + 1 : 0
+      }
+      if (held < TICK_RATE * 6) continue
+      seen++
+      const spot = flyingShapeSpot(s, gk)!
+      expect(spot.y * dir).toBeGreaterThan(0) // in their half
+      expect(spot.x * dir).toBeLessThan(-5) // on the attacker's left
+      expect(gk.pos.y * dir).toBeGreaterThan(-6) // well up from his goal (-20)
+      // Every outfield man without the ball has a different spot.
+      const spots = s.players
+        .filter((p) => p.team === 0 && p.role !== 'GK' && p.id !== s.ball.ownerId)
+        .map((p) => flyingShapeSpot(s, p))
+      expect(spots.every((x) => x !== null)).toBe(true)
+      expect(new Set(spots.map((x) => `${x!.x},${x!.y}`)).size).toBe(spots.length)
+    }
+    expect(seen).toBeGreaterThan(0)
+  }, 60000)
+
+  it('their keeper up the court: the carrier shoots at the empty net from distance', () => {
+    const sim = match('off', null, 5)
+    const s = sim.state
+    for (let i = 0; i < 600 && s.phase !== 'play'; i++) sim.step()
+    const dir = s.teams[1].attackDir
+    // Team 1 has the ball 22 m from team 0's goal; team 0's keeper is at halfway.
+    for (const p of s.players) {
+      p.vel = { x: 0, y: 0 }
+      if (p.team === 0) p.pos = p.role === 'GK' ? { x: -6, y: 0 } : { x: (p.id - 2.5) * 3, y: -dir * 1 }
+      else if (p.role !== 'GK') p.pos = { x: (p.id - 7.5) * 3, y: -dir * 3 }
+    }
+    const carrier = s.players.find((p) => p.team === 1 && p.role !== 'GK')!
+    carrier.pos = { x: 0, y: dir * (COURT.halfLength - 22) }
+    carrier.facing = dir > 0 ? Math.PI / 2 : -Math.PI / 2
+    s.ball.ownerId = carrier.id
+    s.ball.mode = 'controlled'
+    s.ball.pos = { x: 0, y: carrier.pos.y + dir * 0.4 }
+    s.ball.vel = { x: 0, y: 0 }
+    s.possessionTeam = 1
+    s.ball.lastTouchTeam = 1
+    sim.drainEvents()
+    let shot = false
+    for (let i = 0; i < TICK_RATE * 2 && !shot; i++) {
+      sim.step()
+      shot = sim.drainEvents().some((e) => e.type === 'ShotTaken' && e.playerId === carrier.id)
+    }
+    expect(carrier.aiDecision).toBe('emptyNet')
+    expect(shot).toBe(true)
+  })
+})

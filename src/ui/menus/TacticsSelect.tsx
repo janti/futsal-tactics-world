@@ -1,4 +1,11 @@
-import { FORMATIONS, PRESSING_HEIGHTS, SET_PIECE_ROUTINES, type SetPieceKind } from '../../simulation/Tactics'
+import {
+  FLYING_KEEPER_MODES,
+  FORMATIONS,
+  PRESSING_HEIGHTS,
+  SET_PIECE_ROUTINES,
+  type FlyingKeeperMode,
+  type SetPieceKind,
+} from '../../simulation/Tactics'
 import type { TranslationKey } from '../../localization/i18n'
 import { useUi } from '../store'
 import { useT } from '../useT'
@@ -12,6 +19,7 @@ export function TacticsSelect() {
   const formation = useUi((s) => s.quickMatch.formation)
   const pressing = useUi((s) => s.quickMatch.pressing)
   const setPieces = useUi((s) => s.quickMatch.setPieces)
+  const flyingKeeper = useUi((s) => s.quickMatch.flyingKeeper)
   const setQuickMatch = useUi((s) => s.setQuickMatch)
   const kinds: SetPieceKind[] = ['corner', 'kickIn', 'freeKick']
   return (
@@ -66,6 +74,21 @@ export function TacticsSelect() {
           </select>
         </label>
       ))}
+
+      <label className="setup-row" title={t('setup.flyingKeeper.help')}>
+        <span className="setup-label">{t('setup.flyingKeeper')}</span>
+        <select
+          data-testid="flying-keeper"
+          value={flyingKeeper}
+          onChange={(e) => setQuickMatch({ flyingKeeper: e.target.value as FlyingKeeperMode })}
+        >
+          {FLYING_KEEPER_MODES.map((m) => (
+            <option key={m} value={m}>
+              {t(`setup.flyingKeeper.${m}`)}
+            </option>
+          ))}
+        </select>
+      </label>
     </>
   )
 }

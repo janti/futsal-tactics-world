@@ -74,6 +74,12 @@ export const en = {
   'setup.setPiece.corner': 'Corners',
   'setup.setPiece.kickIn': 'Kick-ins',
   'setup.setPiece.freeKick': 'Free kicks',
+  'setup.flyingKeeper': 'Flying keeper',
+  'setup.flyingKeeper.help':
+    'The keeper goes up as a fifth outfield player while your team has the ball (5 v 4)',
+  'setup.flyingKeeper.off': 'Off',
+  'setup.flyingKeeper.trailing': 'When behind, last 5 min',
+  'setup.flyingKeeper.always': 'Always',
   'setup.routine.auto': 'Varied',
   'setup.routine.triangle': 'Triangle',
   'setup.routine.mask': 'Mask',

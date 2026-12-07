@@ -423,6 +423,7 @@ const CARRY_FIRST_SKIPS: ReadonlySet<CarrierOptionKind> = new Set<CarrierOptionK
 const TURNING: ReadonlySet<CarrierOptionKind> = new Set<CarrierOptionKind>([
   'shoot',
   'longShot',
+  'emptyNet',
   'direct',
   'through',
   'progressive',
@@ -487,6 +488,8 @@ function runnerPastDefender(state: MatchState, wall: PlayerState, runner: Player
 export type CarrierOptionKind =
   | 'shoot'
   | 'longShot'
+  /** At the empty net, their keeper up the court (EMPTY_NET). */
+  | 'emptyNet'
   | 'direct'
   | 'through'
   | 'challenge'
@@ -545,6 +548,16 @@ interface CarrierContext {
   nearest: PlayerState | null
 }
 
+/** Shots at an empty net (their keeper up the court as a flying keeper). */
+export const EMPTY_NET = {
+  /** Their keeper at least this far (m) from his goal. */
+  keeperOut: 6,
+  /** From at most this far (m). */
+  range: 32,
+  /** Average speed of the shot (m/s) for the race with the keeper running back. */
+  ballSpeed: 14,
+} as const
+
 /** All options the carrier has this decision, with utilities (see CarrierOption). */
 export function carrierOptions(
   state: MatchState,
@@ -555,6 +568,23 @@ export function carrierOptions(
   const a = p.profile.attributes
   const out: CarrierOption[] = []
   const lane = shootingLane(state, p, c.goal.y)
+  // Their keeper up the court (a flying keeper) and the way to the empty net clear: shoot from anywhere.
+  const theirKeeper = state.players.find((q) => q.team !== p.team && q.role === 'GK' && !q.offCourt)
+  if (
+    !state.drill &&
+    theirKeeper &&
+    dist(theirKeeper.pos, c.goal) > EMPTY_NET.keeperOut &&
+    c.toGoal < EMPTY_NET.range &&
+    lane > 0.5 &&
+    dist(closestOnSegment(p.pos, c.goal, theirKeeper.pos).point, theirKeeper.pos) > 2.5 &&
+    // (He would get back to his line before the ball.)
+    estimateTimeToReach(theirKeeper, c.goal) > c.toGoal / EMPTY_NET.ballSpeed
+  )
+    out.push({
+      kind: 'emptyNet',
+      utility: 1.3,
+      act: (x) => x.shoot(p, sub(c.goal, p.pos), clamp(0.35 + c.toGoal * 0.02, 0.45, 0.95)),
+    })
   // Shoot from where a shot is worth it (from 10 m+ a keeper with a clear view saves nearly all).
   const shootRange = attr(a.finishing, 8, 10.5)
   const angleOk = Math.abs(p.pos.x) < Math.abs(p.pos.y - c.goal.y) * 1.6 + 1

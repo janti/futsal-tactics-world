@@ -33,6 +33,7 @@ import { interceptPoint, passInterceptable, passInterception, receivePoint } fro
 import { isBreakaway, twoOnKeeperMate, twoOnKeeperSpot } from './carrier'
 import { avoidReserved, moveStarted, rotationMove, freshWingSpot, restSpot } from '../team/rotations'
 import { individualTarget } from './individual'
+import { flyingShapeSpot } from '../team/flyingKeeper'
 
 /** How far (m) the man nearest to their keeper stays off him, by pressing height. */
 const KEEPER_STAND_OFF = { low: 8, mid: 6, high: 4 } as const
@@ -152,6 +153,14 @@ export function offBallDecision(
     anchor = { x: anchor.x, y: anchor.y - dir * drop }
   }
   if (inPossession) {
+    // 5 v 4 with our flying keeper: everybody holds his spot of the 3-2 (flyingKeeper.ts).
+    const fly = flyingShapeSpot(state, p)
+    if (fly) {
+      p.aiState = 'support'
+      p.aiRunTimer = 0
+      p.aiTarget = fly
+      return
+    }
     // The pohjakasi leaves one man in the middle behind the attack.
     const rest = restSpot(state, p)
     if (rest) {

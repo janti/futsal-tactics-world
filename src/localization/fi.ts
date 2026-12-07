@@ -76,6 +76,12 @@ export const fi: Record<keyof typeof en, string> = {
   'setup.setPiece.corner': 'Kulmat',
   'setup.setPiece.kickIn': 'Sivurajat',
   'setup.setPiece.freeKick': 'Vaparit',
+  'setup.flyingKeeper': 'Lentävä maalivahti',
+  'setup.flyingKeeper.help':
+    'Maalivahti nousee viidenneksi kenttäpelaajaksi, kun joukkueellasi on pallo (5 vastaan 4)',
+  'setup.flyingKeeper.off': 'Pois',
+  'setup.flyingKeeper.trailing': 'Tappiolla, viim. 5 min',
+  'setup.flyingKeeper.always': 'Aina',
   'setup.routine.auto': 'Vaihteleva',
   'setup.routine.triangle': 'Kolmio',
   'setup.routine.mask': 'Maski',

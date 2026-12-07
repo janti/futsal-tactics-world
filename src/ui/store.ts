@@ -1,8 +1,10 @@
 import {
   DEFAULT_SET_PIECES,
+  FLYING_KEEPER_MODES,
   FORMATIONS,
   PRESSING_HEIGHTS,
   SET_PIECE_ROUTINES,
+  type FlyingKeeperMode,
   type Formation,
   type PressingHeight,
   type SetPieceChoice,
@@ -121,6 +123,7 @@ export interface QuickMatchSetup {
   pressing: PressingHeight
   /** The human team's set-piece routines (corner, kick-in, free kick). */
   setPieces: SetPieceChoice
+  flyingKeeper: FlyingKeeperMode
   /** The human team's rotation style, priorities and preset. */
   rotation: RotationSettings
 }
@@ -423,6 +426,7 @@ const DEFAULT_QUICK: QuickMatchSetup = {
   formation: '3-1',
   pressing: 'mid',
   setPieces: { ...DEFAULT_SET_PIECES },
+  flyingKeeper: 'off',
   rotation: sanitizeRotationSettings(DEFAULT_ROTATION_SETTINGS),
 }
 
@@ -453,6 +457,9 @@ function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
           ? (v.pressing as PressingHeight)
           : 'mid',
         setPieces: sanitizeSetPieces(v.setPieces),
+        flyingKeeper: FLYING_KEEPER_MODES.includes(v.flyingKeeper as FlyingKeeperMode)
+          ? (v.flyingKeeper as FlyingKeeperMode)
+          : 'off',
         rotation: sanitizeRotationSettings(v.rotation),
       }
       if (q.homeIndex === q.awayIndex) q.awayIndex = (q.homeIndex + 1) % teamCount

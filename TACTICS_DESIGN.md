@@ -208,6 +208,16 @@ utility against keeping the shape — full reference in **FUTSAL_ROTATIONS.md**.
 - Second round: keeper only as the last resort, carry before rotating, wait for the run, deeper
   runs, shots aimed from the ball, Lab drill defence (FUTSAL_ROTATIONS.md §8b).
 
+### Flying goalkeeper (7.8, decided with the user 2026-12-07)
+
+- The own keeper goes up as the fifth outfield player while the team has the ball in play (no keeper
+  substitution, no outfield player in a keeper shirt); on a loss he sprints back to his goal.
+- Setting `flyingKeeper`: `off` / `trailing` (behind, last 5 official minutes of the second half) /
+  `always`, in the tactics menu and the pause menu. A computer team with no setting uses `trailing`.
+- Shape 3-2: the keeper at the bottom on the left (away from the middle, for the back-pass rule), the
+  other two of the back three in the middle and on the right, two men up by the posts
+  (`src/ai/team/flyingKeeper.ts`). Opponents shoot at the empty net from up to 32 m (`EMPTY_NET`).
+
 ## Planned
 
 - Formations: 4-0, 2-2, 1-2-1, 2-1-1, 5v4 flying-goalkeeper shapes (2-1-2, 3-2, 1-2-2), numerical

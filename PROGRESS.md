@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: 7.8. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: 7.9 AI coach (substitutions, time-outs, tactics changes). Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -104,7 +104,11 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       going off sprints, the opponents get a `substitution` press trigger at any height; at a stoppage
       unchanged (jog, no trigger). The 2-minute sending-off is two official minutes, scaled to the half
       length (HUD in official time)
-- [ ] 7.8 Flying goalkeeper (and the 1-2-1 profile)
+- [x] 7.8 Flying goalkeeper (the user, 2026-12-07): own keeper up as the fifth man, setting off / trailing /
+      always (computer: trailing), 3-2 with the keeper bottom left, empty-net shots (`EMPTY_NET`).
+      AI-vs-AI 24 min with `always` for one side: its goals 5 -> 5, conceded 6 -> 14 (21 empty-net
+      shots); keeper up 39 % of possession. Not yet: keeper up at own restarts, a 1-2-1 profile, the
+      defending team's 4 v 5 zone (the keeper is left free)
 - [ ] 7.9 AI coach: substitutions, time-outs, tactics changes
 - [ ] 7.10 Tactical editor UI over the existing settings; teammate-run command
 

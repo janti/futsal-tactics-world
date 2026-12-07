@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Flying goalkeeper
+
+- Tactics setting: the keeper goes up as a fifth outfield player (off / when behind in the last 5 min / always); 3-2 with the keeper bottom left.
+- Teams shoot at an empty net from distance when the keeper is up the court.
+
 ### Corner mask and a more direct build-up
 
 - The corner volley (a chip to the middle) is now "mask": a screen on the keeper and a firm low ball to the shooter.

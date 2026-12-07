@@ -67,7 +67,16 @@ export interface TeamTactics {
   preset: PresetId | null
   /** Set-piece routines (missing: `auto` for each). */
   setPieces?: SetPieceChoice
+  /** Flying goalkeeper, 5 v 4 (missing: `off`; a computer team uses `trailing` then). See flyingKeeper.ts. */
+  flyingKeeper?: FlyingKeeperMode
 }
+
+/**
+ * Flying goalkeeper: the own keeper goes up as a fifth outfield player while the team has the ball.
+ * `trailing`: only when behind in the last minutes of the second half (FLYING_KEEPER.trailingMinutes).
+ */
+export type FlyingKeeperMode = 'off' | 'trailing' | 'always'
+export const FLYING_KEEPER_MODES: readonly FlyingKeeperMode[] = ['off', 'trailing', 'always']
 
 export const FORMATIONS: readonly Formation[] = ['3-1', '4-0', '2-2']
 export const PRESSING_HEIGHTS: readonly PressingHeight[] = ['low', 'mid', 'high']
