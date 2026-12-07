@@ -13,8 +13,9 @@ import type { Command } from '../simulation/Commands'
 import { opponentTactics } from '../ai/team/opponentTactics'
 import { officialTime } from '../simulation/MatchRules'
 import { rotationSummary } from './rotationSummary'
+import { quickSubOffer, type QuickSubOffer } from './quickSubs'
 import { formatClock } from '../ui/formatClock'
-import { useUi, type HudState, type LabState, type MatchResult } from '../ui/store'
+import { useUi, type HudState, type LabState, type MatchResult, type QuickSubsView } from '../ui/store'
 import { AIDebugOverlay, type DebugLabels } from '../rendering/AIDebugOverlay'
 import { SCENARIOS, applyScenario, demoPriorities, scenarioOutcome } from '../lab/scenarios'
 import type { RotationSettings } from '../ai/team/rotationLibrary'
@@ -71,6 +72,8 @@ export class GameSession {
   private unsubscribe: () => void
   /** Commands from the UI (e.g. settings changes), injected into the next simulation tick. */
   private pendingCommands: Command[] = []
+  /** Substitutions offered at the human team's own restart (see `quickSubOffer`). */
+  private quickOffer: QuickSubOffer | null = null
   private readonly radar: Radar
   /** Key 7: AI debug overlay over the main view (and pitch control on the radar). */
   private readonly aiOverlay: AIDebugOverlay
@@ -163,6 +166,8 @@ export class GameSession {
         this.pendingCommands.push({ type: 'Substitute', team: this.sim.state.humanTeam, ...req })
         this.pushSquad()
       }
+      const quick = s.quickSubRequest
+      if (quick && quick !== p.quickSubRequest) this.takeQuickSubs(quick.kind)
       if (s.keyBindings !== p.keyBindings) this.input.setBindings(s.keyBindings)
       if (s.controls !== p.controls)
         this.pendingCommands.push({ type: 'SetControlOptions', options: s.controls })
@@ -182,7 +187,10 @@ export class GameSession {
       if (s.lab && p.lab && s.matchKey === p.matchKey) this.labChanged(s.lab, p.lab)
     })
     if (lab) window.addEventListener('keydown', this.onLabKey)
-    else primeEndSignal()
+    else {
+      primeEndSignal()
+      window.addEventListener('keydown', this.onSubKey)
+    }
 
     this.debug = { getState: () => this.sim.state, eventCounts: {}, frameTimeMs: 0, drawCalls: 0 }
     if (import.meta.env.DEV) {
@@ -199,6 +207,7 @@ export class GameSession {
     cancelAnimationFrame(this.raf)
     document.removeEventListener('visibilitychange', this.onVisibility)
     window.removeEventListener('keydown', this.onLabKey)
+    window.removeEventListener('keydown', this.onSubKey)
     this.unsubscribe()
     this.input.dispose()
     this.renderer.dispose()
@@ -388,6 +397,51 @@ export class GameSession {
     const tag = (e.target as HTMLElement | null)?.tagName
     if (e.code !== 'KeyR' || e.repeat || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
     useUi.getState().resetLabScenario()
+  }
+
+  /** N takes the suggested substitutions at a stoppage, M changes the whole line. */
+  private onSubKey = (e: KeyboardEvent): void => {
+    const tag = (e.target as HTMLElement | null)?.tagName
+    if (e.repeat || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || useUi.getState().paused)
+      return
+    if (e.code === 'KeyN') useUi.getState().requestQuickSub('suggested')
+    if (e.code === 'KeyM') useUi.getState().requestQuickSub('line')
+  }
+
+  /** Order the offered substitutions (they start at once: the restart waits for them). */
+  private takeQuickSubs(kind: 'suggested' | 'line'): void {
+    const team = this.sim.state.humanTeam
+    const offer = this.quickOffer
+    if (team === null || !offer) return
+    for (const o of kind === 'line' ? offer.line : offer.suggested)
+      this.pendingCommands.push({ type: 'Substitute', team, ...o })
+    this.quickOffer = null
+  }
+
+  /** The offer for the HUD (recomputed every frame; nothing while paused or in the Lab). */
+  private quickSubsView(): QuickSubsView | null {
+    const s = this.sim.state
+    const ui = useUi.getState()
+    const pending = this.pendingCommands.flatMap((c) =>
+      c.type === 'Substitute' ? [{ team: c.team, outId: c.outId, inProfileId: c.inProfileId }] : [],
+    )
+    this.quickOffer = s.humanTeam === null || ui.lab ? null : quickSubOffer(s, s.humanTeam, pending)
+    const offer = this.quickOffer
+    if (!offer || s.humanTeam === null) return null
+    const bench = s.bench[s.humanTeam]
+    const view = (name: PlayerProfile, stamina: number) => ({
+      number: name.shirtNumber,
+      name: [name.firstName, name.lastName].filter(Boolean).join(' '),
+      stamina: Math.round(stamina * 100) / 100,
+    })
+    return {
+      suggested: offer.suggested.map((o) => {
+        const p = this.sim.player(o.outId)
+        const e = bench.find((b) => b.profile.id === o.inProfileId)!
+        return { out: view(p.profile, p.stamina), in: view(e.profile, e.stamina) }
+      }),
+      line: offer.line.length,
+    }
   }
 
   /** Camera preset, or the Camera Lab's custom settings. */
@@ -614,6 +668,7 @@ export class GameSession {
           ? Math.max(0, RESTART.kickTimeLimit - s.restart.readyTimer)
           : null,
       fourSeconds: this.fourSecondCount(),
+      quickSubs: this.quickSubsView(),
     })
   }
 

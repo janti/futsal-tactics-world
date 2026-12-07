@@ -35,6 +35,9 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       command, pause-menu panel `src/ui/menus/SubstitutionsPanel.tsx`; outfield only, no computer subs yet)
 - [x] 7.6 Stamina that makes substitutions matter (`STAMINA`, `fatigue()`; drain per real second, first 15 %
       free; HUD bar and percentages in the substitutions panel)
+- [x] 7.6b Substitutions at stoppages (the user, 2026-12-07): at the own kick-in or corner (free kick / goal
+      clearance only for clearly tired players) the HUD offers the tired players (N) and the whole line (M);
+      `src/app/quickSubs.ts`, `SUBSTITUTION.suggest*`; a taker to be replaced hands the restart over
 - [ ] 7.7 Time-outs
 - [ ] 7.8 Flying goalkeeper (and the 1-2-1 profile)
 - [ ] 7.9 AI coach: substitutions, time-outs, tactics changes

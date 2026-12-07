@@ -74,6 +74,20 @@ export interface HudState {
    * ball in his own half, e.g. a goal clearance): seconds used, which team, else null.
    */
   fourSeconds: { elapsed: number; team: 0 | 1; kind: 'restart' | 'clearance' | 'keeper' } | null
+  /** Substitutions offered at the human team's own restart (keys N / M), else null. */
+  quickSubs: QuickSubsView | null
+}
+
+export interface QuickSubPlayerView {
+  number: number
+  name: string
+  stamina: number
+}
+
+export interface QuickSubsView {
+  suggested: { out: QuickSubPlayerView; in: QuickSubPlayerView }[]
+  /** Players in the whole-line change offered (0: not offered). */
+  line: number
 }
 
 export interface QuickMatchSetup {
@@ -245,6 +259,9 @@ export interface UiState {
   /** A substitution asked for in the pause menu; GameSession turns it into a `Substitute` command. */
   subRequest: { outId: number; inProfileId: number } | null
   requestSubstitution(outId: number, inProfileId: number): void
+  /** Take the offered substitutions at a stoppage: the suggested ones or the whole line. */
+  quickSubRequest: { kind: 'suggested' | 'line'; n: number } | null
+  requestQuickSub(kind: 'suggested' | 'line'): void
   setLang(lang: Lang): void
   startMatch(): void
   restartMatch(): void
@@ -489,6 +506,7 @@ export const useUi = create<UiState>((set) => ({
     keeperCountdown: null,
     keeperHands: false,
     fourSeconds: null,
+    quickSubs: null,
   },
   flash: null,
   setLang: (lang) => {
@@ -589,6 +607,8 @@ export const useUi = create<UiState>((set) => ({
   setSquad: (squad) => set({ squad }),
   subRequest: null,
   requestSubstitution: (outId, inProfileId) => set({ subRequest: { outId, inProfileId } }),
+  quickSubRequest: null,
+  requestQuickSub: (kind) => set((s) => ({ quickSubRequest: { kind, n: (s.quickSubRequest?.n ?? 0) + 1 } })),
   openLab: () =>
     set((s) => ({
       screen: 'match',

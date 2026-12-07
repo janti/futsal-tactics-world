@@ -151,6 +151,8 @@ export const fi: Record<keyof typeof en, string> = {
   'hud.secondYellow': 'Toinen keltainen, punainen kortti: {name}',
   'hud.playerReturned': 'Joukkue taas täysilukuinen',
   'hud.stamina': 'Kunto',
+  'hud.quickSub': 'Vaihto',
+  'hud.lineChange': 'Vaihda koko kentällinen ({n})',
   'hud.substitution': 'Vaihto: {in} sisään, {out} ulos',
   'subs.title': 'Vaihdot',
   'subs.hint':
@@ -180,6 +182,7 @@ export const fi: Record<keyof typeof en, string> = {
   'controls.switch': 'Vaihda pelaajaa',
   'controls.sprint': 'Spurtti',
   'controls.sole': 'Pohjakontrolli / jarrutus',
+  'controls.quickSubs': 'Omalla erikoistilanteella: ehdotettu vaihto / koko kentällinen',
   'controls.camera': 'Kameran esiasetus',
   'controls.cameraLab': 'Kameralaboratorio',
   'controls.aiDebug': 'Tekoälykerros tutkassa (kenttähallinta, joukkueiden vaiheet)',

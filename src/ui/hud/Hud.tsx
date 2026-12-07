@@ -26,6 +26,7 @@ export function Hud() {
   const hud = useUi((s) => s.hud)
   const flash = useUi((s) => s.flash)
   const showHelp = useUi((s) => s.showHelp)
+  const requestQuickSub = useUi((s) => s.requestQuickSub)
   const t = useT()
   const [, force] = useState(0)
 
@@ -122,6 +123,46 @@ export function Hud() {
         </div>
       )}
 
+      {hud.quickSubs && (
+        <div className="quick-subs" data-testid="quick-subs">
+          {hud.quickSubs.suggested.length > 0 && (
+            <button
+              type="button"
+              className="qs-button"
+              data-testid="quick-subs-suggested"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => requestQuickSub('suggested')}
+            >
+              <span className="qs-key">N</span>
+              <span className="qs-title">{t('hud.quickSub')}</span>
+              {hud.quickSubs.suggested.map((o) => (
+                <span key={o.out.number} className="qs-pair">
+                  <span className="qs-out">
+                    #{o.out.number} {o.out.name} {Math.round(o.out.stamina * 100)}%
+                  </span>
+                  {' → '}
+                  <span className="qs-in">
+                    #{o.in.number} {o.in.name} {Math.round(o.in.stamina * 100)}%
+                  </span>
+                </span>
+              ))}
+            </button>
+          )}
+          {hud.quickSubs.line > 0 && (
+            <button
+              type="button"
+              className="qs-button"
+              data-testid="quick-subs-line"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => requestQuickSub('line')}
+            >
+              <span className="qs-key">M</span>
+              <span className="qs-title">{t('hud.lineChange', { n: hud.quickSubs.line })}</span>
+            </button>
+          )}
+        </div>
+      )}
+
       {flash && <div className={flash.info ? 'toast' : 'flash'}>{t(flash.key, flash.vars)}</div>}
 
       {hud.controlledName && (
@@ -183,6 +224,7 @@ export function ControlsPanel() {
     [k('switch'), 'controls.switch'],
     [k('sprint'), 'controls.sprint'],
     [k('sole'), 'controls.sole'],
+    ['N / M', 'controls.quickSubs'],
     ['F5 / 5', 'controls.camera'],
     ['Esc / P', 'controls.pause'],
     ['6', 'controls.cameraLab'],

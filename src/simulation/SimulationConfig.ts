@@ -541,6 +541,19 @@ export const SUBSTITUTION = {
   exitDepth: 0.6,
   /** ...and within this distance of it the substitute takes his place. */
   arrive: 0.7,
+  /**
+   * A restart is not taken while the team's own substitutions are under way, for at most this long
+   * from the start of the restart (the four seconds count only once the taker is at the ball).
+   */
+  restartWait: 8,
+  /** Suggested substitutions at the human team's own restarts: below this stamina at a kick-in or corner... */
+  suggestKickIn: 0.75,
+  /** ...below this at its other restarts (free kick, goal clearance)... */
+  suggestOther: 0.6,
+  /** ...when the substitute is at least this much fresher. */
+  suggestGain: 0.15,
+  /** The whole line is offered at a kick-in or corner once its average stamina is below this (tiring). */
+  lineBelow: 0.85,
 }
 
 export const BREAK = {

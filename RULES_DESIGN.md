@@ -175,6 +175,15 @@ the official booklet and its summary of changes. Data in `src/rules/RulesEdition
 - After a sending-off's 2 minutes (or a goal against) the first outfield substitute takes the slot.
 - Not yet: keeper substitutions (outfield only), the computer making substitutions (7.9), the substitute
   entering only after the player has left (it is one swap at the zone), benches drawn at the side.
+- Substitutions at stoppages (the user, 2026-12-07; added, the flying substitution above still holds):
+  substitutions are made mainly at the team's own stoppage, first of all its own kick-in or corner. There
+  the HUD offers the tired players (below 75 % stamina, a substitute at least 15 points fresher; key N /
+  gamepad Back) and, once the line's average is below 85 %, the whole line (M / LB); at an own free kick or
+  goal clearance only players below 60 %, no whole line. Not at a kick-off, penalty or DFKSAF.
+- A player to be replaced does not take the restart: the nearest free team-mate goes (the human gets him);
+  with nobody free (a whole-line change) the substitute comes on and takes it. The team's restart waits for
+  its substitutions under way (at most `SUBSTITUTION.restartWait` 8 s); the four seconds count only from
+  the taker being at the ball, as before.
 
 ### Stamina (7.6)
 

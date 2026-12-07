@@ -1901,7 +1901,11 @@ export class MatchSimulation implements AIActions {
     if (s.phase !== 'play' && s.phase !== 'restart' && s.phase !== 'goal') return
     for (const o of [...s.substitutions]) {
       const p = this.player(o.outId)
-      if (s.ball.ownerId === p.id || s.restart?.takerId === p.id || p.action === 'fall') continue
+      const r = s.restart
+      // A player to be replaced does not take the restart: the nearest team-mate goes instead (with
+      // nobody else free, as in a whole-line change, the substitute comes on and takes it).
+      if (r && r.takerId === p.id && !r.ready && s.phase === 'restart') this.handOverRestart(r)
+      if (s.ball.ownerId === p.id || (r?.ready && r.takerId === p.id) || p.action === 'fall') continue
       s.substitutions = s.substitutions.filter((x) => x !== o)
       p.leaving = o.inProfileId
       p.offCourt = true
@@ -1915,6 +1919,37 @@ export class MatchSimulation implements AIActions {
         if (next) this.setControlled(next.id)
       }
     }
+  }
+
+  /** Outfield players free to take a restart: on the court, not being replaced, not ordered off. */
+  private freeTakers(team: TeamId): PlayerState[] {
+    const s = this.state
+    return s.players.filter(
+      (p) =>
+        p.team === team &&
+        p.role !== 'GK' &&
+        !p.offCourt &&
+        p.action !== 'fall' &&
+        !s.substitutions.some((o) => o.outId === p.id),
+    )
+  }
+
+  /** The restart taker is being replaced: the team-mate nearest the ball takes over (keeper restarts excepted). */
+  private handOverRestart(r: RestartInfo): void {
+    const s = this.state
+    if (r.type === 'goalClearance') return
+    const spot = restartTakerSpot(s, r)
+    const next = this.freeTakers(r.team).sort(
+      (a, b) => estimateTimeToReach(a, spot) - estimateTimeToReach(b, spot),
+    )[0]
+    if (!next) return
+    r.takerId = next.id
+    if (r.team === s.humanTeam) this.setControlled(next.id)
+  }
+
+  /** The team's substitutions under way (players walking off) are done. */
+  private substitutionsDone(team: TeamId): boolean {
+    return !this.state.players.some((p) => p.team === team && p.leaving !== null && !p.sentOff)
   }
 
   /** Players being replaced jog to their zone; there the substitute takes the slot. */
@@ -1951,6 +1986,8 @@ export class MatchSimulation implements AIActions {
     p.stamina = e.stamina
     p.tackleStreak = 0
     this.placeAtZone(p)
+    // The substitute is the restart taker (a whole-line change): the human controls him again.
+    if (s.restart?.takerId === p.id && p.team === s.humanTeam) this.setControlled(p.id)
     this.emit({
       type: 'Substitution',
       tick: s.tick,
@@ -2003,9 +2040,11 @@ export class MatchSimulation implements AIActions {
     else if (type === 'kickoff')
       taker = teamPlayers.find((p) => p.role === 'PIVOT') ?? teamPlayers.find((p) => p.role !== 'GK')!
     else {
-      taker = teamPlayers
-        .filter((p) => p.role !== 'GK')
-        .reduce((best, p) => (estimateTimeToReach(p, spot) < estimateTimeToReach(best, spot) ? p : best))
+      // A player ordered off (tired) is not picked when a team-mate is free.
+      const free = this.freeTakers(team)
+      taker = (free.length ? free : teamPlayers.filter((p) => p.role !== 'GK')).reduce((best, p) =>
+        estimateTimeToReach(p, spot) < estimateTimeToReach(best, spot) ? p : best,
+      )
     }
     s.restart = {
       type,
@@ -2225,7 +2264,8 @@ export class MatchSimulation implements AIActions {
     const positionsOk = r.kick
       ? this.kickPositionsLegal(r) || r.timer >= PENALTY_KICK.setupMax
       : r.type !== 'kickoff' || (this.kickoffPositionsLegal() && this.keepersHome())
-    if (r.ballPlaced && r.timer >= minDelay && positionsOk && dist(taker.pos, takerSpot) < 0.3) {
+    const subsDone = this.substitutionsDone(r.team) || r.timer >= SUBSTITUTION.restartWait
+    if (r.ballPlaced && subsDone && r.timer >= minDelay && positionsOk && dist(taker.pos, takerSpot) < 0.3) {
       s.ball.mode = 'free'
       taker.touchCooldown = 0
       if (r.type === 'goalClearance') {

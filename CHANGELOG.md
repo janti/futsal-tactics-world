@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Substitutions at stoppages
+
+- At the own kick-in or corner the HUD offers the tired players (N) and the whole line (M), also clickable
+  and on the gamepad (Back / LB); at a free kick or goal clearance only clearly tired players.
+- A tired taker being replaced hands the restart to the nearest team-mate; the restart waits for the
+  substitutions, and the four seconds still start only at the ball.
+
 ### Stamina (7.6)
 
 - Stamina now drains in open play (a sprint most, a run less; walking and stoppages give some back; endurance

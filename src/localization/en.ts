@@ -148,6 +148,8 @@ export const en = {
   'hud.secondYellow': 'Second yellow, red card: {name}',
   'hud.playerReturned': 'Back to full strength',
   'hud.stamina': 'Stamina',
+  'hud.quickSub': 'Substitute',
+  'hud.lineChange': 'Change the whole line ({n})',
   'hud.substitution': 'Substitution: {in} on, {out} off',
   'subs.title': 'Substitutions',
   'subs.hint':
@@ -176,6 +178,7 @@ export const en = {
   'controls.switch': 'Switch player',
   'controls.sprint': 'Sprint',
   'controls.sole': 'Sole control / jockey',
+  'controls.quickSubs': 'At your own restart: suggested substitution / whole line',
   'controls.camera': 'Camera preset',
   'controls.cameraLab': 'Camera Lab',
   'controls.aiDebug': 'AI overlay on the radar (pitch control, team phases)',

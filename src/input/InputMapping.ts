@@ -69,7 +69,19 @@ export const REBINDABLE_ACTIONS: readonly InputAction[] = [
 ]
 
 /** Keys that cannot be bound to game actions (menus and browser keys). */
-const RESERVED = new Set(['Escape', 'Enter', 'Tab', 'F5', 'KeyP', 'KeyH', 'Digit5', 'Digit6', 'Digit7'])
+const RESERVED = new Set([
+  'Escape',
+  'Enter',
+  'Tab',
+  'F5',
+  'KeyP',
+  'KeyH',
+  'Digit5',
+  'Digit6',
+  'Digit7',
+  'KeyN',
+  'KeyM',
+])
 
 export function isBindableKey(code: string): boolean {
   return code.length > 0 && !RESERVED.has(code)
