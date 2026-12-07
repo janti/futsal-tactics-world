@@ -94,6 +94,20 @@ the full system will be built on:
   (back post → front of the area after 0.9 s), deep man (halfway → ~8 m behind the ball after 1.3 s).
   From 1.8 s the taker plays the most open runner (short man and pivot preferred, first-time shot if in
   range); after 2.8 s the ball goes regardless.
+- **Set-piece routines** (the user, 2026-12-07; from futsal coaching material, e.g. the corner
+  triangle): two per restart, chosen in the tactics (`setPieces`, `auto` varies them) and shown in the
+  Lab. Corner: `triangle` (the routine above) or `volley` (a screen on the top gate man, a runner from
+  the back post out to the top of the area for a lofted ball struck first time). Kick-in: `short` or
+  `screen` (the runner goes round a screen diagonally towards goal). Free kick within 16 m, not shot:
+  `square` (square ball struck first time) or `backPost` (a screen, a lofted ball to the back post).
+  The screen is never played (only at the very end of the four seconds); the runner at a corner or free
+  kick gets a chip. A human taker's routine runners also strike first time. Measured in the Lab (20
+  attempts each, AI v AI): kick-in short 5 goals, free kick square 7, free kick back post 4, kick-in
+  screen 1, corners 0 (the triangle 9 shots, the volley 14).
+- **Corner defence Y**: the back man stands in front of the back post, 2.6 m off the line (was 1.2 m,
+  on the post).
+- **Run-up**: a shot at a penalty, DFKSAF or direct free kick is struck after two steps back and a run
+  into the ball (`RUN_UP`, about 1 s; human and AI alike; the AI shoots by 2.2 s of the four seconds).
 - **Support play** (`supportPosition`): candidates in rings (1.6/3.2/5 m) round the shape position
   plus a run towards the ball; score = open lane + distance from the nearest opponent + passing range
   (3.5–15 m) − crowding teammates + a little forward bias and stability; sprint when > 2.5 m away.

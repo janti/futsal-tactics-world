@@ -27,6 +27,33 @@ export type Formation = '3-1' | '4-0' | '2-2'
  */
 export type PressingHeight = 'low' | 'mid' | 'high'
 
+/**
+ * Set-piece routines (two basic ones per restart, from futsal coaching material):
+ * - corner `triangle`: short man, pivot from the back post out to the front of the area, deep man;
+ *   `volley`: a screen on the defender at the top of the gate, a runner from the back post out to the
+ *   top of the area for a lofted ball struck first time.
+ * - kick-in (attacking half) `short`: as the triangle; `screen`: a screen frees the runner inside.
+ * - free kick (up to 16 m from goal, not shot directly) `square`: a square ball beside the ball struck
+ *   first time; `backPost`: a screen and a runner to the back post.
+ * `auto`: the team varies them.
+ */
+export type CornerRoutine = 'triangle' | 'volley'
+export type KickInRoutine = 'short' | 'screen'
+export type FreeKickRoutine = 'square' | 'backPost'
+export type SetPieceRoutineId = CornerRoutine | KickInRoutine | FreeKickRoutine
+export type SetPieceKind = 'corner' | 'kickIn' | 'freeKick'
+export interface SetPieceChoice {
+  corner: CornerRoutine | 'auto'
+  kickIn: KickInRoutine | 'auto'
+  freeKick: FreeKickRoutine | 'auto'
+}
+export const SET_PIECE_ROUTINES = {
+  corner: ['triangle', 'volley'],
+  kickIn: ['short', 'screen'],
+  freeKick: ['square', 'backPost'],
+} as const satisfies Record<SetPieceKind, readonly SetPieceRoutineId[]>
+export const DEFAULT_SET_PIECES: SetPieceChoice = { corner: 'auto', kickIn: 'auto', freeKick: 'auto' }
+
 export interface TeamTactics {
   formation: Formation
   pressing: PressingHeight
@@ -38,6 +65,8 @@ export interface TeamTactics {
   priorities: Partial<Record<FamilyId, FamilyPriority>>
   /** The preset the settings came from (null: custom). */
   preset: PresetId | null
+  /** Set-piece routines (missing: `auto` for each). */
+  setPieces?: SetPieceChoice
 }
 
 export const FORMATIONS: readonly Formation[] = ['3-1', '4-0', '2-2']
@@ -50,6 +79,7 @@ export const DEFAULT_TACTICS: TeamTactics = {
   style: { ...DEFAULT_STYLE },
   priorities: {},
   preset: null,
+  setPieces: { ...DEFAULT_SET_PIECES },
 }
 
 /** Merge a partial tactics change (style values merge key by key; priorities replace). */
@@ -59,6 +89,7 @@ export function mergeTactics(base: TeamTactics, change: Partial<TeamTactics>): T
     ...change,
     style: { ...base.style, ...change.style },
     priorities: change.priorities ? { ...change.priorities } : { ...base.priorities },
+    setPieces: { ...DEFAULT_SET_PIECES, ...base.setPieces, ...change.setPieces },
   }
 }
 

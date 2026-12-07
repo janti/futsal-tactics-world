@@ -130,6 +130,9 @@ describe('kick-in and corner routine', () => {
 
   it('runners come to show: the short man comes close behind the ball, the pivot comes out, the deep man comes up', () => {
     const { sim, s } = kickIn(1)
+    // (The short-man routine; the other one is the screen, tested in the Lab.)
+    s.restart!.routine = 'short'
+    delete s.restart!.routineIds
     const before = setPieceRoutine(s, 1)!
     expect(before.map((r) => r.role)).toEqual(['short', 'pivot', 'deep'])
     const byRole = (plan: typeof before, role: string) => plan.find((r) => r.role === role)!.spot

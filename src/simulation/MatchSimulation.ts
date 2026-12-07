@@ -103,6 +103,7 @@ import {
   RESTART,
   SCREEN,
   SWITCHING,
+  RUN_UP,
   THROW,
   TIMEOUT,
 } from './SimulationConfig'
@@ -580,6 +581,20 @@ export class MatchSimulation implements AIActions {
   shoot(p: PlayerState, dir: Vec2, power: number): void {
     const s = this.state
     if (s.ball.ownerId !== p.id) return
+    // A penalty, DFKSAF or direct free kick: first the run-up (`lockSetPieceTaker`), then the shot.
+    const r = s.restart
+    if (
+      s.phase === 'restart' &&
+      r?.ready &&
+      r.takerId === p.id &&
+      (r.kick || (r.type === 'freeKick' && r.direct))
+    ) {
+      if (r.runUp && !r.runUp.fire) return
+      if (!r.runUp && (r.kick || r.readyTimer < RUN_UP.latest)) {
+        r.runUp = { dir: { ...dir }, power, t: 0 }
+        return
+      }
+    }
     const plan = planShot(s, p, dir, power, this.rng)
     // Long range / tight angle and screening are judged at the moment of the shot.
     const keeper = s.players.find((q) => q.team !== p.team && q.role === 'GK')
@@ -785,6 +800,29 @@ export class MatchSimulation implements AIActions {
     const r = this.state.restart
     if (this.state.phase !== 'restart' || !r?.ready) return
     const taker = this.player(r.takerId)
+    if (r.runUp) {
+      // The run-up: a couple of steps back from the ball, then into it and the shot.
+      const ru = r.runUp
+      ru.t += DT
+      const spot = restartTakerSpot(this.state, r)
+      const aim = normalize(r.aimDir)
+      const back = ru.t < RUN_UP.backTime
+      const target = back ? addScaled(spot, aim, -RUN_UP.back) : spot
+      if (!back && (dist(taker.pos, spot) < RUN_UP.reach || ru.t > RUN_UP.maxTime)) {
+        ru.fire = true
+        this.shoot(taker, ru.dir, ru.power)
+        return
+      }
+      const to = sub(target, taker.pos)
+      taker.moveIntent =
+        len(to) > 0.04
+          ? addScaled({ x: 0, y: 0 }, normalize(to), back ? RUN_UP.backSpeed : RUN_UP.inSpeed)
+          : { x: 0, y: 0 }
+      taker.faceTarget = addScaled(r.spot, aim, 3)
+      taker.sprint = false
+      taker.sole = false
+      return
+    }
     // The human aims with the direction keys (the AI sets r.aimDir itself). The aim is kept legal:
     // kick-ins and corners must go into the court.
     if (taker.id === this.state.controlledId && len(taker.moveIntent) > 0.15) {
@@ -2356,6 +2394,7 @@ export class MatchSimulation implements AIActions {
       if (
         (r.type === 'kickIn' || r.type === 'corner' || r.type === 'freeKick') &&
         !r.kick && // (no four-second limit at a penalty or DFKSAF)
+        !r.runUp && // (the run-up to the kick under way)
         r.readyTimer >= RESTART.kickTimeLimit
       ) {
         // Four-second rule: kick-in to the opponents, or a goal clearance after a late corner; a

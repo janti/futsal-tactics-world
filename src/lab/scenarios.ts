@@ -9,6 +9,8 @@
  */
 import type { Vec2 } from '../core/math/vec2'
 import type { MatchState, PlayerRole, PlayerState, TeamId } from '../simulation/MatchState'
+import type { SetPieceRoutineId } from '../simulation/Tactics'
+import { restartInward } from '../simulation/RestartGeometry'
 import type { MatchEvent } from '../simulation/Events'
 import { COURT, TICK_RATE } from '../simulation/SimulationConfig'
 import type { Formation, PressingHeight } from '../simulation/Tactics'
@@ -43,6 +45,12 @@ export type ScenarioId =
   | 'diagonalRun'
   | 'isolation'
   | 'wingLift'
+  | 'cornerTriangle'
+  | 'cornerVolley'
+  | 'kickInShort'
+  | 'kickInScreen'
+  | 'freeKickSquare'
+  | 'freeKickBackPost'
 
 type OutfieldRole = Exclude<PlayerRole, 'GK'>
 
@@ -72,12 +80,58 @@ export interface Scenario {
   timeLimit: number
   /** The rotation the scenario shows (counted per attempt), if any. */
   rotation: RotationKind | null
+  /**
+   * A set piece: the attempt starts from this restart, taken by the carrier where he stands, with this
+   * routine (an indirect free kick, so the routine is played rather than a shot).
+   */
+  setPiece?: { type: 'corner' | 'kickIn' | 'freeKick'; routine: SetPieceRoutineId }
 }
 
 const s = (x: number, d: number, run = 0): Spot => ({ x, d, run })
 const back = (x: number, d: number): Spot => ({ x, d, run: 0, backToGoal: true })
 
+/** Set-piece scenarios: the attackers and defenders start roughly in place; the routine moves them. */
+const setPiece = (
+  id: ScenarioId,
+  type: 'corner' | 'kickIn' | 'freeKick',
+  routine: SetPieceRoutineId,
+  ball: Spot,
+  attackers: Omit<Record<OutfieldRole, Spot>, 'ALA_R'>,
+  defenders: Record<OutfieldRole, Spot>,
+): Scenario => ({
+  id,
+  attackers: { ...attackers, ALA_R: ball },
+  defenders,
+  carrier: 'ALA_R',
+  attackFormation: '3-1',
+  defendPressing: 'mid',
+  counter: false,
+  timeLimit: 9,
+  rotation: null,
+  setPiece: { type, routine },
+})
+
+const CORNER_ATT = { FIXO: s(-1.5, 11), ALA_L: s(1, 7), PIVOT: s(-1.5, 2) }
+const CORNER_DEF = { FIXO: s(-1, 2.5), ALA_L: s(4.5, 1), ALA_R: s(3.5, 4), PIVOT: s(0.5, 4) }
+const KICK_IN_ATT = { FIXO: s(-1.5, 19), ALA_L: s(-4, 8), PIVOT: s(-1, 4) }
+const KICK_IN_DEF = { FIXO: s(-1, 4.5), ALA_L: s(-3.5, 7.5), ALA_R: s(6.5, 11), PIVOT: s(4, 7) }
+const FREE_KICK_ATT = { FIXO: s(1, 17), ALA_L: s(-2, 9), PIVOT: s(-1.5, 3) }
+const FREE_KICK_DEF = { FIXO: s(-1, 3), ALA_L: s(-3, 6), ALA_R: s(4, 7.5), PIVOT: s(1, 6.5) }
+
 export const SCENARIOS: Record<ScenarioId, Scenario> = {
+  cornerTriangle: setPiece('cornerTriangle', 'corner', 'triangle', s(9.85, 0.15), CORNER_ATT, CORNER_DEF),
+  cornerVolley: setPiece('cornerVolley', 'corner', 'volley', s(9.85, 0.15), CORNER_ATT, CORNER_DEF),
+  kickInShort: setPiece('kickInShort', 'kickIn', 'short', s(10, 9), KICK_IN_ATT, KICK_IN_DEF),
+  kickInScreen: setPiece('kickInScreen', 'kickIn', 'screen', s(10, 9), KICK_IN_ATT, KICK_IN_DEF),
+  freeKickSquare: setPiece('freeKickSquare', 'freeKick', 'square', s(4, 12), FREE_KICK_ATT, FREE_KICK_DEF),
+  freeKickBackPost: setPiece(
+    'freeKickBackPost',
+    'freeKick',
+    'backPost',
+    s(4, 12),
+    FREE_KICK_ATT,
+    FREE_KICK_DEF,
+  ),
   breakaway: {
     id: 'breakaway',
     attackers: { PIVOT: s(0.5, 17, 5), ALA_L: s(-5, 29, 3), ALA_R: s(5, 30, 3), FIXO: s(0, 34) },
@@ -423,6 +477,16 @@ export const LIBRARY_SCENARIOS: readonly ScenarioId[] = [
   'wingLift',
 ]
 
+/** Set-piece routines (kick-in, corner, free kick), the same ones the teams play in matches. */
+export const SET_PIECE_SCENARIOS: readonly ScenarioId[] = [
+  'cornerTriangle',
+  'cornerVolley',
+  'kickInShort',
+  'kickInScreen',
+  'freeKickSquare',
+  'freeKickBackPost',
+]
+
 export const SCENARIO_ORDER: readonly ScenarioId[] = [
   'breakaway',
   'twoOnKeeper',
@@ -437,6 +501,7 @@ export const SCENARIO_ORDER: readonly ScenarioId[] = [
   'backPost',
   'buildUpPress',
   ...LIBRARY_SCENARIOS,
+  ...SET_PIECE_SCENARIOS,
 ]
 
 function playerOf(state: MatchState, team: TeamId, role: PlayerRole): PlayerState {
@@ -552,6 +617,30 @@ export function applyScenario(state: MatchState, sc: Scenario, attackTeam: TeamI
   state.lastPass = null
   state.celebration = null
   state.lastShot = null
+
+  if (sc.setPiece) {
+    // The restart, taken by the carrier from where he stands (the ball dead on the spot).
+    const spot = at(sc.attackers[sc.carrier])
+    const type = sc.setPiece.type
+    state.phase = 'restart'
+    state.restart = {
+      type,
+      team: attackTeam,
+      spot: { ...spot },
+      takerId: carrier.id,
+      timer: 0,
+      ready: false,
+      readyTimer: 0,
+      ballPlaced: true,
+      aimDir: restartInward(state, { type, spot, team: attackTeam }),
+      routine: sc.setPiece.routine,
+    }
+    b.pos = { ...spot }
+    b.vel = { x: 0, y: 0 }
+    b.mode = 'dead'
+    b.ownerId = null
+    b.lastKickerId = null
+  }
 
   if (state.humanTeam !== null) {
     if (state.humanTeam === attackTeam) state.controlledId = carrier.id

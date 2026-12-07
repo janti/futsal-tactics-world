@@ -7,58 +7,136 @@ import { addScaled, closestOnSegment, dist, len, normalize, sub, type Vec2 } fro
 import { laneOpenness, predictPassTarget, pressureOn } from '../../physics/PassingPhysics'
 import type { MatchState, PlayerState, TeamId } from '../../simulation/MatchState'
 import { COURT } from '../../simulation/SimulationConfig'
+import { SET_PIECE_ROUTINES, type SetPieceKind, type SetPieceRoutineId } from '../../simulation/Tactics'
 import { deepestOutfield } from '../common'
 import { passInterceptable } from '../passing'
 import { controlAt } from '../spatial/PitchControl'
 
-export type RoutineRole = 'short' | 'pivot' | 'deep'
+export type RoutineRole = 'short' | 'pivot' | 'deep' | 'screen' | 'runner'
+
+/** Set-piece routines are played from free kicks this close to goal (m) and not shot directly. */
+export const FREE_KICK_ROUTINE_RANGE = 16
+
+interface RoutineSlot {
+  role: RoutineRole
+  start: Vec2
+  /** Where he goes once the taker has been at the ball this long (s). */
+  at: number
+  to: Vec2
+}
+
+/** Which set piece a restart is for its team (null: no routine: own half, a penalty, a direct shot...). */
+export function setPieceKind(state: MatchState, team: TeamId): SetPieceKind | null {
+  const r = state.restart
+  if (!r || r.team !== team || r.kick) return null
+  const dir = state.teams[team].attackDir
+  if (r.type === 'corner') return 'corner'
+  if (r.type === 'kickIn') return r.spot.y * dir >= 2 ? 'kickIn' : null
+  if (r.type !== 'freeKick') return null
+  const goalY = dir * COURT.halfLength
+  if (Math.hypot(r.spot.x, goalY - r.spot.y) > FREE_KICK_ROUTINE_RANGE) return null
+  return 'freeKick'
+}
 
 /**
- * Attacking kick-in (in the attacking half) or corner: the standard routine with movement so the
- * taker has options. The short man starts a few metres off and comes towards the ball (behind it, so
- * he can shoot first time), the pivot starts at the back post and comes out to the front of the area,
- * and the deep man leaves the halfway line to show for a pass back. Roles are fixed once per restart;
- * spots move with the time since the taker got ready.
+ * Attacking corner, kick-in (in the attacking half) or free kick near goal: the routine chosen in the
+ * team's tactics (`setPieces`; `auto`: varied) with movement so the taker has options. Roles are fixed
+ * once per restart; spots move with the time since the taker got ready. See `SetPieceChoice`.
  */
 export function setPieceRoutine(
   state: MatchState,
   team: TeamId,
 ): { id: number; spot: Vec2; role: RoutineRole }[] | null {
-  const r = state.restart
-  if (!r || r.team !== team || (r.type !== 'kickIn' && r.type !== 'corner')) return null
+  const kind = setPieceKind(state, team)
+  if (!kind) return null
+  const r = state.restart!
   const dir = state.teams[team].attackDir
-  if (r.type === 'kickIn' && r.spot.y * dir < 2) return null
   const goalY = dir * COURT.halfLength
   const side = Math.sign(r.spot.x) || 1
-  const inward = { x: -side, y: 0 }
-  const back = { x: 0, y: -dir }
   const inCourt = (v: Vec2) => ({ x: clamp(v.x, -9.2, 9.2), y: clamp(v.y, -18.8, 18.8) })
-  const at = (a: number, b: number) =>
-    inCourt({ x: r.spot.x + inward.x * a + back.x * b, y: r.spot.y + inward.y * a + back.y * b })
-  // (At a corner the deep man waits about 11 m from goal, near the shooting zone, not back on the
-  // halfway line; at a kick-in he stays behind the ball.)
-  const deep = r.type === 'corner' ? { x: side * -1.5, y: goalY - dir * 11 } : { x: side * -1.5, y: -dir * 1 }
-  const start = [at(5.5, 4.5), { x: -side * 1.6, y: goalY - dir * 1.3 }, deep]
-  const roles: RoutineRole[] = ['short', 'pivot', 'deep']
+  // `at`: from the ball, inward (towards the middle) and back (away from the goal); `g`: from the goal,
+  // across (+: the ball's side) and out.
+  const at = (a: number, b: number) => inCourt({ x: r.spot.x - side * a, y: r.spot.y - dir * b })
+  const g = (x: number, d: number) => inCourt({ x: side * x, y: goalY - dir * d })
+  if (!r.routine) {
+    const choice = state.teams[team].tactics.setPieces?.[kind] ?? 'auto'
+    const list = SET_PIECE_ROUTINES[kind]
+    r.routine =
+      choice !== 'auto' ? choice : list[(state.tick + Math.round(Math.abs(r.spot.x) * 7)) % list.length]!
+  }
+  // (At a kick-in the deep man stays behind the ball, by halfway.)
+  const slots = routineSlots(r.routine, kind, at, g, { x: -side * 1.5, y: -dir * 1 })
   if (!r.routineIds) {
-    const free = state.players.filter((p) => p.team === team && p.role !== 'GK' && p.id !== r.takerId)
+    const free = state.players.filter(
+      (p) => p.team === team && p.role !== 'GK' && p.id !== r.takerId && !p.offCourt,
+    )
     const ids: number[] = []
-    for (const spot of start) {
+    for (const sl of slots) {
       if (!free.length) break
       let bi = 0
-      for (let k = 1; k < free.length; k++) if (dist(free[k]!.pos, spot) < dist(free[bi]!.pos, spot)) bi = k
+      for (let k = 1; k < free.length; k++)
+        if (dist(free[k]!.pos, sl.start) < dist(free[bi]!.pos, sl.start)) bi = k
       ids.push(free[bi]!.id)
       free.splice(bi, 1)
     }
     r.routineIds = ids
   }
   const t = r.ready ? r.readyTimer : 0
-  const moved = [
-    t > 0.5 ? at(2.6, 1.8) : start[0]!,
-    t > 0.9 ? { x: side * 1.0, y: goalY - dir * 5.5 } : start[1]!,
-    t > 1.3 ? at(3.5, 7) : start[2]!,
-  ]
-  return r.routineIds.map((id, k) => ({ id, spot: moved[k]!, role: roles[k]! }))
+  return r.routineIds.map((id, k) => {
+    const sl = slots[k]!
+    return { id, spot: t > sl.at ? sl.to : sl.start, role: sl.role }
+  })
+}
+
+function routineSlots(
+  routine: SetPieceRoutineId,
+  kind: SetPieceKind,
+  at: (a: number, b: number) => Vec2,
+  g: (x: number, d: number) => Vec2,
+  halfway: Vec2,
+): RoutineSlot[] {
+  switch (routine) {
+    case 'volley':
+      // Corner: a screen on the defender at the top of the gate; the runner from the back post out to
+      // the top of the area for a lofted ball he strikes first time; the deep man for the second ball.
+      return [
+        { role: 'runner', start: g(-2.0, 1.5), at: 0.8, to: g(-0.5, 7.5) },
+        { role: 'screen', start: g(2.0, 6.5), at: 0.4, to: g(3.3, 4.0) },
+        { role: 'deep', start: g(-1.5, 11), at: 1.3, to: g(0, 10.5) },
+      ]
+    case 'backPost':
+      return [
+        // Free kick: the runner starts beside the ball and goes behind the defenders to the back post.
+        { role: 'runner', start: at(3.5, 1.0), at: 0.7, to: g(-1.3, 1.8) },
+        { role: 'screen', start: g(1.0, 5.0), at: 0.4, to: g(0.3, 4.0) },
+        { role: 'deep', start: at(1.5, 6), at: 99, to: at(1.5, 6) },
+      ]
+    case 'screen':
+      // Kick-in: the runner starts deep and goes round a screen into the space inside, ahead of the ball.
+      return [
+        { role: 'runner', start: at(6, 5), at: 0.7, to: at(3.2, -2.5) },
+        { role: 'screen', start: at(3.5, 1.5), at: 0.3, to: at(4.4, 1.0) },
+        { role: 'deep', start: halfway, at: 1.3, to: at(3.5, 7) },
+      ]
+    case 'square':
+      // Free kick: the square ball beside the ball, struck first time; the pivot at the back post.
+      return [
+        { role: 'short', start: at(3.2, 0.6), at: 0.6, to: at(2.6, -0.2) },
+        { role: 'pivot', start: g(-1.2, 2.0), at: 99, to: g(-1.2, 2.0) },
+        { role: 'deep', start: at(1.5, 6), at: 99, to: at(1.5, 6) },
+      ]
+    default: {
+      // Corner triangle / kick-in short: the short man comes towards the ball (behind it, to shoot first
+      // time), the pivot from the back post out to the front of the area, the deep man shows for the
+      // ball back (at a corner about 11 m out, near the shooting zone; at a kick-in behind the ball).
+      const deep = kind === 'corner' ? g(-1.5, 11) : halfway
+      return [
+        { role: 'short', start: at(5.5, 4.5), at: 0.5, to: at(2.6, 1.8) },
+        { role: 'pivot', start: g(-1.6, 1.3), at: 0.9, to: g(1.0, 5.5) },
+        { role: 'deep', start: deep, at: 1.3, to: at(3.5, 7) },
+      ]
+    }
+  }
 }
 
 /**

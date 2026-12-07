@@ -1,4 +1,5 @@
-import { FORMATIONS, PRESSING_HEIGHTS } from '../../simulation/Tactics'
+import { FORMATIONS, PRESSING_HEIGHTS, SET_PIECE_ROUTINES, type SetPieceKind } from '../../simulation/Tactics'
+import type { TranslationKey } from '../../localization/i18n'
 import { useUi } from '../store'
 import { useT } from '../useT'
 
@@ -10,7 +11,9 @@ export function TacticsSelect() {
   const t = useT()
   const formation = useUi((s) => s.quickMatch.formation)
   const pressing = useUi((s) => s.quickMatch.pressing)
+  const setPieces = useUi((s) => s.quickMatch.setPieces)
   const setQuickMatch = useUi((s) => s.setQuickMatch)
+  const kinds: SetPieceKind[] = ['corner', 'kickIn', 'freeKick']
   return (
     <>
       <div className="setup-row">
@@ -46,6 +49,23 @@ export function TacticsSelect() {
           ))}
         </div>
       </div>
+
+      {kinds.map((k) => (
+        <label key={k} className="setup-row">
+          <span className="setup-label">{t(`setup.setPiece.${k}`)}</span>
+          <select
+            data-testid={`setpiece-${k}`}
+            value={setPieces[k]}
+            onChange={(e) => setQuickMatch({ setPieces: { ...setPieces, [k]: e.target.value } })}
+          >
+            {['auto', ...SET_PIECE_ROUTINES[k]].map((id) => (
+              <option key={id} value={id}>
+                {t(`setup.routine.${id}` as TranslationKey)}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
     </>
   )
 }

@@ -6,13 +6,14 @@ import {
   demoPriorities,
   SCENARIOS,
   SCENARIO_ORDER,
+  SET_PIECE_SCENARIOS,
   applyScenario,
   scenarioOutcome,
   type ScenarioId,
   type ScenarioOutcome,
 } from '../../src/lab/scenarios'
 import { acrossFirst } from '../../src/ai/team/rotations'
-import { DT } from '../../src/simulation/SimulationConfig'
+import { DT, TICK_RATE } from '../../src/simulation/SimulationConfig'
 import type { TeamId } from '../../src/simulation/MatchState'
 
 function labSim(seed: number, humanTeam: TeamId | null = null) {
@@ -49,6 +50,36 @@ function attempt(id: ScenarioId, seed: number, attackTeam: TeamId, demo = false,
   return { outcome, rotated, seconds: t }
 }
 
+describe('Tactical Lab set pieces', () => {
+  it('each routine is played: the taker plays one of its men (never the screen), either team', async () => {
+    const { setPieceRoutine } = await import('../../src/ai/team/attacking')
+    for (const id of SET_PIECE_SCENARIOS) {
+      const sc = SCENARIOS[id]
+      for (const team of [0, 1] as const) {
+        const sim = labSim(4)
+        sim.step()
+        applyScenario(sim.state, sc, team)
+        sim.drainEvents()
+        const s = sim.state
+        let plan: ReturnType<typeof setPieceRoutine> = null
+        let receiver: number | null = null
+        for (let i = 0; i < TICK_RATE * 6 && receiver === null; i++) {
+          if (s.phase === 'restart') plan = setPieceRoutine(s, team)
+          sim.step()
+          for (const e of sim.drainEvents())
+            if (e.type === 'BallKicked' && s.ball.intendedReceiverId !== null)
+              receiver = s.ball.intendedReceiverId
+        }
+        expect(plan, id).not.toBeNull()
+        expect(receiver, id).not.toBeNull()
+        const role = plan!.find((r) => r.id === receiver)?.role
+        expect(role, `${id} team ${team}`).toBeDefined()
+        expect(role, `${id} team ${team}`).not.toBe('screen')
+      }
+    }
+  })
+})
+
 describe('Tactical Lab scenarios', () => {
   it('place the situation for either team: mirrored positions, the carrier on the ball, possession', () => {
     for (const id of SCENARIO_ORDER) {
@@ -60,9 +91,16 @@ describe('Tactical Lab scenarios', () => {
         const s = sim.state
         const dir = s.teams[team].attackDir
         const carrier = s.players.find((p) => p.team === team && p.role === sc.carrier)!
-        expect(s.phase).toBe('play')
-        expect(s.restart).toBeNull()
-        expect(s.ball.ownerId).toBe(carrier.id)
+        if (sc.setPiece) {
+          // A set piece: the restart for the attackers, the carrier taking it, its routine.
+          expect(s.phase).toBe('restart')
+          expect(s.restart).toMatchObject({ type: sc.setPiece.type, team, takerId: carrier.id })
+          expect(s.restart!.routine).toBe(sc.setPiece.routine)
+        } else {
+          expect(s.phase).toBe('play')
+          expect(s.restart).toBeNull()
+          expect(s.ball.ownerId).toBe(carrier.id)
+        }
         expect(s.possessionTeam).toBe(team)
         // In the attackers' frame the layout is the same whichever team attacks.
         const frame: Record<number, { x: number; d: number }> = {}

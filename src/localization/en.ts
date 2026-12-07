@@ -71,6 +71,16 @@ export const en = {
   'setup.pressing.low': 'Low block',
   'setup.pressing.mid': 'Mid-block',
   'setup.pressing.high': 'High press',
+  'setup.setPiece.corner': 'Corners',
+  'setup.setPiece.kickIn': 'Kick-ins',
+  'setup.setPiece.freeKick': 'Free kicks',
+  'setup.routine.auto': 'Varied',
+  'setup.routine.triangle': 'Triangle',
+  'setup.routine.volley': 'Volley',
+  'setup.routine.short': 'Short man',
+  'setup.routine.screen': 'Screen',
+  'setup.routine.square': 'Square ball',
+  'setup.routine.backPost': 'Back post',
   'setup.category.club': 'Clubs',
   'setup.category.men': "Men's national teams",
   'setup.category.women': "Women's national teams",
@@ -540,4 +550,22 @@ export const en = {
   'scenario.wingLift': 'Wing lift (4-0)',
   'scenario.wingLift.desc':
     'The central man runs out to the wing; the ball is lifted over the defence, the far wing goes up too.',
+  'scenario.cornerTriangle': 'Corner: triangle',
+  'scenario.cornerTriangle.desc':
+    'Short man comes to the ball, the pivot leaves the back post for the front of the area, the deep man waits for the ball back.',
+  'scenario.cornerVolley': 'Corner: volley',
+  'scenario.cornerVolley.desc':
+    'A screen on the defender at the top of the gate; the runner comes out from the back post to the top of the area for a lofted ball and strikes it first time.',
+  'scenario.kickInShort': 'Kick-in: short man',
+  'scenario.kickInShort.desc':
+    'Short man comes towards the ball to strike it first time; the pivot comes out from the back post.',
+  'scenario.kickInScreen': 'Kick-in: screen',
+  'scenario.kickInScreen.desc':
+    'A teammate screens; the runner comes round him into the space inside, ahead of the ball.',
+  'scenario.freeKickSquare': 'Free kick: square ball',
+  'scenario.freeKickSquare.desc':
+    'A short pass to the side and a first-time shot; the pivot at the back post.',
+  'scenario.freeKickBackPost': 'Free kick: back post',
+  'scenario.freeKickBackPost.desc':
+    'A screen in front of the defenders; the runner goes from beside the ball to the back post.',
 } as const

@@ -221,6 +221,7 @@ test('formation and pressing changed in the pause menu reach the running match',
   const menu = page.getByTestId('pause-menu')
   await menu.getByTestId('formation-4-0').click()
   await menu.getByTestId('pressing-high').click()
+  await menu.getByTestId('setpiece-corner').selectOption('volley')
   await expect(menu.getByTestId('formation-4-0')).toHaveClass('active')
   // The menu is taller than a small window: it scrolls to the last setting.
   await menu.getByTestId('setting-graphics').scrollIntoViewIfNeeded()
@@ -228,6 +229,9 @@ test('formation and pressing changed in the pause menu reach the running match',
   await page.keyboard.press('Escape')
   await expect(menu).toBeHidden()
   await expect.poll(tactics).toEqual(['4-0 high', opponent])
+  expect(await page.evaluate(() => window.__FTW__!.getState().teams[0].tactics.setPieces?.corner)).toBe(
+    'volley',
+  )
 })
 
 test('time-out: T asks for it, granted at the own restart, counts down, T resumes', async ({ page }) => {

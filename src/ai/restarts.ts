@@ -4,7 +4,7 @@ import type { SeededRandom } from '../core/random/SeededRandom'
 import { dist, sub, type Vec2 } from '../core/math/vec2'
 import { laneOpenness, predictPassTarget } from '../physics/PassingPhysics'
 import type { MatchState, PlayerState } from '../simulation/MatchState'
-import { COURT, PASS, PENALTY_KICK, RESTART } from '../simulation/SimulationConfig'
+import { CHIP, COURT, PASS, PENALTY_KICK, RESTART } from '../simulation/SimulationConfig'
 import { dynamicAnchor } from './positioning/Formation'
 import {
   clampRestartAim,
@@ -22,7 +22,7 @@ import {
 } from './common'
 import { walkTo } from './movement'
 import { markingPosition } from './team/defending'
-import { setPieceRoutine } from './team/attacking'
+import { setPieceRoutine, type RoutineRole } from './team/attacking'
 import { bestPassOption, passInterceptable } from './passing'
 
 export function restartBehaviour(
@@ -34,6 +34,8 @@ export function restartBehaviour(
 ): void {
   const r = state.restart!
   if (r.takerId === p.id) {
+    // (The run-up to his shot under way: the simulation moves him.)
+    if (r.runUp) return
     if (r.ready && state.ball.ownerId === p.id) {
       // Kick-in / corner / kick-off: the ball must be kicked, never dribbled. Pick a pass in time.
       p.moveIntent = { x: 0, y: 0 }
@@ -45,7 +47,8 @@ export function restartBehaviour(
       if (shot) {
         r.aimDir = clampRestartAim(state, r, shot)
         const inPlace = dist(p.pos, restartTakerSpot(state, r)) < 0.15
-        if ((p.aiHoldTimer >= 0.7 && inPlace) || r.readyTimer > 2.8) {
+        // (Early enough for the run-up within the four seconds.)
+        if ((p.aiHoldTimer >= 0.7 && inPlace) || r.readyTimer > 2.2) {
           if (r.kick) {
             // (The sideways part of the direction picks the corner, see `planShot`.)
             const side = Math.sign(shot.x) || r.shotSide!
@@ -56,16 +59,22 @@ export function restartBehaviour(
         return
       }
       let best = bestPassOption(state, p, rng)
-      // Set-piece routine: once the movement has started, play the most open of the three runners
-      // (the short man first, then the pivot coming out, then the deep man).
+      // Set-piece routine: once the movement has started, play the most open of the runners (the man
+      // the routine is for first: the runner to the back post or inside, the short man, the pivot coming
+      // out, then the deep man; the screen is not played).
       const routine = setPieceRoutine(state, p.team)
       let shooter: PlayerState | null = null
+      // The runner at a corner or free kick gets a lofted ball over the defenders (the gate, the men in
+      // front of the ball): only the room round him counts, not the lane.
+      const lofted = (q: { id: number } | undefined) =>
+        r.type !== 'kickIn' && !!q && routine?.find((rr) => rr.id === q.id)?.role === 'runner'
       if (routine && r.readyTimer > 1.1) {
         let bestS = -Infinity
         for (const rr of routine) {
+          if (rr.role === 'screen') continue
           const q = state.players[rr.id]!
-          const lane = laneOpenness(state, p.team, r.spot, q.pos)
-          if (lane < 0.6 || passInterceptable(state, p.team, r.spot, q.pos)) continue
+          const lane = lofted(q) ? 1 : laneOpenness(state, p.team, r.spot, q.pos)
+          if (!lofted(q) && (lane < 0.6 || passInterceptable(state, p.team, r.spot, q.pos))) continue
           let space = Infinity
           for (const o of state.players)
             if (o.team !== p.team && o.role !== 'GK')
@@ -73,7 +82,7 @@ export function restartBehaviour(
               space = Math.min(space, dist(o.pos, q.pos) - (o.id === state.controlledId ? 0.8 : 0))
           // Enough room is enough: the short man and the pivot are preferred (they can shoot).
           if (space < 1.1) continue
-          const pref = rr.role === 'short' ? 1.3 : rr.role === 'pivot' ? 1.0 : 0
+          const pref = ROUTINE_PREF[rr.role]
           const sc = Math.min(lane, 2) * 0.5 + Math.min(space, 2.5) * 0.5 + pref
           if (sc > bestS) {
             bestS = sc
@@ -82,12 +91,16 @@ export function restartBehaviour(
           }
         }
       }
+      // The screen is not played (he is blocking), unless nobody else is left at the very end.
+      const screenId = routine?.find((rr) => rr.role === 'screen')?.id
+      if (best && best.player.id === screenId) best = null
       // Late on (the four seconds running out) the aim is frozen so he is lined up behind the ball
       // when he has to kick it; the receiver is the teammate on that line.
       if (r.readyTimer >= 2.1) {
         let bestCos = -Infinity
         for (const t of state.players) {
-          if (t.team !== p.team || t.id === p.id || t.offCourt) continue
+          if (t.team !== p.team || t.id === p.id || t.offCourt || (t.id === screenId && r.readyTimer < 2.8))
+            continue
           const to = sub(t.pos, r.spot)
           const l = Math.hypot(to.x, to.y)
           if (l < 1) continue
@@ -106,7 +119,8 @@ export function restartBehaviour(
       }
       // A ball an opponent (above all the human player) could cut out is not played while there is
       // time: the receivers keep moving to get free.
-      const unsafe = !!best && passInterceptable(state, p.team, r.spot, best.player.pos)
+      const unsafe =
+        !!best && !lofted(best.player) && passInterceptable(state, p.team, r.spot, best.player.pos)
       const wait = r.type === 'kickoff' ? 0.5 : routine ? 1.8 : 0.9
       // Kick only once he stands behind the ball on the aim line (he walks round it when re-aiming).
       // Never let the four-second limit run out: after 2.6 s the ball goes regardless.
@@ -117,6 +131,15 @@ export function restartBehaviour(
           // The routine ball is played firmly so it beats a marker; the short man and the pivot strike
           // it first time if they are in range.
           if (shooter) shooter.aiSetPieceTimer = 2.5
+          if (lofted(best.player)) {
+            const d = dist(best.player.pos, r.spot)
+            actions.chip(
+              p,
+              r.aimDir,
+              clamp((d - CHIP.minDistance) / (CHIP.maxDistance - CHIP.minDistance), 0, 1),
+            )
+            return
+          }
           const arrival = clamp(dist(best.player.pos, r.spot) * 0.9, 6.5, PASS.setPieceArrival)
           actions.pass(p, r.aimDir, false, best.player, undefined, arrival)
         } else actions.pass(p, r.aimDir, false, best.player)
@@ -150,10 +173,15 @@ export function restartBehaviour(
     // (The whole shape a little higher than the anchors, so the movement starts from the right height.)
     if (r.type === 'goalClearance' && r.team === p.team && p.role !== 'GK')
       target = { x: target.x, y: target.y + dir * GOAL_CLEARANCE_LIFT }
-    const routineSpot =
-      p.role !== 'GK' ? setPieceRoutine(state, r.team)?.find((rr) => rr.id === p.id)?.spot : undefined
-    if (routineSpot && r.team === p.team) target = routineSpot
-    else if (r.team !== p.team && r.type === 'corner') target = cornerDefenceSpot(state, p, r.spot)
+    const mine = p.role !== 'GK' ? setPieceRoutine(state, r.team)?.find((rr) => rr.id === p.id) : undefined
+    const routineSpot = mine?.spot
+    if (routineSpot && r.team === p.team) {
+      target = routineSpot
+      // The human takes it: whoever of the routine's runners he plays strikes it first time if he can
+      // (the computer taker marks the man he plays himself).
+      if (r.takerId === state.controlledId && r.ready && mine.role !== 'deep' && mine.role !== 'screen')
+        p.aiSetPieceTimer = 2.5
+    } else if (r.team !== p.team && r.type === 'corner') target = cornerDefenceSpot(state, p, r.spot)
     else if (r.team !== p.team && p.role !== 'GK' && r.type === 'kickIn')
       target = markingPosition(state, p, [])
     if (r.team !== p.team && p.role === 'GK' && r.type === 'freeKick') {
@@ -176,6 +204,9 @@ export function restartBehaviour(
   p.faceTarget = dist(p.pos, target) < 3 ? state.ball.pos : null
 }
 
+/** The taker's preference among the routine's men (the screen is never played). */
+const ROUTINE_PREF: Record<RoutineRole, number> = { runner: 1.5, short: 1.3, pivot: 1.0, deep: 0, screen: 0 }
+
 /**
  * Defending a corner: a "Y". The gate - one man on the 5 m line in front of the near post closing the
  * ball along the goal line, one higher up on the penalty-area arc closing the ball into the area -
@@ -189,7 +220,9 @@ export const CORNER_DEFENCE = {
   gateArcAngle: 50,
   /** Middle and back post: across from the middle of the goal (towards the ball side) and off the line. */
   middle: { x: 0.6, out: 3.4 },
-  backPost: { x: -1.6, out: 1.2 },
+  // (The foot of the Y: in front of the back post, off the line, not on the post. The user, 2026-12-07:
+  // before -1.6 / 1.2, right at the post.)
+  backPost: { x: -0.9, out: 2.6 },
   keeper: { x: 1.1, out: 0.5 },
 } as const
 

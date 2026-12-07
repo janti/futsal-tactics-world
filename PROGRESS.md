@@ -65,6 +65,10 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
 - [x] 7.7 Time-outs: one per team per half, asked for with T / RB / the HUD button, granted at the own
       restart (`TIMEOUT`, `state.timeouts`, `TimeOut` / `EndTimeOut` commands); play stands still 60 s or
       until the caller resumes; substitutions done at once, shift back; AI time-outs left to 7.9
+- [x] 7.7b (the user, 2026-12-07) Corner defence Y (back man off the post); set-piece routines, two each
+      for corners, kick-ins and free kicks, in the tactics and the Lab (`setPieces`, `SET_PIECE_SCENARIOS`);
+      run-up before penalties and direct free kicks (`RUN_UP`). Corners still score nothing in the Lab
+      measurement (0/40): the next balance candidate
 - [ ] 7.8 Flying goalkeeper (and the 1-2-1 profile)
 - [ ] 7.9 AI coach: substitutions, time-outs, tactics changes
 - [ ] 7.10 Tactical editor UI over the existing settings; teammate-run command

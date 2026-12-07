@@ -116,7 +116,12 @@ export class GameSession {
       tactics: lab
         ? labTactics
         : [
-            { formation: setup.formation, pressing: setup.pressing, ...setup.rotation },
+            {
+              formation: setup.formation,
+              pressing: setup.pressing,
+              setPieces: setup.setPieces,
+              ...setup.rotation,
+            },
             opponentTactics(this.opponentPick, 1),
           ],
     })
@@ -178,12 +183,14 @@ export class GameSession {
       if (
         !s.lab &&
         s.matchKey === p.matchKey &&
-        (q.formation !== p.quickMatch.formation || q.pressing !== p.quickMatch.pressing)
+        (q.formation !== p.quickMatch.formation ||
+          q.pressing !== p.quickMatch.pressing ||
+          q.setPieces !== p.quickMatch.setPieces)
       )
         this.pendingCommands.push({
           type: 'SetTactics',
           team: 0,
-          tactics: { formation: q.formation, pressing: q.pressing },
+          tactics: { formation: q.formation, pressing: q.pressing, setPieces: q.setPieces },
         })
       if (s.aiDebug !== p.aiDebug) this.aiOverlay.setVisible(s.aiDebug)
       if (s.lab && p.lab && s.matchKey === p.matchKey) this.labChanged(s.lab, p.lab)

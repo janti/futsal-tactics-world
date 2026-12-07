@@ -1,4 +1,4 @@
-import type { TeamTactics } from './Tactics'
+import type { SetPieceRoutineId, TeamTactics } from './Tactics'
 import type { Difficulty } from './Difficulty'
 import type { Vec2 } from '../core/math/vec2'
 import type { ControlOptions } from './ControlOptions'
@@ -278,8 +278,12 @@ export interface RestartInfo {
    * back); it is then placed on the restart spot.
    */
   ballPlaced: boolean
-  /** AI set-piece routine: player ids for the short man, the pivot and the deep man (fixed once). */
+  /** AI set-piece routine: player ids for its roles (fixed once). */
   routineIds?: number[]
+  /** The set-piece routine played (picked once; the Lab sets it). */
+  routine?: SetPieceRoutineId
+  /** A shot asked for at a penalty / DFKSAF / direct free kick: the taker's run-up to it (`RUN_UP`). */
+  runUp?: { dir: Vec2; power: number; t: number; fire?: boolean }
   /** Free kick: direct (after a foul; a goal may be scored from it), else indirect. */
   direct?: boolean
   /**

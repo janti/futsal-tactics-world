@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Set-piece routines and run-up
+
+- Two routines each for corners, kick-ins and free kicks, chosen in the tactics menu and in the Tactical Lab.
+- Corner defence: the back man of the Y stands off the back post. Penalties and direct free kicks get a run-up.
+
 ### Time-outs
 
 - One time-out per team per half (T, gamepad RB or the HUD button), granted at your own restart: play

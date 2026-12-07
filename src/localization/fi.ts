@@ -73,6 +73,16 @@ export const fi: Record<keyof typeof en, string> = {
   'setup.pressing.low': 'Matala puolustus',
   'setup.pressing.mid': 'Keskiprässi',
   'setup.pressing.high': 'Korkea prässi',
+  'setup.setPiece.corner': 'Kulmat',
+  'setup.setPiece.kickIn': 'Sivurajat',
+  'setup.setPiece.freeKick': 'Vaparit',
+  'setup.routine.auto': 'Vaihteleva',
+  'setup.routine.triangle': 'Kolmio',
+  'setup.routine.volley': 'Volley',
+  'setup.routine.short': 'Lyhyt pelaaja',
+  'setup.routine.screen': 'Blokki',
+  'setup.routine.square': 'Sivusyöttö',
+  'setup.routine.backPost': 'Takatolppa',
   'setup.category.club': 'Seurat',
   'setup.category.men': 'Miesten maajoukkueet',
   'setup.category.women': 'Naisten maajoukkueet',
@@ -546,4 +556,20 @@ export const fi: Record<keyof typeof en, string> = {
   'scenario.wingLift': 'Laitanosto (4-0)',
   'scenario.wingLift.desc':
     'Keskustan pelaaja juoksee laitaan; pallo nostetaan puolustuksen yli, ja vastakkainen laita nousee myös.',
+  'scenario.cornerTriangle': 'Kulma: kolmio',
+  'scenario.cornerTriangle.desc':
+    'Lyhyt pelaaja tulee pallolle, pivot nousee takatolpalta rangaistusalueen eteen, takapelaaja odottaa palautusta.',
+  'scenario.cornerVolley': 'Kulma: volley',
+  'scenario.cornerVolley.desc':
+    'Blokki portin ylemmälle puolustajalle; juoksija tulee takatolpalta rangaistusalueen kärkeen nostetulle pallolle ja vetää suoraan.',
+  'scenario.kickInShort': 'Sivuraja: lyhyt pelaaja',
+  'scenario.kickInShort.desc': 'Lyhyt pelaaja tulee pallolle ja vetää suoraan; pivot nousee takatolpalta.',
+  'scenario.kickInScreen': 'Sivuraja: blokki',
+  'scenario.kickInScreen.desc':
+    'Pelikaveri blokkaa; juoksija kiertää hänet tilaan sisäpuolelle, pallon eteen.',
+  'scenario.freeKickSquare': 'Vapari: sivusyöttö',
+  'scenario.freeKickSquare.desc': 'Lyhyt syöttö sivulle ja suora laukaus; pivot takatolpalla.',
+  'scenario.freeKickBackPost': 'Vapari: takatolppa',
+  'scenario.freeKickBackPost.desc':
+    'Blokki puolustajien edessä; juoksija lähtee pallon vierestä takatolpalle.',
 }

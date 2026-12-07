@@ -1,4 +1,13 @@
-import { FORMATIONS, PRESSING_HEIGHTS, type Formation, type PressingHeight } from '../simulation/Tactics'
+import {
+  DEFAULT_SET_PIECES,
+  FORMATIONS,
+  PRESSING_HEIGHTS,
+  SET_PIECE_ROUTINES,
+  type Formation,
+  type PressingHeight,
+  type SetPieceChoice,
+  type SetPieceKind,
+} from '../simulation/Tactics'
 import {
   DEFAULT_ROTATION_SETTINGS,
   sanitizeRotationSettings,
@@ -110,6 +119,8 @@ export interface QuickMatchSetup {
   /** The human team's formation and pressing height. */
   formation: Formation
   pressing: PressingHeight
+  /** The human team's set-piece routines (corner, kick-in, free kick). */
+  setPieces: SetPieceChoice
   /** The human team's rotation style, priorities and preset. */
   rotation: RotationSettings
 }
@@ -411,7 +422,16 @@ const DEFAULT_QUICK: QuickMatchSetup = {
   difficulty: 'normal',
   formation: '3-1',
   pressing: 'mid',
+  setPieces: { ...DEFAULT_SET_PIECES },
   rotation: sanitizeRotationSettings(DEFAULT_ROTATION_SETTINGS),
+}
+
+/** Saved set-piece choices: each a known routine of its kind or `auto`. */
+function sanitizeSetPieces(v: unknown): SetPieceChoice {
+  const o = (v ?? {}) as Partial<Record<SetPieceKind, string>>
+  const pick = <K extends SetPieceKind>(k: K): SetPieceChoice[K] =>
+    (SET_PIECE_ROUTINES[k] as readonly string[]).includes(o[k] ?? '') ? (o[k] as SetPieceChoice[K]) : 'auto'
+  return { corner: pick('corner'), kickIn: pick('kickIn'), freeKick: pick('freeKick') }
 }
 
 function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
@@ -432,6 +452,7 @@ function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
         pressing: PRESSING_HEIGHTS.includes(v.pressing as PressingHeight)
           ? (v.pressing as PressingHeight)
           : 'mid',
+        setPieces: sanitizeSetPieces(v.setPieces),
         rotation: sanitizeRotationSettings(v.rotation),
       }
       if (q.homeIndex === q.awayIndex) q.awayIndex = (q.homeIndex + 1) % teamCount
@@ -440,7 +461,11 @@ function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
   } catch {
     /* use defaults */
   }
-  return { ...DEFAULT_QUICK, rotation: sanitizeRotationSettings(DEFAULT_ROTATION_SETTINGS) }
+  return {
+    ...DEFAULT_QUICK,
+    setPieces: { ...DEFAULT_SET_PIECES },
+    rotation: sanitizeRotationSettings(DEFAULT_ROTATION_SETTINGS),
+  }
 }
 
 function loadKeepAttackingUp(): boolean {

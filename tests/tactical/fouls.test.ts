@@ -335,11 +335,20 @@ describe('fouls', () => {
     expect(s.restart?.kick).toBe('penalty')
     expect(s.restart?.ready).toBe(true)
     let shot = false
-    for (let i = 0; i < 30 && !shot; i++) {
+    // (Within 2 s: he takes a short run-up first, a step or two back and into the ball.)
+    const taker = s.players[s.restart!.takerId]!
+    const spot = { ...s.restart!.spot }
+    let furthest = 0
+    let ticks = 0
+    for (let i = 0; i < 120 && !shot; i++) {
       sim.step(i === 0 ? [{ type: 'Shoot', dir: { x: 0.2, y: -1 }, power: 0.9 }] : [])
+      furthest = Math.max(furthest, Math.hypot(taker.pos.x - spot.x, taker.pos.y - spot.y))
       shot = sim.drainEvents().some((e) => e.type === 'ShotTaken' && e.team === 1)
+      ticks = i
     }
     expect(shot).toBe(true)
+    expect(furthest).toBeGreaterThan(1.2)
+    expect(ticks).toBeGreaterThan(30)
     expect(s.phase).not.toBe('restart')
   })
 })

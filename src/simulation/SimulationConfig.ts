@@ -588,6 +588,21 @@ export function isRed(stamina: number, shift: number): boolean {
 }
 
 /**
+ * Run-up (the user, 2026-12-07): a shot at a penalty, a DFKSAF or a direct free kick is not struck from
+ * a standstill: the taker steps back `back` m for `backTime` s and runs into the ball (intent `inSpeed`),
+ * then strikes it. Not after `latest` s of a free kick's four seconds (it is struck at once).
+ */
+export const RUN_UP = {
+  back: 1.3,
+  backTime: 0.45,
+  backSpeed: 0.6,
+  inSpeed: 0.9,
+  reach: 0.2,
+  maxTime: 1.6,
+  latest: 3.0,
+}
+
+/**
  * Time-outs (7.7, Law 7): one per team per half, granted when the ball is out of play and the team that
  * asked has it (its own restart before the kick). The play stands still meanwhile; the players get some
  * of their shift back and every substitution ordered is done at once.
