@@ -132,6 +132,25 @@ export interface MatchResult {
   colors: [string, string]
   stats: [TeamStats, TeamStats]
   rotations: [RotationSummary, RotationSummary]
+  /** Everybody who played, for the player statistics. */
+  players: PlayerLine[]
+}
+
+/** One player's line in the player statistics (full time). */
+export interface PlayerLine {
+  team: 0 | 1
+  number: number
+  name: string
+  role: PlayerRole
+  /** Playing time on the shown (official) clock, seconds. */
+  time: number
+  goals: number
+  assists: number
+  shots: number
+  passes: number
+  passesCompleted: number
+  plusMinus: number
+  rating: number | null
 }
 
 /** The human team's squad for the substitutions panel (pause menu), pushed by GameSession. */

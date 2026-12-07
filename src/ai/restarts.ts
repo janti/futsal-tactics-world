@@ -123,6 +123,12 @@ export function restartBehaviour(
       }
       return
     }
+    // A tired team's free kick: hold back first so tired players can be changed (`r.wait`).
+    if (r.wait !== undefined && r.timer < r.wait) {
+      p.moveIntent = { x: 0, y: 0 }
+      p.faceTarget = r.spot
+      return
+    }
     // Walk to the taker's spot behind the ball (the ball ends up in front of him on the line).
     const spot = restartTakerSpot(state, r)
     walkTo(p, spot, dist(p.pos, spot) > 4)

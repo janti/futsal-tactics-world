@@ -68,6 +68,7 @@ import type {
   MatchState,
   PenaltyKind,
   PlayerState,
+  PlayerMatchStats,
   RestartInfo,
   RestartType,
   ShortHanded,
@@ -89,6 +90,8 @@ import {
   STAMINA,
   SUBSTITUTION,
   SHIFT,
+  TIRED,
+  isRed,
   MARKED_PASS,
   LOOSE_BALL,
   PLAYER,
@@ -137,6 +140,10 @@ export class MatchSimulation implements AIActions {
   private events: MatchEvent[] = []
   /** Team whose shot is in flight (for shots on target), else null. */
   private shotInFlight: TeamId | null = null
+  /** The person who struck the shot in flight (player statistics). */
+  private shotBy: number | null = null
+  /** The clock at the last tick, for playing time. */
+  private lastClock: number | null = null
 
   constructor(setup: MatchSetup) {
     this.rng = new SeededRandom(deriveSeed(setup.seed, 'match'))
@@ -232,6 +239,7 @@ export class MatchSimulation implements AIActions {
     }
     resolvePlayerCollisions(s.players)
     this.updateStamina()
+    this.updatePlayingTime()
     resolveGoalCollisions(s.players)
     if (prev) this.enforceKickoffPositions(prev)
     this.enforceRestartDistance()
@@ -1960,6 +1968,14 @@ export class MatchSimulation implements AIActions {
     if (r.team === s.humanTeam) this.setControlled(next.id)
   }
 
+  /** The team is tiring: an outfield player with a red meter, or the line's average shift yellow. */
+  private teamTired(team: TeamId): boolean {
+    const out = this.state.players.filter((p) => p.team === team && p.role !== 'GK' && !p.offCourt)
+    if (!out.length) return false
+    const avgShift = out.reduce((a, p) => a + p.shift, 0) / out.length
+    return out.some((p) => isRed(p.stamina, p.shift)) || avgShift < TIRED.shift.yellow
+  }
+
   /** The team's substitutions under way (players walking off) are done. */
   private substitutionsDone(team: TeamId): boolean {
     return !this.state.players.some((p) => p.team === team && p.leaving !== null && !p.sentOff)
@@ -2072,6 +2088,7 @@ export class MatchSimulation implements AIActions {
       aimDir: restartInward(s, { type, spot, team }),
       ...(direct ? { direct: true } : {}),
       ...(kick ? { kick } : {}),
+      ...(type === 'freeKick' && !kick && this.teamTired(team) ? { wait: SUBSTITUTION.tiredWait } : {}),
     }
     for (const p of s.players) p.buffered = null
     if (team === s.humanTeam) this.setControlled(taker.id)
@@ -2264,8 +2281,11 @@ export class MatchSimulation implements AIActions {
       taker.moveIntent = { x: 0, y: 0 }
       taker.sprint = false
     }
+    // (A tired team's free-kick taker holds back first: `r.wait`.)
+    const holding = r.wait !== undefined && r.timer < r.wait
     if (
       taker.id === s.controlledId &&
+      !holding &&
       (r.type === 'kickoff' || len(taker.moveIntent) < 0.1) &&
       dist(taker.pos, takerSpot) > 0.15
     ) {
@@ -2662,7 +2682,41 @@ export class MatchSimulation implements AIActions {
     this.recordStats(e)
   }
 
-  /** Team statistics are derived from the authoritative event stream. */
+  /** The statistics of the person now in court slot `id` (created on first use). */
+  private personStats(id: number): PlayerMatchStats {
+    const p = this.player(id)
+    return this.personStatsFor(p.profile.id, p.team)
+  }
+
+  private personStatsFor(profileId: number, team: TeamId): PlayerMatchStats {
+    const all = this.state.playerStats
+    return (all[profileId] ??= {
+      team,
+      goals: 0,
+      assists: 0,
+      shots: 0,
+      shotsOnTarget: 0,
+      passes: 0,
+      passesCompleted: 0,
+      plusMinus: 0,
+      seconds: 0,
+      saves: 0,
+      fouls: 0,
+      tacklesWon: 0,
+    })
+  }
+
+  /** Playing time: every second the match clock runs counts for the players on the court. */
+  private updatePlayingTime(): void {
+    const s = this.state
+    const d = this.lastClock !== null ? this.lastClock - s.clock : 0
+    this.lastClock = s.clock
+    // (A new half resets the clock: a jump, not playing time.)
+    if (s.drill || d <= 0 || d > 0.5) return
+    for (const p of s.players) if (!p.offCourt && !p.sentOff) this.personStats(p.id).seconds += d
+  }
+
+  /** Team and player statistics are derived from the authoritative event stream. */
   private recordStats(e: MatchEvent): void {
     const st = this.state.stats
     const teamOf = (id: number) => this.player(id).team
@@ -2674,6 +2728,8 @@ export class MatchSimulation implements AIActions {
       case 'ShotTaken':
         st[e.team].shots++
         this.shotInFlight = e.team
+        this.personStats(e.playerId).shots++
+        this.shotBy = this.player(e.playerId).profile.id
         break
       case 'Save': {
         const keeperTeam = teamOf(e.playerId)
@@ -2682,20 +2738,38 @@ export class MatchSimulation implements AIActions {
         if (this.shotInFlight === shooter) {
           st[keeperTeam].saves++
           st[shooter].shotsOnTarget++
+          this.personStats(e.playerId).saves++
+          if (this.shotBy !== null) this.personStatsFor(this.shotBy, shooter).shotsOnTarget++
         }
         this.shotInFlight = null
         break
       }
-      case 'GoalScored':
+      case 'GoalScored': {
         st[e.team].goals++
-        if (this.shotInFlight === e.team) st[e.team].shotsOnTarget++
+        if (this.shotInFlight === e.team) {
+          st[e.team].shotsOnTarget++
+          if (this.shotBy !== null) this.personStatsFor(this.shotBy, e.team).shotsOnTarget++
+        }
         this.shotInFlight = null
+        const g = this.state.goals[this.state.goals.length - 1]
+        if (g && g.team === e.team && !g.ownGoal) {
+          if (g.scorerProfileId != null) this.personStatsFor(g.scorerProfileId, e.team).goals++
+          if (g.assistProfileId != null) this.personStatsFor(g.assistProfileId, e.team).assists++
+        }
+        for (const p of this.state.players)
+          if (!p.offCourt && !p.sentOff) this.personStats(p.id).plusMinus += p.team === e.team ? 1 : -1
         break
+      }
       case 'PassStarted':
         st[teamOf(e.playerId)].passes++
+        this.personStats(e.playerId).passes++
         break
       case 'PassCompleted':
         st[teamOf(e.playerId)].passesCompleted++
+        this.personStats(e.playerId).passesCompleted++
+        break
+      case 'Tackle':
+        if (e.success) this.personStats(e.playerId).tacklesWon++
         break
       case 'BallOut':
         if (e.restart === 'corner') st[e.team].corners++
@@ -2705,6 +2779,7 @@ export class MatchSimulation implements AIActions {
         if (e.card === 'yellow') st[e.team].yellowCards++
         if (e.card === 'red') st[e.team].redCards++
         st[e.team].fouls++
+        this.personStats(e.offenderId).fouls++
         break
       default:
         break
@@ -2810,6 +2885,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
     rules: { ...DEFAULT_RULES, ...setup.rules },
     firstKickoffTeam: 0,
     stats: [emptyStats(), emptyStats()],
+    playerStats: {},
     phase: 'restart',
     phaseTimer: 0,
     restart: null,

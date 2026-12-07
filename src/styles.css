@@ -939,3 +939,51 @@ button.primary:focus-visible {
 .end-card > * {
   flex-shrink: 0;
 }
+
+/* Player statistics at full time (opened from a button). */
+.player-stats {
+  margin: 8px 0;
+}
+.pstats-toggle {
+  width: 100%;
+  text-align: left;
+}
+.pstats-team {
+  margin-top: 8px;
+}
+.pstats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82em;
+  font-variant-numeric: tabular-nums;
+}
+.pstats-table th {
+  color: var(--text2);
+  font-weight: 600;
+  text-align: right;
+  padding: 2px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+.pstats-table td {
+  padding: 2px 4px;
+  text-align: right;
+  white-space: nowrap;
+}
+.pstats-table .name {
+  text-align: left;
+  white-space: normal;
+}
+.pstats-role,
+.pstats-assists {
+  color: var(--text2);
+  font-size: 0.85em;
+}
+.pstats-table .rating {
+  font-weight: 700;
+}
+.pstats-table .rating.high {
+  color: #9be59b;
+}
+.pstats-table .rating.low {
+  color: #ff9c8a;
+}

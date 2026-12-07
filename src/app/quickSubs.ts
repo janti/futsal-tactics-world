@@ -17,18 +17,21 @@ export interface QuickSubOffer {
 const fitness = (x: { stamina: number; shift: number }) => fatigue(x.stamina, x.shift) + x.stamina * 0.01
 
 /**
- * The team has the ball at a stoppage: its own restart until the ball is played (kick-in,
- * corner, kick-off, free kick, goal clearance; not a penalty or DFKSAF), or its keeper holding the ball
- * in his hands (his four seconds keep running meanwhile).
+ * The team has the ball: its own restart until the ball is played (kick-in, corner, kick-off, free
+ * kick, goal clearance; not a penalty or DFKSAF), or in open play a player of the team on the ball
+ * (the keeper's hands included: his four seconds keep running) or a pass between them. A player on
+ * the ball goes off once he has played it.
  */
 export function ownBallStoppage(s: MatchState, team: TeamId): boolean {
   const r = s.restart
   // (Open until the kick: the walk to the ball and the four seconds give the human time to choose. Once
   // the taker is at the ball he stays for the kick and goes off after it.)
   if (s.phase === 'restart') return !!r && r.team === team && !r.kick
-  if (s.phase !== 'play' || s.ball.ownerId === null || !s.ball.inHands) return false
-  const k = s.players[s.ball.ownerId]!
-  return k.team === team && k.role === 'GK'
+  if (s.phase !== 'play') return false
+  const ours = (id: number | null) => id !== null && s.players[id]!.team === team
+  return s.ball.ownerId !== null
+    ? ours(s.ball.ownerId)
+    : s.ball.mode === 'free' && ours(s.ball.intendedReceiverId)
 }
 
 /**

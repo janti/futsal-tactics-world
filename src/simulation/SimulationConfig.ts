@@ -576,6 +576,8 @@ export const SUBSTITUTION = {
   restartWait: 8,
   /** Suggested substitutions (a meter red, `TIRED`) when the substitute plays at least this much fresher. */
   suggestGain: 0.15,
+  /** Free kick to a tired team (a meter red, or the line's shift yellow): the taker holds back this long (s). */
+  tiredWait: 2.5,
 }
 
 export const BREAK = {

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Player statistics, substitutions with the ball
+
+- Full time: player statistics behind a button (time, goals and assists, passes and pass %, shots, +/-,
+  a rating with one decimal), each team best rated first.
+- The substitution offer is open whenever your team has the ball, in open play too (the man on the ball
+  goes off after his pass); a tired team's free-kick taker holds back 2.5 s so tired players can change.
+
 ### Offers at every own ball, keeper up the court
 
 - The substitution offer appears whenever your team has the ball at a stoppage (also kick-offs, free

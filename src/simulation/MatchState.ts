@@ -283,6 +283,11 @@ export interface RestartInfo {
   kick?: PenaltyKind
   /** AI: the side of the goal the taker of a penalty or DFKSAF aims at (fixed once). */
   shotSide?: 1 | -1
+  /**
+   * Free kick to a tired team: the taker holds back this long (s) before going to the ball, so tired
+   * players can be changed (the four seconds start only once somebody is at the ball).
+   */
+  wait?: number
 }
 
 export type PenaltyKind = 'penalty' | 'dfksaf'
@@ -315,6 +320,24 @@ export interface PressTrigger {
 }
 
 /** One goal for the half-time and full-time screens. */
+/** One person's match statistics (the court slot may hold somebody else after a substitution). */
+export interface PlayerMatchStats {
+  team: TeamId
+  goals: number
+  assists: number
+  shots: number
+  shotsOnTarget: number
+  passes: number
+  passesCompleted: number
+  /** Goals for minus goals against while he was on the court. */
+  plusMinus: number
+  /** Playing time on the court (match clock seconds). */
+  seconds: number
+  saves: number
+  fouls: number
+  tacklesWon: number
+}
+
 export interface GoalRecord {
   team: TeamId
   /** Scorer, or for an own goal the defender who put it in (a court slot: the person is below). */
@@ -378,6 +401,8 @@ export interface MatchState {
   /** Team that kicked off the first half (the other team kicks off the second). */
   firstKickoffTeam: TeamId
   stats: [TeamStats, TeamStats]
+  /** Statistics per person (profile id), from the event stream and the clock. */
+  playerStats: Record<number, PlayerMatchStats>
   phase: MatchPhase
   phaseTimer: number
   restart: RestartInfo | null

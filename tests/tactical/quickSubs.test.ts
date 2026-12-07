@@ -61,8 +61,11 @@ describe('substitutions at a stoppage', () => {
     s.ball.ownerId = keeper.id
     s.ball.inHands = true
     expect(quickSubOffer(s, 0)!.line).toHaveLength(4)
+    // In open play too, whenever the team has the ball (the man on it goes off after his pass).
     s.ball.inHands = false
     s.ball.ownerId = outfield(sim)[0]!.id
+    expect(quickSubOffer(s, 0)!.line).toHaveLength(4)
+    s.ball.ownerId = outfield(sim, 1)[0]!.id
     expect(quickSubOffer(s, 0)).toBeNull()
   })
 
@@ -78,6 +81,25 @@ describe('substitutions at a stoppage', () => {
     sim.step([{ type: 'Substitute', team: 0, ...pair }])
     expect(s.restart?.takerId).toBe(taker.id)
     expect(taker.leaving).toBeNull()
+  })
+
+  it('a free kick to a tired team: the taker holds back, and the four seconds start only at the ball', () => {
+    const fresh = kickInMatch('freeKick')
+    expect(fresh.state.restart!.wait).toBeUndefined()
+    const sim = kickInMatch()
+    const s = sim.state
+    for (const p of outfield(sim)) p.shift = TIRED.shift.red - 0.05
+    ;(sim as unknown as Restartable).beginRestart('freeKick', 0, { x: 3, y: -4 })
+    const r = s.restart!
+    expect(r.wait).toBeGreaterThan(1.5)
+    const taker = s.players[r.takerId]!
+    const start = { ...taker.pos }
+    for (let i = 0; i < 60 * (r.wait! - 0.2); i++) sim.step()
+    expect(Math.hypot(taker.pos.x - start.x, taker.pos.y - start.y)).toBeLessThan(0.5)
+    expect(s.restart?.ready).toBe(false)
+    for (let i = 0; i < 60 * 8 && !s.restart?.ready; i++) sim.step()
+    expect(s.restart?.ready).toBe(true)
+    expect(s.restart!.readyTimer).toBeLessThan(0.05)
   })
 
   it('a goal clearance does not wait for the substitutions: the keeper’s seconds run', () => {

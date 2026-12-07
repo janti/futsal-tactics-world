@@ -220,6 +220,20 @@ the official booklet and its summary of changes. Data in `src/rules/RulesEdition
   Keys N / M, on an Xbox pad View (Back) / LB; the panel shows both.
 - Slower shift (the user, 2026-12-07: it dropped too fast): drains x0.7 (sprint 0.0045, run 0.0022,
   otherwise 0.00085 per official second); red after about 4.5-5 official minutes instead of 3-4.
+- Whenever the team has the ball (the user, 2026-12-07; widens the offer above): in open play too, a
+  player of the team on the ball or a pass between them, the offer is shown; the man on the ball goes off
+  once he has played it, the others at once (a flying substitution as before).
+- A tired team's free kick (a meter red, or the line's average shift yellow): the taker holds back 2.5 s
+  before going to the ball, so tired players can be changed; the four seconds start only once somebody is
+  at the ball (as before). Free kicks only (not kick-ins or corners); penalties and DFKSAF have no limit.
+
+### Player statistics (the user, 2026-12-07)
+
+- Per person (not court slot): goals, assists, shots (on target), passes (completed), +/- (goals for and
+  against while on the court), playing time (match clock), saves, fouls, won tackles.
+- Rating 1.0-10.0 with one decimal: 6.0 plus goals x1.0, assists x0.6, +/- x0.3, shots on target x0.15,
+  saves x0.3, won tackles x0.1, pass accuracy over 75 % x2.5, completed passes x0.02 (up to 30), minus
+  fouls x0.15. Shown at full time behind a button: each team best rated first.
 
 ### Known arcade simplifications
 

@@ -47,6 +47,11 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       The shot-power bar shows only while charging. Test limits: 4-0 gap < 3.0 (was 2.8), 3-1 > 4-0 x 1.5
       (was 1.7); the keeper up the court moved the 4-0 mean to 2.96 m (with the feature off it passes;
       keeping the high keeper out of back passes made it 3.19, so that was not it)
+- [x] 7.6e (the user, 2026-12-07) Substitutions whenever the own team has the ball, in open play too (the
+      man on the ball goes off after his pass); a tired team's free-kick taker holds back
+      (`SUBSTITUTION.tiredWait` 2.5 s, `RestartInfo.wait`). Player statistics (`state.playerStats` per
+      person, `src/app/playerRating.ts`): +/-, goals, assists, passes, pass %, shots, time, rating with one
+      decimal, behind a button on the full-time screen
 - [ ] 7.7 Time-outs
 - [ ] 7.8 Flying goalkeeper (and the 1-2-1 profile)
 - [ ] 7.9 AI coach: substitutions, time-outs, tactics changes

@@ -265,6 +265,12 @@ test('quick match setup, half-time and the full-time result screen', async ({ pa
   await expect(page.getByTestId('rotation-stats')).toContainText('pohjakasi')
   await expect(page.getByTestId('rotation-stats')).toContainText('perhonen')
   await page.getByTestId('rotation-stats').scrollIntoViewIfNeeded()
+  // Player statistics open from their button: both teams, a rating with one decimal.
+  await expect(page.getByTestId('player-stats')).toBeHidden()
+  await page.getByTestId('player-stats-toggle').click()
+  await expect(page.getByTestId('player-stats')).toContainText('Rating')
+  await expect(page.getByTestId('player-stats').locator('table')).toHaveCount(2)
+  await expect(page.getByTestId('player-stats').locator('td.rating').first()).toHaveText(/^\d+\.\d$/)
   // Rematch starts a fresh match with the same setup.
   await page.getByTestId('rematch').click()
   await expect(page.getByTestId('match-end')).toBeHidden()

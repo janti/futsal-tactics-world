@@ -14,6 +14,7 @@ import { opponentTactics } from '../ai/team/opponentTactics'
 import { officialTime } from '../simulation/MatchRules'
 import { rotationSummary } from './rotationSummary'
 import { quickSubOffer, type QuickSubOffer } from './quickSubs'
+import { playerRating } from './playerRating'
 import { formatClock } from '../ui/formatClock'
 import { useUi, type HudState, type LabState, type MatchResult, type QuickSubsView } from '../ui/store'
 import { AIDebugOverlay, type DebugLabels } from '../rendering/AIDebugOverlay'
@@ -585,6 +586,26 @@ export class GameSession {
       colors: [hex(s.teams[0].primaryColor), hex(s.teams[1].primaryColor)],
       stats: [{ ...s.stats[0] }, { ...s.stats[1] }],
       rotations: [rotationSummary(s.rotationStats[0]), rotationSummary(s.rotationStats[1])],
+      players: Object.entries(s.playerStats).flatMap(([id, st]) => {
+        const p = profileById(s, Number(id))
+        if (!p || st.seconds <= 0) return []
+        return [
+          {
+            team: st.team,
+            number: p.shirtNumber,
+            name: p.firstName ? `${p.firstName[0]}. ${p.lastName}` : p.lastName,
+            role: p.position,
+            time: Math.round(officialTime(st.seconds, s.rules.halfLength)),
+            goals: st.goals,
+            assists: st.assists,
+            shots: st.shots,
+            passes: st.passes,
+            passesCompleted: st.passesCompleted,
+            plusMinus: st.plusMinus,
+            rating: playerRating(st),
+          },
+        ]
+      }),
       goals: s.goals.map((g) => ({
         team: g.team,
         minute: formatClock(Math.floor(officialTime(g.at, s.rules.halfLength))),

@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import type { TeamStats } from '../../simulation/MatchRules'
 import type { TranslationKey } from '../../localization/i18n'
-import { useUi, type MatchResult, type RotationSummary } from '../store'
+import { formatClock } from '../formatClock'
+import { useUi, type MatchResult, type PlayerLine, type RotationSummary } from '../store'
 import { useT } from '../useT'
 
 type Row = [TranslationKey, (s: TeamStats, o: TeamStats) => string]
@@ -118,6 +120,89 @@ function RotationSummaryView({ rotations }: { rotations: MatchResult['rotations'
   )
 }
 
+/** A rating's colour band: high (7.5+), low (below 5.5). */
+function ratingClass(r: number | null): string {
+  return r === null ? '' : r >= 7.5 ? 'high' : r < 5.5 ? 'low' : ''
+}
+
+/**
+ * Player statistics behind a button (it opens and closes; a button so the gamepad reaches it): each
+ * team's players best rated first, with time, goals, passes, pass accuracy, shots, +/- and the rating.
+ */
+function PlayerStatsView({ result }: { result: MatchResult }) {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  if (result.players.length === 0) return null
+  const sorted = (team: 0 | 1): PlayerLine[] =>
+    result.players
+      .filter((p) => p.team === team)
+      .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.time - a.time)
+  return (
+    <section className="player-stats">
+      <button
+        className="pstats-toggle"
+        aria-expanded={open}
+        data-testid="player-stats-toggle"
+        onClick={() => setOpen(!open)}
+      >
+        {open ? '▾' : '▸'} {t('pstats.title')}
+      </button>
+      {open && (
+        <div data-testid="player-stats">
+          {([0, 1] as const).map((team) => (
+            <div key={team} className="pstats-team">
+              <h4 className="end-heading">
+                <span className="sb-chip" style={{ background: result.colors[team] }} />
+                {result.names[team]}
+              </h4>
+              <table className="pstats-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th className="name">{t('pstats.player')}</th>
+                    <th title={t('pstats.timeHelp')}>{t('pstats.time')}</th>
+                    <th title={t('pstats.goalsHelp')}>{t('pstats.goals')}</th>
+                    <th title={t('pstats.passesHelp')}>{t('pstats.passes')}</th>
+                    <th>%</th>
+                    <th title={t('pstats.shotsHelp')}>{t('pstats.shots')}</th>
+                    <th>+/-</th>
+                    <th title={t('pstats.ratingHelp')}>{t('pstats.rating')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sorted(team).map((p) => (
+                    <tr key={p.number + p.name}>
+                      <td className="num">{p.number}</td>
+                      <td className="name">
+                        {p.name} <span className="pstats-role">{t(`role.${p.role}`)}</span>
+                      </td>
+                      <td className="num">{formatClock(p.time)}</td>
+                      <td className="num">
+                        {p.goals}
+                        {p.assists > 0 && <span className="pstats-assists"> +{p.assists}</span>}
+                      </td>
+                      <td className="num">
+                        {p.passesCompleted}/{p.passes}
+                      </td>
+                      <td className="num">{pct(p.passesCompleted, p.passes)}</td>
+                      <td className="num">{p.shots}</td>
+                      <td className="num">{p.plusMinus > 0 ? `+${p.plusMinus}` : p.plusMinus}</td>
+                      <td className={'num rating ' + ratingClass(p.rating)}>
+                        {p.rating === null ? '–' : p.rating.toFixed(1)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+          <p className="setup-label">{t('pstats.legend')}</p>
+        </div>
+      )}
+    </section>
+  )
+}
+
 /** Half-time screen: the match goes on when the player is ready. */
 export function HalfTime() {
   const t = useT()
@@ -155,6 +240,7 @@ export function MatchEnd() {
       <div className="pause-card end-card">
         <h2>{t('end.title')}</h2>
         <MatchSummary result={result} />
+        <PlayerStatsView result={result} />
         <RotationSummaryView rotations={result.rotations} />
         <button className="primary" ref={focusInPlace} data-testid="rematch" onClick={restartMatch}>
           {t('end.rematch')}
