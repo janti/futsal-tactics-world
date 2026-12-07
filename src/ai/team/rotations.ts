@@ -382,7 +382,10 @@ export function restSpot(state: MatchState, p: PlayerState): Vec2 | null {
   if (state.rotationTeam[p.team].restMan !== p.id) return null
   const dir = attackDir(state, p.team)
   const b = state.ball.pos
-  return { x: clamp(b.x * 0.2, -1.5, 1.5), y: dir * clamp(b.y * dir - 8, -4, 1) }
+  // (Up with the ball into their half, to about 12 m from their goal: a ball back is always on and the
+  // block is short. The user, 2026-12-07: before he stayed at halfway, -8 m from the ball, max +1 m.)
+  if (state.drill) return { x: clamp(b.x * 0.2, -1.5, 1.5), y: dir * clamp(b.y * dir - 8, -4, 1) }
+  return { x: clamp(b.x * 0.2, -1.5, 1.5), y: dir * clamp(b.y * dir - 6.5, -4, 8) }
 }
 
 /** The ball goes to both wings before the ball into depth (3-1 and 4-0 rotations). */

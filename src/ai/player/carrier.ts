@@ -41,6 +41,7 @@ import {
   passInterceptable,
   pivotPass,
   PIVOT_PASS_ARRIVAL,
+  MIN_PASS,
   PIVOT_PASS_LANE,
 } from '../passing'
 
@@ -209,6 +210,18 @@ export function carrierBehaviour(
       y: heading.y + away.y * k + (inFront ? round.y * k : 0),
     })
   }
+  // On a wing with the line empty in front of him he carries it up the line first (the user,
+  // 2026-12-07: the wing open, yet the ball went straight back).
+  const upLine = { x: 0, y: state.teams[p.team].attackDir }
+  if (
+    !state.drill &&
+    !onBack &&
+    Math.abs(p.pos.x) > 4 &&
+    dist(p.pos, goal) > 10 &&
+    myMove?.job !== 'carry' &&
+    spaceAhead(state, p, upLine, 5)
+  )
+    heading = normalize({ x: upLine.x * 0.75 + heading.x * 0.25, y: upLine.y * 0.75 + heading.y * 0.25 })
   heading = keepInCourt(p.pos, heading)
   const open = !onBack && !threat && spaceAhead(state, p, heading, 3.5)
   // Space in front: carry the ball forward (a rotation is no reason to stand still — the ball is
@@ -331,7 +344,7 @@ export function carrierBehaviour(
       p.pos.y * state.teams[p.team].attackDir > 0 &&
       startChallenge(state, p, onBack, rng, false, true)
     )
-      options.push({ kind: 'challenge', utility: 0.8, act: () => undefined })
+      options.push({ kind: 'spin', utility: 0.8, act: () => undefined })
     const set = setBackPass(state, p)
     if (set)
       options.push({
@@ -355,6 +368,10 @@ export function carrierBehaviour(
   if (exitPending(state, p))
     options = options.filter((o) => o.kind === 'wallPass' || o.kind === 'wingLift' || !DEPTH.has(o.kind))
   if (across) options = options.filter((o) => !depthTooEarly(state, p, o.kind))
+  // Space in front and no pressure yet: he carries it into the space first instead of playing it back or
+  // square at once (the move on comes when the carry stalls or a defender comes).
+  if (!state.drill && open && pressure < 0.45 && p.aiHoldTimer < 2.2)
+    options = options.filter((o) => !CARRY_FIRST_SKIPS.has(o.kind))
   const best = options.reduce<CarrierOption | null>((b, o) => (!b || o.utility > b.utility ? o : b), null)
   p.aiDecision = best ? best.kind : 'carry'
   if (best) {
@@ -364,7 +381,8 @@ export function carrierBehaviour(
       best.kind === 'progressive' ||
       best.kind === 'circulate' ||
       best.kind === 'setBack' ||
-      best.kind === 'direct'
+      best.kind === 'direct' ||
+      (!state.drill && (best.kind === 'rotationPass' || best.kind === 'pivot' || best.kind === 'switchPlay'))
     )
       passAndMove(state, p)
   }
@@ -391,6 +409,14 @@ const DEPTH: ReadonlySet<CarrierOptionKind> = new Set<CarrierOptionKind>([
   'thirdMan',
   'wallPass',
   'wingLift',
+])
+
+/** Balls back or square that wait while he can still carry it into open space. */
+const CARRY_FIRST_SKIPS: ReadonlySet<CarrierOptionKind> = new Set<CarrierOptionKind>([
+  'circulate',
+  'rotationPass',
+  'switchPlay',
+  'fallback',
 ])
 
 /** Carrier actions that go up the court: with a man on his back they would need a turn into him. */
@@ -430,7 +456,7 @@ function setBackPass(state: MatchState, p: PlayerState): PlayerState | null {
     if (Math.abs(t.pos.x) < 4 && coveredBaseRunner(state, t)) continue
     const up = (t.pos.y - p.pos.y) * dir
     const d = dist(t.pos, p.pos)
-    if (up > 1.5 || d < 2.5 || d > 14) continue
+    if (up > 1.5 || d < (state.drill ? 2.5 : MIN_PASS) || d > 14) continue
     const space = spaceAround(state, t)
     if (space < 1.5 || passInterceptable(state, p.team, p.pos, t.pos)) continue
     const score =
@@ -464,6 +490,8 @@ export type CarrierOptionKind =
   | 'direct'
   | 'through'
   | 'challenge'
+  /** The spin off the man on his back in the attacking half (a challenge without facing up). */
+  | 'spin'
   | 'progressive'
   | 'circulate'
   | 'fallback'
@@ -1065,7 +1093,7 @@ function layoffOption(state: MatchState, p: PlayerState, myValue: number): Playe
     if (t.team !== p.team || t.role === 'GK' || t.id === p.id) continue
     const back = (p.pos.y - t.pos.y) * dir
     const d = dist(t.pos, p.pos)
-    if (back < -2 || d < 2 || d > 7.5) continue
+    if (back < -2 || d < (state.drill ? 2 : MIN_PASS - 0.5) || d > 7.5) continue
     let space = Infinity
     for (const o of state.players)
       if (o.team !== p.team && o.role !== 'GK') space = Math.min(space, dist(o.pos, t.pos))
@@ -1088,17 +1116,19 @@ function passAndMove(state: MatchState, p: PlayerState): void {
   if (state.players.some((t) => t.team === p.team && t.id !== p.id && t.aiRunTimer > 0)) return
   const dir = state.teams[p.team].attackDir
   const goalY = dir * COURT.halfLength
-  // Forward and a little towards the middle, stopping short of the goal.
-  const target = {
-    x: clamp(p.pos.x * 0.7, -7.5, 7.5),
-    y: clamp(p.pos.y + dir * 7, -COURT.halfLength + 4, COURT.halfLength - 4),
-  }
-  if ((goalY - target.y) * dir < 4) return
-  for (const o of state.players) {
-    if (o.team === p.team || o.role === 'GK') continue
-    const { point } = closestOnSegment(p.pos, target, o.pos)
-    if (dist(point, o.pos) < 1.8) return
-  }
+  // Forward and a little towards the middle, stopping short of the goal. From a wing with the line
+  // open: straight up the line, in behind (the user, 2026-12-07: more runs in behind after a pass).
+  const lane = (target: Vec2) =>
+    state.players.every((o) => {
+      if (o.team === p.team || o.role === 'GK') return true
+      const { point } = closestOnSegment(p.pos, target, o.pos)
+      return dist(point, o.pos) >= 1.8
+    })
+  const yUp = (m: number) => clamp(p.pos.y + dir * m, -COURT.halfLength + 4, COURT.halfLength - 4)
+  const line = { x: Math.sign(p.pos.x) * (COURT.halfWidth - 1.5), y: yUp(9) }
+  let target = { x: clamp(p.pos.x * 0.7, -7.5, 7.5), y: yUp(7) }
+  if (!state.drill && Math.abs(p.pos.x) > 3.5 && (goalY - line.y) * dir >= 4 && lane(line)) target = line
+  if ((goalY - target.y) * dir < 4 || !lane(target)) return
   p.aiRunTarget = target
   p.aiRunTimer = 1.8
   p.aiRunCooldown = 6

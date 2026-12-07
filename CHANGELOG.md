@@ -9,6 +9,7 @@
 - The AI risks more balls forward and takes its man on 1v1 in the attacking half far more often.
 - Longer balls forward. Free kicks in shooting range: a two-man wall and a man on each post; elsewhere the defence drops goal-side.
 - In the attacking half the AI spins off a man on its back and plays the ball back only under heavy pressure.
+- AI shape: the base follows the ball up, the team uses the full width, no passes under 4 m, the wide man carries up an open line and runs in behind after passing.
 
 ### Set-piece routines and run-up
 

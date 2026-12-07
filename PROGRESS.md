@@ -91,6 +91,15 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       more pressure (0.8) and the fallback back only above 0.85. AI-vs-AI 24 min: take-ons 106 -> 146,
       back 352 -> 337 (attacking half ~250 -> 231). Limits: 1v1 beaten >= 25 % (was >), 4-0 side free
       3.5 -> 3.45 and side-on 0.39 -> 0.38 (measured 3.4998 / 0.388)
+- [x] 7.7g (the user, 2026-12-07) Shape: the rest man (`restSpot`) up with the ball, 6.5 m behind it
+      and up to 8 m into their half (was max +1 m); support spots spread (`SPREAD`: 4.5 m apart, wide
+      men near the touchline); no AI pass under `MIN_PASS` 4 m (circulation, set-back, lay-off,
+      fallback); a wide carrier with the line open carries up it, square/back balls wait while he can
+      carry; after more passes a run, from a wing straight up the line. AI-vs-AI 24 min: passes < 3 m
+      7 % -> 4 %, length 7.4 -> 7.9 m, width 8.0 -> 9.7 m, ball-to-base 6.5 -> 5.8 m, shots 67 -> 73.
+      Walk-off pace adapts so the far corner is off in time. Tests: one man >= 4 m behind the ball (was
+      behind y 3), side-on 0.38 -> 0.36, the rotation test skips the tick control passes to a runner,
+      the spin is its own decision kind `spin`
 - [ ] 7.8 Flying goalkeeper (and the 1-2-1 profile)
 - [ ] 7.9 AI coach: substitutions, time-outs, tactics changes
 - [ ] 7.10 Tactical editor UI over the existing settings; teammate-run command

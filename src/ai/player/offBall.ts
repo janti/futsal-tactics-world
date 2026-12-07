@@ -1,5 +1,6 @@
 import { PRESSING } from '../../simulation/Tactics'
 /** Off-ball decisions: press, chase, cover, support or attacking runs. */
+import { clamp } from '../../core/math/scalar'
 import { addScaled, dist, normalize, sub, type Vec2 } from '../../core/math/vec2'
 import type { MatchState, PlayerState } from '../../simulation/MatchState'
 import { COURT } from '../../simulation/SimulationConfig'
@@ -261,17 +262,43 @@ export function offBallDecision(
     const offer = offerSpot(state, p)
     if (offer) {
       p.aiState = 'support'
-      p.aiTarget = avoidReserved(state, p, offer)
+      p.aiTarget = spreadOut(state, p, avoidReserved(state, p, offer))
       return
     }
     p.aiState = 'support'
     const spot = supportPosition(state, p, anchor)
     // Individual movement (V-cut, between the lines) from the support spot; never into a space a
     // teammate's run has reserved.
-    p.aiTarget = avoidReserved(state, p, individualTarget(state, p, spot) ?? spot)
+    p.aiTarget = spreadOut(state, p, avoidReserved(state, p, individualTarget(state, p, spot) ?? spot))
   } else {
     p.aiState = 'cover'
     p.aiTarget = markingPosition(state, p, [winnerId, helperId])
+  }
+}
+
+/**
+ * Support spots use the whole court (the user, 2026-12-07: the players bunched): a wide man holds the
+ * width near the touchline, and nobody stands within `SPREAD.min` m of a teammate (or his target).
+ */
+export const SPREAD = { min: 4.5, wideFrom: 3, wideX: COURT.halfWidth - 1.6 } as const
+
+function spreadOut(state: MatchState, p: PlayerState, target: Vec2): Vec2 {
+  if (state.drill) return target
+  let t = { ...target }
+  if (Math.abs(t.x) > SPREAD.wideFrom) t.x = Math.sign(t.x) * Math.max(Math.abs(t.x), SPREAD.wideX)
+  for (let pass = 0; pass < 2; pass++)
+    for (const q of state.players) {
+      if (q.team !== p.team || q.id === p.id || q.role === 'GK' || q.offCourt) continue
+      // (The ball carrier where he is, the others where they are going.)
+      const at = q.id === state.ball.ownerId ? q.pos : q.aiTarget
+      const d = dist(t, at)
+      if (d >= SPREAD.min) continue
+      const away = d > 1e-3 ? normalize(sub(t, at)) : { x: Math.sign(p.pos.x - at.x) || 1, y: 0 }
+      t = addScaled(t, away, SPREAD.min - d)
+    }
+  return {
+    x: clamp(t.x, -COURT.halfWidth + 0.8, COURT.halfWidth - 0.8),
+    y: clamp(t.y, -COURT.halfLength + 1, COURT.halfLength - 1),
   }
 }
 

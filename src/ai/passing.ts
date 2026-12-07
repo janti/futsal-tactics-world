@@ -330,6 +330,12 @@ export const PIVOT_PASS_ARRIVAL = 10.5
 export const FORWARD_PASS_READ = 0.4
 
 /**
+ * No ball to a teammate nearer than this (m) in a match (the user, 2026-12-07: half-metre passes and
+ * teammates running into each other). Escapes from a presser keep their own shorter limit.
+ */
+export const MIN_PASS = 4
+
+/**
  * Circulation pass: the most open nearby outfield teammate (sideways or back). Never the keeper: with
  * no outfield option the carrier shields and carries; the keeper is the last resort (bestPassOption,
  * pinnedPass), not part of the circulation.
@@ -348,7 +354,7 @@ export function safePassOption(
     if (Math.abs(t.pos.x) < 4 && coveredBaseRunner(state, t)) continue
     if (t.role === 'GK') continue
     const d = dist(t.pos, p.pos)
-    if (d < 2.5 || d > 16) continue
+    if (d < (state.drill ? 2.5 : MIN_PASS) || d > 16) continue
     const lane = laneOpenness(state, p.team, p.pos, t.pos)
     if (lane < 0.9) continue
     let space = Infinity
@@ -389,7 +395,7 @@ export function bestPassOption(
     if (Math.abs(t.pos.x) < 4 && coveredBaseRunner(state, t)) continue
     if (t.id === state.ball.keeperRetouchId) continue
     const d = dist(t.pos, p.pos)
-    if (d < 2 || d > 22) continue
+    if (d < (state.drill ? 2 : MIN_PASS - 0.5) || d > 22) continue
     const open = clamp(laneOpenness(state, p.team, p.pos, t.pos), -1, 3)
     let space = Infinity
     for (const o of state.players) if (o.team !== p.team) space = Math.min(space, dist(o.pos, t.pos))

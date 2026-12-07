@@ -98,7 +98,9 @@ describe('runs up the court', () => {
         if (o.pos.y * dir() < 5) continue
         const mates = s.players.filter((p) => p.team === 0 && p.role !== 'GK' && p !== o)
         attacks++
-        if (Math.min(...mates.map((p) => p.pos.y * dir())) < 3) held++
+        // (One man at least 4 m behind the ball. Was: behind y 3 whatever the ball's height — the user,
+        // 2026-12-07, wants the base up with the ball in their half.)
+        if (Math.min(...mates.map((p) => p.pos.y * dir())) < o.pos.y * dir() - 4) held++
         for (const p of mates) {
           if (p.pos.y * dir() < 8) continue
           near++

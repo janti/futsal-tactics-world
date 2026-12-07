@@ -2296,7 +2296,10 @@ export class MatchSimulation implements AIActions {
       const target = { x: BREAK.exitX - (k % 2) * 0.7, y: (p.team === 0 ? -1 : 1) * (2.2 + k * 0.6) }
       const to = sub(target, p.pos)
       const d = len(to)
-      const want = d > 0.05 ? Math.min(BREAK.jogSpeed, d * 2) : 0
+      // (A man from the far corner a little quicker, so everybody is off when the break screen comes.)
+      const left = Math.max(0.5, BREAK.walkOff - 0.6 - this.state.phaseTimer)
+      const pace = Math.min(BREAK.jogSpeed * 1.25, Math.max(BREAK.jogSpeed, d / left))
+      const want = d > 0.05 ? Math.min(pace, d * 2) : 0
       const goal = d > 0.05 ? { x: (to.x / d) * want, y: (to.y / d) * want } : { x: 0, y: 0 }
       const dv = clampLen(sub(goal, p.vel), BREAK.accel * DT)
       p.vel = { x: p.vel.x + dv.x, y: p.vel.y + dv.y }

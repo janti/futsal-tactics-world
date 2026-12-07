@@ -507,15 +507,20 @@ describe('rotation library: runtime rules', () => {
       s.teams[0].tactics.formation = SCENARIOS[id].attackFormation
       sim.step()
       applyScenario(s, SCENARIOS[id], 0)
+      let prevControlled = s.controlledId
       for (let i = 0; i < TICK_RATE * 6; i++) {
         // The human holds the ball and dribbles about (ignores every intended pass).
         sim.step([
           { type: 'Move', dir: { x: Math.sin(i / 50), y: Math.cos(i / 70) }, sprint: false, sole: false },
         ])
+        // (Control can pass to a runner at the moment he receives, after the AI update of that tick: his
+        // job is dropped on the next one, before it ever moves him.)
+        const switched = s.controlledId !== prevControlled
+        prevControlled = s.controlledId
         const r = s.rotation[0]
         if (!r) continue
         rotTicks++
-        expect(r.moves.some((m) => m.id === s.controlledId)).toBe(false)
+        if (!switched) expect(r.moves.some((m) => m.id === s.controlledId)).toBe(false)
       }
     }
     expect(rotTicks).toBeGreaterThan(0)
