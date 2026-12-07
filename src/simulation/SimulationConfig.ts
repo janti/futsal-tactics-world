@@ -528,11 +528,39 @@ export const STAMINA = {
 } as const
 
 /**
- * How tired a player plays, 0 (worn out) .. 1 (fresh): his stamina with the first `STAMINA.reserve`
- * spent for free.
+ * Shift stamina: a shift of fast play lasts about 4-6 official minutes (the shown clock; rates per official
+ * second, so the same at every half length), then the player wants a rest on the bench.
  */
-export function fatigue(stamina: number): number {
-  return Math.min(1, stamina / (1 - STAMINA.reserve))
+export const SHIFT = {
+  /** Drain per official second of open play: sprinting, running, otherwise (still playing). */
+  sprint: 0.0045,
+  run: 0.0022,
+  play: 0.00085,
+  /** Recovery per official second in a stoppage on the court; on the bench. */
+  recover: 0.003,
+  bench: 0.012,
+  min: 0.1,
+  /** Shift stamina above this has no effect. */
+  free: 0.5,
+} as const
+
+/** Stamina meters: yellow (tiring) and red (substitute him) levels, overall and shift. */
+export const TIRED = {
+  stamina: { yellow: 0.75, red: 0.6 },
+  shift: { yellow: 0.5, red: 0.3 },
+} as const
+
+/**
+ * How tired a player plays, 0 (worn out) .. 1 (fresh): his overall stamina with the first
+ * `STAMINA.reserve` spent for free, or his shift stamina below `SHIFT.free`, whichever is lower.
+ */
+export function fatigue(stamina: number, shift = 1): number {
+  return Math.min(1, stamina / (1 - STAMINA.reserve), shift / SHIFT.free)
+}
+
+/** Either stamina meter is red (`TIRED`). */
+export function isRed(stamina: number, shift: number): boolean {
+  return stamina < TIRED.stamina.red || shift < TIRED.shift.red
 }
 
 /** Flying substitutions (7.5). */
@@ -546,14 +574,8 @@ export const SUBSTITUTION = {
    * from the start of the restart (the four seconds count only once the taker is at the ball).
    */
   restartWait: 8,
-  /** Suggested substitutions at the human team's own restarts: below this stamina at a kick-in or corner... */
-  suggestKickIn: 0.75,
-  /** ...below this at its other restarts (free kick, goal clearance)... */
-  suggestOther: 0.6,
-  /** ...when the substitute is at least this much fresher. */
+  /** Suggested substitutions (a meter red, `TIRED`) when the substitute plays at least this much fresher. */
   suggestGain: 0.15,
-  /** The whole line is offered at a kick-in or corner once its average stamina is below this (tiring). */
-  lineBelow: 0.85,
 }
 
 export const BREAK = {

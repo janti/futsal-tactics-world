@@ -126,7 +126,7 @@ export function planFactors(state: MatchState, team: TeamId, plan: Plan, rt: Rot
       lane = 0.6
     lanes = Math.max(lanes, lane)
     scoring = Math.max(scoring, clamp(shotValueAt(state, team, m.target) / 0.45, 0, 1))
-    stamina += clamp(dist(p.pos, m.target) / 25, 0, 1) * (1.2 - fatigue(p.stamina))
+    stamina += clamp(dist(p.pos, m.target) / 25, 0, 1) * (1.2 - fatigue(p.stamina, p.shift))
   }
   // Isolation: the carrier's own way past his man counts only as far as he is likely to win the
   // 1 v 1 (his dribbling against the defender's tackling).

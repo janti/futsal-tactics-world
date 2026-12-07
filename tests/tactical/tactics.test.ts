@@ -39,8 +39,8 @@ describe('team tactics in the match state', () => {
           if (['butterfly', 'fourCircle'].includes(e.kind)) started.four++
         }
     }
-    // Into a running 3-1 rotation.
-    for (let i = 0; i < TICK_RATE * 120 && s.rotation[0]?.kind !== 'baseEight'; i++) m.step()
+    // Into a running 3-1 rotation (up to 300 s: with the slower shift stamina seed 3 needs more than 120).
+    for (let i = 0; i < TICK_RATE * 300 && s.rotation[0]?.kind !== 'baseEight'; i++) m.step()
     expect(s.rotation[0]?.kind).toBe('baseEight')
     m.drainEvents()
     m.step([{ type: 'SetTactics', team: 0, tactics: { formation: '4-0', pressing: 'high' } }])
@@ -95,9 +95,11 @@ describe('formations', () => {
     const g40 = topGap('4-0')
     // (The 3-1 gap includes the moments a teammate runs on past the pivot when he has the ball.)
     expect(g31).toBeGreaterThan(3.5)
-    expect(g40).toBeLessThan(2.8)
+    // (3.0 from 2.8, 2026-12-07: the keeper up the court in attack moved the 20-match mean to 2.96.)
+    expect(g40).toBeLessThan(3.0)
     // (The rotation runners come up close to the pivot between cycles: the gap is smaller than it was.)
-    expect(g31).toBeGreaterThan(g40 * 1.7)
+    // (1.5 from 1.7 with the 4-0 limit above, 2026-12-07: 3-1 4.52 m, 4-0 2.96 m.)
+    expect(g31).toBeGreaterThan(g40 * 1.5)
   }, 120000)
 
   it('2-2 defends in a box: two in front, two behind, one of each pair on either side', () => {

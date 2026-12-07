@@ -60,6 +60,8 @@ export interface HudState {
   controlledRole: string | null
   /** The controlled player's stamina, 0..1 (7.6). */
   controlledStamina: number | null
+  /** The controlled player's shift stamina, 0..1. */
+  controlledShift: number | null
   /** The opponent player on the ball (shown opposite the controlled player's card), else null. */
   opponentCarrier: { name: string; number: number; role: string; team: 0 | 1 } | null
   shotCharge: number
@@ -82,6 +84,7 @@ export interface QuickSubPlayerView {
   number: number
   name: string
   stamina: number
+  shift: number
 }
 
 export interface QuickSubsView {
@@ -140,6 +143,7 @@ export interface SquadInfo {
     role: PlayerRole
     status: 'on' | 'ordered' | 'leaving'
     stamina: number
+    shift: number
   }[]
   bench: {
     profileId: number
@@ -148,6 +152,7 @@ export interface SquadInfo {
     position: PlayerRole
     ordered: boolean
     stamina: number
+    shift: number
   }[]
 }
 
@@ -500,6 +505,7 @@ export const useUi = create<UiState>((set) => ({
     controlledNumber: null,
     controlledRole: null,
     controlledStamina: null,
+    controlledShift: null,
     opponentCarrier: null,
     shotCharge: 0,
     restartCountdown: null,

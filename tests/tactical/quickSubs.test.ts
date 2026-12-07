@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TEAM_LIBRARY } from '../../src/data/teams'
 import { MatchSimulation } from '../../src/simulation/MatchSimulation'
-import { COURT, SUBSTITUTION } from '../../src/simulation/SimulationConfig'
+import { COURT, TIRED } from '../../src/simulation/SimulationConfig'
 import type { MatchEvent } from '../../src/simulation/Events'
 import type { Vec2 } from '../../src/core/math/vec2'
 import { quickSubOffer } from '../../src/app/quickSubs'
@@ -21,12 +21,16 @@ const outfield = (sim: MatchSimulation, team = 0) =>
   sim.state.players.filter((p) => p.team === team && p.role !== 'GK')
 
 describe('substitutions at a stoppage', () => {
-  it('offers the tired players at the own kick-in, nothing while the team is fresh or at the opponents’ restart', () => {
+  it('offers the players with a red meter (shift or overall) at the own kick-in, always the whole line, nothing at the opponents’ restart', () => {
     const sim = kickInMatch()
-    expect(quickSubOffer(sim.state, 0)).toBeNull()
-    const [a, b] = outfield(sim)
-    a!.stamina = 0.5
-    b!.stamina = 0.7
+    const fresh = quickSubOffer(sim.state, 0)!
+    expect(fresh.suggested).toEqual([])
+    expect(fresh.line).toHaveLength(4)
+    const [a, b, c] = outfield(sim)
+    a!.shift = TIRED.shift.red - 0.1
+    b!.stamina = TIRED.stamina.red - 0.05
+    // Yellow only: not offered while somebody is red.
+    c!.shift = TIRED.shift.yellow - 0.05
     const offer = quickSubOffer(sim.state, 0)!
     expect(offer.suggested.map((o) => o.outId)).toEqual([a!.id, b!.id])
     // Substitutes are distinct and fresher.
@@ -39,16 +43,59 @@ describe('substitutions at a stoppage', () => {
     ])
   })
 
-  it('at a goal clearance only clearly tired players are offered, and no whole line', () => {
+  it('offered whenever the team has the ball at a stoppage: kick-off, corner, free kick, goal clearance, keeper’s hands', () => {
+    for (const type of ['kickoff', 'corner', 'freeKick', 'goalClearance']) {
+      const sim = kickInMatch(type)
+      const [, , c] = outfield(sim)
+      // Nobody red: the most tired one, when a clearly fresher substitute is free.
+      c!.shift = TIRED.shift.red + 0.05
+      const offer = quickSubOffer(sim.state, 0)!
+      expect(offer.line).toHaveLength(4)
+      expect(offer.suggested.map((o) => o.outId)).toEqual([c!.id])
+    }
+    const sim = kickInMatch()
+    const s = sim.state
+    s.phase = 'play'
+    s.restart = null
+    const keeper = s.players.find((p) => p.team === 0 && p.role === 'GK')!
+    s.ball.ownerId = keeper.id
+    s.ball.inHands = true
+    expect(quickSubOffer(s, 0)!.line).toHaveLength(4)
+    s.ball.inHands = false
+    s.ball.ownerId = outfield(sim)[0]!.id
+    expect(quickSubOffer(s, 0)).toBeNull()
+  })
+
+  it('stays open while the taker is at the ball (the four seconds): he takes the kick and goes off after it', () => {
+    const sim = kickInMatch()
+    const s = sim.state
+    for (let i = 0; i < 60 * 8 && !s.restart?.ready; i++) sim.step()
+    expect(s.restart?.ready).toBe(true)
+    const offer = quickSubOffer(s, 0)!
+    expect(offer.line).toHaveLength(4)
+    const taker = s.players[s.restart!.takerId]!
+    const pair = offer.line.find((o) => o.outId === taker.id)!
+    sim.step([{ type: 'Substitute', team: 0, ...pair }])
+    expect(s.restart?.takerId).toBe(taker.id)
+    expect(taker.leaving).toBeNull()
+  })
+
+  it('a goal clearance does not wait for the substitutions: the keeper’s seconds run', () => {
     const sim = kickInMatch('goalClearance')
-    const [a, b] = outfield(sim)
-    a!.stamina = 0.5
-    b!.stamina = 0.7
-    for (const p of outfield(sim)) if (p !== a && p !== b) p.stamina = 0.7
-    const offer = quickSubOffer(sim.state, 0)!
-    expect(offer.suggested.map((o) => o.outId)).toEqual([a!.id])
-    expect(offer.line).toEqual([])
-    expect(SUBSTITUTION.suggestOther).toBeLessThan(0.7)
+    const s = sim.state
+    const far = outfield(sim).sort((a, b) => b.pos.y - a.pos.y)[0]!
+    const sub = s.bench[0].find((e) => e.profile.position !== 'GK')!
+    sim.step([{ type: 'Substitute', team: 0, outId: far.id, inProfileId: sub.profile.id }])
+    let subbed = false
+    for (let i = 0; i < 60 * 10 && s.phase === 'restart'; i++) {
+      sim.step()
+      if (sim.drainEvents().some((e) => e.type === 'Substitution')) subbed = true
+    }
+    expect(s.phase).toBe('play')
+    // (He is still walking off when the keeper has picked the ball up.)
+    expect(subbed).toBe(false)
+    expect(far.leaving).toBe(sub.profile.id)
+    expect(s.ball.inHands).toBe(true)
   })
 
   it('a tired taker hands the kick-in to the nearest team-mate; the four seconds wait for him at the ball', () => {
@@ -81,7 +128,7 @@ describe('substitutions at a stoppage', () => {
   it('a whole-line change at the own kick-in: all four come off and a substitute takes the kick-in', () => {
     const sim = kickInMatch()
     const s = sim.state
-    for (const p of outfield(sim)) p.stamina = 0.6
+    for (const p of outfield(sim)) p.shift = 0.4
     const offer = quickSubOffer(s, 0)!
     expect(offer.line).toHaveLength(4)
     const before = outfield(sim).map((p) => p.profile.id)
@@ -96,6 +143,6 @@ describe('substitutions at a stoppage', () => {
     const after = outfield(sim).map((p) => p.profile.id)
     expect(after.some((id) => before.includes(id))).toBe(false)
     expect(s.controlledId).toBe(s.restart!.takerId)
-    expect(outfield(sim).every((p) => p.stamina > 0.9)).toBe(true)
+    expect(outfield(sim).every((p) => p.stamina > 0.9 && p.shift > 0.9)).toBe(true)
   })
 })

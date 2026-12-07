@@ -16,6 +16,24 @@ import { interceptPoint, passInterceptable } from '../passing'
 export const KEEPER_OUT = { base: 0.9, perMetre: 0.22, max: 2.8 } as const
 
 /**
+ * Keeper up the court while his team has the ball in the opponents' half: this far from his goal line
+ * (metres; `near` with the ball just over halfway, `far` with it deep), following the ball across a
+ * little. When the ball is lost he goes back to his goal (angle positioning, sprinting).
+ */
+export const KEEPER_HIGH = { near: 6, far: 10, follow: 0.15, width: 3 } as const
+
+/** The keeper's team has the ball in the opponents' half: on a teammate's feet or a pass between them. */
+export function teamAttackingHigh(state: MatchState, keeper: PlayerState): boolean {
+  if (state.phase !== 'play') return false
+  const ball = state.ball
+  const dir = state.teams[keeper.team].attackDir
+  if (dir * ball.pos.y <= 0) return false
+  const mate = (id: number | null) =>
+    id !== null && id !== keeper.id && state.players[id]!.team === keeper.team
+  return ball.ownerId !== null ? mate(ball.ownerId) : ball.mode === 'free' && mate(ball.intendedReceiverId)
+}
+
+/**
  * A free shooting chance for `shooter` at the goal `goal`: inside 13 m (and not right on top of the
  * keeper), not under pressure and no outfield defender in the way to goal.
  */
@@ -202,6 +220,17 @@ export function goalkeeperBehaviour(
   if (practice && ball.lastTouchTeam !== p.team) {
     p.aiState = 'position'
     walkTo(p, { x: clamp(ball.pos.x * 0.12, -0.4, 0.4), y: goalLineY + dir * 0.4 }, false)
+    return
+  }
+
+  // Our attack in their half: the keeper stands up the court, 6-10 m out (back to goal on a loss).
+  if (!practice && teamAttackingHigh(state, p)) {
+    p.aiState = 'position'
+    const deep = clamp((dir * ball.pos.y) / COURT.halfLength, 0, 1)
+    const out = KEEPER_HIGH.near + (KEEPER_HIGH.far - KEEPER_HIGH.near) * deep
+    const x = clamp(ball.pos.x * KEEPER_HIGH.follow, -KEEPER_HIGH.width, KEEPER_HIGH.width)
+    const target = { x, y: goalLineY + dir * out }
+    walkTo(p, target, false)
     return
   }
 

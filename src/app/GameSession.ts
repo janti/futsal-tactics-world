@@ -429,16 +429,17 @@ export class GameSession {
     const offer = this.quickOffer
     if (!offer || s.humanTeam === null) return null
     const bench = s.bench[s.humanTeam]
-    const view = (name: PlayerProfile, stamina: number) => ({
+    const view = (name: PlayerProfile, x: { stamina: number; shift: number }) => ({
       number: name.shirtNumber,
       name: [name.firstName, name.lastName].filter(Boolean).join(' '),
-      stamina: Math.round(stamina * 100) / 100,
+      stamina: Math.round(x.stamina * 100) / 100,
+      shift: Math.round(x.shift * 100) / 100,
     })
     return {
       suggested: offer.suggested.map((o) => {
         const p = this.sim.player(o.outId)
         const e = bench.find((b) => b.profile.id === o.inProfileId)!
-        return { out: view(p.profile, p.stamina), in: view(e.profile, e.stamina) }
+        return { out: view(p.profile, p), in: view(e.profile, e) }
       }),
       line: offer.line.length,
     }
@@ -621,6 +622,7 @@ export class GameSession {
           role: p.role,
           status: p.leaving !== null ? 'leaving' : orders.some((o) => o.outId === p.id) ? 'ordered' : 'on',
           stamina: p.stamina,
+          shift: p.shift,
         })),
       bench: s.bench[team]
         .filter((e) => e.profile.position !== 'GK')
@@ -633,6 +635,7 @@ export class GameSession {
             orders.some((o) => o.inProfileId === e.profile.id) ||
             s.players.some((p) => p.leaving === e.profile.id),
           stamina: e.stamina,
+          shift: e.shift,
         })),
     })
   }
@@ -655,6 +658,7 @@ export class GameSession {
       controlledNumber: c ? c.profile.shirtNumber : null,
       controlledRole: c ? c.role : null,
       controlledStamina: c ? Math.round(c.stamina * 100) / 100 : null,
+      controlledShift: c ? Math.round(c.shift * 100) / 100 : null,
       opponentCarrier: this.opponentCarrier(),
       shotCharge: this.input.shotCharge,
       keeperCountdown: this.humanKeeperOnBall()

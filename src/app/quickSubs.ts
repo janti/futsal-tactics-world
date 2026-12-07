@@ -1,43 +1,60 @@
 import type { MatchState, PlayerState, SubstitutionOrder, TeamId } from '../simulation/MatchState'
-import { SUBSTITUTION } from '../simulation/SimulationConfig'
+import { SUBSTITUTION, fatigue, isRed } from '../simulation/SimulationConfig'
 
 export interface QuickSubPair {
   outId: number
   inProfileId: number
 }
 
-/** Substitutions offered at the human team's own restart: the tired players, and the whole line. */
+/** Substitutions offered whenever the human team has the ball at a stoppage: tired players, the whole line. */
 export interface QuickSubOffer {
   suggested: QuickSubPair[]
-  /** Kick-in or corner only: all four outfield players for the freshest substitutes. */
+  /** All the outfield players for the freshest substitutes. */
   line: QuickSubPair[]
 }
 
+/** How fresh a player plays (`fatigue` of both meters), then his overall stamina: for picking substitutes. */
+const fitness = (x: { stamina: number; shift: number }) => fatigue(x.stamina, x.shift) + x.stamina * 0.01
+
 /**
- * What to offer at a stoppage (the team's own restart, before the taker is at the ball): mainly at a
- * kick-in or a corner, at a free kick or goal clearance only for clearly tired players. Substitutes go
- * freshest first, a player of the same position preferred.
+ * The team has the ball at a stoppage: its own restart until the ball is played (kick-in,
+ * corner, kick-off, free kick, goal clearance; not a penalty or DFKSAF), or its keeper holding the ball
+ * in his hands (his four seconds keep running meanwhile).
+ */
+export function ownBallStoppage(s: MatchState, team: TeamId): boolean {
+  const r = s.restart
+  // (Open until the kick: the walk to the ball and the four seconds give the human time to choose. Once
+  // the taker is at the ball he stays for the kick and goes off after it.)
+  if (s.phase === 'restart') return !!r && r.team === team && !r.kick
+  if (s.phase !== 'play' || s.ball.ownerId === null || !s.ball.inHands) return false
+  const k = s.players[s.ball.ownerId]!
+  return k.team === team && k.role === 'GK'
+}
+
+/**
+ * What to offer whenever the team has the ball at a stoppage (`ownBallStoppage`): the players with
+ * either stamina meter red (with nobody red, the most tired one if a clearly fresher substitute is on
+ * the bench), and always the whole line. Substitutes go freshest first, a player of the same position
+ * preferred.
  */
 export function quickSubOffer(
   s: MatchState,
   team: TeamId,
   pending: readonly SubstitutionOrder[] = [],
 ): QuickSubOffer | null {
-  const r = s.restart
-  if (s.phase !== 'restart' || !r || r.team !== team || r.ready || r.kick || r.type === 'kickoff') return null
-  const main = r.type === 'kickIn' || r.type === 'corner'
+  if (!ownBallStoppage(s, team)) return null
   const orders = [...s.substitutions, ...pending]
   const court = s.players.filter(
     (p) => p.team === team && p.role !== 'GK' && !p.offCourt && !orders.some((o) => o.outId === p.id),
   )
   const bench = s.bench[team]
     .filter((e) => e.profile.position !== 'GK' && !orders.some((o) => o.inProfileId === e.profile.id))
-    .sort((a, b) => b.stamina - a.stamina)
-  const pair = (players: PlayerState[], need: number): QuickSubPair[] => {
+    .sort((a, b) => fitness(b) - fitness(a))
+  const pair = (players: PlayerState[], gain: number): QuickSubPair[] => {
     const left = [...bench]
     const out: QuickSubPair[] = []
-    for (const p of [...players].sort((a, b) => a.stamina - b.stamina)) {
-      const fit = left.filter((e) => e.stamina >= need + (need > 0 ? p.stamina : 0))
+    for (const p of [...players].sort((a, b) => fitness(a) - fitness(b))) {
+      const fit = left.filter((e) => gain <= 0 || fitness(e) >= fitness(p) + gain)
       const e = fit.find((x) => x.profile.position === p.role) ?? fit[0]
       if (!e) continue
       left.splice(left.indexOf(e), 1)
@@ -45,13 +62,10 @@ export function quickSubOffer(
     }
     return out
   }
-  const limit = main ? SUBSTITUTION.suggestKickIn : SUBSTITUTION.suggestOther
-  const suggested = pair(
-    court.filter((p) => p.stamina < limit),
-    SUBSTITUTION.suggestGain,
-  )
-  const tired = court.reduce((a, p) => a + p.stamina, 0) / Math.max(1, court.length) < SUBSTITUTION.lineBelow
-  const line = main && tired && court.length >= 2 ? pair(court, 0) : []
+  const red = court.filter((p) => isRed(p.stamina, p.shift))
+  let suggested = pair(red, SUBSTITUTION.suggestGain)
+  if (!red.length) suggested = pair(court, SUBSTITUTION.suggestGain).slice(0, 1)
+  const line = court.length >= 2 ? pair(court, 0) : []
   const fullLine = line.length === court.length && line.length >= 2
   if (!suggested.length && !fullLine) return null
   return { suggested, line: fullLine ? line : [] }

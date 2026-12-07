@@ -88,6 +88,7 @@ import {
   FALL,
   STAMINA,
   SUBSTITUTION,
+  SHIFT,
   MARKED_PASS,
   LOOSE_BALL,
   PLAYER,
@@ -101,7 +102,7 @@ import {
   THROW,
 } from './SimulationConfig'
 import { DEFAULT_CONTROL_OPTIONS, type ControlOptions } from './ControlOptions'
-import { DEFAULT_RULES, emptyStats, type MatchRules } from './MatchRules'
+import { DEFAULT_RULES, OFFICIAL_HALF, emptyStats, type MatchRules } from './MatchRules'
 import {
   clampRestartAim,
   dfksafSpot,
@@ -1828,6 +1829,7 @@ export class MatchSimulation implements AIActions {
       p.profile = e.profile
       p.yellowCards = e.yellowCards
       p.stamina = e.stamina
+      p.shift = e.shift
     } else p.yellowCards = 0
     this.placeAtZone(p)
     this.emit({ type: 'PlayerReturned', tick: s.tick, playerId: p.id, team: p.team })
@@ -1842,19 +1844,30 @@ export class MatchSimulation implements AIActions {
     const s = this.state
     if (s.drill) return
     const live = s.phase === 'play'
+    // Shift stamina goes by the official (shown) clock.
+    const official = s.rules.halfLength > 0 ? OFFICIAL_HALF / s.rules.halfLength : 1
     for (const p of s.players) {
       if (p.offCourt) continue
       const speed = len(p.vel)
       let d = STAMINA.recover
+      let ds = SHIFT.recover
       if (live) {
         const endurance = attr(p.profile.attributes.stamina, STAMINA.endurance[0], STAMINA.endurance[1])
         const keeper = p.role === 'GK' ? STAMINA.keeper : 1
-        if (p.sprint && speed > STAMINA.sprintSpeed) d = -STAMINA.sprint * endurance * keeper
+        const sprinting = p.sprint && speed > STAMINA.sprintSpeed
+        if (sprinting) d = -STAMINA.sprint * endurance * keeper
         else if (speed > STAMINA.runSpeed) d = -STAMINA.run * endurance * keeper
+        ds =
+          -(sprinting ? SHIFT.sprint : speed > STAMINA.runSpeed ? SHIFT.run : SHIFT.play) * endurance * keeper
       }
       p.stamina = clamp(p.stamina + d * DT, STAMINA.min, 1)
+      p.shift = clamp(p.shift + ds * official * DT, SHIFT.min, 1)
     }
-    for (const b of s.bench) for (const e of b) e.stamina = Math.min(1, e.stamina + STAMINA.bench * DT)
+    for (const b of s.bench)
+      for (const e of b) {
+        e.stamina = Math.min(1, e.stamina + STAMINA.bench * DT)
+        e.shift = Math.min(1, e.shift + SHIFT.bench * official * DT)
+      }
   }
 
   // ---------------------------------------------------------------- substitutions (7.5)
@@ -1980,10 +1993,11 @@ export class MatchSimulation implements AIActions {
     if (k < 0) return
     const e = bench[k]!
     const out = p.profile
-    bench[k] = { profile: out, yellowCards: p.yellowCards, stamina: p.stamina }
+    bench[k] = { profile: out, yellowCards: p.yellowCards, stamina: p.stamina, shift: p.shift }
     p.profile = e.profile
     p.yellowCards = e.yellowCards
     p.stamina = e.stamina
+    p.shift = e.shift
     p.tackleStreak = 0
     this.placeAtZone(p)
     // The substitute is the restart taker (a whole-line change): the human controls him again.
@@ -2154,6 +2168,9 @@ export class MatchSimulation implements AIActions {
     // (The break: everybody gets some of his legs back.)
     for (const p of s.players) p.stamina = Math.min(1, p.stamina + STAMINA.halftime)
     for (const b of s.bench) for (const e of b) e.stamina = Math.min(1, e.stamina + STAMINA.halftime)
+    // A full rest for the shift at the break.
+    for (const p of s.players) p.shift = 1
+    for (const b of s.bench) for (const e of b) e.shift = 1
     s.accumulatedFouls = [0, 0] // (accumulated fouls are counted per half)
     s.possessionTeam = null
     this.setupKickoff(s.firstKickoffTeam === 0 ? 1 : 0)
@@ -2264,7 +2281,9 @@ export class MatchSimulation implements AIActions {
     const positionsOk = r.kick
       ? this.kickPositionsLegal(r) || r.timer >= PENALTY_KICK.setupMax
       : r.type !== 'kickoff' || (this.kickoffPositionsLegal() && this.keepersHome())
-    const subsDone = this.substitutionsDone(r.team) || r.timer >= SUBSTITUTION.restartWait
+    // (Not at a goal clearance: the ball is the keeper's, whose four seconds run whatever the bench does.)
+    const subsDone =
+      r.type === 'goalClearance' || this.substitutionsDone(r.team) || r.timer >= SUBSTITUTION.restartWait
     if (r.ballPlaced && subsDone && r.timer >= minDelay && positionsOk && dist(taker.pos, takerSpot) < 0.3) {
       s.ball.mode = 'free'
       taker.touchCooldown = 0
@@ -2732,6 +2751,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
         sprint: false,
         sole: false,
         stamina: 1,
+        shift: 1,
         touchCooldown: 0,
         tackleCooldown: 0,
         tackleStreak: 0,
@@ -2932,7 +2952,7 @@ function createBench(setup: MatchSetup, t: TeamId): BenchPlayer[] {
       for (const k of Object.keys(attrs) as (keyof typeof attrs)[]) attrs[k] = clamp(attrs[k] + off, 1, 100)
       profile.attributes = attrs
     }
-    out.push({ profile, yellowCards: 0, stamina: 1 })
+    out.push({ profile, yellowCards: 0, stamina: 1, shift: 1 })
   }
   return out
 }

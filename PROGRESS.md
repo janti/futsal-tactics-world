@@ -38,6 +38,15 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
 - [x] 7.6b Substitutions at stoppages (the user, 2026-12-07): at the own kick-in or corner (free kick / goal
       clearance only for clearly tired players) the HUD offers the tired players (N) and the whole line (M);
       `src/app/quickSubs.ts`, `SUBSTITUTION.suggest*`; a taker to be replaced hands the restart over
+- [x] 7.6c Two staminas (the user, 2026-12-07): shift stamina (`p.shift`, `SHIFT`, by the official clock;
+      red after 3-4 official minutes of play) beside the overall one; offers when either meter is red
+      (`TIRED`, `isRed`); two bars in the HUD, both in the panels
+- [x] 7.6d (the user, 2026-12-07) The offer is shown whenever the own team has the ball at a stoppage
+      (kick-in, corner, kick-off, free kick, goal clearance, keeper's hands), always with the whole line;
+      a goal clearance does not wait for substitutions. AI keeper 6-10 m out in attack (`KEEPER_HIGH`).
+      The shot-power bar shows only while charging. Test limits: 4-0 gap < 3.0 (was 2.8), 3-1 > 4-0 x 1.5
+      (was 1.7); the keeper up the court moved the 4-0 mean to 2.96 m (with the feature off it passes;
+      keeping the high keeper out of back passes made it 3.19, so that was not it)
 - [ ] 7.7 Time-outs
 - [ ] 7.8 Flying goalkeeper (and the 1-2-1 profile)
 - [ ] 7.9 AI coach: substitutions, time-outs, tactics changes
@@ -156,6 +165,12 @@ AI vs AI is out of date, see the balance above.
   man in the middle a little deeper, one at the back post, keeper just in front of the near post; man-to-man
   once the ball is played.
 - Goal clearance: the whole attacking shape starts 0.75 m higher (`GOAL_CLEARANCE_LIFT`).
+- Shift stamina slower (2026-12-07, the user): drains x0.7, red after 4.3-5.2 official minutes (mean 4.6
+  at 2-minute halves, 4.9 at 5-minute ones); the stamina test range is now 3.8-6 (was 2.5-5).
+- Shift stamina (7.6c, 2026-12-07): first round (0.008/0.004/0.0015 per official s) went red after 2.5-3.2
+  official minutes; drains x0.8: red after 2.9-5.8, mean about 3.8 (seeds 2, 5); difficulty test still
+  passes. Open: the computer does not substitute until 7.9, so its players play their shift out at 0.1
+  (about 14 % slower) - a human who changes lines has an edge until then.
 - Stamina (7.6, 2026-12-07): measured at the first drain (0.009/0.0035 per s) a player was at 0.63 after
   2 min and 0.45 after 3 min, and the difficulty test lost its gap (easy -8 / hard -5, before -26 / 14):
   with no computer substitutions until 7.9 everybody tired and the teams evened out. Halved

@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Offers at every own ball, keeper up the court
+
+- The substitution offer appears whenever your team has the ball at a stoppage (also kick-offs, free
+  kicks, goal clearances and the keeper's hands), always with the whole line; the keeper's seconds run on.
+  It stays open until the ball is played (pad: View = suggested, LB = whole line, shown in the panel).
+- The shift stamina drains more slowly: red after about 4.5-5 minutes on the shown clock.
+- The computer's keeper stands 6-10 m out while his team attacks in the opponents' half and runs back on
+  a loss. The shot-power bar shows only while charging.
+
+### Shift stamina
+
+- Players have a shift stamina beside the overall one: it runs out in 3-4 minutes of play on the shown
+  clock and comes back quickly on the bench; substitutions are offered when either meter is red.
+- The HUD shows both bars (shift on top, green / yellow / red); the panels show shift / overall.
+
 ### Substitutions at stoppages
 
 - At the own kick-in or corner the HUD offers the tired players (N) and the whole line (M), also clickable

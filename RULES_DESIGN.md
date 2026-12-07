@@ -196,6 +196,31 @@ the official booklet and its summary of changes. Data in `src/rules/RulesEdition
 - Measured: about 0.81 after 2 minutes of play, 0.7 after a three-minute half. Kept mild while the computer
   does not substitute (7.9): stronger drain evened the teams out (difficulty test).
 
+### Shift stamina (7.6c, the user 2026-12-07)
+
+- Two meters per player (added; the stamina above is now the overall one): the shift stamina `p.shift`
+  drains fast, the overall slowly. The idea is fast play in shifts of 3-4 minutes. The shift goes by the
+  official (shown) clock, so a shift is 3-4 shown minutes at every half length: per official second of
+  open play a sprint 0.0065, a run 0.0032, otherwise 0.0012 (endurance and keeper factors as above); a
+  stoppage gives back 0.003, the bench 0.012 (a rested player is fresh again in about a minute); full at
+  half-time. Floor 0.1.
+- Effect: above 0.5 none; below it up to about 14 % slower at the floor (`fatigue(stamina, shift)`, the
+  lower of the two meters decides).
+- Meters (`TIRED`): shift yellow below 0.5, red below 0.3; overall yellow below 0.75, red below 0.6.
+  Suggested substitutions at the own restart are now the players with either meter red (this replaces the
+  75 % / 60 % stamina levels of the stoppage offer); the whole line at a kick-in or corner once its average
+  shift or overall stamina is yellow.
+- Offer at every own-ball stoppage (the user, 2026-12-07; replaces the moments above): whenever the team
+  has the ball at a stoppage (kick-in, corner, kick-off, free kick, goal clearance; not a penalty or
+  DFKSAF) or its keeper holds the ball in his hands, the HUD offers the substitutions: the red players
+  (with nobody red, the most tired one if a substitute is clearly fresher) and always the whole line. A
+  goal clearance does not wait for substitutions, and the keeper's four seconds run as always.
+- The offer stays open until the ball is played (the user: there was too little time): through the walk to
+  the ball and the four seconds; a taker ordered off once at the ball takes the kick and goes after it.
+  Keys N / M, on an Xbox pad View (Back) / LB; the panel shows both.
+- Slower shift (the user, 2026-12-07: it dropped too fast): drains x0.7 (sprint 0.0045, run 0.0022,
+  otherwise 0.00085 per official second); red after about 4.5-5 official minutes instead of 3-4.
+
 ### Known arcade simplifications
 
 - Goalkeepers hold the ball at their feet; no hand-handling restrictions, four-second rule or

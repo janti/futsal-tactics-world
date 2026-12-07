@@ -8,7 +8,7 @@ export function maxSpeedFor(p: PlayerState, hasBall: boolean, human = false): nu
   const a = p.profile.attributes
   if (p.sole) return PLAYER.soleSpeed
   // (Tired: up to about 18 % slower.)
-  const tired = 0.82 + 0.18 * fatigue(p.stamina)
+  const tired = 0.82 + 0.18 * fatigue(p.stamina, p.shift)
   const base = p.sprint
     ? attr(a.sprintSpeed, PLAYER.sprintSpeed[0], PLAYER.sprintSpeed[1])
     : attr(a.sprintSpeed, PLAYER.runSpeed[0], PLAYER.runSpeed[1])
@@ -98,7 +98,7 @@ export function updatePlayerMovement(
       ? PLAYER.humanDeceleration
       : PLAYER.deceleration
     : attr(a.acceleration, PLAYER.acceleration[0], PLAYER.acceleration[1]) *
-      (0.75 + 0.25 * fatigue(p.stamina)) *
+      (0.75 + 0.25 * fatigue(p.stamina, p.shift)) *
       (human
         ? hasBall
           ? PLAYER.humanAccelBoostOnBall

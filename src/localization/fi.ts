@@ -151,6 +151,7 @@ export const fi: Record<keyof typeof en, string> = {
   'hud.secondYellow': 'Toinen keltainen, punainen kortti: {name}',
   'hud.playerReturned': 'Joukkue taas täysilukuinen',
   'hud.stamina': 'Kunto',
+  'hud.shift': 'Vaihdon kunto',
   'hud.quickSub': 'Vaihto',
   'hud.lineChange': 'Vaihda koko kentällinen ({n})',
   'hud.substitution': 'Vaihto: {in} sisään, {out} ulos',

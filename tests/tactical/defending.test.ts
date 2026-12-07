@@ -583,7 +583,11 @@ describe('measured press and the middle', () => {
     const { sim, s } = openPlay(3, { x: 3, y: -5 })
     // Team 1's ala (8) is wide on the right of the court (x = 8) ahead of the ball.
     // (Long enough for the press and the marking to settle after the switch from the kick-off shape.)
-    hold(sim, { 7: { x: 3, y: -5 }, 8: { x: 8, y: -10 } }, 4)
+    // (Open play throughout: a foul on the held carrier would end the test in a restart.)
+    hold(sim, { 7: { x: 3, y: -5 }, 8: { x: 8, y: -10 } }, 4, () => {
+      s.phase = 'play'
+      s.restart = null
+    })
     const marker = s.players
       .filter((q) => q.team === 0 && q.role !== 'GK' && q.aiState === 'cover')
       .reduce((a, q) => (d(q.pos, sim.player(8).pos) < d(a.pos, sim.player(8).pos) ? q : a))

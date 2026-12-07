@@ -1,3 +1,4 @@
+import { staminaLevel } from '../staminaLevel'
 import { useState } from 'react'
 import { useUi } from '../store'
 import { useT } from '../useT'
@@ -29,7 +30,7 @@ export function SubstitutionsPanel() {
             >
               <span className="subs-num">{p.number}</span> {p.name} · {t(`role.${p.role}`)}
               {p.status !== 'on' && <em> · {t(p.status === 'leaving' ? 'subs.leaving' : 'subs.ordered')}</em>}
-              <Stamina value={p.stamina} />
+              <Stamina value={p.stamina} shift={p.shift} />
             </button>
           ))}
         </div>
@@ -49,7 +50,7 @@ export function SubstitutionsPanel() {
             >
               <span className="subs-num">{b.number}</span> {b.name} · {t(`role.${b.position}`)}
               {b.ordered && <em> · {t('subs.ordered')}</em>}
-              <Stamina value={b.stamina} />
+              <Stamina value={b.stamina} shift={b.shift} />
             </button>
           ))}
         </div>
@@ -58,12 +59,18 @@ export function SubstitutionsPanel() {
   )
 }
 
-/** Stamina as a percentage, highlighted when tired (7.6). */
-function Stamina({ value }: { value: number }) {
+/** Shift and overall stamina as percentages, coloured yellow / red when tiring. */
+function Stamina({ value, shift }: { value: number; shift: number }) {
   const t = useT()
   return (
-    <span className={'subs-stamina' + (value < 0.6 ? ' low' : '')} title={t('hud.stamina')}>
-      {Math.round(value * 100)} %
+    <span className="subs-stamina">
+      <span className={staminaLevel(shift, 'shift')} title={t('hud.shift')}>
+        {Math.round(shift * 100)}
+      </span>
+      {' / '}
+      <span className={staminaLevel(value, 'stamina')} title={t('hud.stamina')}>
+        {Math.round(value * 100)} %
+      </span>
     </span>
   )
 }

@@ -148,6 +148,7 @@ export const en = {
   'hud.secondYellow': 'Second yellow, red card: {name}',
   'hud.playerReturned': 'Back to full strength',
   'hud.stamina': 'Stamina',
+  'hud.shift': 'Shift stamina',
   'hud.quickSub': 'Substitute',
   'hud.lineChange': 'Change the whole line ({n})',
   'hud.substitution': 'Substitution: {in} on, {out} off',

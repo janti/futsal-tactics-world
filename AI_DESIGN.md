@@ -136,6 +136,9 @@ the full system will be built on:
 - **Goalkeeper**: angle positioning on the ball–goal line (depth grows with distance), reacts to
   shots by moving to the predicted crossing point, claims loose balls in the area when first,
   distributes to the most open teammate.
+- **Keeper up the court** (the user, 2026-12-07): while his team has the ball in the opponents' half (on
+  a teammate's feet or a pass between them) the AI keeper stands 6-10 m out, further the deeper the
+  ball (`KEEPER_HIGH`); on a loss the angle positioning sends him back to goal at a sprint.
 
 Decisions run at 10 Hz staggered by player id; steering runs every tick. A role change of the ball
 winner is applied immediately so two players never chase together.

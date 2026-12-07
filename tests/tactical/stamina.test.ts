@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { TEAM_LIBRARY } from '../../src/data/teams'
 import { MatchSimulation } from '../../src/simulation/MatchSimulation'
 import { maxSpeedFor } from '../../src/physics/PlayerPhysics'
-import { STAMINA } from '../../src/simulation/SimulationConfig'
+import { SHIFT, STAMINA, TIRED, fatigue } from '../../src/simulation/SimulationConfig'
+import { officialTime } from '../../src/simulation/MatchRules'
 
 function inPlay(seed = 5) {
   const sim = new MatchSimulation({ seed, home: TEAM_LIBRARY[0]!, away: TEAM_LIBRARY[1]!, humanTeam: null })
@@ -73,14 +74,58 @@ describe('stamina', () => {
     s.players.forEach((p, i) => expect(p.stamina).toBeGreaterThanOrEqual(Math.min(1, before[i]! + 0.15)))
   })
 
+  it('shift stamina: red after about 4-5 official minutes of play at any half length, back on the bench and at half-time', () => {
+    for (const halfLength of [120, 300]) {
+      const sim = new MatchSimulation({
+        seed: 5,
+        home: TEAM_LIBRARY[0]!,
+        away: TEAM_LIBRARY[1]!,
+        humanTeam: null,
+        rules: { halfLength, halftimeBreak: 1, effectiveClock: true },
+      })
+      const s = sim.state
+      s.bench[0][1]!.shift = 0.2
+      const reds: number[] = []
+      for (let i = 0; i < 60 * halfLength * 2 && s.half === 1; i++) {
+        sim.step()
+        const played = 1200 - officialTime(s.clock, s.rules.halfLength)
+        for (const p of s.players)
+          if (p.role !== 'GK' && p.shift < TIRED.shift.red && reds.length < 8 && !reds.includes(p.id + 100)) {
+            reds.push(p.id + 100)
+            reds.push(played)
+          }
+      }
+      const times = reds.filter((_, i) => i % 2 === 1)
+      const mean = times.reduce((a, t) => a + t, 0) / times.length / 60
+      // (The user, 2026-12-07: slower than the first 3-4 minutes; measured 4.6 and 4.9.)
+      expect(mean).toBeGreaterThan(3.8)
+      expect(mean).toBeLessThan(6)
+      // Overall stamina goes much slower.
+      expect(s.players.filter((p) => p.role !== 'GK').every((p) => p.stamina > 0.6)).toBe(true)
+      expect(s.bench[0][1]!.shift).toBe(1)
+      // Half-time: a full rest for the shift.
+      for (let i = 0; i < 60 * 30 && s.half === 1; i++) sim.step()
+      expect(s.players.every((p) => p.shift === 1)).toBe(true)
+    }
+  })
+
+  it('a red shift slows a player like overall fatigue; the slower meter decides', () => {
+    expect(fatigue(1, 1)).toBe(1)
+    expect(fatigue(1, SHIFT.free)).toBe(1)
+    expect(fatigue(1, TIRED.shift.red)).toBeLessThan(0.7)
+    expect(fatigue(0.5, 0.9)).toBeCloseTo(0.5 / (1 - STAMINA.reserve))
+  })
+
   it('no change in a Lab drill', () => {
     const sim = inPlay()
     sim.state.drill = true
     const p = sim.player(4)
     p.stamina = 0.8
+    p.shift = 0.8
     p.sprint = true
     p.vel = { x: 6, y: 0 }
     for (let i = 0; i < 60; i++) sim.step()
     expect(p.stamina).toBe(0.8)
+    expect(p.shift).toBe(0.8)
   })
 })

@@ -298,7 +298,13 @@ button.primary:focus-visible {
   height: 100%;
   background: #4fc27a;
 }
-.pc-stamina-fill.low {
+.pc-stamina.shift {
+  height: 4px;
+}
+.pc-stamina-fill.yellow {
+  background: #e8c547;
+}
+.pc-stamina-fill.red {
   background: #e0643b;
 }
 .subs-stamina {
@@ -306,7 +312,10 @@ button.primary:focus-visible {
   font-variant-numeric: tabular-nums;
   color: var(--text2);
 }
-.subs-stamina.low {
+.subs-stamina .yellow {
+  color: #e8c547;
+}
+.subs-stamina .red {
   color: #e0643b;
 }
 /* The opponent on the ball: the same card mirrored in the bottom right, edged in his team colour. */

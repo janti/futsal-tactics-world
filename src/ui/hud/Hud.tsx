@@ -1,3 +1,4 @@
+import { staminaLevel } from '../staminaLevel'
 import { keyLabel, type InputAction } from '../../input/InputMapping'
 import { useEffect, useState } from 'react'
 import { formatClock } from '../formatClock'
@@ -133,16 +134,18 @@ export function Hud() {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => requestQuickSub('suggested')}
             >
-              <span className="qs-key">N</span>
+              <span className="qs-key">N · View</span>
               <span className="qs-title">{t('hud.quickSub')}</span>
               {hud.quickSubs.suggested.map((o) => (
                 <span key={o.out.number} className="qs-pair">
                   <span className="qs-out">
-                    #{o.out.number} {o.out.name} {Math.round(o.out.stamina * 100)}%
+                    #{o.out.number} {o.out.name} {Math.round(o.out.shift * 100)}/
+                    {Math.round(o.out.stamina * 100)}%
                   </span>
                   {' → '}
                   <span className="qs-in">
-                    #{o.in.number} {o.in.name} {Math.round(o.in.stamina * 100)}%
+                    #{o.in.number} {o.in.name} {Math.round(o.in.shift * 100)}/{Math.round(o.in.stamina * 100)}{' '}
+                    %
                   </span>
                 </span>
               ))}
@@ -156,7 +159,7 @@ export function Hud() {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => requestQuickSub('line')}
             >
-              <span className="qs-key">M</span>
+              <span className="qs-key">M · LB</span>
               <span className="qs-title">{t('hud.lineChange', { n: hud.quickSubs.line })}</span>
             </button>
           )}
@@ -175,13 +178,26 @@ export function Hud() {
               <span className="pc-role">{t(`role.${hud.controlledRole}` as TranslationKey)}</span>
             )}
           </div>
-          <div className="pc-power" aria-hidden>
+          {/* (Shot power: only while charging; it keeps its place so the card does not jump.) */}
+          <div
+            className="pc-power"
+            aria-hidden
+            style={{ visibility: hud.shotCharge > 0 ? 'visible' : 'hidden' }}
+          >
             <div className="pc-power-fill" style={{ width: `${Math.round(hud.shotCharge * 100)}%` }} />
           </div>
+          {hud.controlledShift != null && (
+            <div className="pc-stamina shift" data-testid="shift-stamina" title={t('hud.shift')}>
+              <div
+                className={'pc-stamina-fill ' + staminaLevel(hud.controlledShift, 'shift')}
+                style={{ width: `${Math.round(hud.controlledShift * 100)}%` }}
+              />
+            </div>
+          )}
           {hud.controlledStamina != null && (
             <div className="pc-stamina" data-testid="stamina" title={t('hud.stamina')}>
               <div
-                className={'pc-stamina-fill' + (hud.controlledStamina < 0.6 ? ' low' : '')}
+                className={'pc-stamina-fill ' + staminaLevel(hud.controlledStamina, 'stamina')}
                 style={{ width: `${Math.round(hud.controlledStamina * 100)}%` }}
               />
             </div>
@@ -224,7 +240,7 @@ export function ControlsPanel() {
     [k('switch'), 'controls.switch'],
     [k('sprint'), 'controls.sprint'],
     [k('sole'), 'controls.sole'],
-    ['N / M', 'controls.quickSubs'],
+    ['N / M (View / LB)', 'controls.quickSubs'],
     ['F5 / 5', 'controls.camera'],
     ['Esc / P', 'controls.pause'],
     ['6', 'controls.cameraLab'],

@@ -112,7 +112,10 @@ export interface PlayerState {
   shotStartX: number | null
   /** Goalkeeper: how far off his line he stood when the current shot was struck (null: no shot). */
   shotStartOut: number | null
+  /** Overall stamina for the match, 1..`STAMINA.min` (slow; 7.6). */
   stamina: number
+  /** Shift stamina, 1..`SHIFT.min`: drains in 3-4 official minutes of play, back on the bench. */
+  shift: number
   /** Seconds before this player can touch the ball again. */
   touchCooldown: number
   tackleCooldown: number
@@ -337,6 +340,7 @@ export interface BenchPlayer {
   profile: PlayerProfile
   yellowCards: number
   stamina: number
+  shift: number
 }
 
 /** A substitution ordered for a team: `outId` (court slot) leaves, the bench player `inProfileId` comes on. */
