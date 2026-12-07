@@ -62,7 +62,10 @@ describe('back to goal with a man on his back', () => {
         const on = o && o.aiState === 'challenge' ? o.id : -1
         if (on !== -1 && on !== last) {
           challenges++
-          expect(facingUp(s, o!)).toBeGreaterThan(0)
+          // (The one exception: in the attacking half he may spin off the man on his back. The user,
+          // 2026-12-07.)
+          const spin = manOnBack(s, o!) !== null && o!.pos.y * s.teams[o!.team].attackDir > 0
+          if (!spin) expect(facingUp(s, o!)).toBeGreaterThan(0)
         }
         last = on
       }

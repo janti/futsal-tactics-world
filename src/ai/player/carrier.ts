@@ -323,6 +323,15 @@ export function carrierBehaviour(
   if (onBack) {
     // Nothing that needs a turn into the man; back or to a side, then a new move.
     options = options.filter((o) => !TURNING.has(o.kind))
+    // In the attacking half he may spin off his man instead (once per possession, a dribbling roll):
+    // turn and go at goal (the user, 2026-12-07: fewer balls back, get to a shooting position).
+    if (
+      !state.drill &&
+      onBack.role !== 'GK' &&
+      p.pos.y * state.teams[p.team].attackDir > 0 &&
+      startChallenge(state, p, onBack, rng, false, true)
+    )
+      options.push({ kind: 'challenge', utility: 0.8, act: () => undefined })
     const set = setBackPass(state, p)
     if (set)
       options.push({
@@ -834,7 +843,10 @@ export function carrierOptions(
     // open) rather than playing it back at once.
     const back = safe !== null && (p.pos.y - safe.pos.y) * state.teams[p.team].attackDir > 2.5 && !state.drill
     // (Longer and under more pressure than before: the user, 2026-12-07, too many balls back.)
-    if (back && c.pressure < 0.6 && p.aiHoldTimer < circulateAfter + 1.8) return out
+    // (Then he carries / shields and looks again: a lane forward or a 1v1 may come.)
+    // In the attacking half he holds it under more pressure still (shields, the 1v1 or a lane forward).
+    const att = !state.drill && p.pos.y * state.teams[p.team].attackDir > 0
+    if (back && c.pressure < (att ? 0.8 : 0.7) && p.aiHoldTimer < circulateAfter + 2.6) return out
     if (safe)
       out.push({ kind: 'circulate', utility: 0.4, act: (x) => x.pass(p, sub(safe.pos, p.pos), false, safe) })
     else {
@@ -867,7 +879,14 @@ export function carrierOptions(
         (pinned || (presser && c.pressure > 0.8)) && c.nearest
           ? pinnedPass(state, p, c.nearest, pinned)
           : null
-      if (fallback && !risky && (c.pressure > 0.7 || p.aiHoldTimer > attr(a.creativity, 2.6, 3.4)))
+      // (A ball back in the attacking half only under the heaviest pressure.)
+      const fallbackBack =
+        !!fallback &&
+        !state.drill &&
+        p.pos.y * state.teams[p.team].attackDir > 0 &&
+        (p.pos.y - fallback.player.pos.y) * state.teams[p.team].attackDir > 2.5
+      const fallbackAt = fallbackBack ? 0.85 : 0.7
+      if (fallback && !risky && (c.pressure > fallbackAt || p.aiHoldTimer > attr(a.creativity, 2.6, 3.4)))
         out.push({
           kind: 'fallback',
           utility: 0.25,
@@ -1341,18 +1360,21 @@ function startChallenge(
   rng: SeededRandom,
   /** Isolation: the team cleared the space for it, so he goes (no chance roll). */
   force = false,
+  /** The man on his back: he spins off him (no facing needed; the man may be right on him). */
+  turn = false,
 ): boolean {
   if (!defender || defender.role === 'GK' || isLastMan(state, p)) return false
-  // Only facing the way he attacks (never from a standing start with his back or side to it).
-  if (facingUp(state, p) < 0.35) return false
   const dir = state.teams[p.team].attackDir
+  // (In the attacking half he goes at his man more readily: the user, 2026-12-07, more 1v1s.)
+  const attackingHalf = !state.drill && p.pos.y * dir > 0
+  // Only facing the way he attacks (never from a standing start with his back or side to it), unless
+  // he spins off the man on his back.
+  if (!turn && facingUp(state, p) < 0.35) return false
   if (p.pos.y * dir < -8) return false // not deep in his own half
   const ahead = (defender.pos.y - p.pos.y) * dir
   const lateral = defender.pos.x - p.pos.x
-  if (ahead < 0.4 || ahead > 4.5 || Math.abs(lateral) > 2.5) return false
+  if (ahead < (turn ? 0 : 0.4) || ahead > 4.5 || Math.abs(lateral) > 2.5) return false
   // Cover: another defender just behind the first one closes the gap.
-  // (In the attacking half he goes at his man more readily: the user, 2026-12-07, more 1v1s.)
-  const attackingHalf = !state.drill && p.pos.y * dir > 0
   const beyond = { x: defender.pos.x, y: defender.pos.y + dir * 2.5 }
   const coverR = attackingHalf ? 2 : 3
   for (const o of state.players)
@@ -1376,6 +1398,8 @@ function startChallenge(
   }
   p.aiChallengeSide = side
   p.aiChallengeTimer = attr(a.agility, 1.0, 1.4)
+  // (The spin is begun at once: not dropped next tick for not facing up yet.)
+  if (turn) p.aiState = 'challenge'
   return true
 }
 

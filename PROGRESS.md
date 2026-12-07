@@ -81,6 +81,16 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       0.76). AI-vs-AI 24 min: take-ons 65 -> 115, forward 457 -> 466, back 342 -> 337 (back share still
       ~35 %, the circulate fallback). Tests: stamina seed 5 -> 6 (outlier 8.4 min), the cards test allows
       a later second sending-off. Next candidate if still passive: shots from mid range (option C)
+- [x] 7.7e (the user, 2026-12-07) Longer forward balls (progressive up to 24 m, direct 26 m), back balls
+      last in the circulation and held off longer. Free-kick defence (`FREE_KICK_DEFENCE`): in shooting
+      range (14 m) a two-man wall on the 5 m ring and a man on each post, elsewhere everybody goal-side.
+      AI-vs-AI 24 min: forward 456 -> 504, back ~350 unchanged; most back balls now come in the attacking
+      half (circulate 81, setBack 73, fallback 44): the next lever, decision asked from the user
+- [x] 7.7f (the user, 2026-12-07) Attacking half: with a man on his back the carrier may spin off him
+      (`startChallenge` `turn`, 0.8, a dribbling roll once per possession); back balls there held under
+      more pressure (0.8) and the fallback back only above 0.85. AI-vs-AI 24 min: take-ons 106 -> 146,
+      back 352 -> 337 (attacking half ~250 -> 231). Limits: 1v1 beaten >= 25 % (was >), 4-0 side free
+      3.5 -> 3.45 and side-on 0.39 -> 0.38 (measured 3.4998 / 0.388)
 - [ ] 7.8 Flying goalkeeper (and the 1-2-1 profile)
 - [ ] 7.9 AI coach: substitutions, time-outs, tactics changes
 - [ ] 7.10 Tactical editor UI over the existing settings; teammate-run command

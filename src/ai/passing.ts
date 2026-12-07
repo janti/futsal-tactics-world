@@ -134,7 +134,8 @@ export function progressivePass(state: MatchState, p: PlayerState, careful = fal
     const progress = (t.pos.y - p.pos.y) * dir
     if (progress < 2.5) continue
     const d = dist(t.pos, p.pos)
-    if (d > 18) continue
+    // (Up to 24 m, was 18: longer balls that make the defence turn. The user, 2026-12-07.)
+    if (d > 24) continue
     const lane = laneOpenness(state, p.team, p.pos, t.pos)
     if (lane < (careful ? 1.1 : 0.75)) continue
     let space = Infinity
@@ -142,7 +143,7 @@ export function progressivePass(state: MatchState, p: PlayerState, careful = fal
     if (space < (careful ? 2 : 1.3)) continue
     if (passInterceptable(state, p.team, p.pos, t.pos, careful ? 0.15 : FORWARD_PASS_READ)) continue
     const score =
-      progress * 0.12 +
+      progress * 0.16 +
       scoringValue(state, p.team, t.pos) * 1.5 +
       Math.min(lane, 3) * 0.3 +
       Math.min(space, 4) * 0.2
@@ -230,7 +231,7 @@ export function forwardChance(
     const support = shut && progress < 1.5
     if (progress < (shut ? -3 : 1.5)) continue
     const d = dist(t.pos, p.pos)
-    if (d > 20) continue
+    if (d > 26) continue
     const lane = laneOpenness(state, p.team, p.pos, t.pos)
     if (lane < 0.8) continue
     let space = Infinity
@@ -361,8 +362,9 @@ export function safePassOption(
       Math.min(space, 4) * 0.4 +
       progress * 0.4 +
       // Forward or to a side before back: back only when that is the one safe ball (or much the safer).
-      (progress > -0.2 ? Math.min(progress, 1) * 0.8 : Math.max(progress, -1) * 1.5 - 0.8) -
-      Math.abs(d - 8) * 0.05 +
+      // (The user, 2026-12-07: back is now clearly the last choice, and a longer ball is fine.)
+      (progress > -0.2 ? Math.min(progress, 1) * 1.0 : Math.max(progress, -1) * 1.5 - 1.4) -
+      Math.abs(d - 10) * 0.04 +
       rng.range(-0.1, 0.1)
     if (score > bestScore) {
       bestScore = score

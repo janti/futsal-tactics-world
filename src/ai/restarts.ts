@@ -182,7 +182,14 @@ export function restartBehaviour(
       if (r.takerId === state.controlledId && r.ready && mine.role !== 'deep' && mine.role !== 'screen')
         p.aiSetPieceTimer = 2.5
     } else if (r.team !== p.team && r.type === 'corner') target = cornerDefenceSpot(state, p, r.spot)
-    else if (r.team !== p.team && p.role !== 'GK' && r.type === 'kickIn')
+    else if (r.team !== p.team && p.role !== 'GK' && r.type === 'freeKick') {
+      // A free kick in shooting range: the two-man wall and a man on each post; anywhere else the whole
+      // team goal-side of the ball (the user, 2026-12-07).
+      const own = { x: 0, y: -dir * COURT.halfLength }
+      if (freeKickThreat(state, r.spot, own)) target = freeKickDefenceSpot(state, p, r.spot, own)
+      else if ((target.y - r.spot.y) * dir > -FREE_KICK_DEFENCE.goalSide)
+        target = { x: target.x, y: r.spot.y - dir * FREE_KICK_DEFENCE.goalSide }
+    } else if (r.team !== p.team && p.role !== 'GK' && r.type === 'kickIn')
       target = markingPosition(state, p, [])
     if (r.team !== p.team && p.role === 'GK' && r.type === 'freeKick') {
       // Free kick near goal: the keeper stays on his line between the posts.
@@ -190,7 +197,9 @@ export function restartBehaviour(
     } else if (r.team !== p.team) {
       // (Next to a touchline the push away from the ball does not take him off the court; the goal
       // line is handled below.)
-      target = restartRingSpot(target, r.spot, RESTART.opponentDistance + 0.3, false)
+      // (The wall is already on the 5 m ring: not pushed round it.)
+      if (!(r.type === 'freeKick' && freeKickThreat(state, r.spot, { x: 0, y: -dir * COURT.halfLength })))
+        target = restartRingSpot(target, r.spot, RESTART.opponentDistance + 0.3, false)
       // Pushed back over the own goal line (free kick on the area line): stand on the goal line
       // between the posts instead, which the rules allow.
       if (target.y * -dir > COURT.halfLength - 0.4)
@@ -226,6 +235,53 @@ export const CORNER_DEFENCE = {
   keeper: { x: 1.1, out: 0.5 },
 } as const
 
+/**
+ * Defending a free kick. In shooting range (`range` m from the goal and not from a tight angle): a
+ * two-man wall on the 5 m ring on the line from the ball to the middle of the goal, and a man in front
+ * of each post. Elsewhere every outfield man stands at least `goalSide` m nearer his own goal than the
+ * ball.
+ */
+export const FREE_KICK_DEFENCE = {
+  range: 14,
+  /** Off the goal line at least this far out from the middle (|y| from the line, m) to count. */
+  minFacing: 0.45,
+  /** The two in the wall: this far each side of the line to the goal (m). */
+  wallHalfGap: 0.35,
+  /** The post men: this far in from each post and out from the line (m). */
+  post: { in: 0.3, out: 0.6 },
+  goalSide: 1.5,
+} as const
+
+/** The free kick at `spot` is in shooting range of the goal `own` (see FREE_KICK_DEFENCE). */
+export function freeKickThreat(state: MatchState, spot: Vec2, own: Vec2): boolean {
+  const r = state.restart
+  if (!r || r.type !== 'freeKick') return false
+  const d = dist(spot, own)
+  return (
+    d <= FREE_KICK_DEFENCE.range &&
+    Math.abs(spot.y - own.y) / Math.max(d, 1e-6) >= FREE_KICK_DEFENCE.minFacing
+  )
+}
+
+/** This player's spot in the free-kick defence in shooting range (see FREE_KICK_DEFENCE). */
+export function freeKickDefenceSpot(state: MatchState, p: PlayerState, spot: Vec2, own: Vec2): Vec2 {
+  const F = FREE_KICK_DEFENCE
+  const to = sub(own, spot)
+  const len = Math.max(Math.hypot(to.x, to.y), 1e-6)
+  const u = { x: to.x / len, y: to.y / len }
+  const n = { x: -u.y, y: u.x }
+  const ring = RESTART.opponentDistance + 0.3
+  const w = { x: spot.x + u.x * ring, y: spot.y + u.y * ring }
+  const out = -Math.sign(own.y) || 1
+  const postX = COURT.goalHalfWidth - F.post.in
+  return assignSlot(state, p, [
+    { x: w.x + n.x * F.wallHalfGap, y: w.y + n.y * F.wallHalfGap },
+    { x: w.x - n.x * F.wallHalfGap, y: w.y - n.y * F.wallHalfGap },
+    { x: postX, y: own.y + out * F.post.out },
+    { x: -postX, y: own.y + out * F.post.out },
+  ])
+}
+
 /** This player's spot in the corner defence (see CORNER_DEFENCE). */
 export function cornerDefenceSpot(state: MatchState, p: PlayerState, spot: Vec2): Vec2 {
   const side = Math.sign(spot.x) || 1 // the corner's side
@@ -242,9 +298,15 @@ export function cornerDefenceSpot(state: MatchState, p: PlayerState, spot: Vec2)
     { x: side * C.middle.x, y: lineY + out * C.middle.out },
     { x: side * C.backPost.x, y: lineY + out * C.backPost.out },
   ]
-  // The team's outfield men (the controlled one too: he keeps a slot so the others fill the rest), each
-  // to a slot: the assignment with the least total walking.
-  const men = state.players.filter((q) => q.team === p.team && q.role !== 'GK')
+  return assignSlot(state, p, slots)
+}
+
+/**
+ * The team's outfield men (the controlled one too: he keeps a slot so the others fill the rest), each
+ * to a slot: the assignment with the least total walking. `p`'s slot (the third one if he has none).
+ */
+function assignSlot(state: MatchState, p: PlayerState, slots: Vec2[]): Vec2 {
+  const men = state.players.filter((q) => q.team === p.team && q.role !== 'GK' && !q.offCourt)
   let best: number[] = []
   let bestCost = Infinity
   const rec = (i: number, used: number[], cost: number) => {

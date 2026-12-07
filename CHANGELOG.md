@@ -7,6 +7,8 @@
 - The corner volley (a chip to the middle) is now "mask": a screen on the keeper and a firm low ball to the shooter.
 - The AI plays a firm ball into the pivot whenever the lane is open; the pivot sets it back when he has nothing on.
 - The AI risks more balls forward and takes its man on 1v1 in the attacking half far more often.
+- Longer balls forward. Free kicks in shooting range: a two-man wall and a man on each post; elsewhere the defence drops goal-side.
+- In the attacking half the AI spins off a man on its back and plays the ball back only under heavy pressure.
 
 ### Set-piece routines and run-up
 

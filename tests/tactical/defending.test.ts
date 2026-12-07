@@ -601,3 +601,56 @@ describe('measured press and the middle', () => {
     expect(marker.pos.y).toBeLessThan(-10) // and goal-side
   })
 })
+
+describe('free-kick defence', () => {
+  /** Team 1 (attacking -y) gets a free kick at `spot`; team 0 lines up against it. */
+  function freeKick(spot: Vec2) {
+    const sim = new MatchSimulation({
+      seed: 3,
+      home: TEAM_LIBRARY[0]!,
+      away: TEAM_LIBRARY[1]!,
+      humanTeam: null,
+    })
+    const s = sim.state
+    for (let i = 0; i < 600 && !s.restart?.ready; i++) sim.step()
+    for (let i = 0; i < 120 && s.phase !== 'play'; i++) sim.step()
+    ;(sim as unknown as { beginRestart(t: string, team: number, spot: Vec2): void }).beginRestart(
+      'freeKick',
+      1,
+      spot,
+    )
+    sim.drainEvents()
+    // Their spots the last moment before the kick (or after a second of the ready restart).
+    let last: Vec2[] = []
+    for (let i = 0; i < TICK_RATE * 10 && s.phase === 'restart'; i++) {
+      if (s.restart?.ready) {
+        last = men().map((p) => ({ ...p.pos }))
+        if (s.restart.readyTimer > 1) break
+      }
+      sim.step()
+    }
+    expect(last.length).toBeGreaterThan(0)
+    return last
+    function men() {
+      return s.players.filter((p) => p.team === 0 && p.role !== 'GK' && !p.offCourt)
+    }
+  }
+
+  it('in shooting range: a two-man wall on the 5 m ring and a man on each post', () => {
+    const spot = { x: 1.5, y: -COURT.halfLength + 9 }
+    const men = freeKick(spot)
+    const wall = men.filter((p) => {
+      const d = Math.hypot(p.x - spot.x, p.y - spot.y)
+      return d > RESTART.opponentDistance - 0.2 && d < RESTART.opponentDistance + 1.2 && p.y < spot.y
+    })
+    const posts = men.filter((p) => p.y < -COURT.halfLength + 1.5 && Math.abs(p.x) < COURT.goalHalfWidth)
+    expect(wall).toHaveLength(2)
+    expect(posts).toHaveLength(2)
+    expect(Math.sign(posts[0]!.x)).not.toBe(Math.sign(posts[1]!.x))
+  })
+
+  it('elsewhere: every outfield defender goal-side of the ball', () => {
+    const spot = { x: 3, y: 2 }
+    for (const p of freeKick(spot)) expect(p.y).toBeLessThan(spot.y - 0.5)
+  })
+})
