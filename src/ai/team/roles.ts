@@ -131,6 +131,8 @@ function defensiveAssignment(state: MatchState, team: TeamId): Map<number, Playe
   const dir = state.teams[team].attackDir
   const t = state.teams[team].tactics
   const all = state.players.filter((p) => p.team === team && p.role !== 'GK' && !p.offCourt)
+  // (A whole-line change under way: nobody out there for a moment.)
+  if (!all.length) return new Map()
   // The last man stays the last man: the deepest outfield player is the fixo (he never leaves the
   // goal open by going up to an ala's place while somebody further up runs back).
   let deepest = all[0]!

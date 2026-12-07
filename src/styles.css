@@ -206,6 +206,37 @@ button.primary:focus-visible {
   letter-spacing: 0.1em;
 }
 
+/* Time-out (7.7): the request button under the fouls, the banner while one is under way. */
+.timeout-button {
+  position: absolute;
+  top: 88px;
+  left: 14px;
+  background: rgba(28, 41, 56, 0.9);
+  color: var(--text2);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 0.75em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.timeout-button.requested {
+  border-color: #f0c040;
+  color: #f0c040;
+}
+.timeout-banner {
+  top: 140px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1em;
+  pointer-events: auto;
+}
+
 .flash {
   position: absolute;
   top: 18%;

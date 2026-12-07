@@ -249,6 +249,12 @@ export interface BallState {
 
 export type RestartType = 'kickoff' | 'kickIn' | 'corner' | 'goalClearance' | 'freeKick'
 
+export interface TimeOuts {
+  used: [number, number]
+  requested: [boolean, boolean]
+  active: { team: TeamId; remaining: number } | null
+}
+
 export interface RestartInfo {
   type: RestartType
   team: TeamId
@@ -434,6 +440,8 @@ export interface MatchState {
   indirectKickBy: number | null
   /** Direct-free-kick fouls each team has committed in this half (accumulated fouls, Law 12). */
   accumulatedFouls: [number, number]
+  /** Time-outs (7.7): used this half, asked for and not yet granted, the one under way. */
+  timeouts: TimeOuts
   /**
    * Players sent off and not yet replaced, oldest first, each with the playing time left before his
    * team may complete itself again (Law 3: 2 minutes, or at once when the opponents score while

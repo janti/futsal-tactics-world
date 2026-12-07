@@ -104,6 +104,7 @@ import {
   SCREEN,
   SWITCHING,
   THROW,
+  TIMEOUT,
 } from './SimulationConfig'
 import { DEFAULT_CONTROL_OPTIONS, type ControlOptions } from './ControlOptions'
 import { DEFAULT_RULES, OFFICIAL_HALF, emptyStats, type MatchRules } from './MatchRules'
@@ -201,6 +202,7 @@ export class MatchSimulation implements AIActions {
       return
     }
     this.applyTeamCommands(commands)
+    if (this.updateTimeOut()) return
     if (this.updateClock()) return
     s.switchCooldown = Math.max(0, s.switchCooldown - DT)
     s.autoSwitchCooldown = Math.max(0, s.autoSwitchCooldown - DT)
@@ -266,7 +268,47 @@ export class MatchSimulation implements AIActions {
       if (c.type === 'SetControlOptions') s.control = { ...s.control, ...c.options }
       if (c.type === 'SetTactics') s.teams[c.team].tactics = mergeTactics(s.teams[c.team].tactics, c.tactics)
       if (c.type === 'Substitute') this.orderSubstitution(c.team, c.outId, c.inProfileId)
+      if (c.type === 'TimeOut' && !s.drill)
+        s.timeouts.requested[c.team] = !c.cancel && s.timeouts.used[c.team] < TIMEOUT.perHalf
+      if (c.type === 'EndTimeOut' && s.timeouts.active?.team === c.team) s.timeouts.active.remaining = 0
     }
+  }
+
+  /**
+   * Grant a requested time-out at the team's own restart before the kick, and while one is under way
+   * hold everything still (true: nothing else this tick). At its end the ordered substitutions are done
+   * at once, everybody gets some of his shift back and the restart's seconds start again.
+   */
+  private updateTimeOut(): boolean {
+    const s = this.state
+    const to = s.timeouts
+    const r = s.restart
+    if (!to.active && s.phase === 'restart' && r && !r.kick) {
+      const t = r.team
+      if (to.requested[t] && to.used[t] < TIMEOUT.perHalf) {
+        to.requested[t] = false
+        to.used[t]++
+        to.active = { team: t, remaining: TIMEOUT.seconds }
+        this.emit({ type: 'TimeOutStarted', tick: s.tick, team: t })
+      }
+    }
+    const a = to.active
+    if (!a) return false
+    a.remaining -= DT
+    for (const p of s.players) p.vel = { x: 0, y: 0 }
+    if (a.remaining > 0) return true
+    to.active = null
+    this.completeAllSubstitutions()
+    for (const p of s.players) {
+      p.shift = Math.min(1, p.shift + TIMEOUT.shiftRest)
+      p.stamina = Math.min(1, p.stamina + TIMEOUT.staminaRest)
+    }
+    if (r) {
+      r.timer = 0
+      r.readyTimer = 0
+    }
+    this.emit({ type: 'TimeOutEnded', tick: s.tick, team: a.team })
+    return true
   }
 
   private applyCommands(commands: readonly Command[]): void {
@@ -2117,6 +2159,10 @@ export class MatchSimulation implements AIActions {
     s.indirectKickBy = null
     s.clearance = null
     let taker: PlayerState
+    // (A whole-line change under way: nobody of the team on the court to take it. The substitutes come
+    // on at once; before, the restart was left without a taker and the match crashed.)
+    if (!s.players.some((p) => p.team === team && p.role !== 'GK' && !p.offCourt))
+      for (const p of s.players) if (p.team === team && p.leaving !== null) this.completeSubstitution(p)
     const teamPlayers = s.players.filter((p) => p.team === team && !p.offCourt)
     if (type === 'goalClearance') taker = teamPlayers.find((p) => p.role === 'GK')!
     else if (type === 'kickoff')
@@ -2241,6 +2287,8 @@ export class MatchSimulation implements AIActions {
     for (const p of s.players) p.shift = 1
     for (const b of s.bench) for (const e of b) e.shift = 1
     s.accumulatedFouls = [0, 0] // (accumulated fouls are counted per half)
+    // (One time-out per half; an unused one is not carried over.)
+    s.timeouts = { used: [0, 0], requested: [false, false], active: null }
     s.possessionTeam = null
     this.setupKickoff(s.firstKickoffTeam === 0 ? 1 : 0)
     this.emit({ type: 'SecondHalfStarted', tick: s.tick })
@@ -2987,6 +3035,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
     difficulty: setup.difficulty ?? 'normal',
     indirectKickBy: null,
     accumulatedFouls: [0, 0],
+    timeouts: { used: [0, 0], requested: [false, false], active: null },
     shortHanded: [],
     bench: [createBench(setup, 0), createBench(setup, 1)],
     substitutions: [],

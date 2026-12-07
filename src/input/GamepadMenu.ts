@@ -10,6 +10,8 @@ const BTN_START = 9
 /** In a match: Back takes the suggested substitutions, LB changes the whole line (keys N / M). */
 const BTN_BACK = 8
 const BTN_LB = 4
+/** In a match: RB asks for a time-out or ends the own one (key T). */
+const BTN_RB = 5
 const DPAD = { up: 12, down: 13, left: 14, right: 15 } as const
 const STICK_THRESHOLD = 0.55
 const REPEAT_FIRST = 0.38
@@ -72,6 +74,7 @@ export class GamepadMenu {
     const menu = activeMenu()
     if (!menu && edge(BTN_BACK)) sendKey('KeyN')
     if (!menu && edge(BTN_LB)) sendKey('KeyM')
+    if (!menu && edge(BTN_RB)) sendKey('KeyT')
     if (!menu) {
       this.heldDir = null
       return

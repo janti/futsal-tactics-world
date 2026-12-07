@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Time-outs
+
+- One time-out per team per half (T, gamepad RB or the HUD button), granted at your own restart: play
+  stands still for a minute (T resumes earlier), substitutions are made at once and legs recover.
+- Fixed: a restart, or the opponents winning the ball, while the whole line was walking off crashed the
+  match; a player walking off no longer goes for the ball.
+
 ### Aggressive, more direct AI
 
 - Half-time shows the player statistics. The AI pokes the ball off a carrier; shielding still works.

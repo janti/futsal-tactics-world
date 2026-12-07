@@ -41,7 +41,8 @@ export function pickBallWinner(state: MatchState, team: TeamId): number | null {
   let bestT = Infinity
   let humanT = Infinity
   for (const p of state.players) {
-    if (p.team !== team || p.role === 'GK') continue
+    // (Not a player walking off to be substituted.)
+    if (p.team !== team || p.role === 'GK' || p.offCourt) continue
     const meet = loose ? meetBall(state, p).time : Infinity
     let t = meet < Infinity ? meet : estimateTimeToReach(p, target)
     // The current presser keeps the job unless someone is clearly faster (no flicker between two).

@@ -56,6 +56,8 @@ export type MatchEvent =
   | { type: 'PlayResumed'; tick: number }
   | { type: 'HalfTime'; tick: number; score: [number, number] }
   | { type: 'SecondHalfStarted'; tick: number }
+  | { type: 'TimeOutStarted'; tick: number; team: TeamId }
+  | { type: 'TimeOutEnded'; tick: number; team: TeamId }
   | { type: 'MatchFinished'; tick: number; score: [number, number] }
   | { type: 'KeeperThrow'; tick: number; playerId: number; power: number; receiverId: number | null }
   /** The human keeper held the ball too long; the AI distributes it instead. */

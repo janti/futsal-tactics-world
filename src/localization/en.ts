@@ -164,6 +164,12 @@ export const en = {
   'hud.shift': 'Shift stamina',
   'hud.quickSub': 'Substitute',
   'hud.lineChange': 'Change the whole line ({n})',
+  'hud.timeOut': 'Time-out',
+  'hud.timeOutRequested': 'Time-out asked for: at your next restart',
+  'hud.timeOutOwn': 'Time-out: change players and tactics (Esc)',
+  'hud.timeOutTheirs': 'Opponents’ time-out',
+  'hud.timeOutEnd': 'Resume play',
+  'controls.timeOut': 'Time-out (one per half, at your own restart); again: withdraw or resume',
   'hud.substitution': 'Substitution: {in} on, {out} off',
   'subs.title': 'Substitutions',
   'subs.hint':

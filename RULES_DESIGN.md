@@ -235,6 +235,17 @@ the official booklet and its summary of changes. Data in `src/rules/RulesEdition
   saves x0.3, won tackles x0.1, pass accuracy over 75 % x2.5, completed passes x0.02 (up to 30), minus
   fouls x0.15. Shown at full time behind a button: each team best rated first.
 
+### Time-outs (7.7)
+
+- One 1-minute time-out per team per half (`TIMEOUT`, from `GAME_RULES.time`); an unused one is not
+  carried over. Law 7: granted when the ball is out of play and the team that asked has it, so a request
+  (key T, gamepad RB, HUD button) waits for the team's own restart before the kick (a kick-off included)
+  and can be withdrawn; at the opponents' restart it is not granted.
+- Everything stands still for 60 s; the caller may end it early. Both teams may order substitutions,
+  all done at once at the end (the substitute comes on in the zone). Everybody gets 0.35 of his shift and
+  0.02 of his stamina back; the restart's four seconds start again.
+- Computer time-outs belong to the AI coach (7.9).
+
 ### Known arcade simplifications
 
 - Goalkeepers hold the ball at their feet; no hand-handling restrictions, four-second rule or

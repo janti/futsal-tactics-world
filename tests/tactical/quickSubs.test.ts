@@ -69,6 +69,41 @@ describe('substitutions at a stoppage', () => {
     expect(quickSubOffer(s, 0)).toBeNull()
   })
 
+  it('a restart while the whole line is walking off: the substitutes come on and take it (no crash)', () => {
+    const sim = kickInMatch()
+    const s = sim.state
+    s.phase = 'play'
+    s.restart = null
+    const keeper = s.players.find((p) => p.team === 0 && p.role === 'GK')!
+    s.ball.ownerId = keeper.id
+    s.ball.inHands = true
+    const offer = quickSubOffer(s, 0)!
+    sim.step(offer.line.map((o) => ({ type: 'Substitute' as const, team: 0 as const, ...o })))
+    expect(outfield(sim).filter((p) => p.offCourt)).toHaveLength(4)
+    ;(sim as unknown as Restartable).beginRestart('kickIn', 0, { x: COURT.halfWidth, y: -4 })
+    expect(s.restart).not.toBeNull()
+    const inIds = new Set(offer.line.map((o) => o.inProfileId))
+    expect(outfield(sim).filter((p) => inIds.has(p.profile.id) && !p.offCourt)).toHaveLength(4)
+    for (let i = 0; i < 60 * 3; i++) sim.step()
+  })
+
+  it('the opponents win the ball while the whole line is walking off: play goes on (no crash)', () => {
+    const sim = kickInMatch()
+    const s = sim.state
+    s.phase = 'play'
+    s.restart = null
+    const keeper = s.players.find((p) => p.team === 0 && p.role === 'GK')!
+    s.ball.ownerId = keeper.id
+    s.ball.inHands = true
+    const offer = quickSubOffer(s, 0)!
+    sim.step(offer.line.map((o) => ({ type: 'Substitute' as const, team: 0 as const, ...o })))
+    expect(outfield(sim).filter((p) => p.offCourt)).toHaveLength(4)
+    const opp = outfield(sim, 1)[0]!
+    Object.assign(s.ball, { inHands: false, ownerId: opp.id, mode: 'controlled', pos: { ...opp.pos } })
+    s.possessionTeam = 1
+    for (let i = 0; i < 60 * 10; i++) sim.step()
+  })
+
   it('is offered while the opponents celebrate a goal against the team, not after its own goal', () => {
     const sim = kickInMatch()
     const s = sim.state

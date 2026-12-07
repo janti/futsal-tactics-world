@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: 7.7. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: 7.8. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -62,7 +62,9 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       against the team (`ownBallStoppage` in the goal phase)
 - [x] 7.6h (the user, 2026-12-07) Local roster bench filled by position (`pickBench`): a roster's third
       keeper had come on as an outfield player; `primaryPosition` in the roster files (wins over `position`)
-- [ ] 7.7 Time-outs
+- [x] 7.7 Time-outs: one per team per half, asked for with T / RB / the HUD button, granted at the own
+      restart (`TIMEOUT`, `state.timeouts`, `TimeOut` / `EndTimeOut` commands); play stands still 60 s or
+      until the caller resumes; substitutions done at once, shift back; AI time-outs left to 7.9
 - [ ] 7.8 Flying goalkeeper (and the 1-2-1 profile)
 - [ ] 7.9 AI coach: substitutions, time-outs, tactics changes
 - [ ] 7.10 Tactical editor UI over the existing settings; teammate-run command

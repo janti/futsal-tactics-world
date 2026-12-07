@@ -587,6 +587,18 @@ export function isRed(stamina: number, shift: number): boolean {
   return stamina < TIRED.stamina.red || shift < TIRED.shift.red
 }
 
+/**
+ * Time-outs (7.7, Law 7): one per team per half, granted when the ball is out of play and the team that
+ * asked has it (its own restart before the kick). The play stands still meanwhile; the players get some
+ * of their shift back and every substitution ordered is done at once.
+ */
+export const TIMEOUT = {
+  perHalf: GAME_RULES.time.timeoutsPerPeriod,
+  seconds: GAME_RULES.time.timeoutSeconds,
+  shiftRest: 0.35,
+  staminaRest: 0.02,
+}
+
 /** Flying substitutions (7.5). */
 export const SUBSTITUTION = {
   /** The player going off jogs to this far outside the touch line in his zone... */
