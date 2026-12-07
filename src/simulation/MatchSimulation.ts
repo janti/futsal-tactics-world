@@ -86,6 +86,7 @@ import {
   CARDS,
   CHIP,
   FALL,
+  STAMINA,
   SUBSTITUTION,
   MARKED_PASS,
   LOOSE_BALL,
@@ -229,6 +230,7 @@ export class MatchSimulation implements AIActions {
       updatePlayerMovement(p, owns, DT, p.id === s.controlledId, pinned, turningIn, receiving)
     }
     resolvePlayerCollisions(s.players)
+    this.updateStamina()
     resolveGoalCollisions(s.players)
     if (prev) this.enforceKickoffPositions(prev)
     this.enforceRestartDistance()
@@ -1831,6 +1833,30 @@ export class MatchSimulation implements AIActions {
     this.emit({ type: 'PlayerReturned', tick: s.tick, playerId: p.id, team: p.team })
   }
 
+  /**
+   * Stamina (7.6), per second of real time: in open play a sprint drains it most and a run less, a
+   * jog, a walk or standing gives some back, as does every stoppage; the endurance attribute scales
+   * the drain. Keepers hardly tire. Substitutes on the bench recover quickly. No change in a Lab drill.
+   */
+  private updateStamina(): void {
+    const s = this.state
+    if (s.drill) return
+    const live = s.phase === 'play'
+    for (const p of s.players) {
+      if (p.offCourt) continue
+      const speed = len(p.vel)
+      let d = STAMINA.recover
+      if (live) {
+        const endurance = attr(p.profile.attributes.stamina, STAMINA.endurance[0], STAMINA.endurance[1])
+        const keeper = p.role === 'GK' ? STAMINA.keeper : 1
+        if (p.sprint && speed > STAMINA.sprintSpeed) d = -STAMINA.sprint * endurance * keeper
+        else if (speed > STAMINA.runSpeed) d = -STAMINA.run * endurance * keeper
+      }
+      p.stamina = clamp(p.stamina + d * DT, STAMINA.min, 1)
+    }
+    for (const b of s.bench) for (const e of b) e.stamina = Math.min(1, e.stamina + STAMINA.bench * DT)
+  }
+
   // ---------------------------------------------------------------- substitutions (7.5)
 
   /** The middle of a team's substitution zone, just outside the bench-side touch line. */
@@ -2086,6 +2112,9 @@ export class MatchSimulation implements AIActions {
     s.half = 2
     s.clock = s.rules.halfLength
     this.completeAllSubstitutions()
+    // (The break: everybody gets some of his legs back.)
+    for (const p of s.players) p.stamina = Math.min(1, p.stamina + STAMINA.halftime)
+    for (const b of s.bench) for (const e of b) e.stamina = Math.min(1, e.stamina + STAMINA.halftime)
     s.accumulatedFouls = [0, 0] // (accumulated fouls are counted per half)
     s.possessionTeam = null
     this.setupKickoff(s.firstKickoffTeam === 0 ? 1 : 0)

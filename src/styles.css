@@ -288,6 +288,27 @@ button.primary:focus-visible {
   height: 100%;
   background: var(--amber);
 }
+.pc-stamina {
+  flex-basis: 100%;
+  height: 3px;
+  margin-top: 2px;
+  background: #2c3d51;
+}
+.pc-stamina-fill {
+  height: 100%;
+  background: #4fc27a;
+}
+.pc-stamina-fill.low {
+  background: #e0643b;
+}
+.subs-stamina {
+  float: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text2);
+}
+.subs-stamina.low {
+  color: #e0643b;
+}
 /* The opponent on the ball: the same card mirrored in the bottom right, edged in his team colour. */
 .player-card.opponent {
   left: auto;

@@ -137,6 +137,14 @@ export function Hud() {
           <div className="pc-power" aria-hidden>
             <div className="pc-power-fill" style={{ width: `${Math.round(hud.shotCharge * 100)}%` }} />
           </div>
+          {hud.controlledStamina != null && (
+            <div className="pc-stamina" data-testid="stamina" title={t('hud.stamina')}>
+              <div
+                className={'pc-stamina-fill' + (hud.controlledStamina < 0.6 ? ' low' : '')}
+                style={{ width: `${Math.round(hud.controlledStamina * 100)}%` }}
+              />
+            </div>
+          )}
         </div>
       )}
 

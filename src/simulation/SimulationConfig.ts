@@ -502,6 +502,39 @@ export const CARDS = {
   benchY: 4,
 }
 
+/**
+ * Stamina (7.6), 1 = fresh, per second of real time (the game's halves are short: a player who stays
+ * on for a whole three-minute half tires as in a real two-to-four-minute futsal shift). The first
+ * `reserve` of it costs nothing (`fatigue`), so a fresh player's first minute or so is unchanged.
+ */
+export const STAMINA = {
+  /** Drain per second sprinting faster than `sprintSpeed`, or running faster than `runSpeed` (m/s). */
+  sprint: 0.005,
+  run: 0.002,
+  sprintSpeed: 4.5,
+  runSpeed: 2.5,
+  /** Recovery per second walking, standing or in a stoppage; on the bench. */
+  recover: 0.0015,
+  bench: 0.01,
+  /** Added at half-time, on the court and on the bench. */
+  halftime: 0.3,
+  /** The drain from the endurance attribute (worst..best). */
+  endurance: [1.3, 0.7] as const,
+  /** Keepers tire this much less. */
+  keeper: 0.25,
+  min: 0.25,
+  /** Stamina above 1 - reserve has no effect. */
+  reserve: 0.15,
+} as const
+
+/**
+ * How tired a player plays, 0 (worn out) .. 1 (fresh): his stamina with the first `STAMINA.reserve`
+ * spent for free.
+ */
+export function fatigue(stamina: number): number {
+  return Math.min(1, stamina / (1 - STAMINA.reserve))
+}
+
 /** Flying substitutions (7.5). */
 export const SUBSTITUTION = {
   /** The player going off jogs to this far outside the touch line in his zone... */

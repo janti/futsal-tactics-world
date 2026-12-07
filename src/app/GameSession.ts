@@ -566,6 +566,7 @@ export class GameSession {
           name: name(p.profile),
           role: p.role,
           status: p.leaving !== null ? 'leaving' : orders.some((o) => o.outId === p.id) ? 'ordered' : 'on',
+          stamina: p.stamina,
         })),
       bench: s.bench[team]
         .filter((e) => e.profile.position !== 'GK')
@@ -577,6 +578,7 @@ export class GameSession {
           ordered:
             orders.some((o) => o.inProfileId === e.profile.id) ||
             s.players.some((p) => p.leaving === e.profile.id),
+          stamina: e.stamina,
         })),
     })
   }
@@ -598,6 +600,7 @@ export class GameSession {
       controlledName: c ? [c.profile.firstName, c.profile.lastName].filter(Boolean).join(' ') : null,
       controlledNumber: c ? c.profile.shirtNumber : null,
       controlledRole: c ? c.role : null,
+      controlledStamina: c ? Math.round(c.stamina * 100) / 100 : null,
       opponentCarrier: this.opponentCarrier(),
       shotCharge: this.input.shotCharge,
       keeperCountdown: this.humanKeeperOnBall()

@@ -1,13 +1,14 @@
 import { angleDiff, attr, clamp, turnTowards } from '../core/math/scalar'
 import { angleOf, clampLen, dot, len, sub, type Vec2 } from '../core/math/vec2'
 import type { PlayerState } from '../simulation/MatchState'
-import { COURT, PLAYER, POST_X, POST_Y, RECEIVE } from '../simulation/SimulationConfig'
+import { COURT, PLAYER, POST_X, POST_Y, RECEIVE, fatigue } from '../simulation/SimulationConfig'
 
 /** Maximum speed the player is currently allowed, from attributes, sprint, ball and fatigue. */
 export function maxSpeedFor(p: PlayerState, hasBall: boolean, human = false): number {
   const a = p.profile.attributes
   if (p.sole) return PLAYER.soleSpeed
-  const fatigue = 0.85 + 0.15 * p.stamina
+  // (Tired: up to about 18 % slower.)
+  const tired = 0.82 + 0.18 * fatigue(p.stamina)
   const base = p.sprint
     ? attr(a.sprintSpeed, PLAYER.sprintSpeed[0], PLAYER.sprintSpeed[1])
     : attr(a.sprintSpeed, PLAYER.runSpeed[0], PLAYER.runSpeed[1])
@@ -15,7 +16,7 @@ export function maxSpeedFor(p: PlayerState, hasBall: boolean, human = false): nu
   const withBall = hasBall ? factor + 0.06 * (a.dribbling / 100) : 1
   const tackleBurst = p.action === 'tackle' ? 1.25 : 1
   const sprintCap = human && p.sprint ? PLAYER.humanSprintFactor : 1
-  const v = base * withBall * fatigue * tackleBurst * sprintCap
+  const v = base * withBall * tired * tackleBurst * sprintCap
   // (The cap is for guarding the goal: to a celebration and back he runs like anybody.)
   const running = p.aiState === 'celebrate' || p.aiState === 'return'
   return p.role === 'GK' && !running ? Math.min(v, PLAYER.goalkeeperMaxSpeed) : v
@@ -97,7 +98,7 @@ export function updatePlayerMovement(
       ? PLAYER.humanDeceleration
       : PLAYER.deceleration
     : attr(a.acceleration, PLAYER.acceleration[0], PLAYER.acceleration[1]) *
-      (0.8 + 0.2 * p.stamina) *
+      (0.75 + 0.25 * fatigue(p.stamina)) *
       (human
         ? hasBall
           ? PLAYER.humanAccelBoostOnBall

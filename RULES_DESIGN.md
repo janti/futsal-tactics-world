@@ -176,6 +176,17 @@ the official booklet and its summary of changes. Data in `src/rules/RulesEdition
 - Not yet: keeper substitutions (outfield only), the computer making substitutions (7.9), the substitute
   entering only after the player has left (it is one swap at the zone), benches drawn at the side.
 
+### Stamina (7.6)
+
+- `p.stamina` 1..0.25, travels with the person on and off the bench. Per second of real time (the game's
+  halves are short; a whole three-minute half is like a real futsal shift): in open play a sprint drains
+  0.005, a run 0.002, scaled by the endurance attribute (x1.3 worst .. x0.7 best), keepers a quarter;
+  walking, standing and stoppages recover 0.0015, the bench 0.01; +0.3 at half-time. No change in a drill.
+- Effect (`fatigue()`): the first 15 % is free, then up to about 18 % lower top speed and 25 % lower
+  acceleration; rotation selection weighs the run length against it.
+- Measured: about 0.81 after 2 minutes of play, 0.7 after a three-minute half. Kept mild while the computer
+  does not substitute (7.9): stronger drain evened the teams out (difficulty test).
+
 ### Known arcade simplifications
 
 - Goalkeepers hold the ball at their feet; no hand-handling restrictions, four-second rule or

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Stamina (7.6)
+
+- Stamina now drains in open play (a sprint most, a run less; walking and stoppages give some back; endurance
+  scales it) and recovers on the bench and at half-time; tired players are up to about 18 % slower.
+- The HUD shows the controlled player's stamina; the substitutions panel shows everybody's.
+
 ### Bench and flying substitutions (7.5)
 
 - Nine substitutes a team; the pause menu's "Substitutions" panel orders a flying substitution: the player

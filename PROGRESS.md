@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: 7.6 (stamina: `p.stamina` already travels with the person on and off the bench). Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: 7.7. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -33,7 +33,8 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
 - [x] 7.4 Yellow and red cards, playing a man short (guards exist in `rotationSelect.ts`)
 - [x] 7.5 Bench and flying substitutions (court slots stay, persons swap; `state.bench`, `Substitute`
       command, pause-menu panel `src/ui/menus/SubstitutionsPanel.tsx`; outfield only, no computer subs yet)
-- [ ] 7.6 Stamina that makes substitutions matter
+- [x] 7.6 Stamina that makes substitutions matter (`STAMINA`, `fatigue()`; drain per real second, first 15 %
+      free; HUD bar and percentages in the substitutions panel)
 - [ ] 7.7 Time-outs
 - [ ] 7.8 Flying goalkeeper (and the 1-2-1 profile)
 - [ ] 7.9 AI coach: substitutions, time-outs, tactics changes
@@ -152,6 +153,11 @@ AI vs AI is out of date, see the balance above.
   man in the middle a little deeper, one at the back post, keeper just in front of the near post; man-to-man
   once the ball is played.
 - Goal clearance: the whole attacking shape starts 0.75 m higher (`GOAL_CLEARANCE_LIFT`).
+- Stamina (7.6, 2026-12-07): measured at the first drain (0.009/0.0035 per s) a player was at 0.63 after
+  2 min and 0.45 after 3 min, and the difficulty test lost its gap (easy -8 / hard -5, before -26 / 14):
+  with no computer substitutions until 7.9 everybody tired and the teams evened out. Halved
+  (0.005/0.002, recovery 0.0015): 0.81 after 2 min, about 0.7 after a 3-minute half; difficulty -26 / 16.
+  Open: stronger fatigue once the computer substitutes (7.9).
 - Falls (2026-12-06, the user): a fouled player falls or stumbles only in harder fouls, never in all
   (`FALL` severity, no random draw); fall and stumble poses in `PlayerModel.ts`.
 - Arm proportions (2026-12-06, the user: arms too big, thick and long in falls and keeper saves): arms,

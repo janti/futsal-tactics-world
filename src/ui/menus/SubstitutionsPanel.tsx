@@ -29,6 +29,7 @@ export function SubstitutionsPanel() {
             >
               <span className="subs-num">{p.number}</span> {p.name} · {t(`role.${p.role}`)}
               {p.status !== 'on' && <em> · {t(p.status === 'leaving' ? 'subs.leaving' : 'subs.ordered')}</em>}
+              <Stamina value={p.stamina} />
             </button>
           ))}
         </div>
@@ -48,10 +49,21 @@ export function SubstitutionsPanel() {
             >
               <span className="subs-num">{b.number}</span> {b.name} · {t(`role.${b.position}`)}
               {b.ordered && <em> · {t('subs.ordered')}</em>}
+              <Stamina value={b.stamina} />
             </button>
           ))}
         </div>
       </div>
     </details>
+  )
+}
+
+/** Stamina as a percentage, highlighted when tired (7.6). */
+function Stamina({ value }: { value: number }) {
+  const t = useT()
+  return (
+    <span className={'subs-stamina' + (value < 0.6 ? ' low' : '')} title={t('hud.stamina')}>
+      {Math.round(value * 100)} %
+    </span>
   )
 }
