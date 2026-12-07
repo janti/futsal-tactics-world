@@ -330,14 +330,15 @@ export function carrierBehaviour(
         utility: 0.79,
         act: (x) => x.pass(p, sub(set.pos, p.pos), false, set),
       })
-  } else if (!state.drill && p.aiHoldTimer > 0.5 && isPivotOnBall(state, p)) {
+  } else if (!state.drill && p.aiHoldTimer > 0.9 && isPivotOnBall(state, p)) {
     // The pivot on the ball with no way to a scoring position (nothing better scored) plays it back
-    // to a free man and the move starts again (the user, 2026-12-07: pivot ball, then back).
+    // to a free man and the move starts again (the user, 2026-12-07: pivot ball, then back). Below his
+    // turn, lay-off and shot.
     const set = setBackPass(state, p)
     if (set)
       options.push({
         kind: 'setBack',
-        utility: 0.79,
+        utility: 0.69,
         act: (x) => x.pass(p, sub(set.pos, p.pos), false, set),
       })
   }
@@ -730,19 +731,26 @@ export function carrierOptions(
     !out.some((o) => o.utility >= 0.78) &&
     startChallenge(state, p, c.nearest, rng)
   )
-    out.push({ kind: 'challenge', utility: 0.7, act: () => undefined })
+    out.push({
+      kind: 'challenge',
+      // (Over the ball forward in the attacking half.)
+      utility: !state.drill && p.pos.y * state.teams[p.team].attackDir > 0 ? 0.76 : 0.7,
+      act: () => undefined,
+    })
 
   // Play forward once the carry stalls. In the build-up a rotating team is patient: only a clearly safe
   // ball forward, and the pass to a side (the rotation) comes first — it goes on until the pivot can be
   // found to feet.
   const t = state.teams[p.team].tactics
-  const patient = t.rotations && t.formation !== '2-2' && c.toGoal > 17
+  // (Only in the Lab drill: in a match the rotation is there to open the lane, and an open lane forward
+  // is taken. The user, 2026-12-07: more direct, fewer balls back.)
+  const patient = !!state.drill && t.rotations && t.formation !== '2-2' && c.toGoal > 17
   if (!c.open || c.pressure > 0.2 || p.aiHoldTimer > attr(a.vision, 0.6, 0.3)) {
     const ahead = progressivePass(state, p, patient && c.pressure < 0.35)
     if (ahead)
       out.push({
         kind: 'progressive',
-        utility: (patient ? 0.58 : 0.64) + shotValue(state, p.team, ahead.pos, 1, 0) * 0.1,
+        utility: (patient ? 0.58 : 0.74) + shotValue(state, p.team, ahead.pos, 1, 0) * 0.1,
         act: (x) => x.pass(p, sub(ahead.pos, p.pos), false, ahead),
       })
   }
@@ -825,7 +833,8 @@ export function carrierOptions(
     // Nothing on ahead or to a side yet and no real pressure: he keeps it a moment longer (a lane may
     // open) rather than playing it back at once.
     const back = safe !== null && (p.pos.y - safe.pos.y) * state.teams[p.team].attackDir > 2.5 && !state.drill
-    if (back && c.pressure < 0.45 && p.aiHoldTimer < circulateAfter + 1) return out
+    // (Longer and under more pressure than before: the user, 2026-12-07, too many balls back.)
+    if (back && c.pressure < 0.6 && p.aiHoldTimer < circulateAfter + 1.8) return out
     if (safe)
       out.push({ kind: 'circulate', utility: 0.4, act: (x) => x.pass(p, sub(safe.pos, p.pos), false, safe) })
     else {
@@ -1342,13 +1351,17 @@ function startChallenge(
   const lateral = defender.pos.x - p.pos.x
   if (ahead < 0.4 || ahead > 4.5 || Math.abs(lateral) > 2.5) return false
   // Cover: another defender just behind the first one closes the gap.
+  // (In the attacking half he goes at his man more readily: the user, 2026-12-07, more 1v1s.)
+  const attackingHalf = !state.drill && p.pos.y * dir > 0
   const beyond = { x: defender.pos.x, y: defender.pos.y + dir * 2.5 }
+  const coverR = attackingHalf ? 2 : 3
   for (const o of state.players)
-    if (o.team !== p.team && o.id !== defender.id && o.role !== 'GK' && dist(o.pos, beyond) < 3) return false
+    if (o.team !== p.team && o.id !== defender.id && o.role !== 'GK' && dist(o.pos, beyond) < coverR)
+      return false
   // One decision per possession (the first time a defender stands in front of him).
   if (p.aiChallengeTimer < 0 && !force) return false
   const a = p.profile.attributes
-  if (!force && !rng.chance(attr(a.dribbling, 0.22, 0.6))) {
+  if (!force && !rng.chance(attackingHalf ? attr(a.dribbling, 0.4, 0.8) : attr(a.dribbling, 0.22, 0.6))) {
     p.aiChallengeTimer = -1
     return false
   }

@@ -136,10 +136,10 @@ export function progressivePass(state: MatchState, p: PlayerState, careful = fal
     const d = dist(t.pos, p.pos)
     if (d > 18) continue
     const lane = laneOpenness(state, p.team, p.pos, t.pos)
-    if (lane < (careful ? 1.1 : 0.9)) continue
+    if (lane < (careful ? 1.1 : 0.75)) continue
     let space = Infinity
     for (const o of state.players) if (o.team !== p.team) space = Math.min(space, dist(o.pos, t.pos))
-    if (space < (careful ? 2 : 1.6)) continue
+    if (space < (careful ? 2 : 1.3)) continue
     if (passInterceptable(state, p.team, p.pos, t.pos, careful ? 0.15 : FORWARD_PASS_READ)) continue
     const score =
       progress * 0.12 +
@@ -325,7 +325,8 @@ export const PIVOT_PASS_ARRIVAL = 10.5
  * Forward passes into danger are allowed a little more risk than circulation passes: the opponent's
  * read delay assumed for them is longer.
  */
-export const FORWARD_PASS_READ = 0.3
+// (0.4, was 0.3: the user, 2026-12-07, a more direct AI that risks the ball forward.)
+export const FORWARD_PASS_READ = 0.4
 
 /**
  * Circulation pass: the most open nearby outfield teammate (sideways or back). Never the keeper: with

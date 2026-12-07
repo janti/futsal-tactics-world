@@ -75,6 +75,12 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       pivot sets it back when he has nothing better. Chip height (apex 2.3-4.8 m) left as decided; open
       question to the user. Limits: kick-off after a goal < 7.5 s (was 7, the idle human far away); the
       kick-in test skips the taker's speed during a free-kick run-up
+- [x] 7.7d (the user, 2026-12-07) More direct AI: riskier forward balls (`FORWARD_PASS_READ` 0.4, lane
+      0.75, space 1.3; no "careful" build-up in a match), progressive 0.74, wings patience 2.5 s, back
+      balls held off longer; 1v1 take-ons in the attacking half more often (chance 0.4-0.8, cover 2 m,
+      0.76). AI-vs-AI 24 min: take-ons 65 -> 115, forward 457 -> 466, back 342 -> 337 (back share still
+      ~35 %, the circulate fallback). Tests: stamina seed 5 -> 6 (outlier 8.4 min), the cards test allows
+      a later second sending-off. Next candidate if still passive: shots from mid range (option C)
 - [ ] 7.8 Flying goalkeeper (and the 1-2-1 profile)
 - [ ] 7.9 AI coach: substitutions, time-outs, tactics changes
 - [ ] 7.10 Tactical editor UI over the existing settings; teammate-run command

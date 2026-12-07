@@ -392,7 +392,7 @@ export const WINGS = {
   /** Closer to goal than this (m) nobody waits for it. */
   near: 15,
   /** In a match: seconds of possession after which the way through is taken as it comes. */
-  patience: 4,
+  patience: 2.5,
   /** Seconds after the second wing in which the 4-0 looks for its ways out first. */
   exit: 2.5,
 } as const

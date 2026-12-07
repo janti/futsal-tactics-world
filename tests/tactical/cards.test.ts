@@ -116,8 +116,9 @@ describe('cards', () => {
     expect(p.profile).not.toBe(original)
     expect(s.dismissed).toContain(original)
     expect(s.bench[0]).toHaveLength(8)
-    expect(s.shortHanded).toEqual([])
-    expect(onCourt(s, 0)).toBe(5)
+    // (Only this sending-off: another one may come later in the run.)
+    expect(s.shortHanded.filter((h) => h.playerId === 2)).toEqual([])
+    expect(onCourt(s, 0)).toBe(5 - s.shortHanded.filter((h) => h.team === 0).length)
     if (!conceded) expect(s.playingTime - start).toBeGreaterThanOrEqual(CARDS.reductionSeconds - 0.05)
   })
 
