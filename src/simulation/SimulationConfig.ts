@@ -244,8 +244,11 @@ export const KEEPER_SAFETY = {
  * shot, delays his reaction and makes such shots dangerous.
  */
 export const SCREEN = {
-  /** Shots from at least this far from the goal centre count as long range. */
-  longRange: 10,
+  /**
+   * Shots from at least this far from the goal centre count as long range (8 from 10, the user
+   * 2026-12-07: too many 8-10 m goals without a screen or a deflection).
+   */
+  longRange: 8,
   /** Shots where the goal mouth subtends less than this angle (radians) count as tight-angle. */
   tightAngle: 0.24,
   /** A player within this distance of the keeper's line of sight screens it. */
@@ -273,6 +276,27 @@ export const THROW = {
   releaseHeight: 1.3,
   /** Angular error (radians) from the throwing attribute (worst..best). */
   error: [0.09, 0.015] as const,
+} as const
+
+/**
+ * The computer's poke (the user, 2026-12-07: it gave the shielding carrier too much room): a defender
+ * at the ball stabs it away. Milder than a tackle (fewer fouls); a shielding carrier keeps it more often.
+ */
+export const POKE = {
+  /** Within this distance of the ball (m), not faster than `maxSpeed` (m/s). */
+  reach: 0.8,
+  maxSpeed: 4.5,
+  /** Chance to try at each decision (about 10 a second) while in reach. */
+  decide: 0.15,
+  /** Success before the attributes; with the body between him and the ball x shield (strength worst..best). */
+  base: 0.5,
+  shield: [0.7, 0.45] as const,
+  sole: 0.8,
+  /** Against a carrier running with the ball (speed over `[0]` m/s) the stab lands less often. */
+  dribble: [3, 0.55] as const,
+  /** Foul chance of a failed / successful poke (before the from-behind and skill factors). */
+  failedFoul: 0.05,
+  wonFoul: 0.015,
 } as const
 
 export const CONTROL = {

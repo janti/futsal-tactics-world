@@ -286,7 +286,8 @@ export function passInterceptable(
       // The human-controlled player reacts at once and turns and accelerates faster: give him a longer
       // reach and no read delay (otherwise the AI keeps passing straight to him).
       const human = o.id === state.controlledId
-      const reach = human ? HUMAN_READ.reach : 0.6
+      // (Sprinting at the ball he covers more: the AI keeps clear of him then, the user 2026-12-07.)
+      const reach = human ? HUMAN_READ.reach + (o.sprint ? HUMAN_READ.sprintReach : 0) : 0.6
       const reachAt = gap > reach ? addScaled(pt, normalize(sub(o.pos, pt)), reach) : o.pos
       const time = human
         ? estimateTimeToReach(o, reachAt) * HUMAN_READ.speedFactor + Math.min(read, HUMAN_READ.read)
@@ -305,7 +306,7 @@ function runningOut(t: PlayerState): boolean {
 }
 
 /** How the AI rates the human-controlled player when judging whether he can cut a pass out. */
-export const HUMAN_READ = { reach: 1.1, speedFactor: 0.72, read: 0 } as const
+export const HUMAN_READ = { reach: 1.1, sprintReach: 0.35, speedFactor: 0.72, read: 0 } as const
 
 /** The ball into the pivot's feet: lane needed (m clear of the line) and the opponents' read delay. */
 export const PIVOT_PASS_LANE = 1.2

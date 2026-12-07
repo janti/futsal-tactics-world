@@ -282,7 +282,11 @@ export function carrierBehaviour(
   let incoming = Infinity
   for (const o of state.players)
     if (o.team !== p.team && o.role !== 'GK')
-      incoming = Math.min(incoming, estimateTimeToReach(o, p.pos) * (o.id === state.controlledId ? 0.85 : 1))
+      // (The human sprinting at him counts as closer still: the ball goes before he arrives.)
+      incoming = Math.min(
+        incoming,
+        estimateTimeToReach(o, p.pos) * (o.id === state.controlledId ? (o.sprint ? 0.7 : 0.85) : 1),
+      )
   // Two opponents closing in (one pressing, another coming to take it from the other side): the
   // ball must go at once — shielding from one leaves it open to the second.
   let close = 0
@@ -352,7 +356,9 @@ export function carrierBehaviour(
 function depthTooEarly(state: MatchState, p: PlayerState, kind: CarrierOptionKind): boolean {
   if (!state.drill && (kind === 'direct' || kind === 'through' || kind === 'wallPass')) return false
   if (state.drill && kind === 'circulate') return p.aiHoldTimer < 3
-  if (!state.drill && kind === 'pivot') return pivotPass(state, p, PIVOT_PASS_LANE + 0.5) === null
+  // (The pivot whenever the ball into his feet is on: open lane, nobody can cut it out. The user,
+  // 2026-12-07: more direct, no needless circulation.)
+  if (!state.drill && kind === 'pivot') return false
   return DEPTH.has(kind)
 }
 
@@ -585,7 +591,7 @@ export function carrierOptions(
     if (pivot)
       out.push({
         kind: 'pivot',
-        utility: (base31 ? 0.82 : 0.76) + shotValue(state, p.team, pivot.pos, 1, 0) * 0.1,
+        utility: (base31 ? 0.86 : 0.82) + shotValue(state, p.team, pivot.pos, 1, 0) * 0.1,
         act: (x) => x.pass(p, sub(pivot.pos, p.pos), false, pivot),
       })
   }

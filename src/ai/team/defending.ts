@@ -94,6 +94,12 @@ export function carrierBackToGoal(state: MatchState, owner: PlayerState): boolea
 export function markingPosition(state: MatchState, p: PlayerState, pressing: (number | null)[]): Vec2 {
   const dir = state.teams[p.team].attackDir
   const ball = state.ball.pos
+  // The carrier drives at our goal and this man is in his way: he holds the line (no swapping men).
+  if (laneKeeper(state, p.team, pressing) === p.id) {
+    const owner = state.players[state.ball.ownerId!]!
+    const toGoal = normalize(sub({ x: 0, y: -dir * COURT.halfLength }, owner.pos))
+    return addScaled(owner.pos, toGoal, clamp(dist(p.pos, owner.pos), LANE_KEEP.near, LANE_KEEP.far))
+  }
   const role = defensiveRole(state, p)
   const anchor = diamondAnchor(role, dir, ball, state.teams[p.team].tactics)
   const man = markingAssignment(state, p.team, pressing).get(p.id)
@@ -445,6 +451,34 @@ export const PIVOT_MARK = { followFrom: 18, closeIn: 10, tight: 0.7, late: 2, ti
 /** Within this distance (m) of our goal a defender keeps the man (or the carrier) he has: no swapping. */
 export const NEAR_GOAL_MARKING = 12
 
+/**
+ * The carrier dribbling at our goal (the user, 2026-12-07: the fixo sometimes swapped men and left the
+ * straight line to goal open): within `within` m of goal, at least `drive` m/s towards it, the defender
+ * nearest him who stands in his way (goal-side, within `width` of the line) keeps it, `near`..`far` m in
+ * front of him, and is left out of the marking.
+ */
+export const LANE_KEEP = { within: 16, drive: 1, width: 1.8, near: 1.2, far: 3 } as const
+
+export function laneKeeper(state: MatchState, team: TeamId, pressing: (number | null)[]): number | null {
+  const b = state.ball
+  if (state.phase !== 'play' || b.ownerId === null || b.inHands) return null
+  const owner = state.players[b.ownerId]!
+  if (owner.team === team || owner.role === 'GK') return null
+  const ownGoal = { x: 0, y: -state.teams[team].attackDir * COURT.halfLength }
+  const d = dist(owner.pos, ownGoal)
+  if (d > LANE_KEEP.within) return null
+  const toGoal = normalize(sub(ownGoal, owner.pos))
+  if (owner.vel.x * toGoal.x + owner.vel.y * toGoal.y < LANE_KEEP.drive) return null
+  let best: PlayerState | null = null
+  for (const q of state.players) {
+    if (q.team !== team || q.role === 'GK' || q.offCourt || q.id === state.controlledId) continue
+    if (pressing.includes(q.id) || dist(q.pos, ownGoal) > d - 0.3) continue
+    if (dist(closestOnSegment(owner.pos, ownGoal, q.pos).point, q.pos) > LANE_KEEP.width) continue
+    if (!best || dist(q.pos, owner.pos) < dist(best.pos, owner.pos)) best = q
+  }
+  return best?.id ?? null
+}
+
 /** One-to-one marking assignment for a defending team: defender id -> opponent id. */
 export function markingAssignment(
   state: MatchState,
@@ -453,11 +487,13 @@ export function markingAssignment(
 ): Map<number, number> {
   const dir = state.teams[team].attackDir
   const ball = state.ball.pos
+  const keeper = laneKeeper(state, team, pressing)
   const defenders = state.players.filter(
     (d) =>
       d.team === team &&
       d.role !== 'GK' &&
       d.id !== state.controlledId &&
+      d.id !== keeper &&
       !pressing.includes(d.id) &&
       !d.offCourt,
   )

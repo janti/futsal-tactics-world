@@ -127,13 +127,13 @@ describe('human control', () => {
     for (const seed of [3, 4, 5, 6, 7, 8, 9, 10]) {
       const sim = newSim(seed)
       kickOff(sim)
-      // Scenario: controlled attacker on the ball 8 m out, outfield defenders far away.
+      // Scenario: controlled attacker on the ball 7 m out (8 m+ needs a screen), outfield defenders far away.
       const p = sim.player(sim.state.controlledId!)
-      p.pos = { x: 1.5, y: 12 }
+      p.pos = { x: 1.5, y: 13 }
       p.vel = { x: 0, y: 0 }
       p.facing = Math.PI / 2
       sim.state.ball.ownerId = p.id
-      sim.state.ball.pos = { x: 1.5, y: 12.4 }
+      sim.state.ball.pos = { x: 1.5, y: 13.4 }
       sim.state.ball.vel = { x: 0, y: 0 }
       for (const o of sim.state.players) if (o.team === 1 && o.role !== 'GK') o.pos = { x: o.pos.x, y: -12 }
       sim.step([{ type: 'Shoot', dir: { x: 1, y: 1 }, power: 0.3 }]) // quick low placed shot

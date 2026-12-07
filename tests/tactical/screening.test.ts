@@ -185,7 +185,7 @@ describe('keeper narrowing the angle on a free shooting chance', () => {
     for (let i = 0; i < 60; i++) sim.step()
     s.phase = 'play'
     s.restart = null
-    const from = { x: 0.5, y: 12 }
+    const from = { x: 0.5, y: 13 } // 7 m: from 8 m an unscreened shot is long range
     const sh = sim.player(4)
     const park = () => {
       for (const o of s.players) if (o.id !== 4 && o.role !== 'GK') o.pos = { x: o.id % 2 ? -9.5 : -9, y: -6 }

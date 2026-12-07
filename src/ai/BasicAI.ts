@@ -18,6 +18,7 @@ import { carrierBehaviour } from './player/carrier'
 import { goalkeeperBehaviour } from './player/goalkeeper'
 import { offBallDecision } from './player/offBall'
 import { restartBehaviour } from './restarts'
+import { maybePoke } from './player/poke'
 import { updateTeamPhases } from './team/phases'
 import { updateRotations } from './team/rotations'
 export * from './common'
@@ -99,6 +100,8 @@ export function updateAI(state: MatchState, actions: AIActions, rng: SeededRando
       carrierBehaviour(state, p, actions, rng, dt, decide)
       continue
     }
+    // At the opponents' carrier: stab the ball away now and then (the steering below goes on).
+    maybePoke(state, p, actions, rng, decide)
     // Ball-winner role changes take effect immediately so two players never chase together.
     const isWinner = chasers[p.team] === p.id || helpers[p.team] === p.id
     const staleChase = (p.aiState === 'chase' || p.aiState === 'press') !== isWinner

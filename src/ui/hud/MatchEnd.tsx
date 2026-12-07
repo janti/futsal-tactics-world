@@ -214,6 +214,7 @@ export function HalfTime() {
       <div className="pause-card end-card">
         <h2>{t('end.halfTime')}</h2>
         <MatchSummary result={halftime} />
+        <PlayerStatsView result={halftime} />
         <button className="primary" autoFocus data-testid="second-half" onClick={() => setHalftime(null)}>
           {t('end.secondHalf')}
         </button>

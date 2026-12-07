@@ -90,6 +90,7 @@ import {
   STAMINA,
   SUBSTITUTION,
   SHIFT,
+  POKE,
   TIRED,
   isRed,
   MARKED_PASS,
@@ -636,6 +637,57 @@ export class MatchSimulation implements AIActions {
     p.tackleStreak = p.tackleStreakTimer > 0 && owner === p.tackleStreakOn ? p.tackleStreak + 1 : 1
     p.tackleStreakOn = owner
     p.tackleStreakTimer = FOUL.repeatWindow
+  }
+
+  /**
+   * The computer's poke: a defender at the ball stabs it away from the carrier (it runs loose), less
+   * often when the carrier shields it with his body or the sole. Now and then a foul, mostly from behind.
+   */
+  poke(p: PlayerState): void {
+    const s = this.state
+    const b = s.ball
+    if (s.phase !== 'play' || p.tackleCooldown > 0 || p.touchCooldown > 0 || p.action === 'fall') return
+    if (b.ownerId === null || b.mode !== 'controlled' || b.inHands) return
+    const owner = this.player(b.ownerId)
+    if (owner.team === p.team || dist(p.pos, b.pos) > POKE.reach) return
+    p.tackleCooldown = PLAYER.tackleCooldown
+    const ta = p.profile.attributes
+    const oa = owner.profile.attributes
+    const ratio = (ta.tackling + 20) / (oa.ballControl * 0.6 + oa.strength * 0.2 + oa.balance * 0.2 + 20)
+    const toBall = sub(b.pos, owner.pos)
+    const toOpp = sub(p.pos, owner.pos)
+    const shielded = len(toBall) <= CONTROL.touchReach + 0.2 && toBall.x * toOpp.x + toBall.y * toOpp.y < 0
+    const chance = clamp(
+      POKE.base *
+        ratio *
+        (shielded ? attr(oa.strength, POKE.shield[0], POKE.shield[1]) : 1) *
+        (owner.sole ? POKE.sole : 1) *
+        (len(owner.vel) > POKE.dribble[0] ? POKE.dribble[1] : 1),
+      0.08,
+      0.75,
+    )
+    const success = this.rng.chance(chance)
+    this.emit({ type: 'Tackle', tick: s.tick, playerId: p.id, success })
+    const foul =
+      (success ? POKE.wonFoul : POKE.failedFoul) *
+      (1 + (FOUL.fromBehind - 1) * this.behindness(p, owner)) *
+      attr(ta.tackling, FOUL.skill[0], FOUL.skill[1])
+    if (this.tryFoul(p, owner, foul)) return
+    if (!success) {
+      p.touchCooldown = 0.3
+      return
+    }
+    // Stabbed loose, away from the carrier.
+    owner.touchCooldown = 0.45
+    const away = normalize(sub(b.pos, p.pos))
+    b.ownerId = null
+    b.mode = 'free'
+    b.vel = fromAngle(Math.atan2(away.y, away.x) + this.rng.range(-0.6, 0.6), this.rng.range(2.5, 4.5))
+    b.lastTouchId = p.id
+    b.lastTouchTeam = p.team
+    b.intendedReceiverId = null
+    p.touchCooldown = 0.15
+    this.emit({ type: 'BallIntercepted', tick: s.tick, playerId: p.id, team: p.team })
   }
 
   private kick(p: PlayerState, vel: Vec2, vz: number, spin: number, action: 'pass' | 'shot'): void {
@@ -2957,7 +3009,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
 
 // ------------------------------------------------------------------ shot context
 
-/** Shot from 10 m or more, or from a tight angle (the goal mouth looks narrow from the shooter). */
+/** Shot from `SCREEN.longRange` (8 m) or more, or from a tight angle (the goal mouth looks narrow from the shooter). */
 export function isLongRangeShot(pos: Vec2, attackDir: 1 | -1): boolean {
   const goalY = attackDir * COURT.halfLength
   if (Math.hypot(pos.x, goalY - pos.y) >= SCREEN.longRange) return true

@@ -30,6 +30,8 @@ export interface AIActions {
   lobShot(p: PlayerState, target: Vec2, apex: number): void
   /** Goalkeeper throw in an arc from the hands to a teammate (over the opponents). */
   lobThrow(p: PlayerState, receiver: PlayerState, apex: number): void
+  /** Stab the ball away from the carrier when at it (`POKE`); optional for test doubles. */
+  poke?(p: PlayerState): void
   /** AI-layer events (rotations) into the match event stream; optional for test doubles. */
   emitEvent?(e: MatchEvent): void
 }

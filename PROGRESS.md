@@ -52,6 +52,12 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       (`SUBSTITUTION.tiredWait` 2.5 s, `RestartInfo.wait`). Player statistics (`state.playerStats` per
       person, `src/app/playerRating.ts`): +/-, goals, assists, passes, pass %, shots, time, rating with one
       decimal, behind a button on the full-time screen
+- [x] 7.6f (the user, 2026-12-07) Stats at half-time too. AI pokes the ball off a carrier (`POKE`,
+      `src/ai/player/poke.ts`; shielding and the sole cut the chance, decide 0.15 so 1v1 dribbles still
+      beat him). A lane keeper stays between a driving carrier and the goal (`LANE_KEEP`). Long range from
+      8 m (was 10). Safer passes against a sprinting human (`HUMAN_READ.sprintReach`); the pivot ball
+      whenever its lane is open. Tests: close shots moved from 8 to 7 m, held defending scenarios without
+      tackles, stats test seed 6 -> 7 (a sending-off); no limit changed
 - [ ] 7.7 Time-outs
 - [ ] 7.8 Flying goalkeeper (and the 1-2-1 profile)
 - [ ] 7.9 AI coach: substitutions, time-outs, tactics changes

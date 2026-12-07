@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Aggressive, more direct AI
+
+- Half-time shows the player statistics. The AI pokes the ball off a carrier; shielding still works.
+- The last defender stays in a driving carrier's lane to goal; unscreened shots from 8 m+ rarely score.
+- Safer AI passes when the human presses at a sprint; the open pivot is found first.
+
 ### Player statistics, substitutions with the ball
 
 - Full time: player statistics behind a button (time, goals and assists, passes and pass %, shots, +/-,
