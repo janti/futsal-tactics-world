@@ -30,14 +30,14 @@ export type PressingHeight = 'low' | 'mid' | 'high'
 /**
  * Set-piece routines (two basic ones per restart, from futsal coaching material):
  * - corner `triangle`: short man, pivot from the back post out to the front of the area, deep man;
- *   `volley`: a screen on the defender at the top of the gate, a runner from the back post out to the
- *   top of the area for a lofted ball struck first time.
+ *   `mask`: a screen in front of the keeper, the short man as a decoy, the shooter coming to the edge of
+ *   the area for a firm ball along the floor struck first time (no chips at corners).
  * - kick-in (attacking half) `short`: as the triangle; `screen`: a screen frees the runner inside.
  * - free kick (up to 16 m from goal, not shot directly) `square`: a square ball beside the ball struck
  *   first time; `backPost`: a screen and a runner to the back post.
  * `auto`: the team varies them.
  */
-export type CornerRoutine = 'triangle' | 'volley'
+export type CornerRoutine = 'triangle' | 'mask'
 export type KickInRoutine = 'short' | 'screen'
 export type FreeKickRoutine = 'square' | 'backPost'
 export type SetPieceRoutineId = CornerRoutine | KickInRoutine | FreeKickRoutine
@@ -48,7 +48,7 @@ export interface SetPieceChoice {
   freeKick: FreeKickRoutine | 'auto'
 }
 export const SET_PIECE_ROUTINES = {
-  corner: ['triangle', 'volley'],
+  corner: ['triangle', 'mask'],
   kickIn: ['short', 'screen'],
   freeKick: ['square', 'backPost'],
 } as const satisfies Record<SetPieceKind, readonly SetPieceRoutineId[]>

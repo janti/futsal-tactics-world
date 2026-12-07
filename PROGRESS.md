@@ -69,6 +69,12 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       for corners, kick-ins and free kicks, in the tactics and the Lab (`setPieces`, `SET_PIECE_SCENARIOS`);
       run-up before penalties and direct free kicks (`RUN_UP`). Corners still score nothing in the Lab
       measurement (0/40): the next balance candidate
+- [x] 7.7c (the user, 2026-12-07) Corner `volley` (a chip to the middle) replaced by `mask` (screen on the
+      keeper, firm ball along the floor to the edge of the area); lofted routine balls only at free kicks.
+      AI build-up: a firm ball into the pivot (`PIVOT_PASS_ARRIVAL` 10.5) whenever the lane is open, the
+      pivot sets it back when he has nothing better. Chip height (apex 2.3-4.8 m) left as decided; open
+      question to the user. Limits: kick-off after a goal < 7.5 s (was 7, the idle human far away); the
+      kick-in test skips the taker's speed during a free-kick run-up
 - [ ] 7.8 Flying goalkeeper (and the 1-2-1 profile)
 - [ ] 7.9 AI coach: substitutions, time-outs, tactics changes
 - [ ] 7.10 Tactical editor UI over the existing settings; teammate-run command

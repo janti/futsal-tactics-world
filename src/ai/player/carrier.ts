@@ -40,6 +40,7 @@ import {
   bestPassOption,
   passInterceptable,
   pivotPass,
+  PIVOT_PASS_ARRIVAL,
   PIVOT_PASS_LANE,
 } from '../passing'
 
@@ -329,6 +330,16 @@ export function carrierBehaviour(
         utility: 0.79,
         act: (x) => x.pass(p, sub(set.pos, p.pos), false, set),
       })
+  } else if (!state.drill && p.aiHoldTimer > 0.5 && isPivotOnBall(state, p)) {
+    // The pivot on the ball with no way to a scoring position (nothing better scored) plays it back
+    // to a free man and the move starts again (the user, 2026-12-07: pivot ball, then back).
+    const set = setBackPass(state, p)
+    if (set)
+      options.push({
+        kind: 'setBack',
+        utility: 0.79,
+        act: (x) => x.pass(p, sub(set.pos, p.pos), false, set),
+      })
   }
   // (Lab drill: the 4-0 shows one of its ways out now.)
   if (exitPending(state, p))
@@ -385,6 +396,16 @@ const TURNING: ReadonlySet<CarrierOptionKind> = new Set<CarrierOptionKind>([
   'thirdMan',
   'wingLift',
 ])
+
+/** The carrier is the pivot: in the attacking half, at least 2 m ahead of every outfield teammate. */
+function isPivotOnBall(state: MatchState, p: PlayerState): boolean {
+  const dir = state.teams[p.team].attackDir
+  if (p.pos.y * dir < 3) return false
+  return !state.players.some(
+    (t) =>
+      t.team === p.team && t.id !== p.id && t.role !== 'GK' && !t.offCourt && (p.pos.y - t.pos.y) * dir < 2,
+  )
+}
 
 /**
  * The ball back or to a side for a carrier with a man on his back: the freest outfield teammate not
@@ -592,7 +613,7 @@ export function carrierOptions(
       out.push({
         kind: 'pivot',
         utility: (base31 ? 0.86 : 0.82) + shotValue(state, p.team, pivot.pos, 1, 0) * 0.1,
-        act: (x) => x.pass(p, sub(pivot.pos, p.pos), false, pivot),
+        act: (x) => x.pass(p, sub(pivot.pos, p.pos), false, pivot, undefined, PIVOT_PASS_ARRIVAL),
       })
   }
 

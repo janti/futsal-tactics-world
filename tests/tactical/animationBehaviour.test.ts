@@ -186,7 +186,8 @@ describe('after a goal', () => {
       // Celebration 3 s + kick-off delay 1.4 s is the minimum; players hurrying back add a little
       // (the alas line up deeper at the kick-off; the idle human player here is only walked back
       // automatically after a short grace period, from wherever he was when the goal went in).
-      expect((s.tick - goalTick) / TICK_RATE).toBeLessThan(7)
+      // (7.5: with the more direct AI the idle human can be caught at the far end; 2026-12-07.)
+      expect((s.tick - goalTick) / TICK_RATE).toBeLessThan(7.5)
       measured++
     }
     expect(measured).toBeGreaterThan(0)

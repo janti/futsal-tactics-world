@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Corner mask and a more direct build-up
+
+- The corner volley (a chip to the middle) is now "mask": a screen on the keeper and a firm low ball to the shooter.
+- The AI plays a firm ball into the pivot whenever the lane is open; the pivot sets it back when he has nothing on.
+
 ### Set-piece routines and run-up
 
 - Two routines each for corners, kick-ins and free kicks, chosen in the tactics menu and in the Tactical Lab.

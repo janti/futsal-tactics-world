@@ -76,7 +76,7 @@ export const en = {
   'setup.setPiece.freeKick': 'Free kicks',
   'setup.routine.auto': 'Varied',
   'setup.routine.triangle': 'Triangle',
-  'setup.routine.volley': 'Volley',
+  'setup.routine.mask': 'Mask',
   'setup.routine.short': 'Short man',
   'setup.routine.screen': 'Screen',
   'setup.routine.square': 'Square ball',
@@ -553,9 +553,9 @@ export const en = {
   'scenario.cornerTriangle': 'Corner: triangle',
   'scenario.cornerTriangle.desc':
     'Short man comes to the ball, the pivot leaves the back post for the front of the area, the deep man waits for the ball back.',
-  'scenario.cornerVolley': 'Corner: volley',
-  'scenario.cornerVolley.desc':
-    'A screen on the defender at the top of the gate; the runner comes out from the back post to the top of the area for a lofted ball and strikes it first time.',
+  'scenario.cornerMask': 'Corner: mask',
+  'scenario.cornerMask.desc':
+    'A teammate screens the keeper, the short man comes to the ball as a decoy, the shooter comes to the edge of the area for a firm ball along the floor and strikes it first time.',
   'scenario.kickInShort': 'Kick-in: short man',
   'scenario.kickInShort.desc':
     'Short man comes towards the ball to strike it first time; the pivot comes out from the back post.',

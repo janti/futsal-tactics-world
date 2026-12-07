@@ -191,7 +191,8 @@ export function pivotPass(state: MatchState, p: PlayerState, minLane = PIVOT_PAS
   }
   // Only into his feet when it is really on (else the rotation goes on until it is).
   if (lane < minLane) return null
-  if (passInterceptable(state, p.team, p.pos, pivot.pos, PIVOT_PASS_READ, behind)) return null
+  if (passInterceptable(state, p.team, p.pos, pivot.pos, PIVOT_PASS_READ, behind, PIVOT_PASS_ARRIVAL))
+    return null
   return pivot
 }
 
@@ -263,10 +264,12 @@ export function passInterceptable(
   to: Vec2,
   read = 0.12,
   ignore?: (o: PlayerState) => boolean,
+  /** The ball's speed on arrival (default: a normal pass; a firm ball into the pivot is harder). */
+  arrival: number = PASS.arrivalSpeed,
 ): boolean {
   const d = dist(from, to)
   if (d < 1) return false
-  const speed = clamp(rollingLaunchSpeed(d, PASS.arrivalSpeed), PASS.minSpeed, PASS.maxSpeed)
+  const speed = clamp(rollingLaunchSpeed(d, arrival), PASS.minSpeed, PASS.maxSpeed)
   const dirV = normalize(sub(to, from))
   let v = speed
   let travelled = 0
@@ -311,6 +314,12 @@ export const HUMAN_READ = { reach: 1.1, sprintReach: 0.35, speedFactor: 0.72, re
 /** The ball into the pivot's feet: lane needed (m clear of the line) and the opponents' read delay. */
 export const PIVOT_PASS_LANE = 1.2
 export const PIVOT_PASS_READ = 0.12
+/**
+ * The ball into the pivot is played firmly (arriving at this speed, m/s; still a clean first touch):
+ * a normal-paced ball through the middle was judged cut out nearly every time and the build-up went
+ * round and round in its own half (the user, 2026-12-07).
+ */
+export const PIVOT_PASS_ARRIVAL = 10.5
 
 /**
  * Forward passes into danger are allowed a little more risk than circulation passes: the opponent's

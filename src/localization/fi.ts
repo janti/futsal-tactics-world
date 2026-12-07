@@ -78,7 +78,7 @@ export const fi: Record<keyof typeof en, string> = {
   'setup.setPiece.freeKick': 'Vaparit',
   'setup.routine.auto': 'Vaihteleva',
   'setup.routine.triangle': 'Kolmio',
-  'setup.routine.volley': 'Volley',
+  'setup.routine.mask': 'Maski',
   'setup.routine.short': 'Lyhyt pelaaja',
   'setup.routine.screen': 'Blokki',
   'setup.routine.square': 'Sivusyöttö',
@@ -559,9 +559,9 @@ export const fi: Record<keyof typeof en, string> = {
   'scenario.cornerTriangle': 'Kulma: kolmio',
   'scenario.cornerTriangle.desc':
     'Lyhyt pelaaja tulee pallolle, pivot nousee takatolpalta rangaistusalueen eteen, takapelaaja odottaa palautusta.',
-  'scenario.cornerVolley': 'Kulma: volley',
-  'scenario.cornerVolley.desc':
-    'Blokki portin ylemmälle puolustajalle; juoksija tulee takatolpalta rangaistusalueen kärkeen nostetulle pallolle ja vetää suoraan.',
+  'scenario.cornerMask': 'Kulma: maski',
+  'scenario.cornerMask.desc':
+    'Pelikaveri maskaa maalivahdin, lyhyt pelaaja tulee pallolle harhautuksena, laukoja tulee rangaistusalueen rajalle kovalle maasyötölle ja vetää suoraan.',
   'scenario.kickInShort': 'Sivuraja: lyhyt pelaaja',
   'scenario.kickInShort.desc': 'Lyhyt pelaaja tulee pallolle ja vetää suoraan; pivot nousee takatolpalta.',
   'scenario.kickInScreen': 'Sivuraja: blokki',

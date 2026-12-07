@@ -46,7 +46,7 @@ export type ScenarioId =
   | 'isolation'
   | 'wingLift'
   | 'cornerTriangle'
-  | 'cornerVolley'
+  | 'cornerMask'
   | 'kickInShort'
   | 'kickInScreen'
   | 'freeKickSquare'
@@ -120,7 +120,7 @@ const FREE_KICK_DEF = { FIXO: s(-1, 3), ALA_L: s(-3, 6), ALA_R: s(4, 7.5), PIVOT
 
 export const SCENARIOS: Record<ScenarioId, Scenario> = {
   cornerTriangle: setPiece('cornerTriangle', 'corner', 'triangle', s(9.85, 0.15), CORNER_ATT, CORNER_DEF),
-  cornerVolley: setPiece('cornerVolley', 'corner', 'volley', s(9.85, 0.15), CORNER_ATT, CORNER_DEF),
+  cornerMask: setPiece('cornerMask', 'corner', 'mask', s(9.85, 0.15), CORNER_ATT, CORNER_DEF),
   kickInShort: setPiece('kickInShort', 'kickIn', 'short', s(10, 9), KICK_IN_ATT, KICK_IN_DEF),
   kickInScreen: setPiece('kickInScreen', 'kickIn', 'screen', s(10, 9), KICK_IN_ATT, KICK_IN_DEF),
   freeKickSquare: setPiece('freeKickSquare', 'freeKick', 'square', s(4, 12), FREE_KICK_ATT, FREE_KICK_DEF),
@@ -480,7 +480,7 @@ export const LIBRARY_SCENARIOS: readonly ScenarioId[] = [
 /** Set-piece routines (kick-in, corner, free kick), the same ones the teams play in matches. */
 export const SET_PIECE_SCENARIOS: readonly ScenarioId[] = [
   'cornerTriangle',
-  'cornerVolley',
+  'cornerMask',
   'kickInShort',
   'kickInScreen',
   'freeKickSquare',

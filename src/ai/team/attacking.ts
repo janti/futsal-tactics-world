@@ -96,13 +96,14 @@ function routineSlots(
   halfway: Vec2,
 ): RoutineSlot[] {
   switch (routine) {
-    case 'volley':
-      // Corner: a screen on the defender at the top of the gate; the runner from the back post out to
-      // the top of the area for a lofted ball he strikes first time; the deep man for the second ball.
+    case 'mask':
+      // Corner: a screen in front of the keeper (the mask), the short man coming to the ball as a
+      // decoy, the shooter from deep to the edge of the area, outside the gate, for a firm ball along
+      // the floor struck first time.
       return [
-        { role: 'runner', start: g(-2.0, 1.5), at: 0.8, to: g(-0.5, 7.5) },
-        { role: 'screen', start: g(2.0, 6.5), at: 0.4, to: g(3.3, 4.0) },
-        { role: 'deep', start: g(-1.5, 11), at: 1.3, to: g(0, 10.5) },
+        { role: 'runner', start: g(-1.0, 12.5), at: 0.9, to: g(3.5, 10.5) },
+        { role: 'screen', start: g(-1.5, 2.0), at: 0.6, to: g(0.4, 2.0) },
+        { role: 'short', start: at(5.5, 4.5), at: 0.5, to: at(2.6, 1.8) },
       ]
     case 'backPost':
       return [

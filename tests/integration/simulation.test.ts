@@ -449,7 +449,8 @@ describe('kick-ins and set pieces', () => {
           expect(Math.hypot(sim.state.ball.pos.x - r.spot.x, sim.state.ball.pos.y - r.spot.y)).toBeLessThan(
             1e-9,
           )
-          expect(Math.hypot(taker.vel.x, taker.vel.y)).toBeLessThan(2)
+          // (A direct free kick's run-up moves the taker on purpose.)
+          if (!r.runUp) expect(Math.hypot(taker.vel.x, taker.vel.y)).toBeLessThan(2)
           readyTicks++
         } else {
           maxReady = Math.max(maxReady, readyTicks)

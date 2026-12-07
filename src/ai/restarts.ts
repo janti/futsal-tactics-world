@@ -64,10 +64,10 @@ export function restartBehaviour(
       // out, then the deep man; the screen is not played).
       const routine = setPieceRoutine(state, p.team)
       let shooter: PlayerState | null = null
-      // The runner at a corner or free kick gets a lofted ball over the defenders (the gate, the men in
-      // front of the ball): only the room round him counts, not the lane.
+      // The runner at a free kick gets a lofted ball over the men in front of the ball to the back post:
+      // only the room round him counts, not the lane. (Not at corners: no chips into the middle there.)
       const lofted = (q: { id: number } | undefined) =>
-        r.type !== 'kickIn' && !!q && routine?.find((rr) => rr.id === q.id)?.role === 'runner'
+        r.type === 'freeKick' && !!q && routine?.find((rr) => rr.id === q.id)?.role === 'runner'
       if (routine && r.readyTimer > 1.1) {
         let bestS = -Infinity
         for (const rr of routine) {
