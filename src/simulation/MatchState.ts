@@ -319,7 +319,7 @@ export interface TeamState {
   tactics: TeamTactics
 }
 
-export type PressTriggerKind = 'backPass' | 'backToGoal' | 'poorTouch' | 'touchline'
+export type PressTriggerKind = 'backPass' | 'backToGoal' | 'poorTouch' | 'touchline' | 'substitution'
 
 export interface PressTrigger {
   kind: PressTriggerKind

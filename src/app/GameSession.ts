@@ -702,10 +702,11 @@ export class GameSession {
       phase: s.phase,
       restartType: s.restart?.kick ?? (s.restart?.direct ? 'directFreeKick' : (s.restart?.type ?? null)),
       fouls: [s.accumulatedFouls[0], s.accumulatedFouls[1]],
-      shortHanded: [0, 1].map((t) => s.shortHanded.find((h) => h.team === t)?.remaining ?? null) as [
-        number | null,
-        number | null,
-      ],
+      // (Shown in official time, like the match clock.)
+      shortHanded: [0, 1].map((t) => {
+        const h = s.shortHanded.find((x) => x.team === t)
+        return h ? officialTime(h.remaining, s.rules.halfLength) : null
+      }) as [number | null, number | null],
       score: [s.score[0], s.score[1]],
       controlledName: c ? [c.profile.firstName, c.profile.lastName].filter(Boolean).join(' ') : null,
       controlledNumber: c ? c.profile.shirtNumber : null,

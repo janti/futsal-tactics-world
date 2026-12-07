@@ -7,6 +7,8 @@
  * - `backToGoal`: a carrier who has just received facing his own goal.
  * - `poorTouch`: the ball has got away from an opponent (a heavy touch): nobody has it.
  * - `touchline`: the carrier by the touch line — the line is an extra defender, he is trapped there.
+ * - `substitution`: the ball is in play and one of theirs is running off to be replaced (their keeper
+ *   on the ball too): they are a man short for a moment, so the press goes in at any height.
  * The pressing height decides how far up the court the team reacts (a low block only near its own
  * goal). A jump lasts `PRESS_TRIGGER.duration`.
  */
@@ -56,9 +58,14 @@ function detectCue(
   team: TeamId,
 ): { kind: PressTriggerKind; targetId: number | null } | null {
   const ball = state.ball
+  const opp: TeamId = team === 0 ? 1 : 0
+  // A man of theirs going off in play: press at once, wherever the ball is (the user, 2026-12-07).
+  if (state.players.some((p) => p.team === opp && p.leaving !== null && !p.sentOff)) {
+    const o = ball.ownerId !== null ? state.players[ball.ownerId]! : null
+    return { kind: 'substitution', targetId: o && o.team === opp && o.role !== 'GK' ? o.id : null }
+  }
   const ownGoal = { x: 0, y: -state.teams[team].attackDir * COURT.halfLength }
   if (dist(ball.pos, ownGoal) > PRESS_TRIGGER.reach[state.teams[team].tactics.pressing]) return null
-  const opp: TeamId = team === 0 ? 1 : 0
   const oppDir = state.teams[opp].attackDir
   const owner = ball.ownerId !== null ? state.players[ball.ownerId]! : null
   // A ball travelling back towards their own goal, to a teammate deeper than where it came from.

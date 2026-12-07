@@ -214,3 +214,34 @@ describe('substitutions at a stoppage', () => {
     expect(outfield(sim).every((p) => p.stamina > 0.9 && p.shift > 0.9)).toBe(true)
   })
 })
+
+describe('substitution with the ball in play', () => {
+  it('the man going off runs; the opponents press at once; at a stoppage he jogs', () => {
+    const sim = new MatchSimulation({
+      seed: 4,
+      home: TEAM_LIBRARY[0]!,
+      away: TEAM_LIBRARY[1]!,
+      humanTeam: null,
+    })
+    const s = sim.state
+    for (let i = 0; i < 60 * 30 && !(s.phase === 'play' && s.possessionTeam === 0); i++) sim.step()
+    expect(s.phase).toBe('play')
+    const out = s.players.find((p) => p.team === 0 && p.role !== 'GK' && p.id !== s.ball.ownerId)!
+    const inProfileId = s.bench[0].find((b) => b.profile.position !== 'GK')!.profile.id
+    sim.step([{ type: 'Substitute', team: 0, outId: out.id, inProfileId }])
+    sim.step()
+    expect(out.leaving).toBe(inProfileId)
+    let live = 0
+    let pressed = 0
+    for (let i = 0; i < 60 * 3 && out.leaving !== null; i++) {
+      expect(out.sprint).toBe(s.phase === 'play')
+      if (s.phase === 'play' && s.possessionTeam === 0) {
+        live++
+        if (s.pressTrigger[1]?.kind === 'substitution') pressed++
+      }
+      sim.step()
+    }
+    expect(live).toBeGreaterThan(0)
+    expect(pressed).toBeGreaterThan(live * 0.9)
+  })
+})

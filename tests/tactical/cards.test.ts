@@ -5,6 +5,7 @@ import type { Vec2 } from '../../src/core/math/vec2'
 import { CARDS, COURT } from '../../src/simulation/SimulationConfig'
 import type { MatchEvent } from '../../src/simulation/Events'
 import { onCourt } from '../../src/simulation/MatchState'
+import { OFFICIAL_HALF } from '../../src/simulation/MatchRules'
 
 /**
  * Team 1's carrier (id 7, attacking -y, towards team 0's goal at y = -20) at `at`; team 0's defender
@@ -62,7 +63,10 @@ describe('cards', () => {
     expect(p.sentOff).toBe(true)
     expect(Math.abs(p.pos.x)).toBeGreaterThan(COURT.halfWidth + 1)
     expect(onCourt(s, 0)).toBe(4)
-    expect(s.shortHanded).toEqual([{ team: 0, playerId: 2, remaining: CARDS.reductionSeconds }])
+    // Two official minutes, scaled to the half length played (the user, 2026-12-07).
+    const remaining = (CARDS.reductionSeconds * s.rules.halfLength) / OFFICIAL_HALF
+    expect(remaining).toBeLessThan(CARDS.reductionSeconds)
+    expect(s.shortHanded).toEqual([{ team: 0, playerId: 2, remaining }])
     expect(s.stats[0].redCards).toBe(1)
   })
 

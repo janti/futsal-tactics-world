@@ -100,6 +100,10 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       Walk-off pace adapts so the far corner is off in time. Tests: one man >= 4 m behind the ball (was
       behind y 3), side-on 0.38 -> 0.36, the rotation test skips the tick control passes to a runner,
       the spin is its own decision kind `spin`
+- [x] 7.7h (the user, 2026-12-07) Substitution with the ball in play (keeper on the ball too): the man
+      going off sprints, the opponents get a `substitution` press trigger at any height; at a stoppage
+      unchanged (jog, no trigger). The 2-minute sending-off is two official minutes, scaled to the half
+      length (HUD in official time)
 - [ ] 7.8 Flying goalkeeper (and the 1-2-1 profile)
 - [ ] 7.9 AI coach: substitutions, time-outs, tactics changes
 - [ ] 7.10 Tactical editor UI over the existing settings; teammate-run command

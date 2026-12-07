@@ -1896,7 +1896,10 @@ export class MatchSimulation implements AIActions {
       s.ball.ownerId = null
       s.ball.inHands = false
     }
-    s.shortHanded.push({ team: p.team, playerId: p.id, remaining: CARDS.reductionSeconds })
+    // Two official minutes, scaled to the half length played (2 min of a 20-min half; the user, 2026-12-07).
+    const remaining =
+      CARDS.reductionSeconds * (s.rules.halfLength > 0 ? s.rules.halfLength / OFFICIAL_HALF : 1)
+    s.shortHanded.push({ team: p.team, playerId: p.id, remaining })
     this.parkSentOff()
     if (s.controlledId === p.id) {
       const next = s.players
@@ -2125,7 +2128,8 @@ export class MatchSimulation implements AIActions {
         continue
       }
       p.moveIntent = normalize(to)
-      p.sprint = false
+      // With the ball in play (the clock running) he runs off; at a stoppage he jogs (the user, 2026-12-07).
+      p.sprint = s.phase === 'play'
       p.sole = false
       p.faceTarget = null
     }
