@@ -7,6 +7,7 @@
 - Half-time shows the player statistics. The AI pokes the ball off a carrier; shielding still works.
 - The last defender stays in a driving carrier's lane to goal; unscreened shots from 8 m+ rarely score.
 - Safer AI passes when the human presses at a sprint; the open pivot is found first.
+- Substitutions can be ordered and made while the opponents celebrate a goal.
 
 ### Player statistics, substitutions with the ball
 

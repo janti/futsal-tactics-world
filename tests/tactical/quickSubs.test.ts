@@ -69,6 +69,17 @@ describe('substitutions at a stoppage', () => {
     expect(quickSubOffer(s, 0)).toBeNull()
   })
 
+  it('is offered while the opponents celebrate a goal against the team, not after its own goal', () => {
+    const sim = kickInMatch()
+    const s = sim.state
+    s.phase = 'goal'
+    s.restart = null
+    s.ball.ownerId = null
+    s.goals.push({ team: 1, scorerId: null, assistId: null, ownGoal: false } as (typeof s.goals)[number])
+    expect(quickSubOffer(s, 0)!.line).toHaveLength(4)
+    expect(quickSubOffer(s, 1)).toBeNull()
+  })
+
   it('stays open while the taker is at the ball (the four seconds): he takes the kick and goes off after it', () => {
     const sim = kickInMatch()
     const s = sim.state

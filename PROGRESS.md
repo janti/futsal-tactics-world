@@ -58,6 +58,8 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       8 m (was 10). Safer passes against a sprinting human (`HUMAN_READ.sprintReach`); the pivot ball
       whenever its lane is open. Tests: close shots moved from 8 to 7 m, held defending scenarios without
       tackles, stats test seed 6 -> 7 (a sending-off); no limit changed
+- [x] 7.6g (the user, 2026-12-07) Substitutions offered and made while the opponents celebrate a goal
+      against the team (`ownBallStoppage` in the goal phase)
 - [ ] 7.7 Time-outs
 - [ ] 7.8 Flying goalkeeper (and the 1-2-1 profile)
 - [ ] 7.9 AI coach: substitutions, time-outs, tactics changes
