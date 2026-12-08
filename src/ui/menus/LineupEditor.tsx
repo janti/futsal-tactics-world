@@ -27,8 +27,7 @@ export function LineupEditor({
   const t = useT()
   const label = (p: LineupPlayer) => `${p.number} ${p.name} · ${t(`role.${p.position}`)}`
   return (
-    <details className="lineup-panel" data-testid={testId}>
-      <summary>{t('lineup.title')}</summary>
+    <div className="lineup-panel" data-testid={testId}>
       <p className="setup-hint">{t('lineup.hint')}</p>
       <div className="setup-row">
         <span className="setup-label">{t('lineup.count')}</span>
@@ -80,6 +79,6 @@ export function LineupEditor({
           ))}
         </tbody>
       </table>
-    </details>
+    </div>
   )
 }

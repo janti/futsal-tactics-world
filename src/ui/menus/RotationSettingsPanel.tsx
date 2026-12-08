@@ -51,45 +51,47 @@ export function RotationSettingsPanel(props: {
   const keys = advanced ? STYLE_KEYS : BASIC
   return (
     <div className="rotation-settings" data-testid={props.testId}>
-      <div className="setup-row">
-        <span className="setup-label">{t('rot.preset')}</span>
-        <select
-          data-testid={`${props.testId}-preset`}
-          value={v.preset ?? ''}
-          onChange={(e) => pickPreset(e.target.value)}
-        >
-          <option value="">{t('rot.custom')}</option>
-          {PRESET_IDS.map((id) => (
-            <option key={id} value={id}>
-              {t(tk(`rot.preset.${id}`))}
-            </option>
-          ))}
-        </select>
-      </div>
-      {keys.map((key) => (
-        <label key={key} className="rotation-slider" title={t(tk(`rot.style.${key}.desc`))}>
-          <span>{t(tk(`rot.style.${key}`))}</span>
+      <div className="rotation-main">
+        <div className="setup-row">
+          <span className="setup-label">{t('rot.preset')}</span>
+          <select
+            data-testid={`${props.testId}-preset`}
+            value={v.preset ?? ''}
+            onChange={(e) => pickPreset(e.target.value)}
+          >
+            <option value="">{t('rot.custom')}</option>
+            {PRESET_IDS.map((id) => (
+              <option key={id} value={id}>
+                {t(tk(`rot.preset.${id}`))}
+              </option>
+            ))}
+          </select>
+        </div>
+        {keys.map((key) => (
+          <label key={key} className="rotation-slider" title={t(tk(`rot.style.${key}.desc`))}>
+            <span>{t(tk(`rot.style.${key}`))}</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              data-testid={`${props.testId}-${key}`}
+              value={v.style[key]}
+              onChange={(e) => setStyle(key, Number(e.target.value))}
+            />
+            <span className="rotation-value">{v.style[key]}</span>
+          </label>
+        ))}
+        <label className="setup-check">
           <input
-            type="range"
-            min={0}
-            max={100}
-            step={5}
-            data-testid={`${props.testId}-${key}`}
-            value={v.style[key]}
-            onChange={(e) => setStyle(key, Number(e.target.value))}
+            type="checkbox"
+            data-testid={`${props.testId}-advanced`}
+            checked={advanced}
+            onChange={(e) => setAdvanced(e.target.checked)}
           />
-          <span className="rotation-value">{v.style[key]}</span>
+          <span>{t('rot.advanced')}</span>
         </label>
-      ))}
-      <label className="setup-check">
-        <input
-          type="checkbox"
-          data-testid={`${props.testId}-advanced`}
-          checked={advanced}
-          onChange={(e) => setAdvanced(e.target.checked)}
-        />
-        <span>{t('rot.advanced')}</span>
-      </label>
+      </div>
       {advanced && (
         <div className="rotation-priorities">
           <span className="setup-label">{t('rot.priorities')}</span>

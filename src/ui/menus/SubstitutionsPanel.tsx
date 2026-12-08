@@ -12,21 +12,11 @@ export function SubstitutionsPanel() {
   const t = useT()
   const squad = useUi((s) => s.squad)
   const request = useUi((s) => s.requestSubstitution)
-  const lineup = useUi((s) => s.quickMatch.lineup)
-  const setQuickMatch = useUi((s) => s.setQuickMatch)
   const [out, setOut] = useState<number | null>(null)
   if (!squad) return null
-  // The line-up editor needs every outfield player (hidden after a sending-off; the saved line-up stays).
-  const players = [
-    ...squad.court.map((p) => ({ profileId: p.profileId, number: p.number, name: p.name, position: p.role })),
-    ...squad.bench,
-  ]
-  const known = new Set(players.map((p) => p.profileId))
-  const editable = lineup.lines.every((l) => l.every((id) => known.has(id)))
   return (
     <>
-      <details className="subs-panel" data-testid="subs-panel">
-        <summary>{t('subs.title')}</summary>
+      <div className="subs-panel" data-testid="subs-panel">
         <p className="setup-hint">{t('subs.hint')}</p>
         <div className="subs-columns">
           <div>
@@ -68,16 +58,34 @@ export function SubstitutionsPanel() {
             ))}
           </div>
         </div>
-      </details>
-      {editable && (
-        <LineupEditor
-          testId="pause-lineup"
-          players={players}
-          value={lineup}
-          onChange={(l) => setQuickMatch({ lineup: l })}
-        />
-      )}
+      </div>
     </>
+  )
+}
+
+/** The lines and substitution pairs during a match (pause menu). */
+export function PauseLineupEditor() {
+  const t = useT()
+  const squad = useUi((s) => s.squad)
+  const lineup = useUi((s) => s.quickMatch.lineup)
+  const setQuickMatch = useUi((s) => s.setQuickMatch)
+  if (!squad) return null
+  // The line-up editor needs every outfield player (hidden after a sending-off; the saved line-up stays).
+  const players = [
+    ...squad.court.map((p) => ({ profileId: p.profileId, number: p.number, name: p.name, position: p.role })),
+    ...squad.bench,
+  ]
+  const known = new Set(players.map((p) => p.profileId))
+  if (!lineup.lines.every((l) => l.every((id) => known.has(id)))) {
+    return <p className="setup-hint">{t('lineup.locked')}</p>
+  }
+  return (
+    <LineupEditor
+      testId="pause-lineup"
+      players={players}
+      value={lineup}
+      onChange={(l) => setQuickMatch({ lineup: l })}
+    />
   )
 }
 

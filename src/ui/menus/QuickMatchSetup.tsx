@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { TEAM_LIBRARY, teamDisplayName, type TeamCategory } from '../../data/teams'
 import { hasLocalRosters } from '../../data/localRosters'
 import { HALF_LENGTH_OPTIONS } from '../../simulation/MatchRules'
@@ -10,6 +10,17 @@ import { LineupEditor, type LineupPlayer } from './LineupEditor'
 import { useT } from '../useT'
 import { RotationSettingsPanel } from './RotationSettingsPanel'
 import { TacticsSelect } from './TacticsSelect'
+import { DialogTabs } from './DialogTabs'
+
+type SetupTab = 'match' | 'tactics' | 'rotations' | 'lineup'
+const SETUP_TABS = [
+  { id: 'match', label: 'tab.match' },
+  { id: 'tactics', label: 'tab.tactics' },
+  { id: 'rotations', label: 'tab.rotations' },
+  { id: 'lineup', label: 'tab.lineup' },
+] as const satisfies readonly { id: SetupTab; label: string }[]
+/** The tab shown when the screen opens again (kept for the session). */
+let lastTab: SetupTab = 'match'
 
 function hex(n: number): string {
   return `#${n.toString(16).padStart(6, '0')}`
@@ -67,116 +78,135 @@ export function QuickMatchSetupScreen() {
     ]
   }, [q.homeIndex, q.awayIndex, matchKey])
 
+  const [tab, setTab] = useState<SetupTab>(lastTab)
+  const pickTab = (id: SetupTab) => {
+    lastTab = id
+    setTab(id)
+  }
+
   return (
     <div className="title-screen">
-      <div className="title-card setup-card" data-testid="setup-screen" data-menu>
-        <h1>{t('menu.quickMatch')}</h1>
-        <div className="setup-teams">
-          {(['homeIndex', 'awayIndex'] as const).map((side) => {
-            const team = TEAM_LIBRARY[q[side]]!
-            return (
-              <label key={side} className="setup-team">
-                <span className="setup-label">
-                  {t(side === 'homeIndex' ? 'setup.yourTeam' : 'setup.opponent')}
-                </span>
-                <span className="setup-kit" style={{ background: hex(team.primaryColor) }}>
-                  <span style={{ background: hex(team.secondaryColor) }} />
-                </span>
-                <select
-                  data-testid={side === 'homeIndex' ? 'setup-home' : 'setup-away'}
-                  value={q[side]}
-                  onChange={(e) => pickTeam(side, Number(e.target.value))}
-                >
-                  {groups.map((g) => (
-                    <optgroup key={g} label={t(`setup.category.${g}`)}>
-                      {TEAM_LIBRARY.map((tm, i) =>
-                        tm.category === g ? (
-                          <option key={tm.id} value={i}>
-                            {teamDisplayName(tm, lang)}
-                          </option>
-                        ) : null,
-                      )}
-                    </optgroup>
-                  ))}
-                </select>
-              </label>
-            )
-          })}
+      <div className="dialog setup-card" data-testid="setup-screen" data-menu>
+        <header className="dialog-header">
+          <h1>{t('menu.quickMatch')}</h1>
+        </header>
+        <DialogTabs tabs={SETUP_TABS} value={tab} onChange={pickTab} testId="setup-tab" />
+
+        <div className="dialog-body">
+          {tab === 'match' && (
+            <>
+              <div className="setup-teams">
+                {(['homeIndex', 'awayIndex'] as const).map((side) => {
+                  const team = TEAM_LIBRARY[q[side]]!
+                  return (
+                    <label key={side} className="setup-team">
+                      <span className="setup-label">
+                        {t(side === 'homeIndex' ? 'setup.yourTeam' : 'setup.opponent')}
+                      </span>
+                      <span className="setup-kit" style={{ background: hex(team.primaryColor) }}>
+                        <span style={{ background: hex(team.secondaryColor) }} />
+                      </span>
+                      <select
+                        data-testid={side === 'homeIndex' ? 'setup-home' : 'setup-away'}
+                        value={q[side]}
+                        onChange={(e) => pickTeam(side, Number(e.target.value))}
+                      >
+                        {groups.map((g) => (
+                          <optgroup key={g} label={t(`setup.category.${g}`)}>
+                            {TEAM_LIBRARY.map((tm, i) =>
+                              tm.category === g ? (
+                                <option key={tm.id} value={i}>
+                                  {teamDisplayName(tm, lang)}
+                                </option>
+                              ) : null,
+                            )}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </label>
+                  )
+                })}
+              </div>
+              <div className="dialog-cols">
+                <section className="dialog-section">
+                  <div className="setup-row">
+                    <span className="setup-label">{t('setup.halfLength')}</span>
+                    <div className="segmented" role="group" aria-label={t('setup.halfLength')}>
+                      {HALF_LENGTH_OPTIONS.map((m) => (
+                        <button
+                          key={m}
+                          data-testid={`half-${m}`}
+                          className={m === q.halfMinutes ? 'active' : ''}
+                          onClick={() => setQuickMatch({ halfMinutes: m })}
+                        >
+                          {t('setup.minutes', { n: m })}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <label className="setup-check">
+                    <input
+                      type="checkbox"
+                      data-testid="setup-effective"
+                      checked={q.effectiveClock}
+                      onChange={(e) => setQuickMatch({ effectiveClock: e.target.checked })}
+                    />
+                    <span>{t('setup.effectiveClock')}</span>
+                  </label>
+                </section>
+                <section className="dialog-section">
+                  <div className="setup-row">
+                    <span className="setup-label">{t('setup.difficulty')}</span>
+                    <div className="segmented" role="group" aria-label={t('setup.difficulty')}>
+                      {DIFFICULTIES.map((d) => (
+                        <button
+                          key={d}
+                          data-testid={`difficulty-${d}`}
+                          className={d === q.difficulty ? 'active' : ''}
+                          onClick={() => setQuickMatch({ difficulty: d })}
+                        >
+                          {t(`setup.difficulty.${d}`)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {hasLocalRosters() && (
+                    <p className="setting-help" data-testid="local-rosters-note">
+                      {t('setup.localRosters')}
+                    </p>
+                  )}
+                </section>
+              </div>
+            </>
+          )}
+
+          {tab === 'tactics' && <TacticsSelect />}
+
+          {tab === 'rotations' && (
+            <RotationSettingsPanel
+              testId="setup-rot"
+              value={q.rotation}
+              onChange={(rotation) => setQuickMatch({ rotation })}
+              onFormation={(formation) => setQuickMatch({ formation })}
+            />
+          )}
+
+          {tab === 'lineup' && (
+            <LineupEditor
+              testId="setup-lineup"
+              players={squad}
+              value={q.lineup}
+              onChange={(lineup) => setQuickMatch({ lineup })}
+            />
+          )}
         </div>
 
-        {hasLocalRosters() && (
-          <p className="setting-help" data-testid="local-rosters-note">
-            {t('setup.localRosters')}
-          </p>
-        )}
-
-        <div className="setup-row">
-          <span className="setup-label">{t('setup.halfLength')}</span>
-          <div className="segmented" role="group" aria-label={t('setup.halfLength')}>
-            {HALF_LENGTH_OPTIONS.map((m) => (
-              <button
-                key={m}
-                data-testid={`half-${m}`}
-                className={m === q.halfMinutes ? 'active' : ''}
-                onClick={() => setQuickMatch({ halfMinutes: m })}
-              >
-                {t('setup.minutes', { n: m })}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="setup-row">
-          <span className="setup-label">{t('setup.difficulty')}</span>
-          <div className="segmented" role="group" aria-label={t('setup.difficulty')}>
-            {DIFFICULTIES.map((d) => (
-              <button
-                key={d}
-                data-testid={`difficulty-${d}`}
-                className={d === q.difficulty ? 'active' : ''}
-                onClick={() => setQuickMatch({ difficulty: d })}
-              >
-                {t(`setup.difficulty.${d}`)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <TacticsSelect />
-
-        <details className="setup-rotations">
-          <summary>{t('rot.section')}</summary>
-          <RotationSettingsPanel
-            testId="setup-rot"
-            value={q.rotation}
-            onChange={(rotation) => setQuickMatch({ rotation })}
-            onFormation={(formation) => setQuickMatch({ formation })}
-          />
-        </details>
-
-        <LineupEditor
-          testId="setup-lineup"
-          players={squad}
-          value={q.lineup}
-          onChange={(lineup) => setQuickMatch({ lineup })}
-        />
-
-        <label className="setup-check">
-          <input
-            type="checkbox"
-            data-testid="setup-effective"
-            checked={q.effectiveClock}
-            onChange={(e) => setQuickMatch({ effectiveClock: e.target.checked })}
-          />
-          <span>{t('setup.effectiveClock')}</span>
-        </label>
-
-        <div className="setup-actions">
+        <footer className="dialog-actions">
           <button onClick={quit}>{t('setup.back')}</button>
           <button className="primary" data-testid="start-match" autoFocus onClick={startMatch}>
             {t('setup.start')}
           </button>
-        </div>
+        </footer>
       </div>
     </div>
   )

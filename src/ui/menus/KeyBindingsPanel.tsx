@@ -26,8 +26,8 @@ export function KeyBindingsPanel() {
   }, [waiting, setKeyBinding])
 
   return (
-    <details className="keys-panel" data-testid="keys-panel">
-      <summary>{t('settings.keys')}</summary>
+    <section className="keys-panel dialog-section" data-testid="keys-panel">
+      <h3>{t('settings.keys')}</h3>
       <table>
         <tbody>
           {REBINDABLE_ACTIONS.map((a) => (
@@ -49,6 +49,6 @@ export function KeyBindingsPanel() {
       <button data-testid="keys-reset" onClick={reset}>
         {t('settings.keys.reset')}
       </button>
-    </details>
+    </section>
   )
 }

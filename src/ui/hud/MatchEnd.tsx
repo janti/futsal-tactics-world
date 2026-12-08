@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { TeamStats } from '../../simulation/MatchRules'
 import type { TranslationKey } from '../../localization/i18n'
 import { formatClock } from '../formatClock'
@@ -25,53 +25,64 @@ const ROWS: Row[] = [
 ]
 
 /** Score, goals (scorer and assist) and team statistics: shared by half-time and full time. */
-function MatchSummary({ result }: { result: MatchResult }) {
+function ScoreLine({ result }: { result: MatchResult }) {
+  return (
+    <div className="end-score">
+      <span className="end-team">
+        <span className="sb-chip" style={{ background: result.colors[0] }} />
+        {result.names[0]}
+      </span>
+      <span className="end-goals" data-testid="final-score">
+        {result.score[0]} – {result.score[1]}
+      </span>
+      <span className="end-team">
+        {result.names[1]}
+        <span className="sb-chip" style={{ background: result.colors[1] }} />
+      </span>
+    </div>
+  )
+}
+
+/** Match statistics on the left; goals (and at full time the rotations) on the right. */
+function MatchSummary({ result, extra }: { result: MatchResult; extra?: ReactNode }) {
   const t = useT()
   const [a, b] = result.stats
   return (
-    <>
-      <div className="end-score">
-        <span className="end-team">
-          <span className="sb-chip" style={{ background: result.colors[0] }} />
-          {result.names[0]}
-        </span>
-        <span className="end-goals" data-testid="final-score">
-          {result.score[0]} – {result.score[1]}
-        </span>
-        <span className="end-team">
-          {result.names[1]}
-          <span className="sb-chip" style={{ background: result.colors[1] }} />
-        </span>
-      </div>
-      {result.goals.length > 0 && (
-        <ul className="goal-list" data-testid="goal-list" aria-label={t('end.goals')}>
-          {result.goals.map((g, i) => (
-            // Scorer first, then the assist, for both teams (the away goals sit on the right with
-            // the minute at the outer edge).
-            <li key={i} className={g.team === 0 ? 'home' : 'away'}>
-              {g.team === 0 && <span className="goal-time">{g.minute}</span>}
-              <span className="goal-scorer">
-                {g.scorer ?? '–'}
-                {g.ownGoal && ` (${t('end.ownGoal')})`}
-              </span>
-              {g.assist && <span className="goal-assist">({g.assist})</span>}
-              {g.team !== 0 && <span className="goal-time">{g.minute}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-      <table className="end-stats">
-        <tbody>
-          {ROWS.map(([key, f]) => (
-            <tr key={key}>
-              <td className="num">{f(a, b)}</td>
-              <td className="label">{t(key)}</td>
-              <td className="num">{f(b, a)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>
+    <div className="dialog-cols">
+      <section className="dialog-section">
+        <table className="end-stats">
+          <tbody>
+            {ROWS.map(([key, f]) => (
+              <tr key={key}>
+                <td className="num">{f(a, b)}</td>
+                <td className="label">{t(key)}</td>
+                <td className="num">{f(b, a)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <section className="dialog-section">
+        {result.goals.length > 0 && (
+          <ul className="goal-list" data-testid="goal-list" aria-label={t('end.goals')}>
+            {result.goals.map((g, i) => (
+              // Scorer first, then the assist, for both teams (the away goals sit on the right with
+              // the minute at the outer edge).
+              <li key={i} className={g.team === 0 ? 'home' : 'away'}>
+                {g.team === 0 && <span className="goal-time">{g.minute}</span>}
+                <span className="goal-scorer">
+                  {g.scorer ?? '–'}
+                  {g.ownGoal && ` (${t('end.ownGoal')})`}
+                </span>
+                {g.assist && <span className="goal-assist">({g.assist})</span>}
+                {g.team !== 0 && <span className="goal-time">{g.minute}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {extra}
+      </section>
+    </div>
   )
 }
 
@@ -126,80 +137,122 @@ function ratingClass(r: number | null): string {
 }
 
 /**
- * Player statistics behind a button (it opens and closes; a button so the gamepad reaches it): each
- * team's players best rated first, with time, goals, passes, pass accuracy, shots, +/- and the rating.
+ * Player statistics (the second tab of the half-time and full-time screens): each team's players best rated first, with time, goals, passes, pass accuracy, shots, +/- and the rating.
  */
 function PlayerStatsView({ result }: { result: MatchResult }) {
   const t = useT()
-  const [open, setOpen] = useState(false)
-  if (result.players.length === 0) return null
   const sorted = (team: 0 | 1): PlayerLine[] =>
     result.players
       .filter((p) => p.team === team)
       .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.time - a.time)
   return (
-    <section className="player-stats">
-      <button
-        className="pstats-toggle"
-        aria-expanded={open}
-        data-testid="player-stats-toggle"
-        onClick={() => setOpen(!open)}
-      >
-        {open ? '▾' : '▸'} {t('pstats.title')}
-      </button>
-      {open && (
-        <div data-testid="player-stats">
-          {([0, 1] as const).map((team) => (
-            <div key={team} className="pstats-team">
-              <h4 className="end-heading">
-                <span className="sb-chip" style={{ background: result.colors[team] }} />
-                {result.names[team]}
-              </h4>
-              <table className="pstats-table">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th className="name">{t('pstats.player')}</th>
-                    <th title={t('pstats.timeHelp')}>{t('pstats.time')}</th>
-                    <th title={t('pstats.goalsHelp')}>{t('pstats.goals')}</th>
-                    <th title={t('pstats.passesHelp')}>{t('pstats.passes')}</th>
-                    <th>%</th>
-                    <th title={t('pstats.shotsHelp')}>{t('pstats.shots')}</th>
-                    <th>+/-</th>
-                    <th title={t('pstats.ratingHelp')}>{t('pstats.rating')}</th>
+    <div className="player-stats" data-testid="player-stats">
+      <div className="dialog-cols">
+        {([0, 1] as const).map((team) => (
+          <div key={team} className="pstats-team">
+            <h4 className="end-heading">
+              <span className="sb-chip" style={{ background: result.colors[team] }} />
+              {result.names[team]}
+            </h4>
+            <table className="pstats-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th className="name">{t('pstats.player')}</th>
+                  <th title={t('pstats.timeHelp')}>{t('pstats.time')}</th>
+                  <th title={t('pstats.goalsHelp')}>{t('pstats.goals')}</th>
+                  <th title={t('pstats.passesHelp')}>{t('pstats.passes')}</th>
+                  <th>%</th>
+                  <th title={t('pstats.shotsHelp')}>{t('pstats.shots')}</th>
+                  <th>+/-</th>
+                  <th title={t('pstats.ratingHelp')}>{t('pstats.rating')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sorted(team).map((p) => (
+                  <tr key={p.number + p.name}>
+                    <td className="num">{p.number}</td>
+                    <td className="name">
+                      {p.name} <span className="pstats-role">{t(`role.${p.role}`)}</span>
+                    </td>
+                    <td className="num">{formatClock(p.time)}</td>
+                    <td className="num">
+                      {p.goals}
+                      {p.assists > 0 && <span className="pstats-assists"> +{p.assists}</span>}
+                    </td>
+                    <td className="num">
+                      {p.passesCompleted}/{p.passes}
+                    </td>
+                    <td className="num">{pct(p.passesCompleted, p.passes)}</td>
+                    <td className="num">{p.shots}</td>
+                    <td className="num">{p.plusMinus > 0 ? `+${p.plusMinus}` : p.plusMinus}</td>
+                    <td className={'num rating ' + ratingClass(p.rating)}>
+                      {p.rating === null ? '–' : p.rating.toFixed(1)}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {sorted(team).map((p) => (
-                    <tr key={p.number + p.name}>
-                      <td className="num">{p.number}</td>
-                      <td className="name">
-                        {p.name} <span className="pstats-role">{t(`role.${p.role}`)}</span>
-                      </td>
-                      <td className="num">{formatClock(p.time)}</td>
-                      <td className="num">
-                        {p.goals}
-                        {p.assists > 0 && <span className="pstats-assists"> +{p.assists}</span>}
-                      </td>
-                      <td className="num">
-                        {p.passesCompleted}/{p.passes}
-                      </td>
-                      <td className="num">{pct(p.passesCompleted, p.passes)}</td>
-                      <td className="num">{p.shots}</td>
-                      <td className="num">{p.plusMinus > 0 ? `+${p.plusMinus}` : p.plusMinus}</td>
-                      <td className={'num rating ' + ratingClass(p.rating)}>
-                        {p.rating === null ? '–' : p.rating.toFixed(1)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ))}
-          <p className="setup-label">{t('pstats.legend')}</p>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+      </div>
+      <p className="setup-label">{t('pstats.legend')}</p>
+    </div>
+  )
+}
+
+/**
+ * The half-time and full-time dialog: the score on top, the summary and the player statistics as tabs
+ * (the players tab is a button so the gamepad reaches it), the actions at the bottom.
+ */
+function EndDialog(props: {
+  title: TranslationKey
+  result: MatchResult
+  testId: string
+  extra?: ReactNode
+  children: ReactNode
+}) {
+  const t = useT()
+  const [players, setPlayers] = useState(false)
+  const result = props.result
+  return (
+    <div className="pause-overlay" data-testid={props.testId} data-menu>
+      <div className="dialog end-card">
+        <header className="dialog-header">
+          <h2>{t(props.title)}</h2>
+        </header>
+        <ScoreLine result={result} />
+        {result.players.length > 0 && (
+          <div className="dialog-tabs" role="tablist">
+            <button
+              role="tab"
+              aria-selected={!players}
+              className={players ? '' : 'active'}
+              onClick={() => setPlayers(false)}
+            >
+              {t('end.summary')}
+            </button>
+            <button
+              role="tab"
+              aria-selected={players}
+              data-testid="player-stats-toggle"
+              className={players ? 'active' : ''}
+              onClick={() => setPlayers(true)}
+            >
+              {t('pstats.title')}
+            </button>
+          </div>
+        )}
+        <div className="dialog-body">
+          {players ? (
+            <PlayerStatsView result={result} />
+          ) : (
+            <MatchSummary result={result} extra={props.extra} />
+          )}
         </div>
-      )}
-    </section>
+        <footer className="dialog-actions">{props.children}</footer>
+      </div>
+    </div>
   )
 }
 
@@ -210,16 +263,12 @@ export function HalfTime() {
   const setHalftime = useUi((s) => s.setHalftime)
   if (!halftime) return null
   return (
-    <div className="pause-overlay" data-testid="half-time" data-menu>
-      <div className="pause-card end-card">
-        <h2>{t('end.halfTime')}</h2>
-        <MatchSummary result={halftime} />
-        <PlayerStatsView result={halftime} />
-        <button className="primary" autoFocus data-testid="second-half" onClick={() => setHalftime(null)}>
-          {t('end.secondHalf')}
-        </button>
-      </div>
-    </div>
+    <EndDialog title="end.halfTime" result={halftime} testId="half-time">
+      <span />
+      <button className="primary" autoFocus data-testid="second-half" onClick={() => setHalftime(null)}>
+        {t('end.secondHalf')}
+      </button>
+    </EndDialog>
   )
 }
 
@@ -237,18 +286,19 @@ export function MatchEnd() {
   const quit = useUi((s) => s.quitToTitle)
   if (!result) return null
   return (
-    <div className="pause-overlay" data-testid="match-end" data-menu>
-      <div className="pause-card end-card">
-        <h2>{t('end.title')}</h2>
-        <MatchSummary result={result} />
-        <PlayerStatsView result={result} />
-        <RotationSummaryView rotations={result.rotations} />
-        <button className="primary" ref={focusInPlace} data-testid="rematch" onClick={restartMatch}>
-          {t('end.rematch')}
-        </button>
-        <button onClick={openSetup}>{t('end.newMatch')}</button>
+    <EndDialog
+      title="end.title"
+      result={result}
+      testId="match-end"
+      extra={<RotationSummaryView rotations={result.rotations} />}
+    >
+      <div className="dialog-actions-group">
         <button onClick={quit}>{t('menu.quit')}</button>
+        <button onClick={openSetup}>{t('end.newMatch')}</button>
       </div>
-    </div>
+      <button className="primary" ref={focusInPlace} data-testid="rematch" onClick={restartMatch}>
+        {t('end.rematch')}
+      </button>
+    </EndDialog>
   )
 }

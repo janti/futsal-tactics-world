@@ -64,14 +64,8 @@ button.primary:focus-visible {
     linear-gradient(180deg, rgba(16, 25, 35, 0.6), rgba(16, 25, 35, 0.95)),
     repeating-linear-gradient(90deg, #b9834c 0 26px, #c8955a 26px 27px, #c08b52 27px 52px);
 }
-.title-card {
-  background: rgba(16, 25, 35, 0.92);
-  border-top: 4px solid var(--amber);
-  padding: 32px 40px;
-  min-width: min(520px, 92vw);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+.title-card .subtitle {
+  margin-top: 4px;
 }
 .title-card h1 {
   margin: 0;
@@ -487,9 +481,6 @@ button.primary:focus-visible {
   font-weight: 700;
 }
 
-.setup-card {
-  min-width: min(620px, 94vw);
-}
 .setup-teams {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -561,9 +552,6 @@ button.primary:focus-visible {
   display: flex;
   justify-content: space-between;
   gap: 10px;
-}
-.end-card {
-  min-width: min(520px, 94vw);
 }
 .end-score {
   display: grid;
@@ -642,32 +630,7 @@ button.primary:focus-visible {
   place-items: center;
   background: rgba(10, 16, 23, 0.6);
 }
-.pause-card {
-  background: var(--bg);
-  border-top: 4px solid var(--amber);
-  padding: 24px 32px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 280px;
-  box-sizing: border-box;
-  max-height: 100vh;
-  overflow-y: auto;
-}
-.pause-card > * {
-  flex-shrink: 0;
-}
-.pause-card h2 {
-  margin: 0 0 6px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-style: italic;
-}
 
-.subs-panel summary {
-  cursor: pointer;
-  color: var(--text2);
-}
 .subs-columns {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -684,13 +647,6 @@ button.primary:focus-visible {
 }
 .subs-player.active {
   outline: 2px solid var(--amber);
-}
-.lineup-panel {
-  margin-top: 8px;
-}
-.lineup-panel summary {
-  cursor: pointer;
-  color: var(--text2);
 }
 .lineup-grid {
   width: 100%;
@@ -722,13 +678,10 @@ button.primary:focus-visible {
 }
 
 .keys-panel {
-  margin: 8px 0 4px;
   font-size: 0.85rem;
 }
-.keys-panel summary {
-  cursor: pointer;
-  color: var(--text2);
-  margin-bottom: 6px;
+.keys-panel > button {
+  align-self: flex-start;
 }
 .keys-panel table {
   border-collapse: collapse;
@@ -1020,8 +973,6 @@ button.primary:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-height: 32vh;
-  overflow-y: auto;
   font-size: 0.9rem;
 }
 .goal-list li {
@@ -1044,27 +995,11 @@ button.primary:focus-visible {
   font-size: 0.8rem;
 }
 
-/* Low windows: the card scrolls instead of running off the screen. */
-.end-card {
-  box-sizing: border-box;
-  max-height: 100vh;
-  overflow-y: auto;
-}
-.end-card > * {
-  flex-shrink: 0;
-}
-
 /* Player statistics at full time (opened from a button). */
 .player-stats {
   margin: 8px 0;
 }
-.pstats-toggle {
-  width: 100%;
-  text-align: left;
-}
-.pstats-team {
-  margin-top: 8px;
-}
+
 .pstats-table {
   width: 100%;
   border-collapse: collapse;
@@ -1100,4 +1035,227 @@ button.primary:focus-visible {
 }
 .pstats-table .rating.low {
   color: #ff9c8a;
+}
+
+/*
+ * Dialogs (Quick Match setup, title screen, pause menu): a fixed, viewport-based size that does not follow
+ * the text length or the open tab. Title on top, tabs, grouped content, actions at the bottom. The body
+ * scrolls only on very small windows.
+ */
+.dialog {
+  background: rgba(16, 25, 35, 0.96);
+  border-top: 4px solid var(--amber);
+  width: min(1000px, calc(100vw - 24px));
+  height: min(660px, calc(100vh - 24px));
+  padding: 20px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dialog > * {
+  flex-shrink: 0;
+}
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.dialog-header h1,
+.dialog-header h2 {
+  margin: 0;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-style: italic;
+}
+.dialog-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid #2c3d51;
+}
+.dialog-tabs button {
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text2);
+  padding: 8px 14px;
+  font-size: 0.9rem;
+}
+.dialog-tabs button:hover,
+.dialog-tabs button:focus-visible {
+  color: var(--text);
+  border-bottom-color: var(--blue);
+}
+.dialog-tabs button.active {
+  color: var(--amber);
+  border-bottom-color: var(--amber);
+}
+.dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+}
+.dialog-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 32px;
+  align-items: start;
+}
+.dialog-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.dialog-section > h3 {
+  margin: 0;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text2);
+  border-bottom: 1px solid #2c3d51;
+  padding-bottom: 4px;
+}
+.dialog-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid #2c3d51;
+  padding-top: 12px;
+}
+.dialog select {
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  background: var(--bg2);
+  border: 1px solid #2c3d51;
+  padding: 4px 6px;
+  max-width: 100%;
+}
+.dialog .setup-hint {
+  max-width: none;
+}
+.dialog label.setup-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dialog label.setup-row > select {
+  width: 15rem;
+}
+/* Rotation settings in a dialog: preset and sliders on the left, family priorities on the right. */
+.dialog .rotation-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+  gap: 0 28px;
+  align-items: start;
+  margin: 0;
+}
+.rotation-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.dialog .rotation-slider {
+  grid-template-columns: 10rem 1fr 2.2rem;
+}
+.dialog .rotation-priorities {
+  max-height: none;
+  overflow: visible;
+}
+.dialog .rotation-priority {
+  min-height: 1.6rem;
+  line-height: 1.15;
+}
+.dialog .rotation-priority select {
+  flex: 0 0 auto;
+  width: 6.8rem;
+  font-size: 0.8rem;
+  padding: 2px 4px;
+}
+.lineup-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dialog .setup-teams {
+  margin-bottom: 6px;
+}
+/* Title screen and pause menu: actions on the left, tabbed content on the right. */
+.menu-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 28px;
+}
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.menu-actions .note {
+  margin-top: auto;
+}
+.menu-content {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dialog .settings-panel,
+.dialog .controls-panel {
+  background: none;
+  padding: 0;
+}
+.dialog .setting-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.dialog .setting-row > span {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text2);
+}
+.dialog .setting-help {
+  margin-top: -4px;
+}
+.dialog .setup-check {
+  margin-top: 0;
+}
+.controls-tab {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+}
+.dialog .controls-panel td {
+  padding: 1px 8px 1px 0;
+  font-size: 0.82rem;
+  vertical-align: top;
+}
+.dialog .keys-panel td {
+  padding: 1px 8px 1px 0;
+}
+.dialog-actions-group {
+  display: flex;
+  gap: 10px;
+}
+.end-card .end-score {
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--bg2);
+}
+.dialog .pstats-table {
+  font-size: 0.75rem;
+}
+.dialog .player-stats {
+  margin: 0;
 }

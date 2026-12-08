@@ -145,6 +145,12 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       profile id (stable per team and seed), a column is a pair (a group with three lines in use); the
       suggested quick sub takes the pair (freshest substitute only when no partner can come on), the line
       change the next line as a whole. The computer coach keeps the old offer (no line-up)
+- [x] 7.9f (the user, 2026-12-08) Dialog layout: title screen, Quick Match setup, pause menu, half-time and
+      full-time share one `.dialog` (fixed 1000 x 660 px, capped by the viewport; title, `DialogTabs`,
+      two-column content, actions at the bottom). No vertical scrollbar at 1366x768 in en and fi; only the
+      active tab is rendered (gamepad / keyboard focus never hidden). Setup tabs: match (teams), tactics,
+      rotations, lines; pause tabs: tactics, substitutions, lines, settings, controls; end screens:
+      summary, players. Camera Lab and Tactical Lab side panels unchanged. Not checked on tablets
 - [ ] 7.10 Tactical editor UI over the existing settings; teammate-run command
 
 Later (split into tasks like these when the milestone starts):

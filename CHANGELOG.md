@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Menus and dialogs
+
+- The title screen, Quick Match setup, pause menu and half-time / full-time screens are fixed-size dialogs with tabs and two columns: their width no longer follows the text and they fit a 1366x768 screen without scrolling.
+- The pause menu groups tactics, substitutions, lines, settings and controls into tabs; the actions sit on the left.
+
 ### Lines and substitution pairs
 
 - Choose your lines and substitution pairs before the match and in the pause menu (a row per line, a column per pair; two or three lines in use).

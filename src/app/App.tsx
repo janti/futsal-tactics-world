@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { GameSession } from './GameSession'
 import { GamepadMenu } from '../input/GamepadMenu'
 import { KeyBindingsPanel } from '../ui/menus/KeyBindingsPanel'
 import { CameraLab } from '../ui/menus/CameraLab'
 import { TacticalLab } from '../ui/menus/TacticalLab'
-import { SubstitutionsPanel } from '../ui/menus/SubstitutionsPanel'
+import { PauseLineupEditor, SubstitutionsPanel } from '../ui/menus/SubstitutionsPanel'
+import { DialogTabs } from '../ui/menus/DialogTabs'
 import { TacticsSelect } from '../ui/menus/TacticsSelect'
 import { PlayerScaleSelect } from '../ui/menus/PlayerScaleSelect'
 import { CAMERA_PRESET_ORDER, type CameraPresetId } from '../camera/CameraSettings'
@@ -59,103 +60,145 @@ function SettingsPanel() {
   const graphics = useUi((s) => s.graphics)
   const setGraphics = useUi((s) => s.setGraphics)
   return (
-    <div className="settings-panel">
-      <h3>{t('settings.title')}</h3>
-      <label className="setting-row">
-        <span>{t('settings.defensiveSwitch')}</span>
-        <select
-          data-testid="setting-defensive-switch"
-          value={controls.defensiveSwitch}
-          onChange={(e) => setControls({ defensiveSwitch: e.target.value as DefensiveSwitchMode })}
-        >
-          {DEFENSIVE_SWITCH_MODES.map((m) => (
-            <option key={m} value={m}>
-              {t(`settings.defensiveSwitch.${m}` as TranslationKey)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p className="setting-help">
-        {t(`settings.defensiveSwitch.${controls.defensiveSwitch}.help` as TranslationKey)}
-      </p>
-      <label className="setting-row">
-        <span>{t('settings.passAssist')}</span>
-        <select
-          data-testid="setting-pass-assist"
-          value={controls.passAssist}
-          onChange={(e) => setControls({ passAssist: e.target.value as PassAssistMode })}
-        >
-          {PASS_ASSIST_MODES.map((m) => (
-            <option key={m} value={m}>
-              {t(`settings.passAssist.${m}` as TranslationKey)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p className="setting-help">{t(`settings.passAssist.${controls.passAssist}.help` as TranslationKey)}</p>
-      <KeyBindingsPanel />
-      <label className="setup-check">
-        <input
-          type="checkbox"
-          data-testid="setting-celebration"
-          checked={controls.goalCelebration}
-          onChange={(e) => setControls({ goalCelebration: e.target.checked })}
-        />
-        <span>{t('settings.goalCelebration')}</span>
-      </label>
-      <label className="setup-check">
-        <input
-          type="checkbox"
-          data-testid="setting-keep-up"
-          checked={keepUp}
-          onChange={(e) => setKeepUp(e.target.checked)}
-        />
-        <span>{t('settings.keepAttackingUp')}</span>
-      </label>
-      <label className="setting-row">
-        <span>{t('settings.playerScale')}</span>
-        <PlayerScaleSelect />
-      </label>
-      <label className="setting-row">
-        <span>{t('settings.camera')}</span>
-        <select
-          data-testid="setting-camera"
-          value={camera}
-          onChange={(e) => setCamera(e.target.value as CameraPresetId)}
-        >
-          {CAMERA_PRESET_ORDER.map((c) => (
-            <option key={c} value={c}>
-              {t(`camera.${c}` as TranslationKey)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="setup-check">
-        <input
-          type="checkbox"
-          data-testid="setting-radar"
-          checked={showRadar}
-          onChange={(e) => setShowRadar(e.target.checked)}
-        />
-        <span>{t('settings.radar')}</span>
-      </label>
-      <label className="setting-row">
-        <span>{t('settings.graphics')}</span>
-        <select
-          data-testid="setting-graphics"
-          value={graphics}
-          onChange={(e) => setGraphics(e.target.value as GraphicsPreset)}
-        >
-          {GRAPHICS_PRESET_ORDER.map((g) => (
-            <option key={g} value={g}>
-              {t(`settings.graphics.${g}` as TranslationKey)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p className="setting-help">{t('settings.graphics.help')}</p>
+    <div className="settings-panel dialog-cols">
+      <section className="dialog-section">
+        <h3>{t('settings.gameplay')}</h3>
+        <label className="setting-row">
+          <span>{t('settings.defensiveSwitch')}</span>
+          <select
+            data-testid="setting-defensive-switch"
+            value={controls.defensiveSwitch}
+            onChange={(e) => setControls({ defensiveSwitch: e.target.value as DefensiveSwitchMode })}
+          >
+            {DEFENSIVE_SWITCH_MODES.map((m) => (
+              <option key={m} value={m}>
+                {t(`settings.defensiveSwitch.${m}` as TranslationKey)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="setting-help">
+          {t(`settings.defensiveSwitch.${controls.defensiveSwitch}.help` as TranslationKey)}
+        </p>
+        <label className="setting-row">
+          <span>{t('settings.passAssist')}</span>
+          <select
+            data-testid="setting-pass-assist"
+            value={controls.passAssist}
+            onChange={(e) => setControls({ passAssist: e.target.value as PassAssistMode })}
+          >
+            {PASS_ASSIST_MODES.map((m) => (
+              <option key={m} value={m}>
+                {t(`settings.passAssist.${m}` as TranslationKey)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="setting-help">
+          {t(`settings.passAssist.${controls.passAssist}.help` as TranslationKey)}
+        </p>
+        <label className="setup-check">
+          <input
+            type="checkbox"
+            data-testid="setting-celebration"
+            checked={controls.goalCelebration}
+            onChange={(e) => setControls({ goalCelebration: e.target.checked })}
+          />
+          <span>{t('settings.goalCelebration')}</span>
+        </label>
+        <label className="setup-check">
+          <input
+            type="checkbox"
+            data-testid="setting-keep-up"
+            checked={keepUp}
+            onChange={(e) => setKeepUp(e.target.checked)}
+          />
+          <span>{t('settings.keepAttackingUp')}</span>
+        </label>
+      </section>
+      <section className="dialog-section">
+        <h3>{t('settings.display')}</h3>
+        <label className="setting-row">
+          <span>{t('settings.playerScale')}</span>
+          <PlayerScaleSelect />
+        </label>
+        <label className="setting-row">
+          <span>{t('settings.camera')}</span>
+          <select
+            data-testid="setting-camera"
+            value={camera}
+            onChange={(e) => setCamera(e.target.value as CameraPresetId)}
+          >
+            {CAMERA_PRESET_ORDER.map((c) => (
+              <option key={c} value={c}>
+                {t(`camera.${c}` as TranslationKey)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="setup-check">
+          <input
+            type="checkbox"
+            data-testid="setting-radar"
+            checked={showRadar}
+            onChange={(e) => setShowRadar(e.target.checked)}
+          />
+          <span>{t('settings.radar')}</span>
+        </label>
+        <label className="setting-row">
+          <span>{t('settings.graphics')}</span>
+          <select
+            data-testid="setting-graphics"
+            value={graphics}
+            onChange={(e) => setGraphics(e.target.value as GraphicsPreset)}
+          >
+            {GRAPHICS_PRESET_ORDER.map((g) => (
+              <option key={g} value={g}>
+                {t(`settings.graphics.${g}` as TranslationKey)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="setting-help">{t('settings.graphics.help')}</p>
+      </section>
     </div>
   )
+}
+
+/** Key bindings next to the full controls list. */
+function ControlsTab() {
+  return (
+    <div className="dialog-cols controls-tab">
+      <KeyBindingsPanel />
+      <ControlsPanel />
+    </div>
+  )
+}
+
+type MenuTab = 'tactics' | 'subs' | 'lineup' | 'settings' | 'controls'
+const TITLE_TABS = [
+  { id: 'settings', label: 'settings.title' },
+  { id: 'controls', label: 'controls.title' },
+] as const satisfies readonly { id: MenuTab; label: TranslationKey }[]
+const PAUSE_TABS = [
+  { id: 'tactics', label: 'tab.tactics' },
+  { id: 'subs', label: 'subs.title' },
+  { id: 'lineup', label: 'tab.lineup' },
+  ...TITLE_TABS,
+] as const satisfies readonly { id: MenuTab; label: TranslationKey }[]
+/** The tabs shown when the menus open again (kept for the session). */
+let lastTitleTab: MenuTab = 'settings'
+let lastPauseTab: MenuTab = 'tactics'
+
+function useMenuTab(initial: MenuTab, remember: (t: MenuTab) => void): [MenuTab, (t: MenuTab) => void] {
+  const [tab, setTab] = useState(initial)
+  return [
+    tab,
+    (id) => {
+      remember(id)
+      setTab(id)
+    },
+  ]
 }
 
 function TitleScreen() {
@@ -169,21 +212,35 @@ function TitleScreen() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [openSetup])
+  const [tab, setTab] = useMenuTab(lastTitleTab, (id) => (lastTitleTab = id))
   return (
     <div className="title-screen">
-      <div className="title-card" data-menu>
-        <h1>{t('app.title')}</h1>
-        <p className="subtitle">{t('app.subtitle')}</p>
-        <button className="primary" data-testid="quick-match" autoFocus onClick={openSetup}>
-          {t('menu.quickMatch')}
-        </button>
-        <button data-testid="tactical-lab-open" onClick={openLab}>
-          {t('menu.tacticalLab')}
-        </button>
-        <p className="note">{t('menu.prototypeNote')}</p>
-        <LanguageSwitch />
-        <SettingsPanel />
-        <ControlsPanel />
+      <div className="dialog title-card" data-menu>
+        <header className="dialog-header">
+          <div>
+            <h1>{t('app.title')}</h1>
+            <p className="subtitle">{t('app.subtitle')}</p>
+          </div>
+          <LanguageSwitch />
+        </header>
+        <div className="menu-layout">
+          <nav className="menu-actions">
+            <button className="primary" data-testid="quick-match" autoFocus onClick={openSetup}>
+              {t('menu.quickMatch')}
+            </button>
+            <button data-testid="tactical-lab-open" onClick={openLab}>
+              {t('menu.tacticalLab')}
+            </button>
+            <p className="note">{t('menu.prototypeNote')}</p>
+          </nav>
+          <div className="menu-content">
+            <DialogTabs tabs={TITLE_TABS} value={tab} onChange={setTab} testId="title-tab" />
+            <div className="dialog-body">
+              {tab === 'settings' && <SettingsPanel />}
+              {tab === 'controls' && <ControlsTab />}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   )
@@ -227,32 +284,49 @@ function PauseMenu() {
   const openLab = () => {
     if (!labOpen) toggleLab()
   }
+  const [chosen, setTab] = useMenuTab(lastPauseTab, (id) => (lastPauseTab = id))
+  // The Tactical Lab has no match to manage: only the settings tabs.
+  const tabs = inTacticalLab ? TITLE_TABS : PAUSE_TABS
+  const tab = tabs.some((x) => x.id === chosen) ? chosen : tabs[0].id
   return (
     <div className="pause-overlay" data-testid="pause-menu" data-menu>
-      <div className="pause-card">
-        <h2>{t('menu.paused')}</h2>
-        <button className="primary" autoFocus onClick={() => setPaused(false)}>
-          {t('menu.resume')}
-        </button>
-        {!inTacticalLab && <TacticsSelect />}
-        {!inTacticalLab && <SubstitutionsPanel />}
-        {!inTacticalLab && <button onClick={restartMatch}>{t('menu.restart')}</button>}
-        {!inTacticalLab && (
-          <button
-            data-testid="open-camera-lab"
-            onClick={() => {
-              openLab()
-              setPaused(false)
-            }}
-          >
-            {t('menu.cameraLab')}
-          </button>
-        )}
-        <button data-testid="quit" onClick={quit}>
-          {t(inTacticalLab ? 'menu.quitLab' : 'menu.quit')}
-        </button>
-        <LanguageSwitch />
-        <SettingsPanel />
+      <div className="dialog pause-card">
+        <header className="dialog-header">
+          <h2>{t('menu.paused')}</h2>
+          <LanguageSwitch />
+        </header>
+        <div className="menu-layout">
+          <nav className="menu-actions">
+            <button className="primary" autoFocus onClick={() => setPaused(false)}>
+              {t('menu.resume')}
+            </button>
+            {!inTacticalLab && <button onClick={restartMatch}>{t('menu.restart')}</button>}
+            {!inTacticalLab && (
+              <button
+                data-testid="open-camera-lab"
+                onClick={() => {
+                  openLab()
+                  setPaused(false)
+                }}
+              >
+                {t('menu.cameraLab')}
+              </button>
+            )}
+            <button data-testid="quit" onClick={quit}>
+              {t(inTacticalLab ? 'menu.quitLab' : 'menu.quit')}
+            </button>
+          </nav>
+          <div className="menu-content">
+            <DialogTabs tabs={tabs} value={tab} onChange={setTab} testId="pause-tab" />
+            <div className="dialog-body">
+              {tab === 'tactics' && <TacticsSelect />}
+              {tab === 'subs' && <SubstitutionsPanel />}
+              {tab === 'lineup' && <PauseLineupEditor />}
+              {tab === 'settings' && <SettingsPanel />}
+              {tab === 'controls' && <ControlsTab />}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   )

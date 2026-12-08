@@ -199,6 +199,7 @@ test('defensive player selection setting persists and reaches the running match'
   await page.waitForFunction(() => window.__FTW__?.getState().restart?.ready === true)
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('pause-menu')).toBeVisible()
+  await page.getByTestId('pause-tab-settings').click()
   await page.getByTestId('pause-menu').getByTestId('setting-defensive-switch').selectOption('manual')
   await page.keyboard.press('Escape')
   await page.waitForFunction(() => window.__FTW__?.getState().control.defensiveSwitch === 'manual')
@@ -224,6 +225,7 @@ test('formation and pressing changed in the pause menu reach the running match',
   await menu.getByTestId('setpiece-corner').selectOption('mask')
   await expect(menu.getByTestId('formation-4-0')).toHaveClass('active')
   // The menu is taller than a small window: it scrolls to the last setting.
+  await menu.getByTestId('pause-tab-settings').click()
   await menu.getByTestId('setting-graphics').scrollIntoViewIfNeeded()
   await expect(menu.getByTestId('setting-graphics')).toBeInViewport()
   await page.keyboard.press('Escape')
@@ -360,7 +362,7 @@ test('gamepad: Start pauses, B resumes; menus can be navigated and activated wit
 test('settings: passing assistance, rebound keys and difficulty reach the match', async ({ page }) => {
   await page.goto('/?gfx=low')
   await page.getByTestId('setting-pass-assist').selectOption('manual')
-  await page.getByTestId('keys-panel').locator('summary').click()
+  await page.getByTestId('title-tab-controls').click()
   await page.getByTestId('bind-pass').click()
   await page.keyboard.press('KeyQ')
   await expect(page.getByTestId('bind-pass')).toContainText('Q')
@@ -397,6 +399,7 @@ test('camera and visuals: radar, horizontal camera, Camera Lab and graphics sett
 
   // Horizontal camera from the pause menu: the radar turns landscape.
   await page.keyboard.press('Escape')
+  await page.getByTestId('pause-tab-settings').click()
   await page.getByTestId('pause-menu').getByTestId('setting-camera').selectOption('horizontalTactical')
   await page.getByTestId('pause-menu').getByTestId('setting-radar').uncheck()
   await page.keyboard.press('Escape') // closes the menu even with the checkbox focused
