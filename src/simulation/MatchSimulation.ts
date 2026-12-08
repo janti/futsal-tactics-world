@@ -85,6 +85,7 @@ import {
   KEEPER_SAFETY,
   FOUL,
   HUMAN_PRESS,
+  humanSurfing,
   pokeReach,
   PASS,
   CARDS,
@@ -201,6 +202,17 @@ export class MatchSimulation implements AIActions {
       s.carrierStill = still
         ? { id: o.id, t: s.carrierStill.id === o.id ? s.carrierStill.t + DT : 0 }
         : { id: null, t: 0 }
+      const h = o !== null && o.id === s.controlledId ? o : null
+      if (h) {
+        const same = s.humanCarry.id === h.id
+        const across = h.sprint && len(h.vel) > 3 && Math.abs(h.vel.x) > Math.abs(h.vel.y)
+        const sprint = same ? s.humanCarry.sprint : 0
+        s.humanCarry = {
+          id: h.id,
+          sole: h.sole && same ? s.humanCarry.sole + DT : 0,
+          sprint: across ? sprint + DT : Math.max(0, sprint - DT * 0.5),
+        }
+      } else s.humanCarry = { id: null, sole: 0, sprint: 0 }
       if (s.possessionTeam !== null) s.stats[s.possessionTeam].possessionTicks++
       this.updateShortHanded()
     }
@@ -739,7 +751,12 @@ export class MatchSimulation implements AIActions {
       (success ? POKE.wonFoul : POKE.failedFoul) *
       (1 + (FOUL.fromBehind - 1) * this.behindness(p, owner)) *
       attr(ta.tackling, FOUL.skill[0], FOUL.skill[1])
-    if (this.tryFoul(p, owner, foul)) return
+    // Surfing, the human is chopped down: on the sole a foul more often than not, sprinting across a
+    // little less often (at speed the card rules give cautions of their own); now and then a caution.
+    const surf = humanSurfing(s, owner)
+    const surfFoul = surf === 'sole' ? HUMAN_PRESS.surfFoul : HUMAN_PRESS.sprintFoul
+    const caution = surf === 'sole' ? HUMAN_PRESS.surfCaution : surf ? HUMAN_PRESS.sprintCaution : 0
+    if (this.tryFoul(p, owner, surf ? Math.max(foul, surfFoul) : foul, caution)) return
     if (!success) {
       p.touchCooldown = 0.3
       return
@@ -1818,7 +1835,7 @@ export class MatchSimulation implements AIActions {
    * happened, counted in the offender's accumulated fouls. In the offender's own penalty area it is a
    * penalty; from the team's sixth foul in a half on, a DFKSAF (`dfksafSpot`). None in a Lab drill.
    */
-  private tryFoul(o: PlayerState, victim: PlayerState, chance: number): boolean {
+  private tryFoul(o: PlayerState, victim: PlayerState, chance: number, caution = 0): boolean {
     const s = this.state
     if (s.drill || !this.rng.chance(chance)) return false
     const count = ++s.accumulatedFouls[o.team]
@@ -1832,7 +1849,8 @@ export class MatchSimulation implements AIActions {
       spot = dfksafSpot(s, o.team, spot)
     }
     o.action = 'none'
-    let card = this.cardFor(o, victim, kick)
+    let card =
+      this.cardFor(o, victim, kick) ?? (caution > 0 && this.rng.chance(caution) ? 'yellow' : undefined)
     const secondYellow = card === 'yellow' && o.yellowCards >= 1
     if (secondYellow) card = 'red'
     // (Never below the minimum on the court: then a caution only.)
@@ -3101,6 +3119,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
     timeouts: { used: [0, 0], requested: [false, false], active: null },
     coach: [newCoach(), newCoach()],
     carrierStill: { id: null, t: 0 },
+    humanCarry: { id: null, sole: 0, sprint: 0 },
     shortHanded: [],
     bench: [createBench(setup, 0), createBench(setup, 1)],
     substitutions: [],

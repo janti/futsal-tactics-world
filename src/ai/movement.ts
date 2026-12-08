@@ -34,6 +34,9 @@ function marksPivot(state: MatchState, p: PlayerState): boolean {
  */
 export const BACK_CONTAIN = 0.65
 
+/** How far ahead (s of the carrier's velocity) a jockeying defender reads a carrier on the move. */
+const JOCKEY_LEAD = 0.3
+
 export function steer(state: MatchState, p: PlayerState): void {
   const owner = state.ball.ownerId !== null ? state.players[state.ball.ownerId]! : null
   const engage =
@@ -105,15 +108,22 @@ export function steer(state: MatchState, p: PlayerState): void {
     // the carrier level with him or past — he first gets back between the ball and our goal instead
     // of diving in, so the carrier cannot just run past him and away up the court.
     const goalSide = dist(p.pos, ownGoal) < dist(owner.pos, ownGoal) - 0.2
+    // A carrier on the move: goal-side of where the ball is going, not of where it is, and no stepping
+    // in at speed (the user, 2026-12-08: side to side at a sprint, the defender overplayed and he went
+    // past). He stabs from there (poke.ts).
+    const carrierSpeed = len(owner.vel)
+    // (The human carrier only: the AI-against-AI balance stays as it was.)
+    const human = owner.id === state.controlledId && !state.drill
+    const lead = human && carrierSpeed > 2.5 ? JOCKEY_LEAD : 0
+    const ballAt = addScaled(state.ball.pos, owner.vel, lead)
     const spot = addScaled(
-      state.ball.pos,
-      normalize(sub(ownGoal, state.ball.pos)),
-      goalSide && gap < 1.3 ? 0.15 : 0.8,
+      ballAt,
+      normalize(sub(ownGoal, ballAt)),
+      goalSide && gap < 1.3 && (!human || carrierSpeed < 3) ? 0.15 : 0.8,
     )
     const to = sub(spot, p.pos)
     // Jockey (a little slower than full pace) only while the carrier is nearly still; when he drives
     // on, keep pace with him (sprinting if he does or gets away), so he cannot just run past.
-    const carrierSpeed = len(owner.vel)
     const k =
       carrierSpeed < 2.5
         ? attr((p.profile.attributes.tackling + p.profile.attributes.agility) / 2, 0.78, 0.98)

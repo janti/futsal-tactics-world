@@ -124,6 +124,15 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       0.5 (won in 1.4-1.9 s; before never in 10 s); back turned in his attacking half, a defender on his
       back round the ball side, stab 0.3 and reach 1.0 m (won 5 of 8 in 5 s; before never). Test: flying
       keeper height -10 (was -6; he carries a risky ball up first)
+- [x] 7.9c (the user, 2026-12-08) Surfing: the human on the sole over 0.8 s, the defender goes for the
+      ball (stab 0.5, no repeat window), a foul 45%, a caution 20% (fouls in 14 of 20 surfs, was 5). Off
+      the sole, back turned, he loses it 8 of 8 in 5 s. Turning with a defender on his back: lost or
+      fouled 25/30 at 12 m and 16/30 at 18 m from goal already; an extra stab after the turn and a tight
+      arrive spot made it worse (21/30, 13/30) and were dropped: the overrun was not reproduced, open.
+      Quick-sub box small on the left edge; a card shows as the referee's card with the name.
+      Sprinting across with the ball (over 0.6 s) is surfing too: the jockey reads the human 0.3 s ahead
+      and does not step in at speed (human only: AI-vs-AI kept), stabs even at speed, foul 0.3, caution
+      0.05. Scripted side-to-side sprint, 30 runs: past 7 -> 5, fouls 3 -> 6, cautions 0 -> 2
 - [ ] 7.10 Tactical editor UI over the existing settings; teammate-run command
 
 Later (split into tasks like these when the milestone starts):

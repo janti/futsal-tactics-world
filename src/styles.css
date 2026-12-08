@@ -254,6 +254,53 @@ button.primary:focus-visible {
   animation: flash-in 0.25s ease-out;
   white-space: nowrap;
 }
+/* A card: the referee's card held up beside the player's name (the user, 2026-12-08). */
+.card-notice {
+  position: absolute;
+  top: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  background: rgba(16, 25, 35, 0.92);
+  padding: 0.5em 1.1em 0.5em 0.8em;
+  border-left: 4px solid;
+  font-size: 1.25em;
+  font-weight: 800;
+  white-space: nowrap;
+  animation: flash-in 0.25s ease-out;
+}
+.card-notice.yellow {
+  border-color: #f2d024;
+}
+.card-notice.red {
+  border-color: #d7262e;
+}
+.cn-card {
+  width: 1.3em;
+  height: 1.8em;
+  border-radius: 3px;
+  transform: rotate(-10deg);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+  animation: card-up 0.45s ease-out;
+}
+.card-notice.yellow .cn-card {
+  background: #f2d024;
+}
+.card-notice.red .cn-card {
+  background: #d7262e;
+}
+@keyframes card-up {
+  from {
+    transform: translateY(0.8em) rotate(-25deg);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(-10deg);
+    opacity: 1;
+  }
+}
 .toast {
   position: absolute;
   top: 14px;
@@ -790,16 +837,23 @@ button.primary:focus-visible {
 }
 
 /* Four-second count (kick-ins, corners, free kicks, keeper in his own half): one dot per second. */
+/* Small, on the left edge under the time-out button: not over the play (the user, 2026-12-08). */
 .quick-subs {
   position: absolute;
-  top: 96px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 118px;
+  left: 14px;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 4px;
   pointer-events: auto;
+}
+.quick-subs .qs-button {
+  justify-content: flex-start;
+  max-width: 17em;
+  padding: 3px 8px;
+  font-size: 0.72em;
+  opacity: 0.85;
 }
 .qs-button {
   display: flex;

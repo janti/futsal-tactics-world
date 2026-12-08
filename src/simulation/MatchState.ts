@@ -449,6 +449,11 @@ export interface MatchState {
   timeouts: TimeOuts
   /** The ball carrier standing (nearly) still with the ball: who, and for how many seconds. */
   carrierStill: { id: number | null; t: number }
+  /**
+   * The human carrier surfing, for the press on him (`HUMAN_PRESS`): seconds on the sole with the ball,
+   * and seconds sprinting across with it (ebbing away at half speed while he does something else).
+   */
+  humanCarry: { id: number | null; sole: number; sprint: number }
   /** The computer coach of each team (7.9, `src/ai/team/coach.ts`; unused for the human team). */
   coach: [CoachState, CoachState]
   /**

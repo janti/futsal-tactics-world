@@ -298,6 +298,19 @@ export const HUMAN_PRESS = {
   backPoke: 0.3,
   /** Stab reach (m) round a human with his back turned in his attacking half (the ball in front of him). */
   backReach: 1.0,
+  /** Surfing on the sole this long (s): the defender goes for the ball, a foul `surfFoul`, a caution `surfCaution`. */
+  surfAfter: 0.8,
+  surfPoke: 0.5,
+  surfFoul: 0.45,
+  surfCaution: 0.2,
+  /**
+   * Sprinting across with the ball this long (s) is surfing too (the user, 2026-12-08: he ran past an
+   * over-committing defender, side to side at a sprint): the defender keeps goal-side of where he is
+   * going (movement.ts) and stabs even at speed: a foul `sprintFoul`, a caution `sprintCaution`.
+   */
+  sprintAfter: 0.6,
+  sprintFoul: 0.3,
+  sprintCaution: 0.05,
 } as const
 
 export const POKE = {
@@ -682,11 +695,29 @@ export const SWITCHING = {
  * back turned in his attacking half `HUMAN_PRESS.backReach` (the ball is in front of him, past his body).
  */
 export function pokeReach(
-  s: { controlledId: number | null; teams: readonly { attackDir: number }[]; drill?: unknown },
+  s: {
+    controlledId: number | null
+    teams: readonly { attackDir: number }[]
+    drill?: unknown
+  },
   owner: { id: number; team: number; facing: number; pos: { y: number } },
 ): number {
   if (s.drill || owner.id !== s.controlledId) return POKE.reach
   const dir = s.teams[owner.team]!.attackDir
   const backTurned = Math.sin(owner.facing) * dir < -0.45 && owner.pos.y * dir > 0
   return backTurned ? HUMAN_PRESS.backReach : POKE.reach
+}
+
+/** The human carrier surfing: on the sole, or sprinting across with the ball (`HUMAN_PRESS`). */
+export function humanSurfing(
+  s: {
+    controlledId: number | null
+    drill?: unknown
+    humanCarry: { id: number | null; sole: number; sprint: number }
+  },
+  owner: { id: number },
+): 'sole' | 'sprint' | null {
+  if (s.drill || owner.id !== s.controlledId || s.humanCarry.id !== owner.id) return null
+  if (s.humanCarry.sole > HUMAN_PRESS.surfAfter) return 'sole'
+  return s.humanCarry.sprint > HUMAN_PRESS.sprintAfter ? 'sprint' : null
 }

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Surfing, substitution box, cards
+
+- A human surfing on the sole is chopped down: a foul more often than not, now and then a yellow card.
+- Sprinting side to side with the ball, the human meets a defender who reads where he is going instead of
+  over-committing; he is stopped more often, sometimes with a foul.
+- The quick-substitution box sits small on the left edge instead of over the court.
+- A yellow or red card shows as the referee's card held up beside the player's name.
+
 ### Power play and pressing the human
 
 - In the 5 v 4 the ball stays on the floor: no lifted balls or chips from the flying keeper.

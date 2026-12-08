@@ -21,17 +21,29 @@ export function maybePoke(
   if (!decide || !actions.poke || state.phase !== 'play' || p.role === 'GK' || state.drill) return
   if (b.ownerId === null || b.inHands || p.tackleCooldown > 0) return
   const owner = state.players[b.ownerId]!
-  if (owner.team === p.team || dist(p.pos, b.pos) > pokeReach(state, owner) || len(p.vel) > POKE.maxSpeed)
-    return
-  if (p.tackleStreakTimer > 0 && p.tackleStreakOn === owner.id && FOUL.repeatWindow > 0) return
-  // (More often at a human doing nothing with it, or turning his back in his attacking half.)
+  if (owner.team === p.team || dist(p.pos, b.pos) > pokeReach(state, owner)) return
+  // (A man sprinting across with it is stabbed at even at speed: a foul often enough.)
   const human = humanPress(state, owner)
+  if (len(p.vel) > POKE.maxSpeed && human !== 'sprint') return
+  // (More often at a human doing nothing with it, surfing on the sole, or turning his back in his
+  // attacking half; at a man surfing, the repeat window does not hold him back.)
   if (
-    !rng.chance(
-      human === 'still' ? HUMAN_PRESS.stillPoke : human === 'back' ? HUMAN_PRESS.backPoke : POKE.decide,
-    )
+    human !== 'surf' &&
+    human !== 'sprint' &&
+    p.tackleStreakTimer > 0 &&
+    p.tackleStreakOn === owner.id &&
+    FOUL.repeatWindow > 0
   )
     return
+  const chance =
+    human === 'still'
+      ? HUMAN_PRESS.stillPoke
+      : human === 'surf' || human === 'sprint'
+        ? HUMAN_PRESS.surfPoke
+        : human === 'back'
+          ? HUMAN_PRESS.backPoke
+          : POKE.decide
+  if (!rng.chance(chance)) return
   p.tackleStreakOn = owner.id
   p.tackleStreakTimer = FOUL.repeatWindow
   actions.poke(p)

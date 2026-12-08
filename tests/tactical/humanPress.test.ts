@@ -53,17 +53,76 @@ describe('press on the human carrier', () => {
       const { sim, s, h } = humanOnBall(seed, 12, false)
       let closest = Infinity
       for (let i = 0; i < TICK_RATE * 5 && s.ball.ownerId === h.id; i++) {
-        // (He shields on the sole, slowly moving across, still facing his own goal.)
+        // (He shields, slowly moving across, still facing his own goal; not on the sole: that is surfing.)
         h.facing = Math.atan2(-s.teams[0].attackDir, 0)
-        sim.step([{ type: 'Move', dir: { x: 0.3, y: 0 }, sprint: false, sole: true }])
+        sim.step([{ type: 'Move', dir: { x: 0.3, y: 0 }, sprint: false, sole: false }])
         for (const o of s.players)
           if (o.team === 1 && o.role !== 'GK') closest = Math.min(closest, dist(o.pos, h.pos))
       }
       expect(closest).toBeLessThan(1.0)
       if (s.ball.ownerId !== h.id) won++
     }
-    // (Shielding still keeps it some of the time.)
-    expect(won).toBeGreaterThanOrEqual(3)
-    expect(won).toBeLessThan(8)
+    // (Off the sole his back is no shield: the upper limit went with the sole, which is surfing now.)
+    expect(won).toBeGreaterThanOrEqual(6)
+  })
+
+  it('surfing on the sole: the computer goes in, a foul more often than not, now and then a caution', () => {
+    let fouls = 0
+    let cautions = 0
+    for (let seed = 1; seed <= 12; seed++) {
+      const { sim, s, h } = humanOnBall(seed, 20, true)
+      for (let i = 0; i < TICK_RATE * 6 && s.ball.ownerId === h.id && s.phase === 'play'; i++) {
+        sim.step([{ type: 'Move', dir: { x: Math.sin(i / 40), y: 0 }, sprint: false, sole: true }])
+        for (const e of sim.drainEvents())
+          if (e.type === 'Foul' && e.team === 1) {
+            fouls++
+            if (e.card) cautions++
+          }
+      }
+    }
+    expect(fouls).toBeGreaterThanOrEqual(6)
+    expect(cautions).toBeGreaterThanOrEqual(1)
+    expect(cautions).toBeLessThan(fouls)
+  })
+
+  it('sprinting across with the ball: harder to get past, now and then a foul (before: 7 past, 3 fouls)', () => {
+    const r = { past: 0, lost: 0, foul: 0, card: 0, kept: 0 }
+    for (let seed = 1; seed <= 30; seed++) {
+      const { sim, s, h } = humanOnBall(seed, 15, true)
+      const dir = s.teams[0].attackDir
+      for (const p of s.players)
+        if (p.team === 1 && p.role !== 'GK') p.pos = { x: (p.id % 5) * 3 - 6, y: dir * 9 }
+      h.pos = { x: -6, y: dir * 5 }
+      s.ball.pos = { ...h.pos }
+      let out: keyof typeof r = 'kept'
+      let side = 1
+      for (let i = 0; i < TICK_RATE * 6 && s.phase === 'play' && out === 'kept'; i++) {
+        if (s.ball.ownerId !== h.id) out = 'lost'
+        else if (20 - h.pos.y * dir < 7) out = 'past'
+        else {
+          if (Math.abs(h.pos.x) > 6) side = -Math.sign(h.pos.x)
+          // Across and back at a sprint, every 1.5 s a cut up towards goal for 0.6 s.
+          const cut = i % 90 > 54
+          sim.step([
+            {
+              type: 'Move',
+              dir: cut ? { x: side * 0.5, y: dir } : { x: side, y: 0 },
+              sprint: true,
+              sole: false,
+            },
+          ])
+          for (const e of sim.drainEvents())
+            if (e.type === 'Foul' && e.team === 1) {
+              out = 'foul'
+              if (e.card) r.card++
+            }
+        }
+      }
+      r[out]++
+    }
+    // (Cautions are rare here: `sprintCaution` and the card rules' own.)
+    expect(r.past).toBeLessThanOrEqual(6)
+    expect(r.foul).toBeGreaterThanOrEqual(4)
+    expect(r.card).toBeLessThan(r.foul)
   })
 })

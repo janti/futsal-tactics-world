@@ -203,6 +203,8 @@ export interface Flash {
   until: number
   /** Small info toast instead of the big centre flash. */
   info?: boolean
+  /** A caution or a sending-off: shown as the referee's card with the text beside it. */
+  card?: 'yellow' | 'red'
 }
 
 /** Tactical Lab mode: watch the computer, attack (you have the ball) or defend against it. */

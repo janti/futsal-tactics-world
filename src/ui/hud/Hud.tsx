@@ -198,7 +198,14 @@ export function Hud() {
         </div>
       )}
 
-      {flash && <div className={flash.info ? 'toast' : 'flash'}>{t(flash.key, flash.vars)}</div>}
+      {flash?.card ? (
+        <div className={'card-notice ' + flash.card} data-testid="card-notice">
+          <span className="cn-card" />
+          <span className="cn-text">{t(flash.key, flash.vars)}</span>
+        </div>
+      ) : (
+        flash && <div className={flash.info ? 'toast' : 'flash'}>{t(flash.key, flash.vars)}</div>
+      )}
 
       {hud.controlledName && (
         <div className="player-card" data-testid="controlled-player">

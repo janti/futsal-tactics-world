@@ -581,8 +581,8 @@ export class GameSession {
           ui.showFlash({
             key: e.secondYellow ? 'hud.secondYellow' : e.card === 'red' ? 'hud.redCard' : 'hud.yellowCard',
             vars: { name },
-            until: performance.now() + 2200,
-            info: true,
+            until: performance.now() + 3200,
+            card: e.card,
           })
         else ui.showFlash({ key: 'hud.foul', until: performance.now() + 1500, info: true })
       } else if (e.type === 'PlayerReturned') {
