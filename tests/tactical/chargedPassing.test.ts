@@ -130,12 +130,14 @@ describe('chip (the old through-pass key)', () => {
     // (Rebalanced 2026-12: a tap now rises over head height, 1.8-2.6 m, instead of staying under
     // 1.8 m and landing within 4.5 m; a full press peaks a little lower, over 4.2 m instead of 4.5 m,
     // and goes further, 9-15 m, so it is quicker over the ground.)
+    // (2026-12-08, the user: a full chip hung in the air like a slow-motion film; its apex 4.8 -> 3.6 m,
+    // so over 3.2 m instead of 4.2 m.)
     const tap = chip(0)
     const full = chip(1)
     expect(tap.maxZ).toBeGreaterThan(1.8)
     expect(tap.maxZ).toBeLessThan(2.6)
     expect(tap.landedAt).toBeLessThan(5)
-    expect(full.maxZ).toBeGreaterThan(4.2)
+    expect(full.maxZ).toBeGreaterThan(3.2)
     expect(full.landedAt).toBeGreaterThan(9)
     expect(full.landedAt).toBeLessThan(15)
     expect(full.airTime).toBeGreaterThan(1.6)

@@ -140,7 +140,7 @@ export function goalkeeperBehaviour(
         let far = best
         for (const t of state.players)
           if (t.team === p.team && t.id !== p.id && dist(t.pos, p.pos) > dist(far.pos, p.pos)) far = t
-        actions.chip(p, sub(far.pos, p.pos), 1)
+        actions.chip(p, sub(far.pos, p.pos), 0.6)
       } else if (best) {
         // Ball at the feet (back pass): played like an outfield player.
         actions.pass(p, sub(best.pos, p.pos), false, best)

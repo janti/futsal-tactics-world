@@ -145,6 +145,9 @@ function routineSlots(
  * the wing ahead of this player is empty, so he sprints forward down that wing into the space behind
  * the defence, offering a through ball. Never the carrier, the keeper or the deepest player (cover).
  */
+/** Runs in behind off the human's carrier: this far from goal at most (m), up to this long (m), timers (s). */
+export const HUMAN_RUN = { depth: 3.5, length: 17, timer: 3.2 } as const
+
 export function runInBehind(state: MatchState, p: PlayerState): Vec2 | null {
   const owner = state.ball.ownerId !== null ? state.players[state.ball.ownerId]! : null
   if (!owner || owner.team !== p.team || owner.id === p.id || owner.role === 'GK' || state.ball.inHands)
@@ -172,9 +175,11 @@ export function runInBehind(state: MatchState, p: PlayerState): Vec2 | null {
   ).length
   if (behindBall < (counter ? 1 : 2)) return null
   const side = Math.abs(p.pos.x) > 1 ? Math.sign(p.pos.x) : Math.sign(p.pos.x - owner.pos.x) || 1
+  // Off the human's carrier the run goes all the way (the user, 2026-12-08: the runs stopped short).
+  const human = owner.id === state.controlledId
   const target = {
     x: side * clamp(Math.abs(p.pos.x) + 1, 5.5, 8),
-    y: goalY - dir * Math.max(4.5, toGoal - 13),
+    y: goalY - dir * Math.max(human ? HUMAN_RUN.depth : 4.5, toGoal - (human ? HUMAN_RUN.length : 13)),
   }
   // The lane must be empty: no outfield defender within 2.5 m of the run (ahead of him).
   for (const o of state.players) {

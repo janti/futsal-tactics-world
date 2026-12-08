@@ -19,6 +19,7 @@ import {
 } from '../team/defending'
 import {
   runInBehind,
+  HUMAN_RUN,
   offerSpot,
   openRunSpot,
   runUnfinished,
@@ -263,7 +264,7 @@ export function offBallDecision(
       // The deep run down the wing carries on even once he is past the pivot.
       if (help.kind === 'deep') {
         p.aiRunTarget = help.spot
-        p.aiRunTimer = 2.2
+        p.aiRunTimer = state.ball.ownerId === state.controlledId ? HUMAN_RUN.timer : 2.2
         p.aiRunCooldown = 7
       }
       return
@@ -272,7 +273,7 @@ export function offBallDecision(
     if (behind) {
       p.aiState = 'run'
       p.aiRunTarget = behind
-      p.aiRunTimer = 2.4
+      p.aiRunTimer = state.ball.ownerId === state.controlledId ? HUMAN_RUN.timer : 2.4
       p.aiRunCooldown = 9
       p.aiTarget = behind
       return

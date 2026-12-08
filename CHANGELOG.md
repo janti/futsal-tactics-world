@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Lifted balls and runs
+
+- The computer's lifted balls fly lower and quicker; a full chip no longer hangs in the air.
+- The human's player cuts out the opponents' lifted ball at body height: a chest-down or a header.
+- Off the human's ball carrier, teammates' runs in behind go deeper and last longer.
+
 ### Surfing, substitution box, cards
 
 - A human surfing on the sole is chopped down: a foul more often than not, now and then a yellow card.

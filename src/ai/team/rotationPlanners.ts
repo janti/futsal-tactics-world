@@ -1009,7 +1009,11 @@ export function planIsolation(state: MatchState, team: TeamId): Plan | null {
 }
 
 /** The lifted ball of the wing lift: apex (m), flight time (s), way (m) until it is over a man's head. */
-export const WING_LIFT = { apex: 3, flight: 1.56, rise: 2 } as const
+/**
+ * The wing lift's ball: just over the defence (apex 2.3 m, was 3: the user, 2026-12-08, it floated like a
+ * slow-motion film and could not be cut out); `flight` is its time in the air (2 * sqrt(2 * apex / g)).
+ */
+export const WING_LIFT = { apex: 2.3, flight: 1.37, rise: 2 } as const
 
 /**
  * Wing lift (laitanosto), the first way out of the 4-0: the wing has the ball, a central player runs

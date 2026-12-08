@@ -419,6 +419,19 @@ export const PASS = {
  */
 /** The human player's pass along the floor to a teammate whose marker stands in its way. */
 /** Receiving a pass with an opponent close by: the receiver attacks the ball (user, 2026-12). */
+/**
+ * The human's man in the way of the opponents' lifted ball at body height (the user, 2026-12-08: he
+ * could not cut out a chip until it was on the floor): within `reach` m and below `maxHeight` m he
+ * gets to it, below `chestHeight` m chesting it down this often (first touch worst..best), else a
+ * header or a touch off his body, away from them.
+ */
+export const AIR_TOUCH = {
+  reach: 0.75,
+  maxHeight: 2.0,
+  chestHeight: 1.5,
+  chestControl: [0.45, 0.85] as const,
+} as const
+
 export const RECEIVE = {
   /** An opponent within this (m) of the receiver or his meeting point makes the pass contested. */
   contested: 3,
@@ -463,7 +476,8 @@ export const LOOSE_BALL = {
  */
 export const CHIP = {
   minApex: 2.3,
-  maxApex: 4.8,
+  /** (Was 4.8: a full chip hung in the air for two seconds; the user, 2026-12-08.) */
+  maxApex: 3.6,
   minDistance: 4,
   maxDistance: 14,
   chargeTime: 0.8,

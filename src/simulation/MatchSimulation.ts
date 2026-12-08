@@ -89,6 +89,7 @@ import {
   pokeReach,
   PASS,
   CARDS,
+  AIR_TOUCH,
   CHIP,
   FALL,
   STAMINA,
@@ -203,6 +204,9 @@ export class MatchSimulation implements AIActions {
         ? { id: o.id, t: s.carrierStill.id === o.id ? s.carrierStill.t + DT : 0 }
         : { id: null, t: 0 }
       const h = o !== null && o.id === s.controlledId ? o : null
+      // (The computer's carrier counts his own time on the ball; the human's is counted here, so the
+      // teammates' runs off him start as off a computer carrier.)
+      if (h) h.aiHoldTimer += DT
       if (h) {
         const same = s.humanCarry.id === h.id
         const across = h.sprint && len(h.vel) > 3 && Math.abs(h.vel.x) > Math.abs(h.vel.y)
@@ -1449,6 +1453,29 @@ export class MatchSimulation implements AIActions {
         }
       }
       if (!retouchBanned && this.stretchFor(p, b, dx, dy, d, rel)) return true
+      // The human's man in the way of the opponents' lifted ball at body height: chest it down, or a
+      // header / a touch off his body (`AIR_TOUCH`).
+      if (
+        p.id === s.controlledId &&
+        p.role !== 'GK' &&
+        !s.drill &&
+        !b.isShot &&
+        b.lastTouchTeam !== null &&
+        b.lastTouchTeam !== p.team &&
+        b.z >= PLAYER.ballContactHeight &&
+        b.z < AIR_TOUCH.maxHeight &&
+        d < AIR_TOUCH.reach
+      ) {
+        const ft = p.profile.attributes.firstTouch
+        if (
+          b.z < AIR_TOUCH.chestHeight &&
+          rel < CONTROL.maxControlSpeed &&
+          this.rng.chance(attr(ft, AIR_TOUCH.chestControl[0], AIR_TOUCH.chestControl[1]))
+        )
+          this.giveBall(p)
+        else this.deflect(p, b, dx / (d || 1), dy / (d || 1))
+        return true
+      }
       if (d < touchR && b.z < 1.8) {
         this.deflect(p, b, dx / (d || 1), dy / (d || 1))
         return true

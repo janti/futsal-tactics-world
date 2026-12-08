@@ -133,6 +133,13 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       Sprinting across with the ball (over 0.6 s) is surfing too: the jockey reads the human 0.3 s ahead
       and does not step in at speed (human only: AI-vs-AI kept), stabs even at speed, foul 0.3, caution
       0.05. Scripted side-to-side sprint, 30 runs: past 7 -> 5, fouls 3 -> 6, cautions 0 -> 2
+- [x] 7.9d (the user, 2026-12-08) Lifted balls: wing lift apex 3 -> 2.3 m (1.56 -> 1.37 s in the air),
+      chip max apex 4.8 -> 3.6, the keeper's dink at 0.6 power. `AIR_TOUCH`: the human's man within 0.75 m
+      of the opponents' lifted ball at 0.75-2.0 m chests it down (below 1.5 m) or heads it away (8/8;
+      before 0/8). Runs off the human's carrier: his time on the ball counted (`aiHoldTimer`), runs in
+      behind to 3.5 m from goal and 3.2 s (`HUMAN_RUN`); not measurable in a set-up (the press wins the
+      ball within 1.4-2.1 s), to be judged in play. Tests: full chip over 3.2 m (was 4.2), seeds
+      playerStats 8 -> 9 and stamina 6 -> 7
 - [ ] 7.10 Tactical editor UI over the existing settings; teammate-run command
 
 Later (split into tasks like these when the milestone starts):

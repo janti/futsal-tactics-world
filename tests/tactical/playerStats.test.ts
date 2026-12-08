@@ -7,7 +7,7 @@ import type { PlayerMatchStats } from '../../src/simulation/MatchState'
 describe('player statistics', () => {
   it('add up to the team statistics; playing time follows the clock; +/- counts the goals on the court', () => {
     const sim = new MatchSimulation({
-      seed: 8, // (seed 6: a sending-off once the AI poked the ball away; seed 7: no goals after the set-piece routines)
+      seed: 9, // (seed 6: a sending-off once the AI poked the ball away; seed 7: no goals after the set-piece routines; seed 8: no goals with the lower lifted balls, 2026-12-08)
       home: TEAM_LIBRARY[0]!,
       away: TEAM_LIBRARY[1]!,
       humanTeam: null,
