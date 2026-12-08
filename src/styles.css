@@ -685,6 +685,35 @@ button.primary:focus-visible {
 .subs-player.active {
   outline: 2px solid var(--amber);
 }
+.lineup-panel {
+  margin-top: 8px;
+}
+.lineup-panel summary {
+  cursor: pointer;
+  color: var(--text2);
+}
+.lineup-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  margin-top: 6px;
+}
+.lineup-grid th {
+  text-align: left;
+  font-weight: 600;
+  padding: 2px 4px;
+  white-space: nowrap;
+}
+.lineup-grid td {
+  padding: 2px;
+}
+.lineup-grid select {
+  width: 100%;
+  font-size: 0.8rem;
+}
+.lineup-grid tr.reserve {
+  opacity: 0.6;
+}
 .subs-num {
   display: inline-block;
   min-width: 1.6em;

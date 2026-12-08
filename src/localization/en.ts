@@ -187,6 +187,13 @@ export const en = {
   'hud.timeOutEnd': 'Resume play',
   'controls.timeOut': 'Time-out (one per half, at your own restart); again: withdraw or resume',
   'hud.substitution': 'Substitution: {in} on, {out} off',
+  'lineup.title': 'Lines and substitution pairs',
+  'lineup.hint':
+    "Each row is a line, each column a substitution pair: a tired player is replaced by the next line's player in his column. The line change (M / LB) brings on the next line as a whole.",
+  'lineup.line': 'Line {n}',
+  'lineup.pair': 'Pair {n}',
+  'lineup.count': 'Lines in use',
+  'lineup.reserves': 'reserves',
   'subs.title': 'Substitutions',
   'subs.hint':
     'Pick a player on the court, then a substitute. He goes off at the substitution zone when play resumes.',

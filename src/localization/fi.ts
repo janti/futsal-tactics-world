@@ -191,6 +191,13 @@ export const fi: Record<keyof typeof en, string> = {
   'hud.timeOutEnd': 'Jatka peliä',
   'controls.timeOut': 'Aikalisä (yksi per puoliaika, omalla erikoistilanteella); uudelleen: peru tai jatka',
   'hud.substitution': 'Vaihto: {in} sisään, {out} ulos',
+  'lineup.title': 'Kentälliset ja vaihtoparit',
+  'lineup.hint':
+    'Rivi on kentällinen, sarake vaihtopari: väsynyt pelaaja vaihdetaan saman sarakkeen seuraavan kentällisen pelaajaan. Kentällisen vaihto (M / LB) tuo seuraavan kentällisen kokonaan kentälle.',
+  'lineup.line': '{n}. kentällinen',
+  'lineup.pair': 'Pari {n}',
+  'lineup.count': 'Kentällisiä käytössä',
+  'lineup.reserves': 'varamiehet',
   'subs.title': 'Vaihdot',
   'subs.hint':
     'Valitse kentällä oleva pelaaja ja sitten vaihtopelaaja. Vaihto tehdään vaihtoalueella, kun peli jatkuu.',

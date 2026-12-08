@@ -12,7 +12,7 @@ import { GRAPHICS_PRESET_ORDER, type GraphicsPreset } from '../rendering/ThreeRe
 import { Hud, ControlsPanel } from '../ui/hud/Hud'
 import { HalfTime, MatchEnd } from '../ui/hud/MatchEnd'
 import { QuickMatchSetupScreen } from '../ui/menus/QuickMatchSetup'
-import { useUi } from '../ui/store'
+import { MATCH_SEED_BASE, useUi } from '../ui/store'
 import { useT } from '../ui/useT'
 import {
   DEFENSIVE_SWITCH_MODES,
@@ -201,7 +201,7 @@ function MatchScreen() {
   useEffect(() => {
     const el = containerRef.current
     if (!el) return
-    const session = new GameSession(el, 20261124 + matchKey)
+    const session = new GameSession(el, MATCH_SEED_BASE + matchKey)
     return () => session.dispose()
   }, [matchKey])
 

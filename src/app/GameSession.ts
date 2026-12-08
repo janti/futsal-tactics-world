@@ -465,7 +465,8 @@ export class GameSession {
     const pending = this.pendingCommands.flatMap((c) =>
       c.type === 'Substitute' ? [{ team: c.team, outId: c.outId, inProfileId: c.inProfileId }] : [],
     )
-    this.quickOffer = s.humanTeam === null || ui.lab ? null : quickSubOffer(s, s.humanTeam, pending)
+    this.quickOffer =
+      s.humanTeam === null || ui.lab ? null : quickSubOffer(s, s.humanTeam, pending, ui.quickMatch.lineup)
     const offer = this.quickOffer
     if (!offer || s.humanTeam === null) return null
     const bench = s.bench[s.humanTeam]
@@ -677,6 +678,7 @@ export class GameSession {
         .filter((p) => p.team === team && p.role !== 'GK' && !p.sentOff)
         .map((p) => ({
           id: p.id,
+          profileId: p.profile.id,
           number: p.profile.shirtNumber,
           name: name(p.profile),
           role: p.role,

@@ -140,6 +140,11 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       behind to 3.5 m from goal and 3.2 s (`HUMAN_RUN`); not measurable in a set-up (the press wins the
       ball within 1.4-2.1 s), to be judged in play. Tests: full chip over 3.2 m (was 4.2), seeds
       playerStats 8 -> 9 and stamina 6 -> 7
+- [x] 7.9e (the user, 2026-12-08) Lines and substitution pairs for the human team (`src/ai/team/lineups.ts`,
+      `quickMatch.lineup`, `LineupEditor` in the setup screen and the pause menu): three lines of four by
+      profile id (stable per team and seed), a column is a pair (a group with three lines in use); the
+      suggested quick sub takes the pair (freshest substitute only when no partner can come on), the line
+      change the next line as a whole. The computer coach keeps the old offer (no line-up)
 - [ ] 7.10 Tactical editor UI over the existing settings; teammate-run command
 
 Later (split into tasks like these when the milestone starts):

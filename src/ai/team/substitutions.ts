@@ -1,5 +1,6 @@
 import type { MatchState, PlayerState, SubstitutionOrder, TeamId } from '../../simulation/MatchState'
 import { SUBSTITUTION, fatigue, isRed } from '../../simulation/SimulationConfig'
+import { type Lineup, lineupSpot, nextLine, pairPartners } from './lineups'
 
 export interface QuickSubPair {
   outId: number
@@ -42,12 +43,15 @@ export function ownBallStoppage(s: MatchState, team: TeamId): boolean {
  * What to offer whenever the team has the ball at a stoppage (`ownBallStoppage`): the players with
  * either stamina meter red (with nobody red, the most tired one if a clearly fresher substitute is on
  * the bench), and always the whole line. Substitutes go freshest first, a player of the same position
- * preferred.
+ * preferred. With the human's line-up (`lineup`) a tired player is replaced by his pair (the next
+ * line's player in his column; the freshest substitute only when no partner can come on) and the line
+ * change brings on the next line as a whole (its players already on the court stay on).
  */
 export function quickSubOffer(
   s: MatchState,
   team: TeamId,
   pending: readonly SubstitutionOrder[] = [],
+  lineup?: Lineup,
 ): QuickSubOffer | null {
   if (!ownBallStoppage(s, team)) return null
   const orders = [...s.substitutions, ...pending]
@@ -62,7 +66,12 @@ export function quickSubOffer(
     const out: QuickSubPair[] = []
     for (const p of [...players].sort((a, b) => fitness(a) - fitness(b))) {
       const fit = left.filter((e) => gain <= 0 || fitness(e) >= fitness(p) + gain)
-      const e = fit.find((x) => x.profile.position === p.role) ?? fit[0]
+      const partner = lineup
+        ? pairPartners(lineup, p.profile.id)
+            .map((id) => fit.find((e) => e.profile.id === id))
+            .find((e) => e !== undefined)
+        : undefined
+      const e = partner ?? fit.find((x) => x.profile.position === p.role) ?? fit[0]
       if (!e) continue
       left.splice(left.indexOf(e), 1)
       out.push({ outId: p.id, inProfileId: e.profile.id })
@@ -72,8 +81,46 @@ export function quickSubOffer(
   const red = court.filter((p) => isRed(p.stamina, p.shift))
   let suggested = pair(red, SUBSTITUTION.suggestGain)
   if (!red.length) suggested = pair(court, SUBSTITUTION.suggestGain).slice(0, 1)
+  if (lineup) {
+    const line = lineChange(lineup, court, bench)
+    if (!suggested.length && !line.length) return null
+    return { suggested, line }
+  }
   const line = court.length >= 2 ? pair(court, 0) : []
   const fullLine = line.length === court.length && line.length >= 2
   if (!suggested.length && !fullLine) return null
   return { suggested, line: fullLine ? line : [] }
+}
+
+/**
+ * The next line on as a whole: the court players not in it go off, each for the new line's player in
+ * his column if he can come on, the rest in slot order. Nothing when a man going off has nobody.
+ */
+function lineChange(
+  lineup: Lineup,
+  court: readonly PlayerState[],
+  bench: readonly { profile: { id: number } }[],
+): QuickSubPair[] {
+  const target =
+    lineup.lines[
+      nextLine(
+        lineup,
+        court.map((p) => p.profile.id),
+      )
+    ]!
+  const out = court.filter((p) => !target.includes(p.profile.id))
+  const comeIn = target.filter((id) => bench.some((e) => e.profile.id === id))
+  if (!out.length || comeIn.length < out.length) return []
+  const pairs: QuickSubPair[] = []
+  const rest: PlayerState[] = []
+  for (const p of out) {
+    const slot = lineupSpot(lineup, p.profile.id)?.slot
+    const id = slot === undefined ? undefined : target[slot]
+    if (id !== undefined && comeIn.includes(id)) {
+      comeIn.splice(comeIn.indexOf(id), 1)
+      pairs.push({ outId: p.id, inProfileId: id })
+    } else rest.push(p)
+  }
+  for (const p of rest) pairs.push({ outId: p.id, inProfileId: comeIn.shift()! })
+  return pairs
 }

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Lines and substitution pairs
+
+- Choose your lines and substitution pairs before the match and in the pause menu (a row per line, a column per pair; two or three lines in use).
+- Quick substitutions follow them: a tired player is replaced by his pair, the line change brings on the next line as a whole.
+
 ### Lifted balls and runs
 
 - The computer's lifted balls fly lower and quicker; a full chip no longer hangs in the air.

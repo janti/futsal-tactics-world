@@ -1,3 +1,4 @@
+import { defaultLineup, sanitizeLineup, type Lineup } from '../ai/team/lineups'
 import {
   DEFAULT_SET_PIECES,
   FLYING_KEEPER_MODES,
@@ -126,6 +127,8 @@ export interface QuickMatchSetup {
   flyingKeeper: FlyingKeeperMode
   /** The human team's rotation style, priorities and preset. */
   rotation: RotationSettings
+  /** The human team's lines and substitution pairs (quick substitutions). */
+  lineup: Lineup
 }
 
 /** A goal as shown on the half-time and full-time screens (names resolved). */
@@ -179,6 +182,7 @@ export interface PlayerLine {
 export interface SquadInfo {
   court: {
     id: number
+    profileId: number
     number: number
     name: string
     role: PlayerRole
@@ -418,6 +422,8 @@ function loadPlayerScale(): number {
   return 1.12
 }
 const QUICK_KEY = 'ftw.quickMatch'
+/** A match's seed is this plus `matchKey` (App), so the setup screen can name the next match's squad. */
+export const MATCH_SEED_BASE = 20261124
 
 const DEFAULT_QUICK: QuickMatchSetup = {
   homeIndex: 0,
@@ -430,6 +436,7 @@ const DEFAULT_QUICK: QuickMatchSetup = {
   setPieces: { ...DEFAULT_SET_PIECES },
   flyingKeeper: 'off',
   rotation: sanitizeRotationSettings(DEFAULT_ROTATION_SETTINGS),
+  lineup: defaultLineup(),
 }
 
 /** Saved set-piece choices: each a known routine of its kind or `auto`. */
@@ -463,6 +470,7 @@ function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
           ? (v.flyingKeeper as FlyingKeeperMode)
           : 'off',
         rotation: sanitizeRotationSettings(v.rotation),
+        lineup: sanitizeLineup(v.lineup),
       }
       if (q.homeIndex === q.awayIndex) q.awayIndex = (q.homeIndex + 1) % teamCount
       return q

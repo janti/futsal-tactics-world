@@ -1,9 +1,12 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { TEAM_LIBRARY, teamDisplayName, type TeamCategory } from '../../data/teams'
 import { hasLocalRosters } from '../../data/localRosters'
 import { HALF_LENGTH_OPTIONS } from '../../simulation/MatchRules'
 import { DIFFICULTIES } from '../../simulation/Difficulty'
-import { useUi } from '../store'
+import { createInitialState } from '../../simulation/MatchSimulation'
+import type { PlayerProfile } from '../../simulation/MatchState'
+import { MATCH_SEED_BASE, useUi } from '../store'
+import { LineupEditor, type LineupPlayer } from './LineupEditor'
 import { useT } from '../useT'
 import { RotationSettingsPanel } from './RotationSettingsPanel'
 import { TacticsSelect } from './TacticsSelect'
@@ -43,6 +46,26 @@ export function QuickMatchSetupScreen() {
     } else setQuickMatch({ [side]: index })
   }
   const groups: TeamCategory[] = ['club', 'men', 'women']
+  // The next match's squad (same seed and teams as the match will have), to name the line-up slots.
+  const matchKey = useUi((s) => s.matchKey)
+  const squad = useMemo(() => {
+    const st = createInitialState({
+      seed: MATCH_SEED_BASE + matchKey + 1,
+      home: TEAM_LIBRARY[q.homeIndex]!,
+      away: TEAM_LIBRARY[q.awayIndex]!,
+      humanTeam: 0,
+    })
+    const view = (p: PlayerProfile): LineupPlayer => ({
+      profileId: p.id,
+      number: p.shirtNumber,
+      name: [p.firstName, p.lastName].filter(Boolean).join(' '),
+      position: p.position,
+    })
+    return [
+      ...st.players.filter((p) => p.team === 0 && p.role !== 'GK').map((p) => view(p.profile)),
+      ...st.bench[0].filter((e) => e.profile.position !== 'GK').map((e) => view(e.profile)),
+    ]
+  }, [q.homeIndex, q.awayIndex, matchKey])
 
   return (
     <div className="title-screen">
@@ -130,6 +153,13 @@ export function QuickMatchSetupScreen() {
             onFormation={(formation) => setQuickMatch({ formation })}
           />
         </details>
+
+        <LineupEditor
+          testId="setup-lineup"
+          players={squad}
+          value={q.lineup}
+          onChange={(lineup) => setQuickMatch({ lineup })}
+        />
 
         <label className="setup-check">
           <input
