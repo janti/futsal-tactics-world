@@ -1,4 +1,5 @@
 /** The ball carrier: dribbling, shooting, passing decisions, 1 v 1 challenges, breakaways. */
+import { flyingAttack } from '../team/flyingKeeper'
 import { attackShape } from '../team/roles'
 import { attr, clamp } from '../../core/math/scalar'
 import type { SeededRandom } from '../../core/random/SeededRandom'
@@ -372,6 +373,9 @@ export function carrierBehaviour(
   // square at once (the move on comes when the carry stalls or a defender comes).
   if (!state.drill && open && pressure < 0.45 && p.aiHoldTimer < 2.2)
     options = options.filter((o) => !CARRY_FIRST_SKIPS.has(o.kind))
+  // 5 v 4 (either side's flying keeper up): the ball stays on the floor, no lifted ball (the user,
+  // 2026-12-08).
+  if (flyingAttack(state, p.team)) options = options.filter((o) => o.kind !== 'wingLift')
   const best = options.reduce<CarrierOption | null>((b, o) => (!b || o.utility > b.utility ? o : b), null)
   p.aiDecision = best ? best.kind : 'carry'
   if (best) {

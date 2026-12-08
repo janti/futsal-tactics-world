@@ -3,7 +3,12 @@ import { TEAM_LIBRARY } from '../../src/data/teams'
 import { MatchSimulation } from '../../src/simulation/MatchSimulation'
 import { COURT, TICK_RATE } from '../../src/simulation/SimulationConfig'
 import { DEFAULT_TACTICS, type FlyingKeeperMode } from '../../src/simulation/Tactics'
-import { FLYING_KEEPER, flyingKeeperMode, flyingShapeSpot } from '../../src/ai/team/flyingKeeper'
+import {
+  FLYING_KEEPER,
+  flyingAttack,
+  flyingKeeperMode,
+  flyingShapeSpot,
+} from '../../src/ai/team/flyingKeeper'
 
 function match(mode: FlyingKeeperMode, humanTeam: 0 | null = null, seed = 2) {
   return new MatchSimulation({
@@ -51,7 +56,9 @@ describe('flying goalkeeper', () => {
       const spot = flyingShapeSpot(s, gk)!
       expect(spot.y * dir).toBeGreaterThan(0) // in their half
       expect(spot.x * dir).toBeLessThan(-5) // on the attacker's left
-      expect(gk.pos.y * dir).toBeGreaterThan(-6) // well up from his goal (-20)
+      // Well up from his goal (-20).
+      // (-10, was -6: he now carries a risky ball up himself before passing, so he can be a step behind.)
+      expect(gk.pos.y * dir).toBeGreaterThan(-10)
       // Every outfield man without the ball has a different spot.
       const spots = s.players
         .filter((p) => p.team === 0 && p.role !== 'GK' && p.id !== s.ball.ownerId)
@@ -60,6 +67,32 @@ describe('flying goalkeeper', () => {
       expect(new Set(spots.map((x) => `${x!.x},${x!.y}`)).size).toBe(spots.length)
     }
     expect(seen).toBeGreaterThan(0)
+  }, 60000)
+
+  it('in the 5 v 4 the ball stays on the floor: no chips or lifted balls (the user, 2026-12-08)', () => {
+    let passes = 0
+    for (const seed of [2, 3, 4]) {
+      const sim = match('always', null, seed)
+      const s = sim.state
+      let wasFree = false
+      for (let i = 0; i < TICK_RATE * 120; i++) {
+        sim.step()
+        const b = s.ball
+        // (Played in their half, where the 5 v 4 is: the keeper's throw out of his own area is not part of it.)
+        const pass =
+          b.mode === 'free' &&
+          !b.isShot &&
+          b.lastTouchTeam === 0 &&
+          b.intendedReceiverId !== null &&
+          s.players[b.lastTouchId!]!.pos.y * s.teams[0].attackDir > 0
+        if (pass && flyingAttack(s, 0)) {
+          if (!wasFree) passes++
+          expect(b.z).toBeLessThan(0.6)
+        }
+        wasFree = pass
+      }
+    }
+    expect(passes).toBeGreaterThan(20)
   }, 60000)
 
   it('their keeper up the court: the carrier shoots at the empty net from distance', () => {

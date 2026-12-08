@@ -1,7 +1,8 @@
 import type { SeededRandom } from '../../core/random/SeededRandom'
 import { dist, len } from '../../core/math/vec2'
 import type { MatchState, PlayerState } from '../../simulation/MatchState'
-import { FOUL, POKE } from '../../simulation/SimulationConfig'
+import { FOUL, HUMAN_PRESS, POKE, pokeReach } from '../../simulation/SimulationConfig'
+import { humanPress } from './offBall'
 import type { AIActions } from '../common'
 
 /**
@@ -20,9 +21,17 @@ export function maybePoke(
   if (!decide || !actions.poke || state.phase !== 'play' || p.role === 'GK' || state.drill) return
   if (b.ownerId === null || b.inHands || p.tackleCooldown > 0) return
   const owner = state.players[b.ownerId]!
-  if (owner.team === p.team || dist(p.pos, b.pos) > POKE.reach || len(p.vel) > POKE.maxSpeed) return
+  if (owner.team === p.team || dist(p.pos, b.pos) > pokeReach(state, owner) || len(p.vel) > POKE.maxSpeed)
+    return
   if (p.tackleStreakTimer > 0 && p.tackleStreakOn === owner.id && FOUL.repeatWindow > 0) return
-  if (!rng.chance(POKE.decide)) return
+  // (More often at a human doing nothing with it, or turning his back in his attacking half.)
+  const human = humanPress(state, owner)
+  if (
+    !rng.chance(
+      human === 'still' ? HUMAN_PRESS.stillPoke : human === 'back' ? HUMAN_PRESS.backPoke : POKE.decide,
+    )
+  )
+    return
   p.tackleStreakOn = owner.id
   p.tackleStreakTimer = FOUL.repeatWindow
   actions.poke(p)

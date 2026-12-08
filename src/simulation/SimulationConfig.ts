@@ -282,6 +282,24 @@ export const THROW = {
  * The computer's poke (the user, 2026-12-07: it gave the shielding carrier too much room): a defender
  * at the ball stabs it away. Milder than a tackle (fewer fouls); a shielding carrier keeps it more often.
  */
+/**
+ * The press on the human carrier (the user, 2026-12-08): standing still with the ball for `stillAfter`
+ * s, the ball winner goes for the ball itself and stabs at it more often (`stillPoke`); turning his back
+ * with the ball in his attacking half, the defender goes tight on his back (`backTight` m) and stabs at
+ * it more often (`backPoke`).
+ */
+export const HUMAN_PRESS = {
+  stillSpeed: 0.8,
+  stillAfter: 1.0,
+  stillPoke: 0.5,
+  backTight: 0.45,
+  /** ...and this far round on the ball side (m), the ball in front of him within a stab. */
+  backRound: 0.6,
+  backPoke: 0.3,
+  /** Stab reach (m) round a human with his back turned in his attacking half (the ball in front of him). */
+  backReach: 1.0,
+} as const
+
 export const POKE = {
   /** Within this distance of the ball (m), not faster than `maxSpeed` (m/s). */
   reach: 0.8,
@@ -658,3 +676,17 @@ export const SWITCHING = {
   /** Assisted mode: a goal-side defender this much better placed (m) takes over from a beaten one. */
   assistedMargin: 1.5,
 } as const
+
+/**
+ * How far (m) a defender reaches the ball with a stab: `POKE.reach`, round a human carrier with his
+ * back turned in his attacking half `HUMAN_PRESS.backReach` (the ball is in front of him, past his body).
+ */
+export function pokeReach(
+  s: { controlledId: number | null; teams: readonly { attackDir: number }[]; drill?: unknown },
+  owner: { id: number; team: number; facing: number; pos: { y: number } },
+): number {
+  if (s.drill || owner.id !== s.controlledId) return POKE.reach
+  const dir = s.teams[owner.team]!.attackDir
+  const backTurned = Math.sin(owner.facing) * dir < -0.45 && owner.pos.y * dir > 0
+  return backTurned ? HUMAN_PRESS.backReach : POKE.reach
+}

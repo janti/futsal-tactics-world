@@ -447,6 +447,8 @@ export interface MatchState {
   accumulatedFouls: [number, number]
   /** Time-outs (7.7): used this half, asked for and not yet granted, the one under way. */
   timeouts: TimeOuts
+  /** The ball carrier standing (nearly) still with the ball: who, and for how many seconds. */
+  carrierStill: { id: number | null; t: number }
   /** The computer coach of each team (7.9, `src/ai/team/coach.ts`; unused for the human team). */
   coach: [CoachState, CoachState]
   /**

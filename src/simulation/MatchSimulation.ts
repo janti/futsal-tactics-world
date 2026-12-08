@@ -84,6 +84,8 @@ import {
   HANDS,
   KEEPER_SAFETY,
   FOUL,
+  HUMAN_PRESS,
+  pokeReach,
   PASS,
   CARDS,
   CHIP,
@@ -193,6 +195,12 @@ export class MatchSimulation implements AIActions {
     s.time += DT
     if (s.phase === 'play') {
       s.playingTime += DT
+      // How long the carrier has stood still with the ball (the press goes in on a man who does nothing).
+      const o = s.ball.ownerId !== null ? s.players[s.ball.ownerId]! : null
+      const still = o !== null && len(o.vel) < HUMAN_PRESS.stillSpeed
+      s.carrierStill = still
+        ? { id: o.id, t: s.carrierStill.id === o.id ? s.carrierStill.t + DT : 0 }
+        : { id: null, t: 0 }
       if (s.possessionTeam !== null) s.stats[s.possessionTeam].possessionTicks++
       this.updateShortHanded()
     }
@@ -708,7 +716,7 @@ export class MatchSimulation implements AIActions {
     if (s.phase !== 'play' || p.tackleCooldown > 0 || p.touchCooldown > 0 || p.action === 'fall') return
     if (b.ownerId === null || b.mode !== 'controlled' || b.inHands) return
     const owner = this.player(b.ownerId)
-    if (owner.team === p.team || dist(p.pos, b.pos) > POKE.reach) return
+    if (owner.team === p.team || dist(p.pos, b.pos) > pokeReach(s, owner)) return
     p.tackleCooldown = PLAYER.tackleCooldown
     const ta = p.profile.attributes
     const oa = owner.profile.attributes
@@ -3092,6 +3100,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
     accumulatedFouls: [0, 0],
     timeouts: { used: [0, 0], requested: [false, false], active: null },
     coach: [newCoach(), newCoach()],
+    carrierStill: { id: null, t: 0 },
     shortHanded: [],
     bench: [createBench(setup, 0), createBench(setup, 1)],
     substitutions: [],

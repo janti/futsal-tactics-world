@@ -217,6 +217,8 @@ utility against keeping the shape — full reference in **FUTSAL_ROTATIONS.md**.
 - Shape 3-2: the keeper at the bottom on the left (away from the middle, for the back-pass rule), the
   other two of the back three in the middle and on the right, two men up by the posts
   (`src/ai/team/flyingKeeper.ts`). Opponents shoot at the empty net from up to 32 m (`EMPTY_NET`).
+- The 5 v 4 is played on the floor (the user, 2026-12-08): no lifted ball, no chip or lob throw from the
+  flying keeper.
 
 ## Planned
 

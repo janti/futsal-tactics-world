@@ -3,7 +3,7 @@ import { PRESSING } from '../../simulation/Tactics'
 import { clamp } from '../../core/math/scalar'
 import { addScaled, dist, normalize, sub, type Vec2 } from '../../core/math/vec2'
 import type { MatchState, PlayerState } from '../../simulation/MatchState'
-import { COURT } from '../../simulation/SimulationConfig'
+import { COURT, HUMAN_PRESS } from '../../simulation/SimulationConfig'
 import { estimateTimeToReach } from '../../physics/PlayerPhysics'
 import { dynamicAnchor } from '../positioning/Formation'
 import { attackingRole, defensiveRole, attackShape } from '../team/roles'
@@ -97,6 +97,24 @@ export function offBallDecision(
       p.aiState = 'press'
       const ownGoal = { x: 0, y: -dir * COURT.halfLength }
       const toGoal = normalize(sub(ownGoal, owner.pos))
+      // The human carrier doing nothing: go for the ball. Turning his back in his attacking half: right
+      // on his back, no room to turn (the user, 2026-12-08: he was left to surf and turn in peace).
+      const human = humanPress(state, owner)
+      if (human === 'still') {
+        p.aiTarget = { ...ball.pos }
+        return
+      }
+      if (human === 'back') {
+        // On his back and round on the ball side, so the ball in front of him is in reach of a stab.
+        const side = { x: -toGoal.y, y: toGoal.x }
+        const k = (ball.pos.x - owner.pos.x) * side.x + (ball.pos.y - owner.pos.y) * side.y >= 0 ? 1 : -1
+        p.aiTarget = addScaled(
+          addScaled(owner.pos, toGoal, HUMAN_PRESS.backTight),
+          side,
+          k * HUMAN_PRESS.backRound,
+        )
+        return
+      }
       if (
         defensiveRole(state, p) === 'PIVOT' &&
         carrierBackToGoal(state, owner) &&
@@ -283,6 +301,15 @@ export function offBallDecision(
     p.aiState = 'cover'
     p.aiTarget = markingPosition(state, p, [winnerId, helperId])
   }
+}
+
+/** The human carrier: standing still for a while, or with his back turned in his attacking half. */
+export function humanPress(state: MatchState, owner: PlayerState): 'still' | 'back' | null {
+  if (state.drill || owner.id !== state.controlledId || owner.role === 'GK') return null
+  if (state.carrierStill.id === owner.id && state.carrierStill.t > HUMAN_PRESS.stillAfter) return 'still'
+  const oppDir = state.teams[owner.team].attackDir
+  if (owner.pos.y * oppDir > 0 && carrierBackToGoal(state, owner)) return 'back'
+  return null
 }
 
 /**

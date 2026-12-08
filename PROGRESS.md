@@ -118,6 +118,12 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       match, 38 line changes), 3 time-outs. Fixes on the way: a man walking off still counts for playing
       time and +/-; after a substitution the restart goes to the man nearest the ball. Tests: the stamina
       fall test and the time-out rule tests switch the coach off (`coach[t].off`)
+- [x] 7.9b (the user, 2026-12-08) 5 v 4 on the floor: no wing lift, the flying keeper neither chips nor
+      lob-throws (a risky ball: he carries it up 2.5 s, then the best ball along the floor). Press on the
+      human carrier (`HUMAN_PRESS`): standing still 1 s, the ball winner goes for the ball, stab chance
+      0.5 (won in 1.4-1.9 s; before never in 10 s); back turned in his attacking half, a defender on his
+      back round the ball side, stab 0.3 and reach 1.0 m (won 5 of 8 in 5 s; before never). Test: flying
+      keeper height -10 (was -6; he carries a risky ball up first)
 - [ ] 7.10 Tactical editor UI over the existing settings; teammate-run command
 
 Later (split into tasks like these when the milestone starts):

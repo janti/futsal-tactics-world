@@ -107,9 +107,11 @@ export function goalkeeperBehaviour(
       // after a rotation up the court): wait for somebody to get free — well within the four seconds.
       if (ball.inHands && bestRisky && ball.handsTimer < KEEPER_WAIT_FOR_OPTION) return
       // A throw beyond a few metres, or one an opponent could cut out along the floor, goes in an arc.
+      // (Not with the flying keeper on: the 5 v 4 starts with a ball along the floor.)
       const lob =
         best !== null &&
         ball.inHands &&
+        !isFlyingKeeper(state, p) &&
         (dist(best.pos, p.pos) > 8.5 || passInterceptable(state, p.team, p.pos, best.pos))
       if (best && lob) {
         actions.lobThrow(p, best, lobApex(dist(best.pos, p.pos)))
@@ -122,7 +124,17 @@ export function goalkeeperBehaviour(
         const maxSpeed = attr(p.profile.attributes.throwing, THROW.maxSpeed[0], THROW.maxSpeed[1])
         const power = clamp((wanted - THROW.minSpeed) / (maxSpeed - THROW.minSpeed), 0.15, 1)
         actions.throwBall(p, sub(target, p.pos), power)
-      } else if (best && bestScore < -1) {
+      } else if (best && bestScore < -1 && isFlyingKeeper(state, p) && !pressured && p.aiHoldTimer < 2.5) {
+        // A flying keeper with every ball risky: he carries it up towards his spot a moment (a lane
+        // opens) - no chip; after that the best ball along the floor.
+        const spot = flyingShapeSpot(state, p)
+        if (spot && dist(spot, p.pos) > 1) {
+          const to = normalize(sub(spot, p.pos))
+          p.moveIntent = { x: to.x * 0.6, y: to.y * 0.6 }
+        }
+        return
+      } else if (best && bestScore < -1 && !isFlyingKeeper(state, p)) {
+        // (Not as a flying keeper in a 5 v 4: the ball stays on the floor there. The user, 2026-12-08.)
         // At his feet with every short ball one an opponent can cut out: dink it over the presser
         // towards the furthest teammate rather than give it away in front of goal.
         let far = best

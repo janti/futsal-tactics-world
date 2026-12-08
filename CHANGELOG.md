@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Power play and pressing the human
+
+- In the 5 v 4 the ball stays on the floor: no lifted balls or chips from the flying keeper.
+- The computer goes in tight on a human who turns his back in the attacking half, and wins the ball from one standing still.
+
 ### AI coach
 
 - The computer team changes tired players and whole lines, calls time-outs when behind late or after two quick goals against, and presses high when behind / sits deep when ahead late.
