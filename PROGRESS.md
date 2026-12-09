@@ -151,6 +151,9 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       active tab is rendered (gamepad / keyboard focus never hidden). Setup tabs: match (teams), tactics,
       rotations, lines; pause tabs: tactics, substitutions, lines, settings, controls; end screens:
       summary, players. Camera Lab and Tactical Lab side panels unchanged. Not checked on tablets
+- [x] 7.9e (the user, 2026-12-08) Flying keeper on the ball in his own half: two men come short to
+      the sides (`FLYING_KEEPER.buildUp`, 9 m out, x +-6), two wait by the posts; the 3-2 once an
+      outfield man has it. Test: both short spots taken within 1.5 s, the ball kept in 5+ of 6
 - [ ] 7.10 Tactical editor UI over the existing settings; teammate-run command
 
 Later (split into tasks like these when the milestone starts):

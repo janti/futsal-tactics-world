@@ -23,6 +23,15 @@ export const FLYING_KEEPER = {
     { x: -2.8, out: 6.5 },
     { x: 2.8, out: 6.5 },
   ],
+  /**
+   * The keeper on the ball in his own half (the user, 2026-12-08: everybody had gone up and nobody took
+   * the throw): two men come short to the sides for it (`from`: m from the own goal line), the other two
+   * wait up by the posts; once an outfield man has it, the 3-2.
+   */
+  buildUp: [
+    { x: -6, from: 9 },
+    { x: 6, from: 9 },
+  ],
 } as const
 
 /** The team plays with a flying keeper right now (setting, score, clock), whoever has the ball. */
@@ -59,10 +68,18 @@ export function flyingShapeSpot(state: MatchState, p: PlayerState): Vec2 | null 
   if (!flyingAttack(state, p.team) || p.offCourt) return null
   if (p.role === 'GK') return spot(state, p.team, FLYING_KEEPER.keeper)
   if (state.ball.ownerId === p.id) return null
-  const slots = FLYING_KEEPER.slots.map((s) => spot(state, p.team, s))
+  const owner = state.ball.ownerId !== null ? state.players[state.ball.ownerId]! : null
+  const dir = state.teams[p.team].attackDir
+  const keeperBall = owner !== null && owner.team === p.team && owner.role === 'GK' && owner.pos.y * dir < 0
+  const slots = keeperBall
+    ? [
+        ...FLYING_KEEPER.buildUp.map((b) => ({ x: b.x * dir, y: dir * (b.from - COURT.halfLength) })),
+        spot(state, p.team, FLYING_KEEPER.slots[2]),
+        spot(state, p.team, FLYING_KEEPER.slots[3]),
+      ]
+    : FLYING_KEEPER.slots.map((s) => spot(state, p.team, s))
   // The outfield men without the ball, each to a slot: the assignment with the least walking (the
   // carrier keeps the slot nearest to him free).
-  const owner = state.ball.ownerId !== null ? state.players[state.ball.ownerId]! : null
   const free = owner && owner.team === p.team && owner.role !== 'GK' ? nearestIndex(slots, owner.pos) : -1
   const open = slots.map((_, i) => i).filter((i) => i !== free)
   const men = state.players.filter(

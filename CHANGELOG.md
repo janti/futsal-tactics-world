@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Flying keeper build-up
+
+- With the flying keeper on the ball in his own half, two players come short for it before the team goes up into the 5 v 4.
+
 ### Menus and dialogs
 
 - The title screen, Quick Match setup, pause menu and half-time / full-time screens are fixed-size dialogs with tabs and two columns: their width no longer follows the text and they fit a 1366x768 screen without scrolling.

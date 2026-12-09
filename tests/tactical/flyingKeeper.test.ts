@@ -69,6 +69,56 @@ describe('flying goalkeeper', () => {
     expect(seen).toBeGreaterThan(0)
   }, 60000)
 
+  it('the keeper on the ball in his area: two men come short for it, the ball is kept (the user, 2026-12-08)', () => {
+    let kept = 0
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const sim = match('always', null, seed)
+      sim.step()
+      const s = sim.state
+      s.phase = 'play'
+      s.restart = null
+      const dir = s.teams[0].attackDir
+      const gk = s.players.find((p) => p.team === 0 && p.role === 'GK')!
+      gk.pos = { x: 0, y: dir * (2 - COURT.halfLength) }
+      for (const p of s.players)
+        if (p.role !== 'GK') p.pos = { x: (p.id % 5) * 3 - 6, y: p.team === 0 ? dir * 8 : dir * 2 }
+      Object.assign(s.ball, {
+        ownerId: gk.id,
+        mode: 'controlled',
+        inHands: true,
+        pos: { ...gk.pos },
+        vel: { x: 0, y: 0 },
+        z: 0,
+      })
+      s.ball.lastTouchTeam = 0
+      s.ball.lastTouchId = gk.id
+      s.possessionTeam = 0
+      for (let i = 0; i < TICK_RATE * 1.5; i++) sim.step()
+      if (s.ball.ownerId === gk.id) {
+        // Two outfield men in our half near the short spots by now (they started 8 m into their half).
+        const short = FLYING_KEEPER.buildUp.map((b) => ({
+          x: b.x * dir,
+          y: dir * (b.from - COURT.halfLength),
+        }))
+        const near = short.filter((q) =>
+          s.players.some(
+            (p) => p.team === 0 && p.role !== 'GK' && Math.hypot(p.pos.x - q.x, p.pos.y - q.y) < 7,
+          ),
+        )
+        expect(near.length).toBe(2)
+      }
+      for (
+        let i = 0;
+        i < TICK_RATE * 6 && s.ball.ownerId !== null && s.players[s.ball.ownerId]!.role === 'GK';
+        i++
+      )
+        sim.step()
+      for (let i = 0; i < TICK_RATE * 1.5; i++) sim.step()
+      if (s.possessionTeam === 0) kept++
+    }
+    expect(kept).toBeGreaterThanOrEqual(5)
+  })
+
   it('in the 5 v 4 the ball stays on the floor: no chips or lifted balls (the user, 2026-12-08)', () => {
     let passes = 0
     for (const seed of [2, 3, 4]) {
