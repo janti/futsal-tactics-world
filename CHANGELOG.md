@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Livelier ball
+
+- A computer carrier plays the ball in touches at a jog too; your own man keeps the close dribble below a sprint.
+- With an opponent close by a dribble touch, or a firm pass received under pressure, now and then gets away.
+- The computer's passes vary in pace, and an opponent at the edge of his reach often only gets a touch on a firm pass.
+- The ball never gets behind the carrier; the computer shoots and passes only with the ball at his feet.
+- Aiming a kick-in no longer walks your taker onto the court; the computer kicks the ball out only in its own half.
+- A fouled player goes down on hands and knees and keeper saves keep the arms bent: they no longer look oversized.
+
 ### Tactical editor and run call
 
 - Call a run (B / U, pad RB): on the ball, the best-placed teammate goes in behind and the next pass is his;

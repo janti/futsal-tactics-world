@@ -386,6 +386,54 @@ export const CONTROL = {
    * Not while he turns with a sole feint (slower, but the ball stays away from the man).
    */
   exposedTurn: { reach: 1.05, rateFactor: 4 },
+  /** The carrier's ball is never further round than this from where he faces (rad; at his side). */
+  frontAngle: 1.4,
+  /** A computer carrier kicks the ball (a pass, a shot) only with it this close to him (m). */
+  kickReach: 0.8,
+} as const
+
+/**
+ * A livelier ball (the user, 2026-12-09: the ball was glued to the carrier's feet and a misplaced pass
+ * always went to an opponent). Jogging with the ball, a computer carrier plays it in touches as he does at a
+ * sprint; a touch with an opponent close by is now and then a heavy one that runs away from him; a
+ * teammate's firm pass received under pressure may bounce off the foot; the computer's passes have a
+ * pace error; an opponent at the edge of his reach only gets a touch on a firm pass.
+ * Not in a Lab drill, not for the keeper.
+ */
+export const LIVELY_BALL = {
+  /** Jogging faster than this (m/s), facing within `jogAlign` rad of where he runs: touches. */
+  jogSpeed: 3.2,
+  jogAlign: 0.5,
+  /** A jog touch is this much faster than he runs (m/s, dribbling worst..best), the next one only with
+   * the ball back within `jogReach` m in front of him (it runs 0.2-0.3 m further out between touches). */
+  jogExtra: [1.2, 0.8] as const,
+  jogReach: 0.4,
+  /** Touches only with the ball at least this far in front of him and at most this far to his side (m). */
+  jogMinAhead: 0.2,
+  jogMaxSide: 0.25,
+  /** An opponent within this (m) of the carrier at a touch: the touch may be heavy... */
+  heavyPressure: 1.3,
+  /** ...this often at the closest (ball control worst..best), x (1 + `heavyTired` x tiredness). */
+  heavyChance: [0.04, 0.008] as const,
+  heavyTired: 1,
+  /** The human's carrier (sprint touches only): x this (the fun stays; 0.5 felt too loose, the user). */
+  heavyHuman: 0.3,
+  /** A heavy touch runs this much faster than he does (m/s) and this far off line (rad, sd). */
+  heavyExtra: [1.5, 2.5] as const,
+  heavyAngle: 0.3,
+  /** He cannot touch it again for this long (s). */
+  heavyGap: 0.45,
+  /** A teammate's pass with an opponent within `receivePressure` m of the receiver, faster than
+   * `receiveFrom` m/s relative: a heavy first touch up to this often (first touch worst..best) at 12 m/s. */
+  receivePressure: 1.5,
+  receiveFrom: 6,
+  receiveChance: [0.3, 0.06] as const,
+  /** The computer's passes: pace error (sd as a fraction of the pace, passing worst..best) x (0.6 + pressure). */
+  paceError: [0.12, 0.03] as const,
+  /** An opponent reaching for a pass beyond this fraction of his reach controls it cleanly only below
+   * `edgeCleanSpeed` m/s (relative); a firmer ball comes off his foot. */
+  edgeReach: 0.7,
+  edgeCleanSpeed: 7,
 } as const
 
 export const PASS = {

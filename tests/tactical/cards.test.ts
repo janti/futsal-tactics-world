@@ -123,7 +123,11 @@ describe('cards', () => {
     // (Only this sending-off: another one may come later in the run.)
     expect(s.shortHanded.filter((h) => h.playerId === 2)).toEqual([])
     expect(onCourt(s, 0)).toBe(5 - s.shortHanded.filter((h) => h.team === 0).length)
-    if (!conceded) expect(s.playingTime - start).toBeGreaterThanOrEqual(CARDS.reductionSeconds - 0.05)
+    // (Two official minutes scaled to the half length, 7.7h; the old 120 s only held after a goal.)
+    if (!conceded)
+      expect(s.playingTime - start).toBeGreaterThanOrEqual(
+        (CARDS.reductionSeconds * s.rules.halfLength) / OFFICIAL_HALF - 0.05,
+      )
   })
 
   it('a goal against the team playing short completes it at once', () => {

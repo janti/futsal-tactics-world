@@ -9,7 +9,7 @@ import { updatePressTriggers } from './team/pressing'
 import type { SeededRandom } from '../core/random/SeededRandom'
 import { dist } from '../core/math/vec2'
 import type { MatchState, PlayerState, TeamId } from '../simulation/MatchState'
-import { COURT } from '../simulation/SimulationConfig'
+import { CONTROL, COURT } from '../simulation/SimulationConfig'
 import { type AIActions, difficultyFor, kickoffAnchor } from './common'
 import { steer, walkTo } from './movement'
 import { pickBallWinner, updateDefensiveTransitions, pickHelper } from './team/defending'
@@ -97,7 +97,11 @@ export function updateAI(state: MatchState, actions: AIActions, rng: SeededRando
       continue
     }
     if (state.ball.ownerId === p.id) {
-      carrierBehaviour(state, p, actions, rng, dt, decide)
+      // He strikes or passes the ball only at his feet, not while a touch is still running ahead of
+      // him (the user, 2026-12-09: a shot went off with the ball metres away).
+      // (Open play: at a restart he stands behind the ball on its spot.)
+      const atFeet = state.drill || state.phase !== 'play' || dist(state.ball.pos, p.pos) <= CONTROL.kickReach
+      carrierBehaviour(state, p, actions, rng, dt, decide && atFeet)
       continue
     }
     // At the opponents' carrier: stab the ball away now and then (the steering below goes on).

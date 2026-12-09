@@ -444,23 +444,26 @@ export class PlayerModel {
     this.pelvis.rotation.x = 0
     switch (p.action) {
       case 'fall': {
-        // Fouled hard: he pitches forward onto the floor (hands first), lies there a moment and gets
-        // back up. The whole body turns about the hips, so the legs end up stretched out behind him.
+        // Fouled hard: he goes down forward onto his hands and knees, stays there a moment and gets
+        // back up. (The user, 2026-12-09: stretched out flat, arms over his head, he covered 2 m of
+        // floor and looked far too big next to the men standing; on all fours he covers about 1.3 m.)
         // (Times as in the simulation's FALL.fallDuration, 1.8 s.)
         const w =
           t < 0.35 ? Math.sin((t / 0.35) * Math.PI * 0.5) : t < 1.15 ? 1 : Math.max(0, 1 - (t - 1.15) / 0.6)
-        this.pelvis.rotation.x = 1.42 * w
-        this.pelvis.position.y = lerp(this.pelvis.position.y, 0.17, w)
+        this.pelvis.rotation.x = 1.3 * w
+        this.pelvis.position.y = lerp(this.pelvis.position.y, 0.5, w)
         this.torso.rotation.x = 0.05 * w
-        this.head.rotation.x = -0.6 * w
-        this.armL.upper.rotation.set(-2.2 * w, 0, 0.45 * w)
-        this.armR.upper.rotation.set(-2.2 * w, 0, -0.45 * w)
-        this.armL.lower.rotation.x = -0.9 * w
-        this.armR.lower.rotation.x = -0.9 * w
-        this.legL.upper.rotation.x = 0.1 * w
-        this.legR.upper.rotation.x = -0.15 * w
-        this.legL.lower.rotation.x = 0.25 * w
-        this.legR.lower.rotation.x = 0.6 * w
+        this.head.rotation.x = -0.7 * w
+        // Hands on the floor under his shoulders, elbows a little bent.
+        this.armL.upper.rotation.set(-1.25 * w, 0, 0.12 * w)
+        this.armR.upper.rotation.set(-1.25 * w, 0, -0.12 * w)
+        this.armL.lower.rotation.x = -0.45 * w
+        this.armR.lower.rotation.x = -0.45 * w
+        // Knees on the floor under his hips, shins back along it.
+        this.legL.upper.rotation.x = -1.15 * w
+        this.legR.upper.rotation.x = -1.05 * w
+        this.legL.lower.rotation.x = 1.6 * w
+        this.legR.lower.rotation.x = 1.55 * w
         break
       }
       case 'stumble': {
@@ -547,26 +550,27 @@ export class PlayerModel {
           // not a quarter of a second after the ball has gone by.)
           const k = clamp(t / 0.9, 0, 1)
           const w = k < 0.09 ? Math.sin((k / 0.09) * Math.PI * 0.5) : k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4
-          // A compact side dive: the body tips about 45 degrees towards the ball and drops, the hands
+          // A compact side dive: the body tips about 37 degrees towards the ball and drops, the hands
           // go out together towards the ball with the elbows bent, and the knees stay bent under him
           // (no stretched-out "superman" figure).
           // (Hands at about head height, elbows bent: the figure from feet to gloves stays about as long
           // as the player is tall. Arms straight over the head made him look far too big for the goal.)
-          this.pelvis.rotation.z = -side * 0.75 * w
+          this.pelvis.rotation.z = -side * 0.65 * w
           this.pelvis.position.x = side * 0.22 * w
-          this.pelvis.position.y = lerp(this.pelvis.position.y, 0.6, w)
+          this.pelvis.position.y = lerp(this.pelvis.position.y, 0.68, w)
           this.torso.rotation.z = -side * 0.1 * w
+          // (Arms less far out, the user 2026-12-09: from above the dive still looked far too big.)
           near.upper.rotation.x = -0.75 * w
-          near.upper.rotation.z = side * (0.15 + 1.2 * w)
-          near.lower.rotation.x = -1.5 * w
+          near.upper.rotation.z = side * (0.15 + 0.6 * w)
+          near.lower.rotation.x = -1.7 * w
           far.upper.rotation.x = -1.0 * w
-          far.upper.rotation.z = side * 1.0 * w
-          far.lower.rotation.x = -1.55 * w
+          far.upper.rotation.z = side * 0.5 * w
+          far.lower.rotation.x = -1.7 * w
           const push = side > 0 ? this.legR : this.legL
           const lead = side > 0 ? this.legL : this.legR
           push.upper.rotation.set(-0.35 * w, 0, -side * 0.05 * w)
           push.lower.rotation.x = 1.1 * w
-          lead.upper.rotation.set(-0.85 * w, 0, side * 0.2 * w)
+          lead.upper.rotation.set(-0.85 * w, 0, side * 0.1 * w)
           lead.lower.rotation.x = 1.45 * w
         } else {
           // Standing save: knees bent, a short step to the ball and the near arm sweeping out to the
@@ -574,9 +578,11 @@ export class PlayerModel {
           // (Arm out within about 0.07 s of the attempt: the ball is at him then.)
           const k = clamp(t / 0.55, 0, 1)
           const w = Math.sin(Math.min(1, k * 8) * Math.PI * 0.5) * (1 - Math.max(0, k - 0.65) / 0.35)
-          near.upper.rotation.z = side * (0.25 + 1.25 * w)
+          // (Elbow bent, the arm not straight out at shoulder height: the user, 2026-12-09, it looked
+          // stretched.)
+          near.upper.rotation.z = side * (0.25 + 0.85 * w)
           near.upper.rotation.x = -0.7 * w
-          near.lower.rotation.x = -0.25
+          near.lower.rotation.x = -0.25 - 0.55 * w
           // The other hand comes across to the ball too (both hands push it wide).
           far.upper.rotation.x = -1.1 * w
           far.upper.rotation.z = side * 0.75 * w

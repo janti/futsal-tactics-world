@@ -106,6 +106,8 @@ describe('after the ball into the pivot', () => {
         if (r && r.kick !== kick) {
           kick = r.kick
           expect(r.ids.includes(s.ball.lastTouchId!) || r.ids.includes(before!)).toBe(true)
+          // (With men off the court, walking off or sent off, there may be only one to run.)
+          if (s.players.some((p) => p.team === 0 && (p.offCourt || p.sentOff))) continue
           expect(r.ids.length).toBe(2)
           const [a, b] = r.ids.map((id) => s.players[id]!)
           expect(Math.abs(a!.aiRunTarget.x - b!.aiRunTarget.x)).toBeGreaterThan(1.5)

@@ -367,8 +367,12 @@ function hold(sim: MatchSimulation, spots: Record<number, Vec2>, seconds: number
     s.ball.mode = 'controlled'
     s.ball.pos = { x: c.pos.x, y: c.pos.y - 0.4 }
     s.possessionTeam = 1
-    // Positioning scenarios: the held carrier is not poked or tackled off the ball.
-    for (const q of s.players) if (q.team === 0) q.tackleCooldown = 1
+    // Positioning scenarios: the held carrier is not poked, tackled or robbed in close contact.
+    for (const q of s.players)
+      if (q.team === 0) {
+        q.tackleCooldown = 1
+        q.touchCooldown = 1
+      }
     each?.()
     sim.step()
   }

@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: 7.10e2 own set pieces in the editor. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: physical play (shoulder charges, blocking a run, holding: proposal 5-7 in 7.10f), then 7.10e2 own set pieces in the editor. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -178,6 +178,24 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
 - [x] 7.10e1 (2026-12-09) Pressing fine-tuning in the editor's defence view (`TeamTactics.pressTuning`):
       block height -4..+4 m (`blockTopOf`, `lastManTopOf`), press from -6..+6 m (`pressEngageDistance`),
       each trigger on / off (`updatePressTriggers`); saved with the tactic. No tuning: as before
+- [x] 7.10f (the user, 2026-12-09) Livelier ball (`LIVELY_BALL`): a computer carrier jogging (over 3.2 m/s,
+      facing his run, the ball in front) plays it in touches (out to about 0.7 m); a dribble touch with an
+      opponent within 1.3 m, or a teammate's firm pass received with one within 1.5 m, is now and then heavy
+      (loose); the computer's passes have a pace error; an opponent at the edge of his reach controls a pass
+      only below 7 m/s. The human's man keeps the close dribble below a sprint (jog touches felt loose and the
+      ball got to his side, the user), his heavy touches at 0.3 of the rate. AI vs AI per 36 min (108 min):
+      shots 46/45 -> 48/52, goals 6.7/6.7 -> 6/7.3, interceptions 65 -> 76, out 46 -> 43. Test fixes: the
+      cards test expects the scaled two minutes (7.7h; it only passed after a goal), held defending scenarios
+      also block close-contact steals. Physical play (shoulder charges, blocking a run, holding) is next
+- [x] 7.10g (the user, 2026-12-09) Fixes from play: the carrier's ball is never further round than 80 degrees
+      from his facing (`CONTROL.frontAngle`, open play; only the tick he gets it may differ); the computer
+      kicks in open play only with the ball within 0.8 m (`CONTROL.kickReach`; was up to 1.1 m); the
+      human's restart taker before the kick: keys held only aim, he walks to his place himself (respects
+      `RestartInfo.wait`; aiming walked him onto the court and the restart waited); `kickOut` (pinned at the
+      line, nobody to pass to) only in the own half. Poses (`tests/unit/poseProportions.test.ts`, true size):
+      a fall on hands and knees 1.58 x 0.60 m (was 2.0 x 0.9 flat, arms over the head), the dive 1.38 m
+      across (was 1.62; tip 0.65 rad, elbows bent), the standing save 0.99 m (was 1.12). Not checked by eye
+      in the browser. AI vs AI per 36 min: shots 54/58, goals 5.3/7.7
 - [ ] 7.10e2 Own set pieces: a corner / kick-in / free kick drawn in the editor (start spots of the four,
       the receiver and the ball's target), chosen like a routine (`SET_PIECE_ROUTINES`, `src/ai/restarts.ts`)
 - [ ] 7.10e3 Edit rotations: a move's spots and order (`rotationLibrary.ts`, planners); design it with

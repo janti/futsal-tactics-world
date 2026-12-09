@@ -960,8 +960,9 @@ export function carrierOptions(
           utility: 0.25,
           act: (x) => x.pass(p, sub(escape.pos, p.pos), false, escape),
         })
-      else if (pinned && p.aiHoldTimer > 2.6) {
-        // Nobody to pass to: knock it off the line for a kick-in rather than lose it near goal.
+      else if (pinned && p.aiHoldTimer > 2.6 && p.pos.y * state.teams[p.team].attackDir < 0) {
+        // Nobody to pass to: knock it off the line for a kick-in rather than lose it near goal. Only
+        // in his own half (the user, 2026-12-09: kicked out up the court it just gave them the ball).
         const side = Math.sign(p.pos.x) || 1
         // Straight out over the near touch line (not towards a teammate the presser would reach).
         const out2 = { x: side * (COURT.halfWidth + 2), y: p.pos.y }

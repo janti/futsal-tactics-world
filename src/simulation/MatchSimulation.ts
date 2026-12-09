@@ -96,6 +96,8 @@ import {
   SUBSTITUTION,
   SHIFT,
   POKE,
+  LIVELY_BALL,
+  fatigue,
   TIRED,
   isRed,
   MARKED_PASS,
@@ -153,6 +155,8 @@ export class MatchSimulation implements AIActions {
   private shotBy: number | null = null
   /** The clock at the last tick, for playing time. */
   private lastClock: number | null = null
+  /** The human's direction keys this tick (null: none held), as given, before anything moves him. */
+  private humanDir: Vec2 | null = null
 
   constructor(setup: MatchSetup) {
     this.rng = new SeededRandom(deriveSeed(setup.seed, 'match'))
@@ -341,6 +345,7 @@ export class MatchSimulation implements AIActions {
 
   private applyCommands(commands: readonly Command[]): void {
     const s = this.state
+    this.humanDir = null
     if (s.controlledId === null) return
     const p = this.player(s.controlledId)
     // Human intent is rebuilt from this tick's commands only (no stale movement).
@@ -351,6 +356,7 @@ export class MatchSimulation implements AIActions {
     for (const c of commands) {
       switch (c.type) {
         case 'Move':
+          if (len(c.dir) > 0.15) this.humanDir = c.dir
           if (c.aimOnly) {
             // Aiming: stand still and turn towards the stick direction.
             if (len(c.dir) > 0.1) p.faceTarget = addScaled(p.pos, c.dir, 3)
@@ -868,8 +874,33 @@ export class MatchSimulation implements AIActions {
    */
   private lockSetPieceTaker(): void {
     const r = this.state.restart
-    if (this.state.phase !== 'restart' || !r?.ready) return
+    if (this.state.phase !== 'restart' || !r) return
     const taker = this.player(r.takerId)
+    if (!r.ready) {
+      // The human's taker on his way to the ball: the direction keys only aim the kick; he goes to his
+      // place behind the ball by himself (the user, 2026-12-09: steering the aim walked him onto the
+      // court, and the restart waited until he was back).
+      // (No keys held: he is brought to the ball as before.)
+      const keys = this.humanDir
+      if (taker.id !== this.state.controlledId || r.type === 'goalClearance' || keys === null) return
+      r.aimDir = clampRestartAim(this.state, r, keys)
+      // A tired team's taker holds back for the substitutions (`RestartInfo.wait`).
+      if (r.wait !== undefined && r.timer < r.wait) {
+        taker.moveIntent = { x: 0, y: 0 }
+        taker.sprint = false
+        taker.sole = false
+        return
+      }
+      const target = restartTakerSpot(this.state, r)
+      const to = sub(routeAroundGoals(taker.pos, target), taker.pos)
+      const d = len(to)
+      taker.moveIntent =
+        d > 0.04 ? addScaled({ x: 0, y: 0 }, normalize(to), clamp(d / 1.5, 0.3, 1)) : { x: 0, y: 0 }
+      taker.faceTarget = d < 1 ? addScaled(r.spot, r.aimDir, 3) : null
+      taker.sprint = false
+      taker.sole = false
+      return
+    }
     if (r.runUp) {
       // The run-up: a couple of steps back from the ball, then into it and the shot.
       const ru = r.runUp
@@ -1070,7 +1101,24 @@ export class MatchSimulation implements AIActions {
     const a = owner.profile.attributes
     const speed = len(owner.vel)
     owner.dribbleTouchTimer = Math.max(0, owner.dribbleTouchTimer - DT)
-    if (!owner.sole && owner.sprint && speed > CONTROL.touchDribbleSpeed) {
+    // Jogging with the ball, facing where he runs: touches too, a shorter knock (`LIVELY_BALL`).
+    const lively = !s.drill && owner.role !== 'GK' && s.phase === 'play'
+    // Not the human's man (the user, 2026-12-09: touches at a jog made his ball loose and let it get
+    // to his side): he keeps the close dribble below a sprint. Nor with the ball beside or behind him:
+    // the close dribble gathers it in front of his feet first.
+    const jogFwd = fromAngle(owner.facing)
+    const jogRel = sub(b.pos, owner.pos)
+    const jogAhead = jogRel.x * jogFwd.x + jogRel.y * jogFwd.y
+    const jogSide = Math.abs(jogRel.x * -jogFwd.y + jogRel.y * jogFwd.x)
+    const jog =
+      lively &&
+      owner.id !== s.controlledId &&
+      !owner.sprint &&
+      speed > LIVELY_BALL.jogSpeed &&
+      Math.abs(angleDiff(owner.facing, angleOf(owner.vel))) < LIVELY_BALL.jogAlign &&
+      jogAhead > LIVELY_BALL.jogMinAhead &&
+      jogSide < LIVELY_BALL.jogMaxSide
+    if (!owner.sole && ((owner.sprint && speed > CONTROL.touchDribbleSpeed) || jog)) {
       // Sprint dribble, touch-based: the ball is knocked ahead, rolls a little slower than the
       // runner and is touched again when he has caught it up. Worse dribblers knock it further and
       // less straight; a ball away from the feet is easier to win (see the steal rate above).
@@ -1082,18 +1130,46 @@ export class MatchSimulation implements AIActions {
       const human = owner.id === s.controlledId
       const ballOff = len(b.vel) > 0.5 ? Math.abs(angleDiff(angleOf(b.vel), owner.facing)) : 0
       const redirect = human && ballOff > 0.45 && dist(b.pos, owner.pos) < CONTROL.touchReach * 1.4
-      if ((owner.dribbleTouchTimer <= 0 && ahead < CONTROL.touchReach) || redirect) {
+      if (
+        (owner.dribbleTouchTimer <= 0 && ahead < (jog ? LIVELY_BALL.jogReach : CONTROL.touchReach)) ||
+        redirect
+      ) {
         // The knock ahead: a little faster than he runs. A touch to change direction (human) is a
         // short one that keeps the ball at his feet — it only turns the ball, it does not push it on.
-        const extra = redirect ? 0 : attr(a.dribbling, 1.7, 1.1) * (human ? 0.6 : 1)
+        const knock = jog
+          ? attr(a.dribbling, LIVELY_BALL.jogExtra[0], LIVELY_BALL.jogExtra[1])
+          : attr(a.dribbling, 1.7, 1.1)
+        // (The human's shorter knock is for the sprint: at a jog the knock is short already.)
+        let extra = redirect ? 0 : knock * (human && !jog ? 0.6 : 1)
         const along = redirect ? speed * 0.85 : speed
         // A human player curving into a new direction turns his body faster than his run bends: the
         // ball goes between where he faces and where he is running, so it stays in front of him.
         let aim = owner.facing
         if (human && speed > 2) aim = owner.facing + angleDiff(owner.facing, angleOf(owner.vel)) * 0.5
-        const dir = fromAngle(aim + this.rng.gaussian() * attr(a.ballControl, 0.1, 0.03))
-        b.vel = { x: dir.x * (along + extra), y: dir.y * (along + extra) }
+        let spread = attr(a.ballControl, 0.1, 0.03)
         owner.dribbleTouchTimer = CONTROL.touchInterval
+        // With an opponent close by, a touch is now and then a heavy one: it runs away from him.
+        const heavy = !redirect && lively && this.heavyDribbleTouch(owner)
+        if (heavy) {
+          extra += this.rng.range(LIVELY_BALL.heavyExtra[0], LIVELY_BALL.heavyExtra[1])
+          spread += LIVELY_BALL.heavyAngle
+        }
+        const dir = fromAngle(aim + this.rng.gaussian() * spread)
+        b.vel = { x: dir.x * (along + extra), y: dir.y * (along + extra) }
+        if (heavy) {
+          // Away from his feet: a loose ball he has to chase (the opponents' `poorTouch` trigger).
+          b.ownerId = null
+          b.mode = 'free'
+          b.lastTouchId = owner.id
+          b.lastTouchTeam = owner.team
+          b.lastKickerId = null
+          b.intendedReceiverId = null
+          b.z = 0
+          b.vz = 0
+          owner.touchCooldown = LIVELY_BALL.heavyGap
+          this.emit({ type: 'BallKicked', tick: s.tick, playerId: owner.id, speed: along + extra })
+          return
+        }
       } else {
         // Between touches: the ball rolls on (slower than the runner) and drifts into his line.
         const along = b.vel.x * fwd.x + b.vel.y * fwd.y
@@ -1114,10 +1190,10 @@ export class MatchSimulation implements AIActions {
       }
       b.z = 0
       b.vz = 0
-      if (dist(b.pos, owner.pos) > CONTROL.touchLoseDistance || ahead < -0.4) {
+      if (dist(b.pos, owner.pos) > CONTROL.touchLoseDistance) {
         b.ownerId = null
         b.mode = 'free'
-      }
+      } else this.keepBallInFront(owner, b)
       return
     }
 
@@ -1136,7 +1212,70 @@ export class MatchSimulation implements AIActions {
     if (dist(b.pos, owner.pos) > CONTROL.loseDistance) {
       b.ownerId = null
       b.mode = 'free'
-    }
+    } else this.keepBallInFront(owner, b)
+  }
+
+  /**
+   * The carrier's ball is never behind him (the user, 2026-12-09): turning, it goes round with him at
+   * his side, at most `CONTROL.frontAngle` from where he faces; it moves on with him from there.
+   */
+  private keepBallInFront(owner: PlayerState, b: BallState): void {
+    // (Open play only: at a restart the ball is being placed on its spot. Not in a Lab drill.)
+    if (this.state.phase !== 'play' || this.state.drill) return
+    // (Where it will be after this tick's move: the ball is moved after the players.)
+    const next = { x: b.pos.x + b.vel.x * DT, y: b.pos.y + b.vel.y * DT }
+    const ownerNext = { x: owner.pos.x + owner.vel.x * DT, y: owner.pos.y + owner.vel.y * DT }
+    const rel = sub(next, ownerNext)
+    const off = angleDiff(owner.facing, angleOf(rel))
+    if (Math.abs(off) <= CONTROL.frontAngle && len(rel) > 0.05) return
+    const r = Math.max(len(rel), playerRadius(owner) + BALL.radius)
+    const at = addScaled(ownerNext, fromAngle(owner.facing + Math.sign(off || 1) * CONTROL.frontAngle), r)
+    b.vel = { x: (at.x - b.pos.x) / DT, y: (at.y - b.pos.y) / DT }
+  }
+
+  /**
+   * A dribble touch with an opponent within `LIVELY_BALL.heavyPressure` m is now and then a heavy one:
+   * more often the closer he is, for a poorer and a more tired ball player; half as often for the human.
+   */
+  private heavyDribbleTouch(owner: PlayerState): boolean {
+    const near = this.nearestOpponentDistance(owner)
+    const L = LIVELY_BALL
+    if (near >= L.heavyPressure) return false
+    const close = clamp(1 - (near - 0.6) / (L.heavyPressure - 0.6), 0, 1)
+    const tired = 1 - fatigue(owner.stamina, owner.shift)
+    const chance =
+      attr(owner.profile.attributes.ballControl, L.heavyChance[0], L.heavyChance[1]) *
+      close *
+      (1 + L.heavyTired * tired) *
+      (owner.id === this.state.controlledId ? L.heavyHuman : 1)
+    return this.rng.chance(chance)
+  }
+
+  /**
+   * A teammate's pass faster than `LIVELY_BALL.receiveFrom` m/s (relative) with an opponent within
+   * `receivePressure` m of the receiver: a heavy first touch, more often for a firmer ball, a closer
+   * opponent and a poorer first touch; half as often for the human.
+   */
+  private heavyReceive(p: PlayerState, rel: number): boolean {
+    const L = LIVELY_BALL
+    if (rel <= L.receiveFrom) return false
+    const near = this.nearestOpponentDistance(p)
+    if (near >= L.receivePressure) return false
+    const close = clamp(1 - (near - 0.6) / (L.receivePressure - 0.6), 0, 1)
+    const firm = clamp((rel - L.receiveFrom) / (CONTROL.cleanControlSpeed - L.receiveFrom), 0, 1)
+    const chance =
+      attr(p.profile.attributes.firstTouch, L.receiveChance[0], L.receiveChance[1]) *
+      close *
+      firm *
+      (p.id === this.state.controlledId ? L.heavyHuman : 1)
+    return this.rng.chance(chance)
+  }
+
+  private nearestOpponentDistance(p: PlayerState): number {
+    let near = Infinity
+    for (const o of this.state.players)
+      if (o.team !== p.team && !o.offCourt && !o.sentOff) near = Math.min(near, dist(o.pos, p.pos))
+    return near
   }
 
   /** Facing that turns the back to the nearest opponent within 3 m (shielding), else no change. */
@@ -1468,8 +1607,24 @@ export class MatchSimulation implements AIActions {
         // A teammate's pass is expected and taken cleanly even when firm; an opponent stepping into a
         // firm pass often gets only a touch on it and it bounces off him.
         const opponentsBall = b.lastTouchTeam !== null && b.lastTouchTeam !== p.team && !b.isShot
-        const clean = opponentsBall ? CONTROL.opponentCleanSpeed : CONTROL.cleanControlSpeed
+        let clean: number = opponentsBall ? CONTROL.opponentCleanSpeed : CONTROL.cleanControlSpeed
+        const lively = !s.drill && s.phase === 'play' && p.role !== 'GK'
+        // Reaching for their pass at the edge of his reach: only a touch on a firm ball (`LIVELY_BALL`).
+        // (Not the marker who has won a marked-pass duel: that is decided already.)
+        if (
+          lively &&
+          opponentsBall &&
+          b.intendedReceiverId !== null &&
+          b.duel?.defenderId !== p.id &&
+          d > pickupR * LIVELY_BALL.edgeReach
+        )
+          clean = Math.min(clean, LIVELY_BALL.edgeCleanSpeed)
         if (rel <= clean) {
+          // A teammate's firm pass with an opponent at him: now and then it bounces off the foot.
+          if (lively && !opponentsBall && !b.isShot && this.heavyReceive(p, rel)) {
+            this.heavyTouch(p, b, rel)
+            return true
+          }
           this.giveBall(p)
           return true
         }
