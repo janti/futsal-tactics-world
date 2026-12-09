@@ -197,6 +197,55 @@ export const FOUL = {
 } as const
 
 /**
+ * Physical play (the user, 2026-12-09: block, push, lean on a man, get in the way of a run), between two
+ * opponents in body contact in open play. Near the ball (within `playingDistance` m of either, or one
+ * of them on it) running side by side for a loose ball or a pass is a fair shoulder charge: the stronger
+ * man moves the other off his line; barging in from behind is a pushing foul. Away from the ball, stepping into a runner's way
+ * slows him and is now and then a blocking foul (a man standing still in his way is a fair screen). A
+ * defender tight on the back of a carrier pulling away slows him (holding); held on for long it is a
+ * foul. Each contact spell is judged once for a foul (`spellGap`). Not in a Lab drill; no foul is
+ * called in the offender's own penalty area (no penalty from a shoulder charge).
+ */
+export const PHYSICAL = {
+  playingDistance: 2.5,
+  /** Contact: the bodies within this of touching (m). */
+  contactSlack: 0.06,
+  /** A new contact spell after this long apart (s). */
+  spellGap: 1,
+  /** Shoulder charge: both faster than this (m/s), running within `chargeAlign` (cos) of each other. */
+  chargeSpeed: 2.5,
+  chargeAlign: 0.6,
+  /** The man moved off his line: pushed sideways at this (m/s per s, x the other's share of the weight)... */
+  chargePush: 4,
+  /** ...and slowed at this rate (1/s, x the share) while they are shoulder to shoulder. */
+  chargeSlow: 0.8,
+  /** The human's man is moved and slowed x this (a pivot turned past his marker must still get away). */
+  chargeHuman: 0.5,
+  /** Pushing from behind: barging at more than this (m/s) into a man ahead of him (behindness over `behind`). */
+  pushClosing: 3,
+  behind: 0.6,
+  /** ...a pushing foul this often per spell (cards only for a goal chance or a promising attack stopped). */
+  pushFoul: 0.012,
+  /** Blocking: a runner faster than this (m/s) off the ball, the man ahead in his way (along > `blockAhead` m). */
+  blockSpeed: 3.5,
+  blockAhead: 0.15,
+  /** The runner is slowed at this rate (1/s) while the man is in his way. */
+  blockSlow: 2.5,
+  /** A blocking foul this often per spell when the blocker steps into him faster than `blockStep` m/s. */
+  blockStep: 1.5,
+  blockFoul: 0.025,
+  /** Holding: a defender within this (m) on the back of a carrier moving away faster than `holdSpeed`. */
+  holdReach: 0.75,
+  holdSpeed: 2,
+  /** The carrier slowed at this rate (1/s; the human's carrier x `holdHuman`). */
+  holdSlow: 0.9,
+  holdHuman: 0.5,
+  /** Held on longer than this (s): a foul at this rate (per s). */
+  holdAfter: 0.5,
+  holdFoulRate: 0.15,
+} as const
+
+/**
  * A fouled player goes down or stumbles in some fouls, not all, from how hard the foul was (no random
  * draw): severity = behindness + `offenderSpeed` x the offender's speed / 6 m/s + `victimSpeed` x the
  * fouled player's speed / 6 m/s + `card` when a card is shown.

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Physical play
+
+- Racing for a loose ball, the stronger man moves the other off his line; barging into a man's back is a foul.
+- Away from the ball a man in a runner's way slows him; stepping into him can be a blocking foul.
+- A defender on the back of a carrier pulling away holds him back a little.
+
 ### Livelier ball
 
 - A computer carrier plays the ball in touches at a jog too; your own man keeps the close dribble below a sprint.

@@ -7,7 +7,7 @@ import { addScaled, closestOnSegment, dist, normalize, sub, type Vec2 } from '..
 import { laneOpenness, pressureOn } from '../../physics/PassingPhysics'
 import { estimateTimeToReach } from '../../physics/PlayerPhysics'
 import type { MatchState, PlayerState, TeamId } from '../../simulation/MatchState'
-import { COURT, POST_X } from '../../simulation/SimulationConfig'
+import { CONTROL, COURT, POST_X } from '../../simulation/SimulationConfig'
 import { screenFactor } from '../../simulation/MatchSimulation'
 import { type AIActions, spaceAhead, shootingLane, isLastMan, deepestOutfield } from '../common'
 import { runnerOption } from '../team/attacking'
@@ -117,7 +117,13 @@ export function carrierBehaviour(
   // Pohjakasi from the wing: the middle man switches the ball to the far wing at once. If that pass is
   // not on he keeps it and carries on as the middle man.
   const myMove = rotationMove(state, p)
-  if (myMove?.job === 'switch' && myMove.passTo !== undefined && p.aiHoldTimer > 0.1) {
+  // (With the ball at his feet: not while a touch is still running ahead of him, see BasicAI.)
+  if (
+    myMove?.job === 'switch' &&
+    myMove.passTo !== undefined &&
+    p.aiHoldTimer > 0.1 &&
+    (state.drill || dist(state.ball.pos, p.pos) <= CONTROL.kickReach)
+  ) {
     const to = state.players[myMove.passTo]!
     // Only a short, safe switch to a free man (a long ball across the court is easy to read).
     const freeTo = state.players.every((o) => o.team === p.team || o.role === 'GK' || dist(o.pos, to.pos) > 3)

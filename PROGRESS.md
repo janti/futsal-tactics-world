@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: physical play (shoulder charges, blocking a run, holding: proposal 5-7 in 7.10f), then 7.10e2 own set pieces in the editor. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: 7.10e2 own set pieces in the editor. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -196,6 +196,18 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       a fall on hands and knees 1.58 x 0.60 m (was 2.0 x 0.9 flat, arms over the head), the dive 1.38 m
       across (was 1.62; tip 0.65 rad, elbows bent), the standing save 0.99 m (was 1.12). Not checked by eye
       in the browser. AI vs AI per 36 min: shots 54/58, goals 5.3/7.7
+- [x] 7.10h (the user, 2026-12-09) Physical play (`PHYSICAL`, `updatePhysicalContacts`): two opponents in
+      body contact in open play. Racing side by side for a loose ball or a pass (within 2.5 m of it): a
+      fair shoulder charge, the heavier / stronger man moves the other sideways and slows him (the human's
+      man x0.5; not against a carrier: a pivot turned past his marker lost too often, pivotDuel feint 5/20).
+      Barging into a man's back (closing over 3 m/s) near the ball: pushing foul 0.012 a spell. Off the
+      ball a man in a runner's way slows him; stepping into him (over 1.5 m/s) a blocking foul 0.025 a
+      spell, a man standing still is a fair screen. A defender on the back of a carrier pulling away slows
+      him (holding; a foul after 0.5 s, rare in play). No physical foul in the offender's own penalty area;
+      cards only for a goal chance or a promising attack stopped (not the reckless-from-behind caution).
+      AI vs AI per 36 min (108 min): fouls about 10 -> 12.3 (the user chose 11-12; the base varies 8-11
+      between runs), cards 4, shots 54/54, goals 5.7/6. The computer's rotation switch also waits for the
+      ball at his feet (`CONTROL.kickReach`)
 - [ ] 7.10e2 Own set pieces: a corner / kick-in / free kick drawn in the editor (start spots of the four,
       the receiver and the ball's target), chosen like a routine (`SET_PIECE_ROUTINES`, `src/ai/restarts.ts`)
 - [ ] 7.10e3 Edit rotations: a move's spots and order (`rotationLibrary.ts`, planners); design it with

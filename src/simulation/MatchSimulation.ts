@@ -97,6 +97,7 @@ import {
   SHIFT,
   POKE,
   LIVELY_BALL,
+  PHYSICAL,
   fatigue,
   TIRED,
   isRed,
@@ -157,6 +158,10 @@ export class MatchSimulation implements AIActions {
   private lastClock: number | null = null
   /** The human's direction keys this tick (null: none held), as given, before anything moves him. */
   private humanDir: Vec2 | null = null
+  /** Physical play: when each pair of opponents (key i * 64 + j) was last in contact (s). */
+  private contactSeen = new Map<number, number>()
+  /** ...and how long a defender has been holding the carrier (s). */
+  private holdTimes = new Map<number, number>()
 
   constructor(setup: MatchSetup) {
     this.rng = new SeededRandom(deriveSeed(setup.seed, 'match'))
@@ -273,6 +278,7 @@ export class MatchSimulation implements AIActions {
       updatePlayerMovement(p, owns, DT, p.id === s.controlledId, pinned, turningIn, receiving)
     }
     resolvePlayerCollisions(s.players)
+    this.updatePhysicalContacts()
     this.updateStamina()
     this.updatePlayingTime()
     resolveGoalCollisions(s.players)
@@ -2053,11 +2059,136 @@ export class MatchSimulation implements AIActions {
   }
 
   /**
+   * Physical play between opponents in body contact (`PHYSICAL`): shoulder charges and pushing near the
+   * ball, a runner blocked away from it, a carrier held by the man on his back.
+   */
+  private updatePhysicalContacts(): void {
+    const s = this.state
+    if (s.phase !== 'play' || s.drill) {
+      this.holdTimes.clear()
+      return
+    }
+    const P = PHYSICAL
+    const b = s.ball
+    const owner = b.ownerId !== null && b.mode === 'controlled' ? s.players[b.ownerId]! : null
+    const ps = s.players
+    const out = (p: PlayerState) => p.offCourt || p.sentOff || p.role === 'GK' || p.action === 'fall'
+    for (let i = 0; i < ps.length; i++) {
+      const a = ps[i]!
+      if (out(a)) continue
+      for (let j = i + 1; j < ps.length; j++) {
+        const c = ps[j]!
+        if (c.team === a.team || out(c)) continue
+        const key = i * 64 + j
+        const d = dist(a.pos, c.pos)
+        if (owner === a || owner === c) {
+          if (this.holding(owner, owner === a ? c : a, key, d)) return
+        }
+        if (d > playerRadius(a) + playerRadius(c) + P.contactSlack) continue
+        const last = this.contactSeen.get(key)
+        const fresh = last === undefined || s.time - last > P.spellGap
+        this.contactSeen.set(key, s.time)
+        const near =
+          owner === a || owner === c || Math.min(dist(a.pos, b.pos), dist(c.pos, b.pos)) < P.playingDistance
+        if (
+          near
+            ? this.shoulderToShoulder(a, c, fresh)
+            : this.blocking(a, c, fresh) || this.blocking(c, a, fresh)
+        )
+          return
+      }
+    }
+  }
+
+  /** Near the ball: barging in from behind is a pushing foul; side by side, a fair shoulder charge. */
+  private shoulderToShoulder(a: PlayerState, c: PlayerState, fresh: boolean): boolean {
+    const P = PHYSICAL
+    for (const [back, front] of [
+      [a, c],
+      [c, a],
+    ] as const) {
+      if (this.behindness(back, front) < P.behind) continue
+      const u = normalize(sub(front.pos, back.pos))
+      const closing = (back.vel.x - front.vel.x) * u.x + (back.vel.y - front.vel.y) * u.y
+      if (fresh && closing > P.pushClosing && !this.inOwnPenaltyArea(back, front.pos))
+        return this.tryFoul(back, front, P.pushFoul, 0, true)
+      return false
+    }
+    // (Shoulder to shoulder racing for a loose ball or a pass: against a carrier the steals and the
+    // shielding are the contact.)
+    if (this.state.ball.mode !== 'free') return false
+    const va = len(a.vel)
+    const vc = len(c.vel)
+    if (va < P.chargeSpeed || vc < P.chargeSpeed) return false
+    if ((a.vel.x * c.vel.x + a.vel.y * c.vel.y) / (va * vc) < P.chargeAlign) return false
+    // The heavier and stronger man moves the other more (as in the collisions).
+    const mass = (p: PlayerState) => p.profile.weightKg * (0.6 + p.profile.attributes.strength / 250)
+    const ma = mass(a)
+    const mc = mass(c)
+    const n = normalize(sub(a.pos, c.pos))
+    for (const [p, share, sign] of [
+      [a, mc / (ma + mc), 1],
+      [c, ma / (ma + mc), -1],
+    ] as const) {
+      const k = share * (p.id === this.state.controlledId ? P.chargeHuman : 1)
+      const slow = 1 - P.chargeSlow * k * DT
+      p.vel = {
+        x: p.vel.x * slow + sign * n.x * P.chargePush * k * DT,
+        y: p.vel.y * slow + sign * n.y * P.chargePush * k * DT,
+      }
+    }
+    return false
+  }
+
+  /**
+   * Away from the ball: `blocker` in the way of `runner` slows him; stepping into him (faster than
+   * `PHYSICAL.blockStep`, slower than the runner) is now and then a blocking foul. Standing: a screen.
+   */
+  private blocking(runner: PlayerState, blocker: PlayerState, fresh: boolean): boolean {
+    const P = PHYSICAL
+    const v = len(runner.vel)
+    if (v < P.blockSpeed || len(blocker.vel) >= v) return false
+    const dir = { x: runner.vel.x / v, y: runner.vel.y / v }
+    const rel = sub(blocker.pos, runner.pos)
+    if (rel.x * dir.x + rel.y * dir.y < P.blockAhead) return false
+    const slow = 1 - P.blockSlow * DT
+    runner.vel = { x: runner.vel.x * slow, y: runner.vel.y * slow }
+    const step = -(blocker.vel.x * dir.x + blocker.vel.y * dir.y)
+    if (!fresh || step <= P.blockStep || this.inOwnPenaltyArea(blocker, runner.pos)) return false
+    return this.tryFoul(blocker, runner, P.blockFoul, 0, true)
+  }
+
+  /** The man on the back of a carrier pulling away holds him: slows him, and held on long, a foul. */
+  private holding(carrier: PlayerState, def: PlayerState, key: number, d: number): boolean {
+    const P = PHYSICAL
+    const away = d > 1e-6 ? { x: (carrier.pos.x - def.pos.x) / d, y: (carrier.pos.y - def.pos.y) / d } : null
+    const pulling = away ? carrier.vel.x * away.x + carrier.vel.y * away.y : 0
+    if (!away || d > P.holdReach || this.behindness(def, carrier) < P.behind || pulling < P.holdSpeed) {
+      this.holdTimes.delete(key)
+      return false
+    }
+    const f = P.holdSlow * (carrier.id === this.state.controlledId ? P.holdHuman : 1) * DT
+    carrier.vel = { x: carrier.vel.x - away.x * pulling * f, y: carrier.vel.y - away.y * pulling * f }
+    const t = (this.holdTimes.get(key) ?? 0) + DT
+    this.holdTimes.set(key, t)
+    if (t < P.holdAfter || this.inOwnPenaltyArea(def, carrier.pos)) return false
+    if (!this.tryFoul(def, carrier, rateToChance(P.holdFoulRate, DT), 0, true)) return false
+    this.holdTimes.delete(key)
+    return true
+  }
+
+  /**
    * A foul in a challenge with this chance: a direct free kick to the fouled player's team where it
    * happened, counted in the offender's accumulated fouls. In the offender's own penalty area it is a
    * penalty; from the team's sixth foul in a half on, a DFKSAF (`dfksafSpot`). None in a Lab drill.
    */
-  private tryFoul(o: PlayerState, victim: PlayerState, chance: number, caution = 0): boolean {
+  private tryFoul(
+    o: PlayerState,
+    victim: PlayerState,
+    chance: number,
+    caution = 0,
+    physical = false,
+  ): boolean {
     const s = this.state
     if (s.drill || !this.rng.chance(chance)) return false
     const count = ++s.accumulatedFouls[o.team]
@@ -2072,7 +2203,8 @@ export class MatchSimulation implements AIActions {
     }
     o.action = 'none'
     let card =
-      this.cardFor(o, victim, kick) ?? (caution > 0 && this.rng.chance(caution) ? 'yellow' : undefined)
+      this.cardFor(o, victim, kick, physical) ??
+      (caution > 0 && this.rng.chance(caution) ? 'yellow' : undefined)
     const secondYellow = card === 'yellow' && o.yellowCards >= 1
     if (secondYellow) card = 'red'
     // (Never below the minimum on the court: then a caution only.)
@@ -2112,7 +2244,12 @@ export class MatchSimulation implements AIActions {
    * and central) is a sending-off, inside the area a caution (the penalty is given); a last man
    * stopping a promising attack or a reckless challenge from behind is a caution. Keepers: none.
    */
-  private cardFor(o: PlayerState, victim: PlayerState, kick: PenaltyKind | undefined): CardKind | undefined {
+  private cardFor(
+    o: PlayerState,
+    victim: PlayerState,
+    kick: PenaltyKind | undefined,
+    physical = false,
+  ): CardKind | undefined {
     const s = this.state
     if (o.role === 'GK') return undefined
     const dir = s.teams[o.team].attackDir
@@ -2129,7 +2266,8 @@ export class MatchSimulation implements AIActions {
     if (!covered && toGoal < CARDS.dogsoDistance && Math.abs(victim.pos.x) < CARDS.dogsoWidth)
       return kick === 'penalty' ? 'yellow' : 'red'
     if (!covered && toGoal < CARDS.promisingDistance) return 'yellow'
-    if (this.behindness(o, victim) >= CARDS.recklessBehind) return 'yellow'
+    // (A push, a block or holding is not a reckless challenge: no caution for being behind him.)
+    if (!physical && this.behindness(o, victim) >= CARDS.recklessBehind) return 'yellow'
     return undefined
   }
 
