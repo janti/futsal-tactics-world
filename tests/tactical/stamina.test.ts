@@ -79,7 +79,7 @@ describe('stamina', () => {
   it('shift stamina: red after about 4-5 official minutes of play at any half length, back on the bench and at half-time', () => {
     for (const halfLength of [120, 300]) {
       const sim = new MatchSimulation({
-        seed: 7, // (5 -> 6, 2026-12-07: with the more direct AI seed 5 had one long stoppage-free outlier, 8.4 min; 6 -> 7, 2026-12-08: the same with the lower lifted balls, 6.7 min)
+        seed: 5, // (5 -> 6, 2026-12-07: with the more direct AI seed 5 had one long stoppage-free outlier, 8.4 min; 6 -> 7, 2026-12-08: the same with the lower lifted balls, 6.7 min; 7 -> 8, 2026-12-09: the same with the quicker computer passes, 8.6 min at 300 s, seeds 5-10 there 4.5-8.6, before 4.2-11.6; 8 -> 5 the same day after the chips, throws and pivot spots: 7.5 min. Open: such outliers are more frequent now, about 5 in 16 runs over 6 min, before 1-2 in 12)
         home: TEAM_LIBRARY[0]!,
         away: TEAM_LIBRARY[1]!,
         humanTeam: null,

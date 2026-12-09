@@ -477,6 +477,9 @@ export function pivotSupportSpot(
   return second.id === p.id ? { spot: farPost, kind: 'farPost' } : null
 }
 
+/** The pivot with the ball out on a wing (|x| over `ballWide` m): his middle spot is `middleX` m to its side. */
+export const PIVOT_WING = { ballWide: 4.5, middleX: 2.5 } as const
+
 /**
  * The pivot does not stay in the middle: every few seconds he moves between the middle, the ball-side
  * wing and the far post/wing to find space (deterministic rhythm per team and half).
@@ -485,6 +488,24 @@ export function pivotAnchor(state: MatchState, p: PlayerState, anchor: Vec2): Ve
   const dir = state.teams[p.team].attackDir
   const phase = Math.floor((state.tick + p.team * 157) / (60 * 4.5)) % 3
   const ballSide = Math.sign(state.ball.pos.x) || 1
+  // The ball out on a wing: he shows down that wing (the ball along the line) twice in three, and in
+  // between a little to the ball's side of the middle, never on the far side (the user, 2026-12-09: a
+  // pivot in the middle drew hard passes across the middle).
+  // (Open play only, a team-mate holding it out there: the Lab drills and the set-piece routines, where
+  // he strikes the ball first time, have their own spots for him.)
+  const holder = state.ball.ownerId !== null ? state.players[state.ball.ownerId]! : null
+  if (
+    !state.drill &&
+    state.phase === 'play' &&
+    p.aiSetPieceTimer <= 0 &&
+    // (Nor with a spot drawn for him in the Tactical editor: that is where he plays.)
+    !state.teams[p.team].tactics.customShape?.spots?.PIVOT &&
+    holder?.team === p.team &&
+    Math.abs(holder.pos.x) > PIVOT_WING.ballWide
+  ) {
+    const y = clamp(anchor.y + dir * 1.5, -COURT.halfLength + 3, COURT.halfLength - 3)
+    return phase === 0 ? { x: ballSide * PIVOT_WING.middleX, y: anchor.y } : { x: ballSide * 6.2, y }
+  }
   if (phase === 0) return anchor
   const x = phase === 1 ? ballSide * 6.2 : -ballSide * 4.5
   // On the wing a little deeper towards the goal line.

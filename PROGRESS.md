@@ -215,6 +215,22 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       for a slow loose ball (within `SWITCHING.contestReach` 1.2 m) or right on their carrier is controlled
       (not after a manual switch, 1 s). Pivot support runs by the touch line no longer both go to one side.
       livelyBall's "never behind" test skips the tick of a pickup, as the other one does
+- [x] 7.10j (the user, 2026-12-09) Five fixes. (1) Human sprint dribble: the ball out to his side after a
+      turn (over `CONTROL.sprintSideAngle`, within `kickReach`) is touched back in front of his feet (it rolled
+      on at 70 degrees for half a second). (2) Computer shots (`SHOOTING`): range 8-10.5 -> 7.5-9.5 m; with
+      space in front and no pressure he takes it in to 6.5 m; a first-time strike from up to 9.5 m (through on
+      goal 7 m; 9.5-12 m only free and not through); passes arrive at 9 m/s (was 8), through balls 7.5 (6.5);
+      the passer also moves after a through ball or lay-off. Shots over 10 m per 108 min 103 -> 38, under 6 m
+      39 -> 66, average 9 -> 8 m; goals 34 -> 54 (AI vs AI, 18 per 36 min). (3) Chips flatter: apex 1.2-2.6 m,
+      a short one at most 0.6 + 0.2 x its length (replaces the over-the-head tap); keeper throws overarm from
+      1.9 m, at least 12 m/s and vz 4.5; the AI keeper's lobs 2.2-3.2 m, and an aimed throw that would go
+      overarm is an arc sized for the distance. (4) A kick-off is the pivot's again once he is back on (it went
+      to another man while he was being changed and the new pivot stood next to him at the ball); a pivot who
+      is not the taker takes the taker's spot. (5) The pivot with a team-mate holding the ball out on a wing
+      shows down that wing two phases in three, otherwise 2.5 m to its side of the middle (open play, no drawn
+      spot). Tests changed: the chip tests (the user's new flat chip), the custom-shape test measures the
+      pivot's lateral (three seeds), the stamina test seed 7 -> 8 -> 5. Open: outliers in the shift-stamina
+      measure (red after over 6 official minutes) are more frequent, about 5 in 16 runs (before 1-2 in 12)
 - [ ] 7.10e2 Own set pieces: a corner / kick-in / free kick drawn in the editor (start spots of the four,
       the receiver and the ball's target), chosen like a routine (`SET_PIECE_ROUTINES`, `src/ai/restarts.ts`)
 - [ ] 7.10e3 Edit rotations: a move's spots and order (`rotationLibrary.ts`, planners); design it with

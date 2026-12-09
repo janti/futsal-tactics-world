@@ -247,3 +247,61 @@ describe('the computer kicks the ball at his feet', () => {
     expect(worst).toBeLessThan(0.85)
   })
 })
+
+describe('the human sprint dribble through turns', () => {
+  it('after a turn the ball comes back in front of him instead of rolling on at his side', () => {
+    const sim = new MatchSimulation({ seed: 1, home: TEAM_LIBRARY[0]!, away: TEAM_LIBRARY[1]!, humanTeam: 0 })
+    const s = sim.state
+    for (let i = 0; i < 600 && !s.restart?.ready; i++) sim.step()
+    s.phase = 'play'
+    s.restart = null
+    for (const p of s.players)
+      if (p.role !== 'GK') {
+        p.pos = { x: p.team ? 9.5 : -9.5, y: (p.id % 5) * 3 - 6 }
+        p.vel = { x: 0, y: 0 }
+      }
+    const c = sim.player(3)
+    c.pos = { x: -4, y: -8 }
+    Object.assign(s.ball, {
+      ownerId: 3,
+      mode: 'controlled',
+      pos: { x: -3.6, y: -8 },
+      vel: { x: 0, y: 0 },
+      z: 0,
+    })
+    s.possessionTeam = 0
+    ;(sim as unknown as Inner).setControlled(3)
+    // 45 and 90 degree turns at a sprint, 0.8 s each, staying inside the court.
+    const dirs = [
+      [1, 0],
+      [1, 1],
+      [0, 1],
+      [-1, 1],
+      [-1, 0],
+      [-1, -1],
+    ]
+    let samples = 0
+    let side = 0
+    for (let i = 0; i < 48 * dirs.length; i++) {
+      const [x, y] = dirs[Math.floor(i / 48)]!
+      const n = Math.hypot(x!, y!)
+      // (Nobody comes to take it: only his own dribble is measured.)
+      for (const p of s.players)
+        if (p.team === 1 && p.role !== 'GK') {
+          p.pos = { x: 9.5, y: 16 - p.id }
+          p.vel = { x: 0, y: 0 }
+        }
+      sim.step([{ type: 'Move', dir: { x: x! / n, y: y! / n }, sprint: true, sole: false }])
+      expect(s.ball.ownerId).toBe(3)
+      if (Math.hypot(c.vel.x, c.vel.y) < 2) continue
+      const rx = s.ball.pos.x - c.pos.x
+      const ry = s.ball.pos.y - c.pos.y
+      const off = Math.abs(((Math.atan2(ry, rx) - c.facing + 3 * Math.PI) % (2 * Math.PI)) - Math.PI)
+      samples++
+      // (Before: up to 71 degrees off for half a second after a 45 degree turn.)
+      if (off > 0.8) side++
+    }
+    expect(samples).toBeGreaterThan(150)
+    expect(side / samples).toBeLessThan(0.03)
+  })
+})

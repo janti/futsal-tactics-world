@@ -319,10 +319,14 @@ export const THROW = {
   /** Above this power the throw is overarm (in the air); below it is bowled along the floor. */
   overarmPower: 0.35,
   /** Vertical launch speed range for overarm throws: a longer press gives a higher arc. */
-  minVz: 3.6,
+  // (3.6 -> 4.5, release 1.3 -> 1.9 m: thrown overarm from above the head; the user, 2026-12-09, throws
+  // too low and slow.)
+  minVz: 4.5,
   maxVz: 10.5,
   arcCurve: 1.1,
-  releaseHeight: 1.3,
+  releaseHeight: 1.9,
+  /** An overarm throw leaves the hand at least this fast (m/s). */
+  overarmMinSpeed: 12,
   /** Angular error (radians) from the throwing attribute (worst..best). */
   error: [0.09, 0.015] as const,
 } as const
@@ -415,6 +419,14 @@ export const CONTROL = {
   touchReach: 0.5,
   /** Minimum time between sprint touches (s). */
   touchInterval: 0.24,
+  /**
+   * The human's sprint dribble: the ball further than this (rad) off where he faces, within `kickReach`,
+   * is touched back in front of his feet, to `sprintGatherAhead` m ahead of where he will be in
+   * `sprintGather` s (else it rolled on beside him after a turn).
+   */
+  sprintSideAngle: 0.5,
+  sprintGather: 0.2,
+  sprintGatherAhead: 0.4,
   /** Between touches the ball rolls at this fraction of the runner's speed, so he catches it up. */
   touchRollRatio: 0.93,
   /** A knocked-ahead ball is lost beyond this distance. */
@@ -485,16 +497,33 @@ export const LIVELY_BALL = {
   edgeCleanSpeed: 7,
 } as const
 
+/**
+ * The computer's shots (the user, 2026-12-09: too many from 10-11 m, even one on one, easy to cover;
+ * a better chance should be worked first). In range (worst..best finishing) he shoots; with space in
+ * front and pressure below `takeInPressure` he takes it in to `takeInTo` m first.
+ */
+export const SHOOTING = {
+  range: [7.5, 9.5] as const,
+  takeInPressure: 0.4,
+  takeInTo: 6.5,
+  /** A first-time strike from up to this far (m); up to 12 m only free (nobody within `firstTimeFreeGap`). */
+  firstTime: 9.5,
+  /** ...through on goal (nobody in the way) only from this close: else he takes it in. */
+  firstTimeThrough: 7,
+  firstTimeFreeGap: 2.5,
+  firstTimeFreeLane: 1,
+} as const
+
 export const PASS = {
   /** AI passes to feet arrive this fast (firm passes, controlled cleanly by a teammate). */
-  arrivalSpeed: 8,
+  arrivalSpeed: 9,
   /** The human player's assisted passes: a quick tap arrives this fast at the receiver... */
   humanArrivalSpeed: 8.7,
   /** ...and a fully charged pass this fast (always along the floor). */
   humanMaxArrivalSpeed: 15,
   /** Holding the pass button this long gives full power. */
   chargeTime: 0.7,
-  throughArrivalSpeed: 6.5,
+  throughArrivalSpeed: 7.5,
   /** Kick-in / corner routine: the ball to the shooter arrives this fast. */
   setPieceArrival: 10,
   minSpeed: 7.5,
@@ -571,10 +600,19 @@ export const LOOSE_BALL = {
  * is a little lower than before and travels further, so the ball is quicker over the ground; the aim
  * is less exact (`passError`) so it is not a sure way past the defence.
  */
+/*
+ * (2026-12-09, the user: chips still looked like slow motion. A chip is a quick lift: a small one just
+ * over a leg, slower than a pass along the floor but not hanging in the air. So the apex is lower
+ * (2.3-3.6 -> 1.2-2.6 m) and a short one stays flat (`apexPerMetre`): the ball is quicker over the
+ * ground, and a man in its way can get to it at body height. The over-the-head tap above is replaced.)
+ */
 export const CHIP = {
-  minApex: 2.3,
-  /** (Was 4.8: a full chip hung in the air for two seconds; the user, 2026-12-08.) */
-  maxApex: 3.6,
+  minApex: 1.2,
+  /** (Was 4.8: a full chip hung in the air for two seconds; the user, 2026-12-08. 3.6 -> 2.6, 2026-12-09.) */
+  maxApex: 2.6,
+  /** ...and never higher than `apexBase` + this x its length (m): a short chip is a flat one. */
+  apexBase: 0.6,
+  apexPerMetre: 0.2,
   minDistance: 4,
   maxDistance: 14,
   chargeTime: 0.8,

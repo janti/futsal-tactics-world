@@ -88,7 +88,19 @@ export function difficultyFor(state: MatchState, team: TeamId): DifficultyParams
 
 export function kickoffAnchor(state: MatchState, p: PlayerState): Vec2 {
   const own = state.restart?.type === 'kickoff' ? state.restart.team === p.team : false
-  return baseAnchor(p.role, own ? 'kickoffOwn' : 'kickoffOpp', state.teams[p.team].attackDir)
+  return baseAnchor(kickoffRole(state, p), own ? 'kickoffOwn' : 'kickoffOpp', state.teams[p.team].attackDir)
+}
+
+/**
+ * Whose kick-off spot a player takes: his own, but a pivot who is not taking the kick-off (another man
+ * took it while he was being substituted) stands in the taker's spot, so that two men do not stand
+ * side by side at the ball with a gap in the shape (the user, 2026-12-09).
+ */
+export function kickoffRole(state: MatchState, p: PlayerState): PlayerState['role'] {
+  const r = state.restart
+  if (r?.type !== 'kickoff' || r.team !== p.team || p.role !== 'PIVOT' || p.id === r.takerId) return p.role
+  const taker = state.players[r.takerId]
+  return taker && taker.role !== 'PIVOT' && taker.role !== 'GK' ? taker.role : p.role
 }
 
 /** The deepest outfield player of a team (stays as cover; makes no forward runs). */

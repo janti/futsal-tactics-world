@@ -132,20 +132,24 @@ describe('chip (the old through-pass key)', () => {
     // and goes further, 9-15 m, so it is quicker over the ground.)
     // (2026-12-08, the user: a full chip hung in the air like a slow-motion film; its apex 4.8 -> 3.6 m,
     // so over 3.2 m instead of 4.2 m.)
+    // (2026-12-09, the user: still slow motion; a chip is a quick lift, a small one just over a leg.
+    // Tap 1.8-2.6 -> 0.9-1.5 m, full over 3.2 m -> 2.2-2.8 m; air time to the end of the bounces
+    // 1.6-2.7 -> under 2.2 s.)
     const tap = chip(0)
     const full = chip(1)
-    expect(tap.maxZ).toBeGreaterThan(1.8)
-    expect(tap.maxZ).toBeLessThan(2.6)
+    expect(tap.maxZ).toBeGreaterThan(0.9)
+    expect(tap.maxZ).toBeLessThan(1.5)
     expect(tap.landedAt).toBeLessThan(5)
-    expect(full.maxZ).toBeGreaterThan(3.2)
+    expect(full.maxZ).toBeGreaterThan(2.2)
+    expect(full.maxZ).toBeLessThan(2.8)
     expect(full.landedAt).toBeGreaterThan(9)
-    expect(full.landedAt).toBeLessThan(15)
-    expect(full.airTime).toBeGreaterThan(1.6)
-    expect(full.airTime).toBeLessThan(2.7)
+    expect(full.landedAt).toBeLessThan(16)
+    expect(full.airTime).toBeLessThan(2.2)
   })
 
-  it('a quick chip clears the head of an opponent two metres in front (it is not headed away)', () => {
-    for (const at of [1.6, 2.2]) expect(chip(0, at).zOverOpponent, `opponent at ${at} m`).toBeGreaterThan(1.8)
+  it('a quick chip does not float over a man two metres in front: he can get to it with his body', () => {
+    // (Was: it cleared his head, over 1.8 m. Replaced 2026-12-09 by the user's flat, quick chip.)
+    for (const at of [1.6, 2.2]) expect(chip(0, at).zOverOpponent, `opponent at ${at} m`).toBeLessThan(1.8)
   })
 
   it('a quick chip goes over the leg of an opponent close in front (above his reach with the foot)', () => {

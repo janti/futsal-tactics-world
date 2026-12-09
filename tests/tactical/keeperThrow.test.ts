@@ -71,6 +71,15 @@ describe('controllable goalkeeper throw', () => {
     expect(hard.s.ball.z).toBeGreaterThan(0.5)
   })
 
+  it('a light overarm throw leaves the hand above his head and quickly, not as a slow low lob', () => {
+    // (2026-12-09, the user: throws too low and slow. Before: 1.3 m, about 11 m/s, vz 3.6 m/s.)
+    const t = keeperWithBall()
+    t.sim.step([{ type: 'Throw', dir: { x: 0, y: 1 }, power: 0.4 }])
+    expect(t.s.ball.z).toBeGreaterThan(1.7)
+    expect(Math.hypot(t.s.ball.vel.x, t.s.ball.vel.y)).toBeGreaterThan(11.5)
+    expect(t.s.ball.vz).toBeGreaterThan(4)
+  })
+
   it('aiming turns the keeper without moving him', () => {
     const { sim, gk } = keeperWithBall()
     const p0 = { ...gk.pos }

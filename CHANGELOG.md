@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Sharper computer, quicker chips
+
+- Your sprint dribble brings the ball back in front of you after a turn; the computer takes a free run in closer, shoots less from 10 m+ and passes quicker.
+- Chips are flatter and quicker (a small one goes just over a leg); keeper throws leave the hand higher and faster.
+- The pivot shows down the ball's wing; a pivot changed before a kick-off takes it, so the shape stays normal.
+
 ### Fighting for the ball
 
 - A computer player next to a loose ball now goes onto it instead of stopping half a metre short or running beside it.

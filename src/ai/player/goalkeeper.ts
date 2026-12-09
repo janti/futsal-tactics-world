@@ -123,7 +123,11 @@ export function goalkeeperBehaviour(
         const wanted = clamp(rollingLaunchSpeed(d, PASS.arrivalSpeed), THROW.minSpeed, THROW.maxSpeed[1])
         const maxSpeed = attr(p.profile.attributes.throwing, THROW.maxSpeed[0], THROW.maxSpeed[1])
         const power = clamp((wanted - THROW.minSpeed) / (maxSpeed - THROW.minSpeed), 0.15, 1)
-        actions.throwBall(p, sub(target, p.pos), power)
+        // (A throw that would go overarm is sized as an arc for the distance, not a rolling ball's speed
+        // thrown in the air; a flying keeper bowls it along the floor.)
+        if (power <= THROW.overarmPower) actions.throwBall(p, sub(target, p.pos), power)
+        else if (isFlyingKeeper(state, p)) actions.throwBall(p, sub(target, p.pos), THROW.overarmPower)
+        else actions.lobThrow(p, best, lobApex(d))
       } else if (best && bestScore < -1 && isFlyingKeeper(state, p) && !pressured && p.aiHoldTimer < 2.5) {
         // A flying keeper with every ball risky: he carries it up towards his spot a moment (a lane
         // opens) - no chip; after that the best ball along the floor.
@@ -335,7 +339,9 @@ function predictGoalThreat(ball: MatchState['ball'], goalLineY: number, gk: Play
 
 /** Apex height (m) of the keeper's arced throw over `d` metres. */
 function lobApex(d: number): number {
-  return clamp(2 + d * 0.12, 2.4, 4.2)
+  // (Was 2.4-4.2 m: a slow, floating ball; a keeper's overarm throw is quicker and flatter. The user,
+  // 2026-12-09.)
+  return clamp(1.8 + d * 0.07, 2.2, 3.2)
 }
 
 /**

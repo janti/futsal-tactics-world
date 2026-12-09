@@ -7,7 +7,7 @@ import { addScaled, closestOnSegment, dist, normalize, sub, type Vec2 } from '..
 import { laneOpenness, pressureOn } from '../../physics/PassingPhysics'
 import { estimateTimeToReach } from '../../physics/PlayerPhysics'
 import type { MatchState, PlayerState, TeamId } from '../../simulation/MatchState'
-import { CONTROL, COURT, POST_X } from '../../simulation/SimulationConfig'
+import { CONTROL, COURT, POST_X, SHOOTING } from '../../simulation/SimulationConfig'
 import { screenFactor } from '../../simulation/MatchSimulation'
 import { type AIActions, spaceAhead, shootingLane, isLastMan, deepestOutfield } from '../common'
 import { runnerOption } from '../team/attacking'
@@ -65,12 +65,26 @@ export function carrierBehaviour(
   const firstTimeDist = dist(p.pos, goal)
   // (Lab drill: a runner through on goal takes it in close first, like any breakaway.)
   const drillThrough = state.drill && (firstTimeDist > 6.5 || Math.abs(p.pos.x) > 3.5)
+  const firstLane = p.aiSetPieceTimer > 0 ? shootingLane(state, p, goal.y) : 0
+  const through = p.aiSetPieceTimer > 0 && isBreakaway(state, p, goal)
+  // (Through on goal he strikes it first time only close in, else he takes it in.)
+  const firstRange = through ? SHOOTING.firstTimeThrough : SHOOTING.firstTime
+  // (From 9.5-12 m only quite free, as a set-piece shooter is, and not through on goal: then he takes
+  // it in. The user, 2026-12-09: too many shots from 10-11 m, even one on one.)
+  const firstFree =
+    firstLane > SHOOTING.firstTimeFreeLane &&
+    firstTimeDist >= SHOOTING.firstTime &&
+    !through &&
+    state.players.every(
+      (o) =>
+        o.team === p.team || o.role === 'GK' || o.offCourt || dist(o.pos, p.pos) > SHOOTING.firstTimeFreeGap,
+    )
   if (
     decide &&
     !drillThrough &&
     p.aiSetPieceTimer > 0 &&
-    firstTimeDist < 12 &&
-    shootingLane(state, p, goal.y) > 0.5
+    (firstTimeDist < firstRange || (firstFree && firstTimeDist < 12)) &&
+    firstLane > 0.5
   ) {
     const angleOk = Math.abs(p.pos.x) < Math.abs(p.pos.y - goal.y) * 1.6 + 1
     if (angleOk) {
@@ -392,6 +406,8 @@ export function carrierBehaviour(
       best.kind === 'circulate' ||
       best.kind === 'setBack' ||
       best.kind === 'direct' ||
+      best.kind === 'through' ||
+      best.kind === 'layoff' ||
       (!state.drill && (best.kind === 'rotationPass' || best.kind === 'pivot' || best.kind === 'switchPlay'))
     )
       passAndMove(state, p)
@@ -596,7 +612,12 @@ export function carrierOptions(
       act: (x) => x.shoot(p, sub(c.goal, p.pos), clamp(0.35 + c.toGoal * 0.02, 0.45, 0.95)),
     })
   // Shoot from where a shot is worth it (from 10 m+ a keeper with a clear view saves nearly all).
-  const shootRange = attr(a.finishing, 8, 10.5)
+  // (Was 8-10.5 m: shots from 10-11 m even with nobody in the way, easy for the human to cover; the
+  // user, 2026-12-09.)
+  const shootRange = attr(a.finishing, SHOOTING.range[0], SHOOTING.range[1])
+  // Space in front and nobody on him: he takes it in closer instead of shooting from there.
+  const takeItIn =
+    !state.drill && c.open && c.pressure < SHOOTING.takeInPressure && c.toGoal > SHOOTING.takeInTo
   const angleOk = Math.abs(p.pos.x) < Math.abs(p.pos.y - c.goal.y) * 1.6 + 1
   const myValue = shotValue(state, p.team, p.pos, lane, c.pressure)
 
@@ -604,7 +625,9 @@ export function carrierOptions(
   // A clear sight of goal (a shot into a defender is blocked), or right in front of it.
   // (Lab drill: no shot from a tight angle or from range — he takes it in.)
   const drillHold = state.drill && (Math.abs(p.pos.x) > 5 || c.toGoal > 9.5)
-  if (!drillHold && angleOk && c.toGoal < shootRange && (lane > 0.55 || c.toGoal < 6.5)) {
+  if (takeItIn) {
+    // (No shot this decision: he carries on, see `open` in carrierBehaviour.)
+  } else if (!drillHold && angleOk && c.toGoal < shootRange && (lane > 0.55 || c.toGoal < 6.5)) {
     const chance = clamp(0.35 + (shootRange - c.toGoal) / shootRange + attr(a.decisions, 0, 0.2), 0, 0.95)
     if (rng.chance(chance)) {
       // Close in: a quick low placed shot into the corner; further out: a firmer, slightly higher shot.

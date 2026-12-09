@@ -30,6 +30,7 @@ import {
   updateAI,
   type AIActions,
 } from '../ai/BasicAI'
+import { kickoffRole } from '../ai/common'
 import { meetBall } from '../ai/passing'
 import { baseAnchor } from '../ai/positioning/Formation'
 import { emptyRotationStats, emptyRotationTeam } from '../ai/team/rotations'
@@ -613,7 +614,10 @@ export class MatchSimulation implements AIActions {
       target = addScaled(receiver.pos, receiver.vel, 0.4)
       length = dist(s.ball.pos, target)
     }
-    const apex = CHIP.minApex + (CHIP.maxApex - CHIP.minApex) * pw
+    const apex = Math.min(
+      CHIP.minApex + (CHIP.maxApex - CHIP.minApex) * pw,
+      Math.max(CHIP.minApex, CHIP.apexBase + CHIP.apexPerMetre * length),
+    )
     const vel = lobVelocity(s.ball.pos, target, apex, 0.85)
     const err = this.rng.gaussian() * attr(p.profile.attributes.passing, CHIP.passError[0], CHIP.passError[1])
     const h = fromAngle(Math.atan2(vel.y, vel.x) + err, Math.hypot(vel.x, vel.y))
@@ -711,7 +715,7 @@ export class MatchSimulation implements AIActions {
     const overarm = pw > THROW.overarmPower
     const arc = overarm ? Math.pow((pw - THROW.overarmPower) / (1 - THROW.overarmPower), THROW.arcCurve) : 0
     const vz = overarm ? THROW.minVz + (THROW.maxVz - THROW.minVz) * arc : 0
-    const vel = fromAngle(angle, speed)
+    const vel = fromAngle(angle, overarm ? Math.max(speed, THROW.overarmMinSpeed) : speed)
     const receiver = this.receiverOnLine(p, vel)
     this.kick(p, vel, vz, 0, 'pass')
     s.ball.intendedReceiverId = receiver ? receiver.id : null
@@ -1136,7 +1140,13 @@ export class MatchSimulation implements AIActions {
       // direction while it is still at his feet) instead of running away from it.
       const human = owner.id === s.controlledId
       const ballOff = len(b.vel) > 0.5 ? Math.abs(angleDiff(angleOf(b.vel), owner.facing)) : 0
-      const redirect = human && ballOff > 0.45 && dist(b.pos, owner.pos) < CONTROL.touchReach * 1.4
+      // (Also when the ball is out to his side after a turn, still within his reach: it was left rolling
+      // beside him, the user saw it at his side and behind, 2026-12-09.)
+      const posOff = Math.abs(angleDiff(angleOf(rel), owner.facing))
+      const redirect =
+        human &&
+        ((ballOff > 0.45 && dist(b.pos, owner.pos) < CONTROL.touchReach * 1.4) ||
+          (posOff > CONTROL.sprintSideAngle && dist(b.pos, owner.pos) < CONTROL.kickReach))
       if (
         (owner.dribbleTouchTimer <= 0 && ahead < (jog ? LIVELY_BALL.jogReach : CONTROL.touchReach)) ||
         redirect
@@ -1163,6 +1173,18 @@ export class MatchSimulation implements AIActions {
         }
         const dir = fromAngle(aim + this.rng.gaussian() * spread)
         b.vel = { x: dir.x * (along + extra), y: dir.y * (along + extra) }
+        if (redirect) {
+          // The turn touch brings the ball back in front of his feet, where he will be shortly.
+          const spot = addScaled(
+            addScaled(owner.pos, owner.vel, CONTROL.sprintGather),
+            fwd,
+            CONTROL.sprintGatherAhead,
+          )
+          b.vel = {
+            x: (spot.x - b.pos.x) / CONTROL.sprintGather,
+            y: (spot.y - b.pos.y) / CONTROL.sprintGather,
+          }
+        }
         if (heavy) {
           // Away from his feet: a loose ball he has to chase (the opponents' `poorTouch` trigger).
           b.ownerId = null
@@ -2484,9 +2506,11 @@ export class MatchSimulation implements AIActions {
     const s = this.state
     if (r.type === 'goalClearance') return
     const spot = restartTakerSpot(s, r)
-    const next = this.freeTakers(r.team).sort(
-      (a, b) => estimateTimeToReach(a, spot) - estimateTimeToReach(b, spot),
-    )[0]
+    const free = this.freeTakers(r.team)
+    // (A kick-off is the pivot's, as when it was given: see `kickoffRole` for the shape.)
+    const next =
+      (r.type === 'kickoff' ? free.find((p) => p.role === 'PIVOT') : undefined) ??
+      free.sort((a, b) => estimateTimeToReach(a, spot) - estimateTimeToReach(b, spot))[0]
     if (!next) return
     r.takerId = next.id
     if (r.team === s.humanTeam) this.setControlled(next.id)
@@ -3089,7 +3113,7 @@ export class MatchSimulation implements AIActions {
     if (this.kickoffPositionLegal(p)) return
     if (len(p.moveIntent) > 0.1 && r.timer < RESTART.kickoffGrace) return
     const dir = s.teams[p.team].attackDir
-    const target = baseAnchor(p.role, p.team === r.team ? 'kickoffOwn' : 'kickoffOpp', dir)
+    const target = baseAnchor(kickoffRole(s, p), p.team === r.team ? 'kickoffOwn' : 'kickoffOpp', dir)
     const n = normalize(sub(routeAroundGoals(p.pos, target), p.pos))
     p.moveIntent = n
     p.sprint = true

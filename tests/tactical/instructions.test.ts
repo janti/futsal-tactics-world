@@ -5,6 +5,7 @@ import { OUTFIELD_ROLES, type Duty } from '../../src/simulation/Tactics'
 import { diamondAnchor, dynamicAnchor } from '../../src/ai/positioning/Formation'
 import { DEFAULT_TACTICS } from '../../src/simulation/Tactics'
 import { pressEngageDistance } from '../../src/ai/common'
+import { attackingRole } from '../../src/ai/team/roles'
 
 /** AI vs AI, every outfield position of the home team on one duty: depth with the ball and run time. */
 function play(duty: Duty, seed: number) {
@@ -88,9 +89,12 @@ describe('custom shape (Tactical editor)', () => {
   })
 
   it('in play the man in the position goes towards his drawn spot', () => {
-    const run = (custom: boolean) => {
+    // (Three seeds, 2026-12-09: one minute of one match swung with any change elsewhere, e.g. the
+    // quicker computer passes; the comparison is the same.)
+    const run = (custom: boolean) => [5, 6, 7].reduce((a, seed) => a + runSeed(custom, seed), 0) / 3
+    const runSeed = (custom: boolean, seed: number) => {
       const sim = new MatchSimulation({
-        seed: 5,
+        seed,
         home: TEAM_LIBRARY[0]!,
         away: TEAM_LIBRARY[1]!,
         humanTeam: null,
@@ -107,15 +111,20 @@ describe('custom shape (Tactical editor)', () => {
       for (let i = 0; i < 60 * 60; i++) {
         sim.step()
         if (s.phase !== 'play' || s.possessionTeam !== 0 || i % 6 !== 0) continue
-        // Lateral of the man nearest the pivot spot side: the team's leftmost outfield player's x.
+        // Lateral of the man in the pivot position (team-relative; left is negative).
+        // (Was the team's leftmost man: with the pivot now out on the ball side of the court when the
+        // ball is on a wing, 2026-12-09, that no longer told the drawn spot apart.)
         const dir = s.teams[0].attackDir
-        const xs = s.players.filter((p) => p.team === 0 && p.role !== 'GK').map((p) => -dir * p.pos.x)
-        lat += Math.min(...xs)
+        const pivot = s.players.find(
+          (p) => p.team === 0 && p.role !== 'GK' && attackingRole(s, p) === 'PIVOT',
+        )
+        if (!pivot) continue
+        lat += -dir * pivot.pos.x
         n++
       }
       return lat / Math.max(1, n)
     }
-    // (Team-relative left is -x when attacking +y.) A second man out on the left: the leftmost goes wider.
+    // (Team-relative left is -x when attacking +y.) The pivot drawn out on the left: he plays further left.
     expect(run(true)).toBeLessThan(run(false))
   }, 60000)
 })
