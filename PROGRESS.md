@@ -229,8 +229,15 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       is not the taker takes the taker's spot. (5) The pivot with a team-mate holding the ball out on a wing
       shows down that wing two phases in three, otherwise 2.5 m to its side of the middle (open play, no drawn
       spot). Tests changed: the chip tests (the user's new flat chip), the custom-shape test measures the
-      pivot's lateral (three seeds), the stamina test seed 7 -> 8 -> 5. Open: outliers in the shift-stamina
-      measure (red after over 6 official minutes) are more frequent, about 5 in 16 runs (before 1-2 in 12)
+      pivot's lateral (three seeds), the stamina test seed 7 -> 8 -> 5. Outliers in the shift-stamina
+      measure (red after over 6 official minutes) were more frequent, about 5 in 16 runs (before 1-2 in 12):
+      see 7.10k
+- [x] 7.10k (the user, 2026-12-09) The shift-stamina outliers: not slower tiring (sprint and run shares the
+      same in every run, before and after). The test timed the first four reds; in a match with many goals
+      the stoppages (celebration, kick-off) let the shift recover and the coach changed the line on yellow
+      before anybody went red, so the reds came in the next shift (4-12 min); more goals since 7.10j, more
+      such runs. The test now measures the drain in open play (minutes from full to red): 4.4-5.0 in every
+      run, seeds 5-14 at both half lengths, limits 3.8-6 unchanged
 - [ ] 7.10e2 Own set pieces: a corner / kick-in / free kick drawn in the editor (start spots of the four,
       the receiver and the ball's target), chosen like a routine (`SET_PIECE_ROUTINES`, `src/ai/restarts.ts`)
 - [ ] 7.10e3 Edit rotations: a move's spots and order (`rotationLibrary.ts`, planners); design it with

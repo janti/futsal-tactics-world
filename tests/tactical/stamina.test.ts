@@ -3,7 +3,7 @@ import { TEAM_LIBRARY } from '../../src/data/teams'
 import { MatchSimulation } from '../../src/simulation/MatchSimulation'
 import { maxSpeedFor } from '../../src/physics/PlayerPhysics'
 import { SHIFT, STAMINA, TIRED, fatigue } from '../../src/simulation/SimulationConfig'
-import { officialTime } from '../../src/simulation/MatchRules'
+import { OFFICIAL_HALF } from '../../src/simulation/MatchRules'
 
 function inPlay(seed = 5) {
   const sim = new MatchSimulation({ seed, home: TEAM_LIBRARY[0]!, away: TEAM_LIBRARY[1]!, humanTeam: null })
@@ -79,7 +79,8 @@ describe('stamina', () => {
   it('shift stamina: red after about 4-5 official minutes of play at any half length, back on the bench and at half-time', () => {
     for (const halfLength of [120, 300]) {
       const sim = new MatchSimulation({
-        seed: 5, // (5 -> 6, 2026-12-07: with the more direct AI seed 5 had one long stoppage-free outlier, 8.4 min; 6 -> 7, 2026-12-08: the same with the lower lifted balls, 6.7 min; 7 -> 8, 2026-12-09: the same with the quicker computer passes, 8.6 min at 300 s, seeds 5-10 there 4.5-8.6, before 4.2-11.6; 8 -> 5 the same day after the chips, throws and pivot spots: 7.5 min. Open: such outliers are more frequent now, about 5 in 16 runs over 6 min, before 1-2 in 12)
+        // (5 -> 6 -> 7 -> 8 -> 5 while it timed the first four reds: see the drain measure below.)
+        seed: 5,
         home: TEAM_LIBRARY[0]!,
         away: TEAM_LIBRARY[1]!,
         humanTeam: null,
@@ -87,18 +88,26 @@ describe('stamina', () => {
       })
       const s = sim.state
       s.bench[0][1]!.shift = 0.2
-      const reds: number[] = []
+      // The drain in open play: shift lost per official second of play, as minutes from full to red.
+      // (2026-12-09: it timed the first four reds. That swung from 4 to 12 minutes from match to match:
+      // with many goals the stoppages let the shift recover and the coach changed the line on yellow
+      // before anybody went red, so the reds came in the next shift. The drain itself is 4.4-5.0
+      // minutes in every run, seeds 5-14 at both half lengths.)
+      let drain = 0
+      let time = 0
       for (let i = 0; i < 60 * halfLength * 2 && s.half === 1; i++) {
+        const before = s.players.map((p) => p.shift)
+        const live = s.phase === 'play'
         sim.step()
-        const played = 1200 - officialTime(s.clock, s.rules.halfLength)
-        for (const p of s.players)
-          if (p.role !== 'GK' && p.shift < TIRED.shift.red && reds.length < 8 && !reds.includes(p.id + 100)) {
-            reds.push(p.id + 100)
-            reds.push(played)
-          }
+        if (!live || s.phase !== 'play') continue
+        for (const p of s.players) {
+          if (p.role === 'GK' || p.offCourt || p.leaving !== null || before[p.id]! <= SHIFT.min + 0.01)
+            continue
+          drain += Math.max(0, before[p.id]! - p.shift)
+          time += (1 / 60) * (OFFICIAL_HALF / halfLength)
+        }
       }
-      const times = reds.filter((_, i) => i % 2 === 1)
-      const mean = times.reduce((a, t) => a + t, 0) / times.length / 60
+      const mean = (1 - TIRED.shift.red) / (drain / time) / 60
       // (The user, 2026-12-07: slower than the first 3-4 minutes; measured 4.6 and 4.9.)
       expect(mean).toBeGreaterThan(3.8)
       expect(mean).toBeLessThan(6)
