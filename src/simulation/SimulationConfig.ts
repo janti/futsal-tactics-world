@@ -799,6 +799,13 @@ export const SWITCHING = {
   beatenPenalty: 2.5,
   /** Assisted mode: a goal-side defender this much better placed (m) takes over from a beaten one. */
   assistedMargin: 1.5,
+  /**
+   * Nearest and assisted: a man of ours this near (m) a loose ball an opponent is also this near, or
+   * their carrier's ball, is fighting for it and is the one controlled (a ball slower than
+   * `contestBallSpeed` m/s; the user, 2026-12-09).
+   */
+  contestReach: 1.2,
+  contestBallSpeed: 5,
 } as const
 
 /**

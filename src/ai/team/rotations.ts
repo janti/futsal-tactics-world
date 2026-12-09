@@ -278,9 +278,14 @@ function updatePivotRuns(state: MatchState, team: TeamId, rt: RotationTeamState)
   const past = pivot.pos.y + dir * clamp(deep - 5, 0, 5)
   const left = runners.reduce((a, t) => (t.pos.x < a.pos.x ? t : a))
   const single = runners.length < 2
+  // (With the pivot by the touch line the outer spot is cut back to the lane; the inner one then stays
+  // 3.4 m inside it, so they do not end up on the same side of him.)
+  const lx = clamp(pivot.pos.x - 3.4, -7.8, 7.8)
+  const rx = clamp(pivot.pos.x + 3.4, -7.8, 7.8)
+  const xs = pivot.pos.x < 0 ? [lx, Math.max(rx, lx + 3.4)] : [Math.min(lx, rx - 3.4), rx]
   for (const t of runners) {
     const s = single ? Math.sign(t.pos.x - pivot.pos.x) || 1 : t === left ? -1 : 1
-    t.aiRunTarget = inCourt({ x: clamp(pivot.pos.x + s * 3.4, -7.8, 7.8), y: t.id === near?.id ? past : y })
+    t.aiRunTarget = inCourt({ x: s < 0 ? xs[0]! : xs[1]!, y: t.id === near?.id ? past : y })
     t.aiRunTimer = 2.8
     t.aiRunCooldown = Math.max(t.aiRunCooldown, 4)
     t.aiMove = null

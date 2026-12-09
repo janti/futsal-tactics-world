@@ -1,7 +1,7 @@
 import { DUTY_SHIFT, PRESSING, type Duty, type OutfieldRole } from '../../simulation/Tactics'
 /** Off-ball decisions: press, chase, cover, support or attacking runs. */
 import { clamp } from '../../core/math/scalar'
-import { addScaled, dist, normalize, sub, type Vec2 } from '../../core/math/vec2'
+import { addScaled, dist, len, normalize, sub, type Vec2 } from '../../core/math/vec2'
 import type { MatchState, PlayerState } from '../../simulation/MatchState'
 import { COURT, HUMAN_PRESS, humanSurfing } from '../../simulation/SimulationConfig'
 import { estimateTimeToReach } from '../../physics/PlayerPhysics'
@@ -74,10 +74,14 @@ export function offBallDecision(
     if (ball.mode === 'free') {
       p.aiState = 'chase'
       // A pass to him: meet it (stepping on towards it); a loose ball: the quickest point to win it.
+      // (Close to a loose ball he goes onto it, aiming through it and a little ahead so that he does not
+      // ease off beside or behind a rolling ball: the meeting point is 0.55 m off it, outside his reach.)
       p.aiTarget =
         ball.intendedReceiverId === p.id
           ? (tapInPoint(state, p) ?? receivePoint(state, p))
-          : interceptPoint(state, p)
+          : dist(p.pos, ball.pos) < 1.5 && ball.z < 0.3 && ball.vz <= 0 && len(ball.vel) < 5
+            ? addScaled(addScaled(ball.pos, ball.vel, 0.25), normalize(sub(ball.pos, p.pos)), 1)
+            : interceptPoint(state, p)
     } else if (owner && owner.role === 'GK') {
       // A keeper playing with his feet: he has four seconds. One man comes to a few metres off him, in
       // the middle of his way out, and waits; he goes for the ball only when it has got away from the

@@ -249,6 +249,7 @@ export class MatchSimulation implements AIActions {
     this.updatePhase()
     this.updateNearestDefenderSwitch()
     this.updateLooseBall()
+    this.switchToBallContest()
     this.updateSubstitutions()
     updateAI(s, this, this.rng, DT)
     this.walkOffSubstituted()
@@ -3194,6 +3195,39 @@ export class MatchSimulation implements AIActions {
       this.setControlled(best.id)
       s.autoSwitchCooldown = SWITCHING.autoCooldown
     }
+  }
+
+  /**
+   * Nearest and assisted selection: a man of the human team fighting for the ball (in a duel for a
+   * pass, racing an opponent to a loose ball, or right on their carrier) is the one controlled.
+   */
+  private switchToBallContest(): void {
+    const s = this.state
+    const b = s.ball
+    if (s.control.defensiveSwitch === 'manual' || s.controlledId === null || s.humanTeam === null) return
+    if (s.phase !== 'play' || s.drill || s.autoSwitchHold > 0 || s.autoSwitchCooldown > 0) return
+    if (b.inHands || b.z > PLAYER.ballContactHeight) return
+    const owner = b.ownerId !== null ? this.player(b.ownerId) : null
+    if (owner?.team === s.humanTeam) return
+    const ours = (p: PlayerState) => p.team === s.humanTeam && p.role !== 'GK' && !p.offCourt && !p.sentOff
+    let fighter: PlayerState | null = null
+    if (b.duel) {
+      const d = [this.player(b.duel.receiverId), this.player(b.duel.defenderId)].find(ours)
+      if (d) fighter = d
+    } else {
+      const reach = SWITCHING.contestReach
+      const theirs = owner ?? s.players.find((p) => !ours(p) && p.role !== 'GK' && dist(p.pos, b.pos) < reach)
+      if (!theirs || (!owner && len(b.vel) > SWITCHING.contestBallSpeed)) return
+      for (const p of s.players)
+        if (ours(p) && p.id !== b.contest?.loserId && dist(p.pos, b.pos) < reach)
+          if (!fighter || dist(p.pos, b.pos) < dist(fighter.pos, b.pos)) fighter = p
+    }
+    if (!fighter || fighter.id === s.controlledId) return
+    const current = this.player(s.controlledId)
+    // (He is in it too: keep him.)
+    if (dist(current.pos, b.pos) < dist(fighter.pos, b.pos) + 0.3 && !b.duel) return
+    this.setControlled(fighter.id)
+    s.autoSwitchCooldown = SWITCHING.autoCooldown
   }
 
   /** After losing the ball, hand control to a defender who can actually influence play. */

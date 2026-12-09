@@ -208,6 +208,13 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       AI vs AI per 36 min (108 min): fouls about 10 -> 12.3 (the user chose 11-12; the base varies 8-11
       between runs), cards 4, shots 54/54, goals 5.7/6. The computer's rotation switch also waits for the
       ball at his feet (`CONTROL.kickReach`)
+- [x] 7.10i (the user, 2026-12-09) Fighting for the ball. The computer's chaser near a loose ball (under 1.5 m,
+      low, not rising, under 5 m/s) aims through it and a little ahead: `meetBall` puts him 0.55 m off it,
+      outside the 0.52 m pickup, and he eased off beside a rolling ball (stuck spells in 18 AI minutes 9 -> 0).
+      `switchToBallContest`: in nearest and assisted selection the human's man in a duel, racing an opponent
+      for a slow loose ball (within `SWITCHING.contestReach` 1.2 m) or right on their carrier is controlled
+      (not after a manual switch, 1 s). Pivot support runs by the touch line no longer both go to one side.
+      livelyBall's "never behind" test skips the tick of a pickup, as the other one does
 - [ ] 7.10e2 Own set pieces: a corner / kick-in / free kick drawn in the editor (start spots of the four,
       the receiver and the ball's target), chosen like a routine (`SET_PIECE_ROUTINES`, `src/ai/restarts.ts`)
 - [ ] 7.10e3 Edit rotations: a move's spots and order (`rotationLibrary.ts`, planners); design it with

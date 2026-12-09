@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fighting for the ball
+
+- A computer player next to a loose ball now goes onto it instead of stopping half a metre short or running beside it.
+- With nearest or assisted selection, control goes to your man fighting for the ball (a duel, a race for a loose ball, right on their carrier).
+
 ### Physical play
 
 - Racing for a loose ball, the stronger man moves the other off his line; barging into a man's back is a foul.

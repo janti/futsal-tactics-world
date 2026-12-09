@@ -87,9 +87,14 @@ describe('a livelier ball (LIVELY_BALL)', () => {
     let jogging = 0
     let out = 0
     let behind = 0
+    let prevOwner: number | null = null
     for (let i = 0; i < 60 * 120; i++) {
       sim.step()
       const o = s.ball.ownerId !== null ? s.players[s.ball.ownerId]! : null
+      // (Not the tick he takes it: a loose ball run onto at pace is met beside him, then put in front.)
+      const first = s.ball.ownerId !== prevOwner
+      prevOwner = s.ball.ownerId
+      if (first) continue
       if (!o || o.role === 'GK' || o.sprint || s.phase !== 'play' || s.ball.mode !== 'controlled') continue
       const v = Math.hypot(o.vel.x, o.vel.y)
       if (v < 3.4) continue
