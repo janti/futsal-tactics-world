@@ -6,7 +6,7 @@ import type { MatchState, PlayerState, TeamId } from '../../simulation/MatchStat
 import { COURT } from '../../simulation/SimulationConfig'
 import { diamondAnchor } from '../positioning/Formation'
 import { RECOVER_TIME } from '../common'
-import { PRESSING } from '../../simulation/Tactics'
+import { blockTopOf } from '../../simulation/Tactics'
 import { meetBall } from '../passing'
 import { pressTriggerActive } from './pressing'
 import { defensiveRole } from './roles'
@@ -323,7 +323,7 @@ function denyPivotLane(state: MatchState, p: PlayerState, man: PlayerState, mark
     const dir = state.teams[p.team].attackDir
     const topY =
       -dir * COURT.halfLength +
-      dir * PRESSING.blockTop[state.teams[p.team].tactics.pressing] * 2 * COURT.halfLength
+      dir * blockTopOf(state.teams[p.team].tactics) * 2 * COURT.halfLength
     if ((screen.y - topY) * dir > 0) screen = { x: screen.x, y: topY }
     return screen
   }

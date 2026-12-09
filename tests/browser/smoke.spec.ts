@@ -292,6 +292,19 @@ test('tactical editor: the shape follows the settings, a saved tactic is taken i
       page.evaluate(() => window.__FTW__!.getState().teams[0].tactics.customShape?.spots.PIVOT !== undefined),
     )
     .toBe(true)
+  // Pressing fine-tuning in the defence view: no scrollbar either way, a switched-off trigger reaches the match.
+  await page.keyboard.press('Escape')
+  await menu.getByTestId('editor-view-defend').click()
+  await menu.getByTestId('press-trigger-touchline').uncheck()
+  const fitsPause = await page.evaluate(() => {
+    const b = document.querySelector('.pause-card .dialog-body')!
+    return b.scrollHeight <= b.clientHeight && b.scrollWidth <= b.clientWidth
+  })
+  expect(fitsPause).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect
+    .poll(() => page.evaluate(() => window.__FTW__!.getState().teams[0].tactics.pressTuning?.off.join()))
+    .toBe('touchline')
 })
 
 test('time-out: T asks for it, granted at the own restart, counts down, T resumes', async ({ page }) => {

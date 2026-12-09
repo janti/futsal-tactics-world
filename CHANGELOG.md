@@ -9,6 +9,7 @@
 - New Editor tab (setup and pause menu): the team shape on the court with and without the ball, three saved tactics.
 - Position instructions in the editor: stay back / normal / get forward per outfield position.
 - Own attacking shape: drag the players in the editor (per formation, saved with the tactic).
+- Pressing fine-tuning in the editor: block height, where the press starts, triggers on or off.
 
 ### Flying keeper build-up
 

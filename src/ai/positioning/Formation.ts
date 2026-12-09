@@ -3,7 +3,14 @@ import { clamp } from '../../core/math/scalar'
 import type { Vec2 } from '../../core/math/vec2'
 import type { AttackDir, PlayerRole } from '../../simulation/MatchState'
 import { COURT } from '../../simulation/SimulationConfig'
-import { DEFAULT_TACTICS, PRESSING, type Formation, type TeamTactics } from '../../simulation/Tactics'
+import {
+  DEFAULT_TACTICS,
+  PRESSING,
+  blockTopOf,
+  lastManTopOf,
+  type Formation,
+  type TeamTactics,
+} from '../../simulation/Tactics'
 
 /**
  * 3-1 formation templates in normalised team-relative coordinates (lateral -1..1, depth 0..1).
@@ -95,7 +102,7 @@ export function diamondAnchor(
   const top = clamp(
     b.depth - PRESSING.blockGap[tactics.pressing],
     PRESSING.blockFloor[tactics.pressing],
-    PRESSING.blockTop[tactics.pressing],
+    blockTopOf(tactics),
   )
   const lat = clamp(b.lateral * 0.55, -0.45, 0.45)
   let rel: TeamRelative
@@ -111,7 +118,7 @@ export function diamondAnchor(
   }
   if (role === 'PIVOT') rel = { lateral: lat * 0.5, depth: top }
   else if (role === 'FIXO')
-    rel = { lateral: lat * 0.6, depth: clamp(top - 2 * step, 0.06, PRESSING.lastManTop[tactics.pressing]) }
+    rel = { lateral: lat * 0.6, depth: clamp(top - 2 * step, 0.06, lastManTopOf(tactics)) }
   else
     rel = {
       lateral: clamp(lat + (role === 'ALA_L' ? -0.48 : 0.48), -0.85, 0.85),

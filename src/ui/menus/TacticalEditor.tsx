@@ -8,13 +8,16 @@ import {
   DEFAULT_TACTICS,
   DUTIES,
   FORMATIONS,
-  PRESSING,
   PRESSING_HEIGHTS,
+  PRESS_TRIGGER_KINDS,
+  PRESS_TUNING_LIMIT,
+  blockTopOf,
   type CustomShape,
   type Duty,
   type Formation,
   type OutfieldRole,
   type PressingHeight,
+  type PressTuning,
 } from '../../simulation/Tactics'
 import { CUSTOM_SPOT, TACTIC_NAME_MAX, TACTIC_SLOT_COUNT, useUi } from '../store'
 import { useT } from '../useT'
@@ -35,9 +38,15 @@ function toSvg(r: TeamRelative): { x: number; y: number } {
  * The team's shape on the court: the attacking template (or the player's own spots drawn for this
  * formation), or the defensive block with the press line.
  */
-function shapeSpots(view: View, formation: Formation, pressing: PressingHeight, custom: CustomShape | null) {
+function shapeSpots(
+  view: View,
+  formation: Formation,
+  pressing: PressingHeight,
+  custom: CustomShape | null,
+  pressTuning: PressTuning | null,
+) {
   const ball = { lateral: 0, depth: DEFEND_BALL_DEPTH }
-  const tactics = { ...DEFAULT_TACTICS, formation, pressing }
+  const tactics = { ...DEFAULT_TACTICS, formation, pressing, ...(pressTuning ? { pressTuning } : {}) }
   const worldBall = { x: 0, y: (ball.depth * 2 - 1) * COURT.halfLength }
   return ROLES.map((role) => ({
     role,
@@ -95,7 +104,7 @@ export function TacticalEditor() {
     Array.from({ length: TACTIC_SLOT_COUNT }, (_, i) => slots[i]?.name ?? ''),
   )
   const custom = q.customShape?.formation === q.formation ? q.customShape : null
-  const spots = shapeSpots(view, q.formation, q.pressing, custom)
+  const spots = shapeSpots(view, q.formation, q.pressing, custom, q.pressTuning)
   // Dragging a player in the attack view: drawn live, stored on release (one `SetTactics` in a match).
   const svgRef = useRef<SVGSVGElement>(null)
   const [drag, setDrag] = useState<{ role: OutfieldRole; at: TeamRelative; moved: boolean } | null>(null)
@@ -131,7 +140,14 @@ export function TacticalEditor() {
     setDrag(null)
   }
   const ball = toSvg({ lateral: 0, depth: view === 'attack' ? 0.6 : DEFEND_BALL_DEPTH })
-  const pressX = PRESSING.blockTop[q.pressing] * L
+  const pressX = blockTopOf({ pressing: q.pressing, pressTuning: q.pressTuning ?? undefined }) * L
+  const tuning: PressTuning = q.pressTuning ?? { line: 0, engage: 0, off: [] }
+  const setTuning = (change: Partial<PressTuning>) => {
+    const next = { ...tuning, ...change }
+    setQuickMatch({
+      pressTuning: next.line === 0 && next.engage === 0 && next.off.length === 0 ? null : next,
+    })
+  }
   const slotName = (i: number) => names[i]?.trim() || `${t('editor.slot')} ${i + 1}`
   return (
     <div className="dialog-cols tactical-editor" data-testid="tactical-editor">
@@ -297,7 +313,45 @@ export function TacticalEditor() {
             </div>
           )
         })}
-        <p className="setup-hint">{t('editor.slotsHint')}</p>
+        {view === 'attack' && <p className="setup-hint">{t('editor.slotsHint')}</p>}
+        {view === 'defend' && (
+          <div className="press-tuning" data-testid="press-tuning">
+            <h3>{t('editor.press')}</h3>
+            {(['line', 'engage'] as const).map((k) => (
+              <label key={k} className="rotation-slider" title={t(`editor.press.${k}.help`)}>
+                <span>{t(`editor.press.${k}`)}</span>
+                <input
+                  type="range"
+                  min={-PRESS_TUNING_LIMIT[k]}
+                  max={PRESS_TUNING_LIMIT[k]}
+                  step={1}
+                  data-testid={`press-${k}`}
+                  value={tuning[k]}
+                  onChange={(e) => setTuning({ [k]: Number(e.target.value) })}
+                />
+                <span className="rotation-value">{`${tuning[k] > 0 ? '+' : ''}${tuning[k]} m`}</span>
+              </label>
+            ))}
+            <span className="setup-label">{t('editor.press.triggers')}</span>
+            <div className="press-triggers">
+              {PRESS_TRIGGER_KINDS.map((k) => (
+                <label key={k} className="setup-check" title={t(`editor.trigger.${k}.help`)}>
+                  <input
+                    type="checkbox"
+                    data-testid={`press-trigger-${k}`}
+                    checked={!tuning.off.includes(k)}
+                    onChange={(e) =>
+                      setTuning({
+                        off: e.target.checked ? tuning.off.filter((x) => x !== k) : [...tuning.off, k],
+                      })
+                    }
+                  />
+                  <span>{t(`editor.trigger.${k}`)}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
     </div>
   )

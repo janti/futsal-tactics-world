@@ -229,6 +229,8 @@ utility against keeping the shape — full reference in **FUTSAL_ROTATIONS.md**.
 - Call a run (`CallRun`): the human's carrier calls the best-placed teammate into a run in behind.
 - Custom shape: the attack positions drawn in the editor replace the formation's template for that
   formation (`customShape`); rotations, the ball and the context still move the players from there.
+- Pressing fine-tuning (`pressTuning`) on top of the pressing height: block height +-4 m, press
+  from +-6 m, triggers switched off one by one.
 
 ## Planned
 

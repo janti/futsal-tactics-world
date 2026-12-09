@@ -44,7 +44,8 @@ export function updatePressTriggers(state: MatchState): void {
     if (cur && state.time >= cur.until) state.pressTrigger[team] = null
     if (state.pressTrigger[team]) continue
     const cue = detectCue(state, team)
-    if (cue)
+    // (A trigger the team was told not to jump on: the editor's pressing fine-tuning.)
+    if (cue && !state.teams[team].tactics.pressTuning?.off.includes(cue.kind))
       state.pressTrigger[team] = {
         kind: cue.kind,
         until: state.time + PRESS_TRIGGER.duration,

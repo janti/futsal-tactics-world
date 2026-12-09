@@ -4,6 +4,8 @@ import {
   DUTIES,
   FLYING_KEEPER_MODES,
   OUTFIELD_ROLES,
+  PRESS_TRIGGER_KINDS,
+  PRESS_TUNING_LIMIT,
   FORMATIONS,
   PRESSING_HEIGHTS,
   SET_PIECE_ROUTINES,
@@ -13,6 +15,8 @@ import {
   type SetPieceChoice,
   type SetPieceKind,
   type CustomShape,
+  type PressTriggerId,
+  type PressTuning,
   type Duty,
   type PositionInstructions,
 } from '../simulation/Tactics'
@@ -138,6 +142,8 @@ export interface QuickMatchSetup {
   instructions: PositionInstructions
   /** The human team's own attacking positions (Tactical editor; null: the formation's template). */
   customShape: CustomShape | null
+  /** The human team's pressing fine-tuning (Tactical editor; null: none). */
+  pressTuning: PressTuning | null
 }
 
 /** A goal as shown on the half-time and full-time screens (names resolved). */
@@ -454,6 +460,24 @@ const DEFAULT_QUICK: QuickMatchSetup = {
   lineup: defaultLineup(),
   instructions: {},
   customShape: null,
+  pressTuning: null,
+}
+
+/** Saved pressing fine-tuning: numbers within the limits, known triggers; all neutral is none. */
+export function sanitizePressTuning(v: unknown): PressTuning | null {
+  if (!v || typeof v !== 'object') return null
+  const o = v as Partial<PressTuning>
+  const num = (n: unknown, lim: number) =>
+    typeof n === 'number' && Number.isFinite(n) ? Math.max(-lim, Math.min(lim, Math.round(n))) : 0
+  const off = Array.isArray(o.off)
+    ? PRESS_TRIGGER_KINDS.filter((k) => (o.off as unknown[]).includes(k))
+    : ([] as PressTriggerId[])
+  const t = {
+    line: num(o.line, PRESS_TUNING_LIMIT.line),
+    engage: num(o.engage, PRESS_TUNING_LIMIT.engage),
+    off,
+  }
+  return t.line === 0 && t.engage === 0 && off.length === 0 ? null : t
 }
 
 /** Editor limits of a custom spot (team-relative): inside the court, out of the own goal area. */
@@ -522,6 +546,7 @@ function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
         lineup: sanitizeLineup(v.lineup),
         instructions: sanitizeInstructions(v.instructions),
         customShape: sanitizeCustomShape(v.customShape),
+        pressTuning: sanitizePressTuning(v.pressTuning),
       }
       if (q.homeIndex === q.awayIndex) q.awayIndex = (q.homeIndex + 1) % teamCount
       return q
@@ -535,6 +560,7 @@ function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
     rotation: sanitizeRotationSettings(DEFAULT_ROTATION_SETTINGS),
     instructions: {},
     customShape: null,
+    pressTuning: null,
   }
 }
 
@@ -545,7 +571,14 @@ export const TACTIC_NAME_MAX = 24
 /** A saved tactic: the human team's tactics settings under a name of the player's own. */
 export type SavedTactic = { name: string } & Pick<
   QuickMatchSetup,
-  'formation' | 'pressing' | 'setPieces' | 'flyingKeeper' | 'rotation' | 'instructions' | 'customShape'
+  | 'formation'
+  | 'pressing'
+  | 'setPieces'
+  | 'flyingKeeper'
+  | 'rotation'
+  | 'instructions'
+  | 'customShape'
+  | 'pressTuning'
 >
 
 /** One stored slot; anything malformed falls back to the defaults, a non-object is an empty slot. */
@@ -565,6 +598,7 @@ export function sanitizeTacticSlot(v: unknown): SavedTactic | null {
     rotation: sanitizeRotationSettings(o.rotation),
     instructions: sanitizeInstructions(o.instructions),
     customShape: sanitizeCustomShape(o.customShape),
+    pressTuning: sanitizePressTuning(o.pressTuning),
   }
 }
 
@@ -761,6 +795,7 @@ export const useUi = create<UiState>((set, get) => ({
         rotation: sanitizeRotationSettings(q.rotation),
         instructions: { ...q.instructions },
         customShape: sanitizeCustomShape(q.customShape),
+        pressTuning: sanitizePressTuning(q.pressTuning),
       }
       save(TACTIC_SLOTS_KEY, JSON.stringify(tacticSlots))
       return { tacticSlots }

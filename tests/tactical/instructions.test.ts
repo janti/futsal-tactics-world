@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { TEAM_LIBRARY } from '../../src/data/teams'
 import { MatchSimulation } from '../../src/simulation/MatchSimulation'
 import { OUTFIELD_ROLES, type Duty } from '../../src/simulation/Tactics'
-import { dynamicAnchor } from '../../src/ai/positioning/Formation'
+import { diamondAnchor, dynamicAnchor } from '../../src/ai/positioning/Formation'
+import { DEFAULT_TACTICS } from '../../src/simulation/Tactics'
+import { pressEngageDistance } from '../../src/ai/common'
 
 /** AI vs AI, every outfield position of the home team on one duty: depth with the ball and run time. */
 function play(duty: Duty, seed: number) {
@@ -31,6 +33,41 @@ function play(duty: Duty, seed: number) {
   }
   return { depth: depth / Math.max(1, samples), runs: runs / Math.max(1, samples) }
 }
+
+describe('pressing fine-tuning (Tactical editor)', () => {
+  it('moves the block and the press distance; a trigger switched off is never jumped on', () => {
+    const ball = { x: 0, y: 16 } // (their build-up: the top of the block is reached)
+    const base = { ...DEFAULT_TACTICS, pressing: 'mid' as const }
+    const up = { ...base, pressTuning: { line: 4, engage: 0, off: [] } }
+    const top = (t: typeof base) => diamondAnchor('PIVOT', 1, ball, t).y
+    expect(top(up) - top(base)).toBeGreaterThan(1.5)
+
+    const kinds = (off: boolean) => {
+      const sim = new MatchSimulation({
+        seed: 6,
+        home: TEAM_LIBRARY[0]!,
+        away: TEAM_LIBRARY[1]!,
+        humanTeam: null,
+        tactics: [off ? { pressTuning: { line: 0, engage: 5, off: ['backPass', 'poorTouch'] } } : {}, {}],
+      })
+      const seen = new Set<string>()
+      let engage = 0
+      for (let i = 0; i < 60 * 90; i++) {
+        sim.step()
+        const t = sim.state.pressTrigger[0]
+        if (t) seen.add(t.kind)
+        if (i === 10) engage = pressEngageDistance(sim.state, 0)
+      }
+      return { seen, engage }
+    }
+    const plain = kinds(false)
+    const tuned = kinds(true)
+    expect(plain.seen.has('backPass') || plain.seen.has('poorTouch')).toBe(true)
+    expect(tuned.seen.has('backPass')).toBe(false)
+    expect(tuned.seen.has('poorTouch')).toBe(false)
+    expect(tuned.engage - plain.engage).toBe(5)
+  }, 60000)
+})
 
 describe('custom shape (Tactical editor)', () => {
   it('the drawn spot replaces the template in attack for its formation only, never in defence', () => {

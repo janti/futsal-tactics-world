@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: 7.10e edit rotations / pressing, own set pieces (split it first). Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: 7.10e2 own set pieces in the editor. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -175,8 +175,13 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       (`TeamTactics.customShape`: formation + team-relative spots, used by `dynamicAnchor` in attack for
       that formation only: open play, role assignment, restarts); "Reset positions"; saved with the tactic.
       Defence block not editable yet (it follows the ball: `diamondAnchor`). No keyboard / pad dragging
-- [ ] 7.10e (the user wants it) Edit rotations (moves' spots and order) and the pressing (heights,
-      triggers), create own set pieces; split further when started
+- [x] 7.10e1 (2026-12-09) Pressing fine-tuning in the editor's defence view (`TeamTactics.pressTuning`):
+      block height -4..+4 m (`blockTopOf`, `lastManTopOf`), press from -6..+6 m (`pressEngageDistance`),
+      each trigger on / off (`updatePressTriggers`); saved with the tactic. No tuning: as before
+- [ ] 7.10e2 Own set pieces: a corner / kick-in / free kick drawn in the editor (start spots of the four,
+      the receiver and the ball's target), chosen like a routine (`SET_PIECE_ROUTINES`, `src/ai/restarts.ts`)
+- [ ] 7.10e3 Edit rotations: a move's spots and order (`rotationLibrary.ts`, planners); design it with
+      the user first (big)
 
 Later (split into tasks like these when the milestone starts):
 

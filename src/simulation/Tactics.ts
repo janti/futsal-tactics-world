@@ -73,6 +73,39 @@ export interface TeamTactics {
   instructions?: PositionInstructions
   /** The player's own attacking positions drawn in the editor for one formation (used when it is played). */
   customShape?: CustomShape
+  /** The player's fine-tuning of the pressing height (Tactical editor; missing: none). */
+  pressTuning?: PressTuning
+}
+
+/** The pressing triggers (`src/ai/team/pressing.ts`); the same ids as `PressTriggerKind`. */
+export const PRESS_TRIGGER_KINDS = [
+  'backPass',
+  'backToGoal',
+  'poorTouch',
+  'touchline',
+  'substitution',
+] as const
+export type PressTriggerId = (typeof PRESS_TRIGGER_KINDS)[number]
+
+/**
+ * Fine-tuning on top of the pressing height: `line` moves the top of the block and the last man up
+ * (+) or down (-), `engage` the distance from the own goal where the presser goes in tight (metres);
+ * `off` lists the triggers the team does not jump on.
+ */
+export interface PressTuning {
+  line: number
+  engage: number
+  off: PressTriggerId[]
+}
+export const PRESS_TUNING_LIMIT = { line: 4, engage: 6 } as const
+
+/** Top of the defensive block (team-relative depth) with the fine-tuning. */
+export function blockTopOf(t: Pick<TeamTactics, 'pressing' | 'pressTuning'>): number {
+  return Math.min(0.9, Math.max(0.3, PRESSING.blockTop[t.pressing] + (t.pressTuning?.line ?? 0) / 40))
+}
+/** Highest point of the last man (team-relative depth) with the fine-tuning. */
+export function lastManTopOf(t: Pick<TeamTactics, 'pressing' | 'pressTuning'>): number {
+  return Math.min(0.7, Math.max(0.2, PRESSING.lastManTop[t.pressing] + (t.pressTuning?.line ?? 0) / 40))
 }
 
 /** Team-relative spots (lateral -1..1 left to right, depth 0..1 own goal to theirs) per outfield position. */

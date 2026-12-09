@@ -123,6 +123,7 @@ export class GameSession {
               flyingKeeper: setup.flyingKeeper,
               instructions: setup.instructions,
               customShape: setup.customShape ?? undefined,
+              pressTuning: setup.pressTuning ?? undefined,
               ...setup.rotation,
             },
             opponentTactics(this.opponentPick, 1),
@@ -192,6 +193,7 @@ export class GameSession {
           q.flyingKeeper !== p.quickMatch.flyingKeeper ||
           q.instructions !== p.quickMatch.instructions ||
           q.customShape !== p.quickMatch.customShape ||
+          q.pressTuning !== p.quickMatch.pressTuning ||
           q.rotation !== p.quickMatch.rotation)
       )
         this.pendingCommands.push({
@@ -204,6 +206,7 @@ export class GameSession {
             flyingKeeper: q.flyingKeeper,
             instructions: q.instructions,
             customShape: q.customShape ?? undefined,
+            pressTuning: q.pressTuning ?? undefined,
             // (A saved tactic taken into use in the pause menu brings its rotation settings too.)
             ...q.rotation,
           },

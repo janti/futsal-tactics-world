@@ -56,7 +56,7 @@ export function pressEngageDistance(state: MatchState, team: TeamId): number {
   const h = state.teams[team].tactics.pressing
   // (The Lab drill's passive defence keeps the earlier, looser press: it only shows the shape.)
   if (state.drill) return { low: 15, mid: 22, high: 40 }[h]
-  return PRESSING.engageDistance[h]
+  return PRESSING.engageDistance[h] + (state.teams[team].tactics.pressTuning?.engage ?? 0)
 }
 
 /**
