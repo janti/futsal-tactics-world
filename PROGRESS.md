@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: 7.10 Tactical editor UI. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: 7.10e edit rotations / pressing, own set pieces (split it first). Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -154,7 +154,29 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
 - [x] 7.9e (the user, 2026-12-08) Flying keeper on the ball in his own half: two men come short to
       the sides (`FLYING_KEEPER.buildUp`, 9 m out, x +-6), two wait by the posts; the 3-2 once an
       outfield man has it. Test: both short spots taken within 1.5 s, the ball kept in 5+ of 6
-- [ ] 7.10 Tactical editor UI over the existing settings; teammate-run command
+- [x] 7.10a (2026-12-09) Call a run (`run` action, B / U, pad R3; `CallRun`, `src/ai/player/calledRun.ts`):
+      the human on the ball calls the best-placed teammate ahead (not the deepest man) into a `HUMAN_RUN`
+      run in behind for 3.5 s (`state.calledRun`); an assisted pass his way prefers him. Test: 2+ m in
+      0.5 s in 9 of 10 seeds, the next pass his in all
+- [x] 7.10b (2026-12-09) Editor tab in the setup and the pause menu (`TacticalEditor.tsx`): the shape on
+      the court (attack template; defence block with the top-of-block line for the pressing height),
+      formation and pressing, three saved tactics (`tacticSlots`, `ftw.tacticSlots`: formation, pressing,
+      set pieces, flying keeper, rotation settings, instructions). A slot used in the pause menu reaches
+      the match (`SetTactics` now also carries rotation settings and instructions)
+- [x] 7.10c (2026-12-09) Position instructions (the user chose per player; done per outfield position,
+      the man playing it in attack follows it, `TeamTactics.instructions`): stay back (no runs, follow-ups,
+      back post or move runs; spot 3 m deeper) / normal / get forward (runs with one man behind the ball,
+      cooldown 5 s, spot 2 m higher). Measured (all four, 2 x 90 s): depth with the ball -1.6 / -0.2 m,
+      time on a run 0.3 % / 25 %. Not used by the computer coach
+- [x] 7.10a+ (the user, 2026-12-09) Pad: run call on RB, time-out on R3 (on R3/RB the other way round the
+      time-out came by accident). Run pressed with a pass (within 0.1 s, or held while charging): the
+      passer runs in behind after the pass (`Pass.run`, give-and-go); a lone run press calls after 0.1 s
+- [x] 7.10d (2026-12-09) Custom shapes: drag the outfield players in the editor's attack view
+      (`TeamTactics.customShape`: formation + team-relative spots, used by `dynamicAnchor` in attack for
+      that formation only: open play, role assignment, restarts); "Reset positions"; saved with the tactic.
+      Defence block not editable yet (it follows the ball: `diamondAnchor`). No keyboard / pad dragging
+- [ ] 7.10e (the user wants it) Edit rotations (moves' spots and order) and the pressing (heights,
+      triggers), create own set pieces; split further when started
 
 Later (split into tasks like these when the milestone starts):
 

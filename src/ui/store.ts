@@ -1,7 +1,9 @@
 import { defaultLineup, sanitizeLineup, type Lineup } from '../ai/team/lineups'
 import {
   DEFAULT_SET_PIECES,
+  DUTIES,
   FLYING_KEEPER_MODES,
+  OUTFIELD_ROLES,
   FORMATIONS,
   PRESSING_HEIGHTS,
   SET_PIECE_ROUTINES,
@@ -10,6 +12,9 @@ import {
   type PressingHeight,
   type SetPieceChoice,
   type SetPieceKind,
+  type CustomShape,
+  type Duty,
+  type PositionInstructions,
 } from '../simulation/Tactics'
 import {
   DEFAULT_ROTATION_SETTINGS,
@@ -129,6 +134,10 @@ export interface QuickMatchSetup {
   rotation: RotationSettings
   /** The human team's lines and substitution pairs (quick substitutions). */
   lineup: Lineup
+  /** The human team's duty per outfield position (Tactical editor). */
+  instructions: PositionInstructions
+  /** The human team's own attacking positions (Tactical editor; null: the formation's template). */
+  customShape: CustomShape | null
 }
 
 /** A goal as shown on the half-time and full-time screens (names resolved). */
@@ -286,6 +295,8 @@ export interface UiState {
   playerScale: number
   /** Quick Match setup (persisted). */
   quickMatch: QuickMatchSetup
+  /** The player's own saved tactics (Tactical editor; persisted, `TACTIC_SLOT_COUNT` slots, null: empty). */
+  tacticSlots: (SavedTactic | null)[]
   /** Keyboard bindings (persisted). */
   keyBindings: KeyBindings
   /** Camera Lab: the player's custom camera (persisted) and whether the lab panel is open. */
@@ -328,6 +339,10 @@ export interface UiState {
   setKeepAttackingUp(v: boolean): void
   setPlayerScale(v: number): void
   setQuickMatch(q: Partial<QuickMatchSetup>): void
+  /** Save the human team's current tactics into slot `i` under `name`. */
+  saveTacticSlot(i: number, name: string): void
+  /** Take the tactics of slot `i` into use (a running match gets them as `SetTactics`). */
+  loadTacticSlot(i: number): void
   setCustomCamera(c: Partial<CameraSettings>): void
   toggleCameraLab(): void
   setShowRadar(v: boolean): void
@@ -437,6 +452,40 @@ const DEFAULT_QUICK: QuickMatchSetup = {
   flyingKeeper: 'off',
   rotation: sanitizeRotationSettings(DEFAULT_ROTATION_SETTINGS),
   lineup: defaultLineup(),
+  instructions: {},
+  customShape: null,
+}
+
+/** Editor limits of a custom spot (team-relative): inside the court, out of the own goal area. */
+export const CUSTOM_SPOT = { lateral: 0.92, minDepth: 0.15, maxDepth: 0.93 } as const
+
+/** A saved custom shape: a known formation and in-range spots; anything else is no custom shape. */
+export function sanitizeCustomShape(v: unknown): CustomShape | null {
+  if (!v || typeof v !== 'object') return null
+  const o = v as Partial<CustomShape>
+  if (!FORMATIONS.includes(o.formation as Formation) || !o.spots || typeof o.spots !== 'object') return null
+  const spots: CustomShape['spots'] = {}
+  for (const r of OUTFIELD_ROLES) {
+    const s = (o.spots as Record<string, unknown>)[r] as { lateral?: unknown; depth?: unknown } | undefined
+    if (!s || typeof s.lateral !== 'number' || typeof s.depth !== 'number') continue
+    if (!Number.isFinite(s.lateral) || !Number.isFinite(s.depth)) continue
+    spots[r] = {
+      lateral: Math.max(-CUSTOM_SPOT.lateral, Math.min(CUSTOM_SPOT.lateral, s.lateral)),
+      depth: Math.max(CUSTOM_SPOT.minDepth, Math.min(CUSTOM_SPOT.maxDepth, s.depth)),
+    }
+  }
+  return Object.keys(spots).length ? { formation: o.formation as Formation, spots } : null
+}
+
+/** Saved position instructions: known positions with a known duty other than `normal`. */
+export function sanitizeInstructions(v: unknown): PositionInstructions {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
+  const out: PositionInstructions = {}
+  for (const r of OUTFIELD_ROLES) {
+    const d = o[r]
+    if (DUTIES.includes(d as Duty) && d !== 'normal') out[r] = d as Duty
+  }
+  return out
 }
 
 /** Saved set-piece choices: each a known routine of its kind or `auto`. */
@@ -471,6 +520,8 @@ function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
           : 'off',
         rotation: sanitizeRotationSettings(v.rotation),
         lineup: sanitizeLineup(v.lineup),
+        instructions: sanitizeInstructions(v.instructions),
+        customShape: sanitizeCustomShape(v.customShape),
       }
       if (q.homeIndex === q.awayIndex) q.awayIndex = (q.homeIndex + 1) % teamCount
       return q
@@ -482,7 +533,50 @@ function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
     ...DEFAULT_QUICK,
     setPieces: { ...DEFAULT_SET_PIECES },
     rotation: sanitizeRotationSettings(DEFAULT_ROTATION_SETTINGS),
+    instructions: {},
+    customShape: null,
   }
+}
+
+const TACTIC_SLOTS_KEY = 'ftw.tacticSlots'
+export const TACTIC_SLOT_COUNT = 3
+export const TACTIC_NAME_MAX = 24
+
+/** A saved tactic: the human team's tactics settings under a name of the player's own. */
+export type SavedTactic = { name: string } & Pick<
+  QuickMatchSetup,
+  'formation' | 'pressing' | 'setPieces' | 'flyingKeeper' | 'rotation' | 'instructions' | 'customShape'
+>
+
+/** One stored slot; anything malformed falls back to the defaults, a non-object is an empty slot. */
+export function sanitizeTacticSlot(v: unknown): SavedTactic | null {
+  if (!v || typeof v !== 'object') return null
+  const o = v as Partial<SavedTactic>
+  return {
+    name: typeof o.name === 'string' ? o.name.slice(0, TACTIC_NAME_MAX) : '',
+    formation: FORMATIONS.includes(o.formation as Formation) ? (o.formation as Formation) : '3-1',
+    pressing: PRESSING_HEIGHTS.includes(o.pressing as PressingHeight)
+      ? (o.pressing as PressingHeight)
+      : 'mid',
+    setPieces: sanitizeSetPieces(o.setPieces),
+    flyingKeeper: FLYING_KEEPER_MODES.includes(o.flyingKeeper as FlyingKeeperMode)
+      ? (o.flyingKeeper as FlyingKeeperMode)
+      : 'off',
+    rotation: sanitizeRotationSettings(o.rotation),
+    instructions: sanitizeInstructions(o.instructions),
+    customShape: sanitizeCustomShape(o.customShape),
+  }
+}
+
+function loadTacticSlots(): (SavedTactic | null)[] {
+  let raw: unknown = null
+  try {
+    raw = JSON.parse(localStorage.getItem(TACTIC_SLOTS_KEY) ?? 'null')
+  } catch {
+    /* empty slots */
+  }
+  const list = Array.isArray(raw) ? raw : []
+  return Array.from({ length: TACTIC_SLOT_COUNT }, (_, i) => sanitizeTacticSlot(list[i]))
 }
 
 function loadKeepAttackingUp(): boolean {
@@ -539,7 +633,7 @@ function loadCamera(): CameraPresetId {
   return 'verticalSmart'
 }
 
-export const useUi = create<UiState>((set) => ({
+export const useUi = create<UiState>((set, get) => ({
   screen: 'title',
   lang: loadLang(),
   paused: false,
@@ -549,6 +643,7 @@ export const useUi = create<UiState>((set) => ({
   keepAttackingUp: loadKeepAttackingUp(),
   playerScale: loadPlayerScale(),
   quickMatch: loadQuickMatch(),
+  tacticSlots: loadTacticSlots(),
   keyBindings: loadKeyBindings(),
   customCamera: loadCustomCamera(),
   cameraLabOpen: false,
@@ -652,6 +747,34 @@ export const useUi = create<UiState>((set) => ({
       save(QUICK_KEY, JSON.stringify(quickMatch))
       return { quickMatch }
     }),
+  saveTacticSlot: (i, name) =>
+    set((s) => {
+      if (i < 0 || i >= TACTIC_SLOT_COUNT) return {}
+      const q = s.quickMatch
+      const tacticSlots = [...s.tacticSlots]
+      tacticSlots[i] = {
+        name: name.trim().slice(0, TACTIC_NAME_MAX),
+        formation: q.formation,
+        pressing: q.pressing,
+        setPieces: { ...q.setPieces },
+        flyingKeeper: q.flyingKeeper,
+        rotation: sanitizeRotationSettings(q.rotation),
+        instructions: { ...q.instructions },
+        customShape: sanitizeCustomShape(q.customShape),
+      }
+      save(TACTIC_SLOTS_KEY, JSON.stringify(tacticSlots))
+      return { tacticSlots }
+    }),
+  loadTacticSlot: (i) => {
+    const slot = get().tacticSlots[i]
+    if (!slot) return
+    const { name: _name, ...tactics } = slot
+    get().setQuickMatch({
+      ...tactics,
+      setPieces: { ...tactics.setPieces },
+      instructions: { ...tactics.instructions },
+    })
+  },
   setCustomCamera: (c) =>
     set((s) => {
       const customCamera = sanitizeCustomCamera({ ...s.customCamera, ...c })

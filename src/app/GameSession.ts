@@ -121,6 +121,8 @@ export class GameSession {
               pressing: setup.pressing,
               setPieces: setup.setPieces,
               flyingKeeper: setup.flyingKeeper,
+              instructions: setup.instructions,
+              customShape: setup.customShape ?? undefined,
               ...setup.rotation,
             },
             opponentTactics(this.opponentPick, 1),
@@ -179,7 +181,7 @@ export class GameSession {
       if (s.keyBindings !== p.keyBindings) this.input.setBindings(s.keyBindings)
       if (s.controls !== p.controls)
         this.pendingCommands.push({ type: 'SetControlOptions', options: s.controls })
-      // Formation and pressing changed in the pause menu (the Lab has its own tactics).
+      // Tactics changed in the pause menu (the Lab has its own tactics).
       const q = s.quickMatch
       if (
         !s.lab &&
@@ -187,7 +189,10 @@ export class GameSession {
         (q.formation !== p.quickMatch.formation ||
           q.pressing !== p.quickMatch.pressing ||
           q.setPieces !== p.quickMatch.setPieces ||
-          q.flyingKeeper !== p.quickMatch.flyingKeeper)
+          q.flyingKeeper !== p.quickMatch.flyingKeeper ||
+          q.instructions !== p.quickMatch.instructions ||
+          q.customShape !== p.quickMatch.customShape ||
+          q.rotation !== p.quickMatch.rotation)
       )
         this.pendingCommands.push({
           type: 'SetTactics',
@@ -197,6 +202,10 @@ export class GameSession {
             pressing: q.pressing,
             setPieces: q.setPieces,
             flyingKeeper: q.flyingKeeper,
+            instructions: q.instructions,
+            customShape: q.customShape ?? undefined,
+            // (A saved tactic taken into use in the pause menu brings its rotation settings too.)
+            ...q.rotation,
           },
         })
       if (s.aiDebug !== p.aiDebug) this.aiOverlay.setVisible(s.aiDebug)

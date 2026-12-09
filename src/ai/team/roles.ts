@@ -45,7 +45,14 @@ function assignmentCost(state: MatchState, team: TeamId, roles: Map<number, Play
   for (const [id, role] of roles)
     cost += dist(
       state.players[id]!.pos,
-      dynamicAnchor(role, 'attack', dir, state.ball.pos, attackShape(state, team)),
+      dynamicAnchor(
+        role,
+        'attack',
+        dir,
+        state.ball.pos,
+        attackShape(state, team),
+        state.teams[team].tactics.customShape,
+      ),
     )
   return cost
 }
@@ -54,7 +61,8 @@ function bestAssignment(state: MatchState, team: TeamId): Map<number, PlayerRole
   const dir = state.teams[team].attackDir
   const players = state.players.filter((p) => p.team === team && p.role !== 'GK' && !p.offCourt)
   const formation = attackShape(state, team)
-  const anchors = ROLES.map((r) => dynamicAnchor(r, 'attack', dir, state.ball.pos, formation))
+  const custom = state.teams[team].tactics.customShape
+  const anchors = ROLES.map((r) => dynamicAnchor(r, 'attack', dir, state.ball.pos, formation, custom))
   let best: number[] = []
   let bestCost = Infinity
   const perm: number[] = []

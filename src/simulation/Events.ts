@@ -13,6 +13,7 @@ export type MatchEvent =
       completed: boolean
       reason: string
     }
+  | { type: 'RunCalled'; tick: number; playerId: number }
   | { type: 'PassStarted'; tick: number; playerId: number; receiverId: number | null; through: boolean }
   | { type: 'PassCompleted'; tick: number; playerId: number; receiverId: number }
   | { type: 'BallIntercepted'; tick: number; playerId: number; team: TeamId }

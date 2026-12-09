@@ -7,6 +7,7 @@ import { TacticalLab } from '../ui/menus/TacticalLab'
 import { PauseLineupEditor, SubstitutionsPanel } from '../ui/menus/SubstitutionsPanel'
 import { DialogTabs } from '../ui/menus/DialogTabs'
 import { TacticsSelect } from '../ui/menus/TacticsSelect'
+import { TacticalEditor } from '../ui/menus/TacticalEditor'
 import { PlayerScaleSelect } from '../ui/menus/PlayerScaleSelect'
 import { CAMERA_PRESET_ORDER, type CameraPresetId } from '../camera/CameraSettings'
 import { GRAPHICS_PRESET_ORDER, type GraphicsPreset } from '../rendering/ThreeRenderer'
@@ -175,13 +176,14 @@ function ControlsTab() {
   )
 }
 
-type MenuTab = 'tactics' | 'subs' | 'lineup' | 'settings' | 'controls'
+type MenuTab = 'tactics' | 'editor' | 'subs' | 'lineup' | 'settings' | 'controls'
 const TITLE_TABS = [
   { id: 'settings', label: 'settings.title' },
   { id: 'controls', label: 'controls.title' },
 ] as const satisfies readonly { id: MenuTab; label: TranslationKey }[]
 const PAUSE_TABS = [
   { id: 'tactics', label: 'tab.tactics' },
+  { id: 'editor', label: 'tab.editor' },
   { id: 'subs', label: 'subs.title' },
   { id: 'lineup', label: 'tab.lineup' },
   ...TITLE_TABS,
@@ -320,6 +322,7 @@ function PauseMenu() {
             <DialogTabs tabs={tabs} value={tab} onChange={setTab} testId="pause-tab" />
             <div className="dialog-body">
               {tab === 'tactics' && <TacticsSelect />}
+              {tab === 'editor' && <TacticalEditor />}
               {tab === 'subs' && <SubstitutionsPanel />}
               {tab === 'lineup' && <PauseLineupEditor />}
               {tab === 'settings' && <SettingsPanel />}

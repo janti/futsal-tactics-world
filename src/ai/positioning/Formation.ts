@@ -66,7 +66,8 @@ const ATTACK_SHAPES: Record<Exclude<Formation, '3-1'>, Record<PlayerRole, TeamRe
   },
 }
 
-function template(mode: ShapeMode, role: PlayerRole, formation: Formation): TeamRelative {
+/** The shape template of a role (team-relative, before the ball and the context move it); also the editor's view. */
+export function template(mode: ShapeMode, role: PlayerRole, formation: Formation): TeamRelative {
   if (mode === 'attack' && formation !== '3-1') return ATTACK_SHAPES[formation][role]
   return TEMPLATES[mode][role]
 }
@@ -129,8 +130,11 @@ export function dynamicAnchor(
   attackDir: AttackDir,
   ball: Vec2,
   formation: Formation = '3-1',
+  custom?: TeamTactics['customShape'],
 ): Vec2 {
-  const base = template(mode, role, formation)
+  const own =
+    mode === 'attack' && custom?.formation === formation && role !== 'GK' ? custom.spots[role] : undefined
+  const base = own ?? template(mode, role, formation)
   if (role === 'GK') return teamToWorld(base, attackDir, COURT.halfWidth, COURT.halfLength)
   const b = worldToTeam(ball, attackDir, COURT.halfWidth, COURT.halfLength)
   const depthShift = (b.depth - 0.5) * (mode === 'attack' ? 0.55 : 0.5)

@@ -236,6 +236,64 @@ test('formation and pressing changed in the pause menu reach the running match',
   )
 })
 
+test('tactical editor: the shape follows the settings, a saved tactic is taken into the match', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/?gfx=low')
+  await page.getByTestId('quick-match').click()
+  await page.getByTestId('setup-tab-editor').click()
+  const editor = page.getByTestId('tactical-editor')
+  await expect(page.getByTestId('editor-court')).toBeVisible()
+  await editor.getByTestId('editor-view-defend').click()
+  await editor.getByTestId('editor-pressing-high').click()
+  await page.getByTestId('tactic-slot-0-name').fill('High 2-2')
+  await editor.getByTestId('editor-formation-2-2').click()
+  await editor.getByTestId('editor-player-PIVOT').click()
+  await editor.getByTestId('editor-duty-getForward').click()
+  await page.getByTestId('tactic-slot-0-save').click()
+  await expect(page.getByTestId('tactic-slot-0')).toContainText('2-2')
+  // The fixed-size dialog does not scroll at 1366x768.
+  const fits = await page.evaluate(() => {
+    const b = document.querySelector('.dialog-body')!
+    return b.scrollHeight <= b.clientHeight
+  })
+  expect(fits).toBe(true)
+  await editor.getByTestId('editor-formation-3-1').click()
+  await editor.getByTestId('editor-pressing-mid').click()
+  await editor.getByTestId('editor-duty-normal').click()
+  await page.getByTestId('start-match').click()
+  await page.waitForFunction(() => window.__FTW__?.getState().restart?.ready === true)
+  await page.keyboard.press('Escape')
+  const menu = page.getByTestId('pause-menu')
+  await menu.getByTestId('pause-tab-editor').click()
+  await menu.getByTestId('tactic-slot-0-load').click()
+  await page.keyboard.press('Escape')
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const t = window.__FTW__!.getState().teams[0].tactics
+        return `${t.formation} ${t.pressing} ${t.instructions?.PIVOT}`
+      }),
+    )
+    .toBe('2-2 high getForward')
+  // Drag the pivot in the pause menu's editor: the match gets the drawn spot.
+  await page.keyboard.press('Escape')
+  await menu.getByTestId('pause-tab-editor').click()
+  await menu.getByTestId('editor-view-attack').click()
+  const box = (await menu.getByTestId('editor-player-PIVOT').locator('circle').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x - 40, box.y + 30, { steps: 5 })
+  await page.mouse.up()
+  await page.keyboard.press('Escape')
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__FTW__!.getState().teams[0].tactics.customShape?.spots.PIVOT !== undefined),
+    )
+    .toBe(true)
+})
+
 test('time-out: T asks for it, granted at the own restart, counts down, T resumes', async ({ page }) => {
   await page.goto('/?gfx=low')
   await page.getByTestId('quick-match').click()

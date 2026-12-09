@@ -20,6 +20,25 @@ describe('input manager', () => {
     expect(input.sample(basis).some((c) => c.type === 'Pass')).toBe(false)
   })
 
+  it('the run button alone calls a run (once, a moment later); with a pass the pass is a give-and-go', () => {
+    const target = new EventTarget()
+    const input = new InputManager(target as unknown as Window)
+    key(target, 'keydown', 'KeyB')
+    const alone = []
+    for (let i = 0; i < 20; i++) alone.push(...input.sample(basis))
+    key(target, 'keyup', 'KeyB')
+    expect(alone.filter((c) => c.type === 'CallRun')).toHaveLength(1)
+    // Run, then pass two ticks later: no called run, the pass carries the run.
+    key(target, 'keydown', 'KeyB')
+    const both = [...input.sample(basis), ...input.sample(basis)]
+    key(target, 'keydown', 'KeyZ')
+    key(target, 'keyup', 'KeyZ')
+    for (let i = 0; i < 20; i++) both.push(...input.sample(basis))
+    expect(both.some((c) => c.type === 'CallRun')).toBe(false)
+    const pass = both.find((c) => c.type === 'Pass')
+    expect(pass?.type === 'Pass' && pass.run).toBe(true)
+  })
+
   it('a held key fires once, not every tick', () => {
     const target = new EventTarget()
     const input = new InputManager(target as unknown as Window)

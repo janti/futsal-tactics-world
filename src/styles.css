@@ -1259,3 +1259,99 @@ button.primary:focus-visible {
 .dialog .player-stats {
   margin: 0;
 }
+
+/* Tactical editor (setup and pause menu): the shape on the court and the saved tactics. */
+.tactical-editor {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
+.editor-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.editor-controls .segmented button {
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+.editor-court {
+  width: 100%;
+  max-height: 270px;
+  background: #1d4a3a;
+  border-radius: 4px;
+}
+.editor-court .court-lines rect,
+.editor-court .court-lines line,
+.editor-court .court-lines circle,
+.editor-court .court-lines path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 0.12;
+}
+.editor-court .court-lines .court-goal {
+  fill: rgba(255, 255, 255, 0.25);
+}
+.editor-court .press-line line {
+  stroke: var(--amber);
+  stroke-width: 0.15;
+  stroke-dasharray: 0.6 0.4;
+}
+.editor-court .press-line text {
+  fill: var(--amber);
+  font-size: 0.9px;
+}
+.editor-court .editor-ball {
+  fill: #fff;
+}
+.editor-court .editor-ball.defend {
+  fill: #e05656;
+}
+.editor-court .editor-player circle {
+  fill: var(--blue);
+  stroke: #fff;
+  stroke-width: 0.12;
+}
+.editor-court .editor-player text {
+  fill: #fff;
+  font-size: 0.8px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.tactic-slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'name save load' 'summary summary summary';
+  gap: 4px 8px;
+  align-items: center;
+}
+.tactic-slot input {
+  grid-area: name;
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 4px 8px;
+  min-width: 0;
+}
+.tactic-slot-summary {
+  grid-area: summary;
+  font-size: 0.8rem;
+  color: var(--text2);
+}
+.editor-court .editor-player.pickable {
+  cursor: pointer;
+}
+.editor-court .editor-player.selected circle {
+  stroke: var(--amber);
+  stroke-width: 0.25;
+}
+.editor-court .duty-arrow {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 0.22;
+}
+.editor-court .editor-player.draggable {
+  cursor: grab;
+  touch-action: none;
+}
+.editor-controls .editor-reset {
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}

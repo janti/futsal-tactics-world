@@ -220,6 +220,16 @@ utility against keeping the shape — full reference in **FUTSAL_ROTATIONS.md**.
 - The 5 v 4 is played on the floor (the user, 2026-12-08): no lifted ball, no chip or lob throw from the
   flying keeper.
 
+## Tactical editor (7.10)
+
+- Editor tab (setup and pause menu): the shape on the court, formation, pressing, three saved tactics.
+- Instructions are per outfield position (FIXO, ALA_L, ALA_R, PIVOT), not per profile: the man who plays
+  the position in attack (`attackingRole`) follows it, as roles rotate (2026-12-09). Duties `stayBack` /
+  `normal` / `getForward` (`Tactics.ts`, read in `offBall.ts`).
+- Call a run (`CallRun`): the human's carrier calls the best-placed teammate into a run in behind.
+- Custom shape: the attack positions drawn in the editor replace the formation's template for that
+  formation (`customShape`); rotations, the ball and the context still move the players from there.
+
 ## Planned
 
 - Formations: 4-0, 2-2, 1-2-1, 2-1-1, 5v4 flying-goalkeeper shapes (2-1-2, 3-2, 1-2-2), numerical

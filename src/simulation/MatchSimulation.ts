@@ -112,6 +112,7 @@ import {
   THROW,
   TIMEOUT,
 } from './SimulationConfig'
+import { CALLED_RUN, calledRunTarget, pickCalledRunner } from '../ai/player/calledRun'
 import { DEFAULT_CONTROL_OPTIONS, type ControlOptions } from './ControlOptions'
 import { DEFAULT_RULES, OFFICIAL_HALF, emptyStats, type MatchRules } from './MatchRules'
 import {
@@ -373,6 +374,7 @@ export class MatchSimulation implements AIActions {
             const dir = this.keeperSafeAim(p, c.dir)
             if (c.chip) this.chip(p, dir, c.power ?? 0)
             else this.pass(p, dir, c.through, null, c.power)
+            if (c.run) this.passAndRun(p)
           } else if (this.shouldBuffer(p))
             p.buffered = {
               kind: 'pass',
@@ -381,6 +383,7 @@ export class MatchSimulation implements AIActions {
               ttl: CONTROL.inputBufferTime,
               ...(c.power !== undefined ? { power: c.power } : {}),
               ...(c.chip ? { chip: true } : {}),
+              ...(c.run ? { run: true } : {}),
             }
           else this.tackle(p)
           break
@@ -395,11 +398,47 @@ export class MatchSimulation implements AIActions {
         case 'SwitchPlayer':
           this.manualSwitch(c.dir)
           break
+        case 'CallRun':
+          if (s.ball.ownerId === p.id && s.phase === 'play') this.callRun(p)
+          break
         case 'SetControlOptions':
         case 'SetTactics':
           break
       }
     }
+  }
+
+  /**
+   * Give-and-go: the human passed with the run button held, so the passer goes up the court in a run in
+   * behind (the called run's target and time); the AI keeps him on it once control has gone to the receiver.
+   */
+  private passAndRun(p: PlayerState): void {
+    const s = this.state
+    if (s.ball.ownerId === p.id || p.role === 'GK' || s.phase !== 'play') return
+    const target = calledRunTarget(s, p, p)
+    if ((target.y - p.pos.y) * s.teams[p.team].attackDir < 2) return
+    p.aiState = 'run'
+    p.aiRunTarget = target
+    p.aiRunTimer = CALLED_RUN.time
+    p.aiRunCooldown = Math.max(p.aiRunCooldown, 9)
+    p.aiTarget = target
+    s.calledRun = { id: p.id, until: s.time + CALLED_RUN.time }
+    this.emit({ type: 'RunCalled', tick: s.tick, playerId: p.id })
+  }
+
+  /** The human on the ball calls the best-placed teammate into a run in behind (calledRun.ts). */
+  private callRun(p: PlayerState): void {
+    const s = this.state
+    const pick = pickCalledRunner(s, p)
+    if (!pick) return
+    const r = pick.player
+    r.aiState = 'run'
+    r.aiRunTarget = pick.target
+    r.aiRunTimer = CALLED_RUN.time
+    r.aiRunCooldown = Math.max(r.aiRunCooldown, 9)
+    r.aiTarget = pick.target
+    s.calledRun = { id: r.id, until: s.time + CALLED_RUN.time }
+    this.emit({ type: 'RunCalled', tick: s.tick, playerId: r.id })
   }
 
   /** Buffer an action (one-touch play) when the ball is arriving or loose nearby. */
@@ -1178,6 +1217,7 @@ export class MatchSimulation implements AIActions {
       if (buf.kind === 'pass' && buf.chip) this.chip(p, dir, buf.power ?? 0)
       else if (buf.kind === 'pass') this.pass(p, dir, buf.through, null, buf.power)
       else this.shoot(p, dir, buf.power)
+      if (buf.kind === 'pass' && buf.run) this.passAndRun(p)
     }
   }
 
@@ -3159,6 +3199,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
     rotationStats: [emptyRotationStats(), emptyRotationStats()],
     rotationTeam: [emptyRotationTeam(), emptyRotationTeam()],
     drill: false,
+    calledRun: null,
     possessionSinceTick: 0,
     teamPhase: ['setPiece', 'setPiece'],
     aiPrevPossession: null,

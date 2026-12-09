@@ -69,7 +69,32 @@ export interface TeamTactics {
   setPieces?: SetPieceChoice
   /** Flying goalkeeper, 5 v 4 (missing: `off`; a computer team uses `trailing` then). See flyingKeeper.ts. */
   flyingKeeper?: FlyingKeeperMode
+  /** Instructions per outfield position (the man playing it in attack follows it; missing: `normal`). */
+  instructions?: PositionInstructions
+  /** The player's own attacking positions drawn in the editor for one formation (used when it is played). */
+  customShape?: CustomShape
 }
+
+/** Team-relative spots (lateral -1..1 left to right, depth 0..1 own goal to theirs) per outfield position. */
+export interface CustomShape {
+  formation: Formation
+  spots: Partial<Record<OutfieldRole, { lateral: number; depth: number }>>
+}
+
+/**
+ * A position's attacking duty (Tactical editor):
+ * - `stayBack`: no runs in behind, no follow-ups or back-post runs, his support spot 3 m deeper.
+ * - `getForward`: runs in behind with one man behind the ball (else two) and sooner again, 2 m higher.
+ * Rotation moves still use him as the move needs.
+ */
+export type Duty = 'stayBack' | 'normal' | 'getForward'
+export const DUTIES: readonly Duty[] = ['stayBack', 'normal', 'getForward']
+export type OutfieldRole = 'FIXO' | 'ALA_L' | 'ALA_R' | 'PIVOT'
+export const OUTFIELD_ROLES: readonly OutfieldRole[] = ['FIXO', 'ALA_L', 'ALA_R', 'PIVOT']
+export type PositionInstructions = Partial<Record<OutfieldRole, Duty>>
+
+/** Shift of a position's support spot towards the opponents' goal by duty (m). */
+export const DUTY_SHIFT: Record<Duty, number> = { stayBack: -3, normal: 0, getForward: 2 }
 
 /**
  * Flying goalkeeper: the own keeper goes up as a fifth outfield player while the team has the ball.
@@ -99,6 +124,9 @@ export function mergeTactics(base: TeamTactics, change: Partial<TeamTactics>): T
     style: { ...base.style, ...change.style },
     priorities: change.priorities ? { ...change.priorities } : { ...base.priorities },
     setPieces: { ...DEFAULT_SET_PIECES, ...base.setPieces, ...change.setPieces },
+    ...(change.instructions || base.instructions
+      ? { instructions: { ...(change.instructions ?? base.instructions) } }
+      : {}),
   }
 }
 

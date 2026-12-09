@@ -148,7 +148,8 @@ function routineSlots(
 /** Runs in behind off the human's carrier: this far from goal at most (m), up to this long (m), timers (s). */
 export const HUMAN_RUN = { depth: 3.5, length: 17, timer: 3.2 } as const
 
-export function runInBehind(state: MatchState, p: PlayerState): Vec2 | null {
+/** `eager` (a `getForward` duty): one man behind the ball is cover enough (else two). */
+export function runInBehind(state: MatchState, p: PlayerState, eager = false): Vec2 | null {
   const owner = state.ball.ownerId !== null ? state.players[state.ball.ownerId]! : null
   if (!owner || owner.team !== p.team || owner.id === p.id || owner.role === 'GK' || state.ball.inHands)
     return null
@@ -173,7 +174,7 @@ export function runInBehind(state: MatchState, p: PlayerState): Vec2 | null {
       t.id !== owner.id &&
       (t.pos.y - owner.pos.y) * dirB < 0,
   ).length
-  if (behindBall < (counter ? 1 : 2)) return null
+  if (behindBall < (counter || eager ? 1 : 2)) return null
   const side = Math.abs(p.pos.x) > 1 ? Math.sign(p.pos.x) : Math.sign(p.pos.x - owner.pos.x) || 1
   // Off the human's carrier the run goes all the way (the user, 2026-12-08: the runs stopped short).
   const human = owner.id === state.controlledId

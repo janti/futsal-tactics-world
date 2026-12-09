@@ -10,12 +10,14 @@ import { LineupEditor, type LineupPlayer } from './LineupEditor'
 import { useT } from '../useT'
 import { RotationSettingsPanel } from './RotationSettingsPanel'
 import { TacticsSelect } from './TacticsSelect'
+import { TacticalEditor } from './TacticalEditor'
 import { DialogTabs } from './DialogTabs'
 
-type SetupTab = 'match' | 'tactics' | 'rotations' | 'lineup'
+type SetupTab = 'match' | 'tactics' | 'editor' | 'rotations' | 'lineup'
 const SETUP_TABS = [
   { id: 'match', label: 'tab.match' },
   { id: 'tactics', label: 'tab.tactics' },
+  { id: 'editor', label: 'tab.editor' },
   { id: 'rotations', label: 'tab.rotations' },
   { id: 'lineup', label: 'tab.lineup' },
 ] as const satisfies readonly { id: SetupTab; label: string }[]
@@ -181,6 +183,8 @@ export function QuickMatchSetupScreen() {
           )}
 
           {tab === 'tactics' && <TacticsSelect />}
+
+          {tab === 'editor' && <TacticalEditor />}
 
           {tab === 'rotations' && (
             <RotationSettingsPanel

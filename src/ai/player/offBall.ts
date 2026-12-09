@@ -1,4 +1,4 @@
-import { PRESSING } from '../../simulation/Tactics'
+import { DUTY_SHIFT, PRESSING, type Duty, type OutfieldRole } from '../../simulation/Tactics'
 /** Off-ball decisions: press, chase, cover, support or attacking runs. */
 import { clamp } from '../../core/math/scalar'
 import { addScaled, dist, normalize, sub, type Vec2 } from '../../core/math/vec2'
@@ -35,6 +35,7 @@ import { isBreakaway, twoOnKeeperMate, twoOnKeeperSpot } from './carrier'
 import { avoidReserved, moveStarted, rotationMove, freshWingSpot, restSpot } from '../team/rotations'
 import { individualTarget } from './individual'
 import { flyingShapeSpot } from '../team/flyingKeeper'
+import { calledRunActive } from './calledRun'
 
 /** How far (m) the man nearest to their keeper stays off him, by pressing height. */
 const KEEPER_STAND_OFF = { low: 8, mid: 6, high: 4 } as const
@@ -157,7 +158,14 @@ export function offBallDecision(
   const role = inPossession ? attackingRole(state, p) : defensiveRole(state, p)
   const tactics = state.teams[p.team].tactics
   const shape = inPossession ? attackShape(state, p.team) : tactics.formation
-  let anchor = dynamicAnchor(role, inPossession ? 'attack' : 'defend', dir, ball.pos, shape)
+  let anchor = dynamicAnchor(
+    role,
+    inPossession ? 'attack' : 'defend',
+    dir,
+    ball.pos,
+    shape,
+    tactics.customShape,
+  )
   // The roaming pivot belongs to the 3-1 (in the 4-0 the "pivot" is one of the flat four).
   if (inPossession && role === 'PIVOT' && shape === '3-1') anchor = pivotAnchor(state, p, anchor)
   // Our keeper on the ball: the alas come deeper so the ball out to the wing is easy — the full drop
@@ -171,7 +179,21 @@ export function offBallDecision(
     const drop = p.team === state.humanTeam ? KEEPER_BALL_ALA_DROP : KEEPER_BALL_ALA_DROP * 0.5
     anchor = { x: anchor.x, y: anchor.y - dir * drop }
   }
+  // The position's duty from the Tactical editor (in attack): deeper or higher, fewer or more runs.
+  const duty: Duty =
+    inPossession && role !== 'GK' ? (tactics.instructions?.[role as OutfieldRole] ?? 'normal') : 'normal'
+  if (duty !== 'normal') {
+    const y = anchor.y + dir * DUTY_SHIFT[duty]
+    anchor = { x: anchor.x, y: Math.max(-COURT.halfLength + 2, Math.min(COURT.halfLength - 2, y)) }
+  }
   if (inPossession) {
+    // The human called him into a run in behind: he goes on with it (nothing else takes him off it).
+    if (calledRunActive(state, p)) {
+      p.aiState = 'run'
+      p.aiTarget = openRunSpot(state, p, p.aiRunTarget)
+      p.aiSetPieceTimer = Math.max(p.aiSetPieceTimer, 1.2) // a ball into his stride near goal is struck first time
+      return
+    }
     // 5 v 4 with our flying keeper: everybody holds his spot of the 3-2 (flyingKeeper.ts).
     const fly = flyingShapeSpot(state, p)
     if (fly) {
@@ -200,7 +222,7 @@ export function offBallDecision(
         return
       }
     }
-    const follow = followUpTarget(state, p)
+    const follow = duty === 'stayBack' ? null : followUpTarget(state, p)
     if (follow) {
       p.aiState = 'run'
       p.aiTarget = follow
@@ -209,7 +231,7 @@ export function offBallDecision(
     }
     // The ball has gone into the pivot: up the court to get it from him.
     const toPivot = state.rotationTeam[p.team].pivotRuns
-    if (toPivot?.ids.includes(p.id) && p.aiRunTimer > 0) {
+    if (toPivot?.ids.includes(p.id) && p.aiRunTimer > 0 && duty !== 'stayBack') {
       p.aiState = 'run'
       p.aiTarget = openRunSpot(state, p, p.aiRunTarget)
       p.aiSetPieceTimer = Math.max(p.aiSetPieceTimer, 1.2) // struck first time from a good spot
@@ -223,7 +245,9 @@ export function offBallDecision(
       return
     }
     // Part of a rotation: his job in it (run into space, cover behind, come short, take a post).
-    const move = rotationMove(state, p)
+    // (A man told to stay back leaves a run or a post of a move to the others: he keeps his spot.)
+    const rm = rotationMove(state, p)
+    const move = duty === 'stayBack' && (rm?.job === 'run' || rm?.job === 'post') ? null : rm
     const rot = state.rotation[p.team]
     // A staggered run waits for its moment in the support spot (the other runner goes first).
     if (move && rot && moveStarted(state, move)) {
@@ -243,7 +267,12 @@ export function offBallDecision(
       } else p.aiState = 'support'
       return
     }
-    if (owner && owner.team === p.team && (p.aiRunTimer > 0 || runUnfinished(state, p))) {
+    if (
+      owner &&
+      owner.team === p.team &&
+      duty !== 'stayBack' &&
+      (p.aiRunTimer > 0 || runUnfinished(state, p))
+    ) {
       p.aiState = 'run'
       p.aiTarget = openRunSpot(state, p, p.aiRunTarget)
       return
@@ -256,7 +285,7 @@ export function offBallDecision(
       return
     }
     // Our pivot has it up the court: help him (lay-off spot, far post).
-    const help = pivotSupportSpot(state, p)
+    const help = duty === 'stayBack' ? null : pivotSupportSpot(state, p)
     if (help) {
       p.aiState = 'run'
       p.aiTarget = openRunSpot(state, p, help.spot)
@@ -269,16 +298,16 @@ export function offBallDecision(
       }
       return
     }
-    const behind = runInBehind(state, p)
+    const behind = duty === 'stayBack' ? null : runInBehind(state, p, duty === 'getForward')
     if (behind) {
       p.aiState = 'run'
       p.aiRunTarget = behind
       p.aiRunTimer = state.ball.ownerId === state.controlledId ? HUMAN_RUN.timer : 2.4
-      p.aiRunCooldown = 9
+      p.aiRunCooldown = duty === 'getForward' ? 5 : 9
       p.aiTarget = behind
       return
     }
-    const backPost = backPostSpot(state, p)
+    const backPost = duty === 'stayBack' ? null : backPostSpot(state, p)
     if (backPost) {
       // Attack the back post (sprinting) and strike a ball across first time.
       p.aiState = 'run'

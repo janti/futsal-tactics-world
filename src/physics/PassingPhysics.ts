@@ -41,6 +41,9 @@ export function laneOpenness(state: MatchState, team: number, from: Vec2, to: Ve
  * Assisted receiver selection: teammates inside a cone around the input direction, scored by angle,
  * distance and lane openness. Returns null if nobody is in the cone (pass goes into space).
  */
+/** Assisted-pass preference for a teammate on a called run (about a 35-degree lead in the cone). */
+const CALLED_RUN_PREF = 1.5
+
 export function chooseReceiver(
   state: MatchState,
   passer: PlayerState,
@@ -67,7 +70,9 @@ export function chooseReceiver(
     // How long the button was held picks between two teammates in the same direction: a tap the
     // nearer one, a long press the one further away (no power given: the nearer one).
     const reachPref = power === undefined ? -d / 14 : ((power * 2 - 1) * d) / 9
-    const score = cos * 3 + reachPref + open * 0.9 + blocked - keeperPenalty
+    // The man the human called into a run (calledRun.ts) is the one he means when he plays it his way.
+    const called = state.calledRun?.id === t.id && state.time < state.calledRun.until ? CALLED_RUN_PREF : 0
+    const score = cos * 3 + reachPref + open * 0.9 + blocked - keeperPenalty + called
     if (score > bestScore) {
       bestScore = score
       best = t

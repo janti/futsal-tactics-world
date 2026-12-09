@@ -10,6 +10,7 @@ export type InputAction =
   | 'switch'
   | 'sprint'
   | 'sole'
+  | 'run'
   | 'pause'
   | 'camera'
   | 'cameraLab'
@@ -27,6 +28,7 @@ export const DEFAULT_KEYBOARD: Record<InputAction, string[]> = {
   switch: ['KeyV', 'KeyI'],
   sprint: ['ShiftLeft', 'ShiftRight'],
   sole: ['Space'],
+  run: ['KeyB', 'KeyU'],
   pause: ['Escape', 'KeyP'],
   // F5 normally reloads the page; Digit5 is the browser-safe alternative.
   camera: ['F5', 'Digit5'],
@@ -43,6 +45,8 @@ export const DEFAULT_GAMEPAD: Partial<Record<InputAction, number[]>> = {
   switch: [3],
   sprint: [7],
   sole: [6],
+  // RB (the user, 2026-12-09: on R3 the time-out came by accident; LB is the line change, R3 the time-out).
+  run: [5],
   // Start (9) is handled by GamepadMenu, which also works while paused and in the menus.
   up: [12],
   down: [13],
@@ -66,6 +70,7 @@ export const REBINDABLE_ACTIONS: readonly InputAction[] = [
   'switch',
   'sprint',
   'sole',
+  'run',
 ]
 
 /** Keys that cannot be bound to game actions (menus and browser keys). */

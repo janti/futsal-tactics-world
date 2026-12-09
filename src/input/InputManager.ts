@@ -12,6 +12,8 @@ import {
 } from './InputMapping'
 
 const ACTIONS = Object.keys(DEFAULT_KEYBOARD) as InputAction[]
+/** A run press this close before a pass (ticks, 0.1 s) is taken as pressed together with it. */
+const RUN_WITH_PASS_TICKS = 6
 
 /**
  * Shot power for a press of `seconds`: a tap (up to SHOT.tapTime) is the placed shot; any longer press
@@ -50,6 +52,12 @@ export class InputManager {
   private passCharge = false
   private passTicks = 0
   private passThrough = false
+  /**
+   * The run button: alone it calls a teammate's run (`CallRun`), a short moment after the press so that
+   * pressing it together with pass makes the pass a give-and-go instead (`Pass.run`: the passer runs).
+   */
+  private runPending = 0
+  private runWithPass = false
   private lastMove: Vec2 = { x: 0, y: 0 }
   /** UI-level actions (pause, camera, help) pressed since the last poll. */
   private uiPresses: InputAction[] = []
@@ -122,6 +130,8 @@ export class InputManager {
     this.shootTicks = 0
     this.throwTicks = 0
     this.passTicks = 0
+    this.runPending = 0
+    this.runWithPass = false
     this.held.clear()
     this.prevHeld.clear()
     this.tapped.clear()
@@ -159,6 +169,7 @@ export class InputManager {
       if (this.pressed('through')) commands.push({ type: 'Pass', dir, through: false, chip: true, power: 0 })
     }
     if (this.pressed('switch')) commands.push({ type: 'SwitchPlayer', dir })
+    this.sampleRun(commands)
 
     // Shooting: hold to charge, release to shoot; full charge fires automatically.
     if (this.held.has('shoot')) {
@@ -211,6 +222,25 @@ export class InputManager {
       commands.push({ type: 'Pass', dir, through: false, power: 0, chip: this.tapped.has('through') })
     }
     this.passTicks = 0
+  }
+
+  /** See `runPending`: a lone run press calls a run; with a pass (pressed together or held) the passer runs. */
+  private sampleRun(commands: Command[]): void {
+    const passing = this.held.has('pass') || this.held.has('through')
+    const runNow = this.held.has('run') || this.tapped.has('run')
+    const pass = commands.find((c): c is Extract<Command, { type: 'Pass' }> => c.type === 'Pass')
+    if (this.pressed('run') && !passing && !pass) this.runPending = RUN_WITH_PASS_TICKS
+    if (runNow && (passing || pass)) this.runWithPass = true
+    if (passing && this.runPending > 0) {
+      this.runWithPass = true
+      this.runPending = 0
+    }
+    if (pass) {
+      if (this.runWithPass || this.runPending > 0 || runNow) pass.run = true
+      this.runWithPass = false
+      this.runPending = 0
+    } else if (this.runPending > 0 && --this.runPending === 0) commands.push({ type: 'CallRun' })
+    if (!passing && !runNow && this.runPending === 0 && !pass) this.runWithPass = false
   }
 
   /** Keeper throw: hold pass/shoot/through to charge, aim with the direction keys, release to throw. */

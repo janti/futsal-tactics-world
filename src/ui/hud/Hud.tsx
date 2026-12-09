@@ -93,7 +93,7 @@ export function Hud() {
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => requestTimeOut()}
         >
-          <span className="qs-key">T · RB</span>{' '}
+          <span className="qs-key">T · R3</span>{' '}
           {t(hud.timeOut.requested ? 'hud.timeOutRequested' : 'hud.timeOut')}
         </button>
       )}
@@ -110,7 +110,7 @@ export function Hud() {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => requestTimeOut()}
             >
-              <span className="qs-key">T · RB</span> {t('hud.timeOutEnd')}
+              <span className="qs-key">T · R3</span> {t('hud.timeOutEnd')}
             </button>
           )}
         </div>
@@ -279,8 +279,9 @@ export function ControlsPanel() {
     [k('switch'), 'controls.switch'],
     [k('sprint'), 'controls.sprint'],
     [k('sole'), 'controls.sole'],
+    [`${k('run')} (RB)`, 'controls.run'],
     ['N / M (View / LB)', 'controls.quickSubs'],
-    ['T (RB)', 'controls.timeOut'],
+    ['T (R3)', 'controls.timeOut'],
     ['F5 / 5', 'controls.camera'],
     ['Esc / P', 'controls.pause'],
     ['6', 'controls.cameraLab'],

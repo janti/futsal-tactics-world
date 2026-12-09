@@ -18,10 +18,13 @@ export type Command =
    * Pass along the floor (`power` 0..1 from how long the button was held), or with `chip` a lofted
    * ball whose height and length come from `power`.
    */
-  | { type: 'Pass'; dir: Vec2; through: boolean; power?: number; chip?: boolean }
+  /** `run`: the run button was held with it — the passer goes forward after the pass (give-and-go). */
+  | { type: 'Pass'; dir: Vec2; through: boolean; power?: number; chip?: boolean; run?: boolean }
   | { type: 'Shoot'; dir: Vec2; power: number }
   | { type: 'Tackle' }
   | { type: 'SwitchPlayer'; dir: Vec2 }
+  /** The human on the ball calls the best-placed teammate into a run in behind (see calledRun.ts). */
+  | { type: 'CallRun' }
   | { type: 'SetControlOptions'; options: Partial<ControlOptions> }
   /** Change a team's tactics during the match (formation, pressing). */
   | { type: 'SetTactics'; team: TeamId; tactics: Partial<TeamTactics> }

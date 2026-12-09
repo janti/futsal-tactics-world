@@ -177,7 +177,7 @@ export interface PlayerState {
 }
 
 export type BufferedAction =
-  | { kind: 'pass'; through: boolean; dir: Vec2; ttl: number; power?: number; chip?: boolean }
+  | { kind: 'pass'; through: boolean; dir: Vec2; ttl: number; power?: number; chip?: boolean; run?: boolean }
   | { kind: 'shot'; power: number; dir: Vec2; ttl: number }
 
 export type BallMode = 'free' | 'controlled' | 'dead'
@@ -498,6 +498,11 @@ export interface MatchState {
    * in a match.
    */
   drill: boolean
+  /**
+   * The human's "make a run" call (`CallRun`): this teammate runs in behind until `until` (match
+   * seconds) while the team keeps the ball; the AI does not take him off it. Null: none.
+   */
+  calledRun: { id: number; until: number } | null
   /** Rotation library bookkeeping per team: selection, reservations, observed defending, credits. */
   rotationTeam: [RotationTeamState, RotationTeamState]
   /** AI bookkeeping: possession seen on the previous AI update. */
