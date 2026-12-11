@@ -274,7 +274,8 @@ Later (split into tasks like these when the milestone starts):
       tackle, net, whistle, crowd murmur rising near a goal, cheer, "ooh"; no crowd in the Lab). Played
       from the match events in `GameSession`; master volume in the settings (`ftw.volume`). To check
       by ear in play: loudness balance and the whistle. The crowd (user: sounded odd) is now rendered
-      from many voices in `crowdVoices.ts` with a hall reverb; check it by ear.
+      from many voices in `crowdVoices.ts` with a hall reverb; check it by ear. The goal net (user: odd)
+      is now a thump, a swish and a hook rattle (`goalNet` in `matchSounds.ts`).
 - [ ] M8 rest: replays, match analysis, crowd and arenas, coach / spectator / training modes
 - [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances
 - [ ] M10 performance, compatibility, accessibility, localisation review, offline, deployment

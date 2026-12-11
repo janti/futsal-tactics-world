@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Goal net sound
+
+- The ball in the net now sounds like one: a soft thump into the mesh, the nylon's swish and a short rattle of the hooks, instead of a noise puff.
+- The goal cheer no longer starts with a bang: the crowd joins in over about a second and the applause builds up; the "ooh" rises more softly.
+
 ### Crowd that sounds like people
 
 - The crowd's murmur, goal cheer and "ooh" are now made of dozens of synthesised voices (pitch, vowels, syllables) with applause and the hall's reverberation, instead of filtered noise.

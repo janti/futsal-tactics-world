@@ -154,6 +154,46 @@ function tone(
   return osc
 }
 
+/**
+ * The ball in the net: the soft thump of the ball into the mesh, the nylon's swish as it stretches and
+ * a short rattle of the net's hooks on the frame.
+ */
+function goalNet(ac: AudioContext, dest: AudioNode, at: number, g: number): void {
+  tone(ac, dest, at, { type: 'sine', from: 115, to: 58, peak: 0.4 * g, attack: 0.004, end: 0.2 })
+  noiseBurst(ac, dest, at, { type: 'lowpass', freq: 380, peak: 0.25 * g, attack: 0.003, end: 0.09 })
+  // The swish: bright noise falling in pitch as the mesh gives.
+  const src = ac.createBufferSource()
+  src.buffer = noise(ac)
+  const f = ac.createBiquadFilter()
+  f.type = 'bandpass'
+  f.Q.setValueAtTime(0.9, at)
+  f.frequency.setValueAtTime(4200, at)
+  f.frequency.exponentialRampToValueAtTime(1600, at + 0.28)
+  src
+    .connect(f)
+    .connect(envelope(ac, at, 0.22 * g, 0.012, 0.32))
+    .connect(dest)
+  src.start(at, 0.7)
+  src.stop(at + 0.34)
+  // The rattle: a few small metallic ticks, fading.
+  for (const [dt, freq, k] of [
+    [0.03, 2350, 1],
+    [0.075, 2780, 0.8],
+    [0.12, 2120, 0.65],
+    [0.19, 2560, 0.45],
+    [0.27, 2300, 0.3],
+  ] as const) {
+    tone(ac, dest, at + dt, { type: 'triangle', from: freq, peak: 0.05 * k * g, attack: 0.001, end: 0.04 })
+    noiseBurst(ac, dest, at + dt, {
+      type: 'highpass',
+      freq: 3500,
+      peak: 0.06 * k * g,
+      attack: 0.001,
+      end: 0.015,
+    })
+  }
+}
+
 /** The referee's pea whistle: a shrill tone trilled by the pea. */
 function whistle(ac: AudioContext, dest: AudioNode, at: number, gain: number, length: number): void {
   const osc = ac.createOscillator()
@@ -246,15 +286,7 @@ export function playSound(c: Cue): void {
       noiseBurst(ac, dest, at, { type: 'lowpass', freq: 600, peak: 0.35 * g, attack: 0.004, end: 0.12 })
       break
     case 'net':
-      // The ball in the net: a soft rustle.
-      noiseBurst(ac, dest, at, {
-        type: 'bandpass',
-        freq: 900,
-        q: 0.6,
-        peak: 0.2 * g,
-        attack: 0.03,
-        end: 0.45,
-      })
+      goalNet(ac, dest, at + 0.05, g)
       break
     case 'whistle':
       whistle(ac, dest, at, g, 0.32)
@@ -264,7 +296,7 @@ export function playSound(c: Cue): void {
       break
     case 'cheer':
       // The hall erupts: shouting voices and applause (rendered once, see crowdVoices.ts).
-      playCrowdBuffer(ac, dest, at, 'cheer', 0.55 * g)
+      playCrowdBuffer(ac, dest, at, 'cheer', 0.42 * g)
       break
     case 'ooh':
       playCrowdBuffer(ac, dest, at, 'ooh', 0.45 * g)

@@ -201,8 +201,11 @@ export function renderMurmur(sampleRate: number): [Float32Array, Float32Array] {
 
 /** A goal: the crowd shouts on an open vowel, rising then dying away, with applause under it. */
 export function renderCheer(sampleRate: number): [Float32Array, Float32Array] {
-  const seconds = 4.2
-  const env = (t: number) => (t < 0.25 ? t / 0.25 : Math.max(0, 1 - (t - 0.25) / (seconds - 0.25)) ** 1.3)
+  const seconds = 5
+  // The hall wakes up over about a second (a sudden onset sounds like a bang), roars, then dies away.
+  const smooth = (u: number) => u * u * (3 - 2 * u)
+  const env = (t: number) =>
+    t < 1 ? smooth(t) : t < 1.8 ? 1 : Math.max(0, 1 - (t - 1.8) / (seconds - 1.8)) ** 1.3
   const [l, r] = renderVoices({
     seconds,
     sampleRate,
@@ -211,16 +214,19 @@ export function renderCheer(sampleRate: number): [Float32Array, Float32Array] {
     seed: 23,
     breath: 0.35,
     shape: {
-      pitch: (f0, t) => f0 * (1 + 0.12 * Math.min(1, t / 0.4)) * (1 - 0.08 * Math.max(0, t - 1.5)),
+      pitch: (f0, t) => f0 * (1 + 0.1 * smooth(Math.min(1, t / 1.2))) * (1 - 0.08 * Math.max(0, t - 2)),
       vowel: (_t, s) => VOWELS[s.vowel % 2]!,
       level: (t, rnd, s) => {
-        // Each voice comes in a little late (its first draw) and keeps shouting with small dips.
-        if (t < s.nextChange * 0.4) return 0
-        return env(t) * (0.75 + 0.25 * Math.sin(t * 7 + s.vowel * 3 + rnd() * 0.2))
+        // Each voice joins at its own moment in the first 0.9 s (its first draw), fading in, and keeps
+        // shouting with small dips.
+        const entry = 0.1 + s.nextChange * 1.6
+        if (t < entry) return 0
+        const join = smooth(Math.min(1, (t - entry) / 0.35))
+        return join * env(t) * (0.75 + 0.25 * Math.sin(t * 7 + s.vowel * 3 + rnd() * 0.2))
       },
     },
   })
-  addApplause(l, r, sampleRate, 0.25, seconds, 0.55, 29)
+  addApplause(l, r, sampleRate, 0.5, seconds, 0.4, 29)
   normalise(l, r)
   return [l, r]
 }
@@ -242,10 +248,10 @@ export function renderOoh(sampleRate: number): [Float32Array, Float32Array] {
         return [330 + 150 * k, 750 + 100 * k]
       },
       level: (t, _r, s) => {
-        const start = s.nextChange * 0.25
+        const start = s.nextChange * 0.4
         if (t < start) return 0
         const u = t - start
-        return u < 0.18 ? u / 0.18 : Math.max(0, 1 - (u - 0.18) / 1.2)
+        return u < 0.3 ? (u / 0.3) ** 2 : Math.max(0, 1 - (u - 0.3) / 1.1)
       },
     },
   })
@@ -267,7 +273,8 @@ function addApplause(
   for (let c = 0; c < claps; c++) {
     const t = from + rnd() * (to - from)
     const fade = Math.max(0, 1 - (t - from) / (to - from))
-    const g = gain * fade * (0.4 + 0.6 * rnd())
+    // (The applause builds up over half a second too.)
+    const g = gain * Math.min(1, (t - from) / 0.6) * fade * (0.4 + 0.6 * rnd())
     const pan = rnd()
     const start = Math.round(t * sampleRate)
     let prev = 0
