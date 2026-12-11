@@ -1,5 +1,6 @@
 import type { MatchEvent } from '../simulation/Events'
 import { audioContext, output } from './audioContext'
+import { renderCheer, renderMurmur, renderOoh } from './crowdVoices'
 
 /**
  * The match sounds (M8a), synthesised with Web Audio: no sound files, nothing to license. Ball kicks
@@ -262,42 +263,11 @@ export function playSound(c: Cue): void {
       whistle(ac, dest, at + 0.25, g, 0.85)
       break
     case 'cheer':
-      // The hall erupts: a broad noise swelling up and dying away over a few seconds.
-      noiseBurst(ac, dest, at, {
-        type: 'bandpass',
-        freq: 1100,
-        q: 0.5,
-        peak: 0.32 * g,
-        attack: 0.35,
-        end: 3.6,
-        offset: 0.3,
-      })
-      noiseBurst(ac, dest, at, {
-        type: 'lowpass',
-        freq: 500,
-        peak: 0.25 * g,
-        attack: 0.4,
-        end: 3.2,
-        offset: 0.9,
-      })
+      // The hall erupts: shouting voices and applause (rendered once, see crowdVoices.ts).
+      playCrowdBuffer(ac, dest, at, 'cheer', 0.55 * g)
       break
     case 'ooh':
-      // A crowd's "ooh": a vowel-like band that falls.
-      {
-        const src = ac.createBufferSource()
-        src.buffer = noise(ac)
-        const f = ac.createBiquadFilter()
-        f.type = 'bandpass'
-        f.Q.setValueAtTime(4, at)
-        f.frequency.setValueAtTime(520, at)
-        f.frequency.exponentialRampToValueAtTime(330, at + 1.1)
-        src
-          .connect(f)
-          .connect(envelope(ac, at, 0.5 * g, 0.18, 1.2))
-          .connect(dest)
-        src.start(at, 0.5)
-        src.stop(at + 1.25)
-      }
+      playCrowdBuffer(ac, dest, at, 'ooh', 0.45 * g)
       break
   }
 }
@@ -305,6 +275,70 @@ export function playSound(c: Cue): void {
 /** The sounds of a tick's events. */
 export function playEventSounds(events: readonly MatchEvent[], crowd: boolean): void {
   for (const e of events) for (const c of cuesFor(e, crowd)) playSound(c)
+}
+
+type CrowdClip = 'murmur' | 'cheer' | 'ooh'
+/** The crowd's clips rendered at this rate (voices have little above 4 kHz; the browser resamples). */
+const CROWD_RATE = 24000
+let crowdClips: Record<CrowdClip, AudioBuffer> | null = null
+let hall: { input: GainNode } | null = null
+
+/** The crowd's clips, rendered on first use (about 0.2 s, at the start of a match). */
+function clips(ac: AudioContext): Record<CrowdClip, AudioBuffer> {
+  if (crowdClips) return crowdClips
+  const buffer = ([l, r]: [Float32Array, Float32Array]) => {
+    const b = ac.createBuffer(2, l.length, CROWD_RATE)
+    b.copyToChannel(l as Float32Array<ArrayBuffer>, 0)
+    b.copyToChannel(r as Float32Array<ArrayBuffer>, 1)
+    return b
+  }
+  crowdClips = {
+    murmur: buffer(renderMurmur(CROWD_RATE)),
+    cheer: buffer(renderCheer(CROWD_RATE)),
+    ooh: buffer(renderOoh(CROWD_RATE)),
+  }
+  return crowdClips
+}
+
+/**
+ * Where the crowd's sounds go: muffled by distance and with the sports hall's reverberation (a
+ * synthetic, decaying impulse response), mixed with the direct sound.
+ */
+function hallInput(ac: AudioContext, dest: AudioNode): GainNode {
+  if (hall) return hall.input
+  const input = ac.createGain()
+  const tone = ac.createBiquadFilter()
+  tone.type = 'lowpass'
+  tone.frequency.value = 2600
+  tone.Q.value = 0.5
+  input.connect(tone)
+  const dry = ac.createGain()
+  dry.gain.value = 0.75
+  tone.connect(dry).connect(dest)
+  const verb = ac.createConvolver()
+  const len = Math.round(ac.sampleRate * 1.6)
+  const ir = ac.createBuffer(2, len, ac.sampleRate)
+  const n = noise(ac).getChannelData(0)
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c)
+    for (let i = 0; i < len; i++)
+      d[i] = n[(i * 7 + c * 9973) % n.length]! * Math.exp((-i / ac.sampleRate) * 4)
+  }
+  verb.buffer = ir
+  const wet = ac.createGain()
+  wet.gain.value = 0.35
+  tone.connect(verb).connect(wet).connect(dest)
+  hall = { input }
+  return input
+}
+
+function playCrowdBuffer(ac: AudioContext, dest: AudioNode, at: number, clip: CrowdClip, gain: number): void {
+  const src = ac.createBufferSource()
+  src.buffer = clips(ac)[clip]
+  const g = ac.createGain()
+  g.gain.value = gain
+  src.connect(g).connect(hallInput(ac, dest))
+  src.start(at)
 }
 
 let murmur: { src: AudioBufferSourceNode; gain: GainNode; level: number } | null = null
@@ -320,27 +354,19 @@ export function setCrowd(level: number): void {
   if (!murmur) {
     if (level <= 0) return
     const src = ac.createBufferSource()
-    src.buffer = noise(ac)
+    src.buffer = clips(ac).murmur
     src.loop = true
-    const low = ac.createBiquadFilter()
-    low.type = 'lowpass'
-    low.frequency.value = 900
-    const band = ac.createBiquadFilter()
-    band.type = 'peaking'
-    band.frequency.value = 400
-    band.gain.value = 6
     const gain = ac.createGain()
     gain.gain.value = 0
-    src.connect(low).connect(band).connect(gain).connect(dest)
+    src.connect(gain).connect(hallInput(ac, dest))
     src.start()
     murmur = { src, gain, level: -1 }
   }
   const l = clamp01(level)
   if (Math.abs(l - murmur.level) < 0.02) return
   murmur.level = l
-  murmur.gain.gain.setTargetAtTime(0.06 * l, ac.currentTime, 0.4)
+  murmur.gain.gain.setTargetAtTime(0.16 * l, ac.currentTime, 0.4)
 }
-
 export function stopCrowd(): void {
   if (!murmur) return
   try {

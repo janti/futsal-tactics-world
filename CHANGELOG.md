@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Crowd that sounds like people
+
+- The crowd's murmur, goal cheer and "ooh" are now made of dozens of synthesised voices (pitch, vowels, syllables) with applause and the hall's reverberation, instead of filtered noise.
+
 ### Match sounds
 
 - Kicks, touches, bounces, the post, saves, tackles, the net, the referee's whistle and a crowd that murmurs louder as the ball nears a goal, cheers a goal and gasps at a near miss; synthesised in the browser, no sound files. A sound volume setting (Off-100 %).

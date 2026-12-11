@@ -1,0 +1,294 @@
+/**
+ * The crowd rendered as many voices (M8a): each voice is a pulse train at its own pitch through two
+ * vowel formants, so the sum sounds like people instead of filtered noise. Pure: rendered once into
+ * stereo sample arrays (at a low sample rate: voices have little above 4 kHz) and played from buffers.
+ */
+
+/** A small seeded generator: the same crowd every time (no Math.random needed). */
+function rng(seed: number): () => number {
+  let s = seed >>> 0 || 1
+  return () => {
+    s ^= s << 13
+    s ^= s >>> 17
+    s ^= s << 5
+    return (s >>> 0) / 0x100000000
+  }
+}
+
+/** Vowel formants F1, F2 (Hz): a, e, i, o, u and the neutral schwa. */
+const VOWELS: readonly (readonly [number, number])[] = [
+  [800, 1200],
+  [500, 1800],
+  [320, 2300],
+  [480, 850],
+  [330, 750],
+  [550, 1500],
+]
+
+/** A two-pole resonator (one formant). */
+class Resonator {
+  private y1 = 0
+  private y2 = 0
+  private a1 = 0
+  private a2 = 0
+  private g = 0
+  set(freq: number, bw: number, sr: number): void {
+    const r = Math.exp((-Math.PI * bw) / sr)
+    const w = (2 * Math.PI * freq) / sr
+    this.a1 = 2 * r * Math.cos(w)
+    this.a2 = -r * r
+    // (Gain 1 at the formant itself, not at 0 Hz.)
+    this.g = (1 - r) * Math.sqrt(1 - 2 * r * Math.cos(2 * w) + r * r)
+  }
+  step(x: number): number {
+    const y = this.a1 * this.y1 + this.a2 * this.y2 + this.g * x
+    this.y2 = this.y1
+    this.y1 = y
+    return y
+  }
+}
+
+export interface VoiceShape {
+  /** Pitch at time t (s) for a voice of base pitch f0. */
+  pitch: (f0: number, t: number) => number
+  /** The voice's loudness at time t (s), 0..1, given its own random draw r (0..1). */
+  level: (t: number, r: () => number, voice: VoiceState) => number
+  /** Formants at time t: a vowel index or interpolated F1, F2. */
+  vowel: (t: number, voice: VoiceState) => readonly [number, number]
+}
+
+/** Per-voice state the shapes may use (talking in syllables and phrases). */
+export interface VoiceState {
+  nextChange: number
+  syllableStart: number
+  syllableLength: number
+  talking: boolean
+  vowel: number
+}
+
+interface Options {
+  seconds: number
+  sampleRate: number
+  voices: number
+  pitch: [number, number]
+  seed: number
+  shape: VoiceShape
+  /** Breathiness 0..1 (noise mixed into the source). */
+  breath?: number
+}
+
+/** Renders the voices into two channels, peak-normalised to 0.9. */
+export function renderVoices(o: Options): [Float32Array, Float32Array] {
+  const n = Math.round(o.seconds * o.sampleRate)
+  const left = new Float32Array(n)
+  const right = new Float32Array(n)
+  const r = rng(o.seed)
+  const breath = o.breath ?? 0.15
+  const CONTROL = 32 // samples between formant / level updates
+  for (let v = 0; v < o.voices; v++) {
+    const f0 = o.pitch[0] + r() * (o.pitch[1] - o.pitch[0])
+    const pan = r()
+    const gl = Math.cos((pan * Math.PI) / 2)
+    const gr = Math.sin((pan * Math.PI) / 2)
+    const f1 = new Resonator()
+    const f2 = new Resonator()
+    const state: VoiceState = {
+      nextChange: r() * 0.5,
+      syllableStart: 0,
+      syllableLength: 0.2,
+      talking: r() < 0.6,
+      vowel: Math.floor(r() * VOWELS.length),
+    }
+    const vibRate = 4 + r() * 3
+    const vibDepth = 0.01 + r() * 0.02
+    const loud = 0.6 + r() * 0.4
+    // (Noise per sample against one pulse per period: scaled so breath stays under the voice.)
+    const noiseAmp = breath * Math.sqrt(f0 / o.sampleRate)
+    let phase = r()
+    let pulse = 0
+    let hp = 0
+    let hpIn = 0
+    let lvl = 0
+    let lvlTarget = 0
+    let pitchNow = f0
+    for (let i = 0; i < n; i++) {
+      const t = i / o.sampleRate
+      if (i % CONTROL === 0) {
+        const [a, b] = o.shape.vowel(t, state)
+        f1.set(a * (0.92 + 0.16 * pan), 90, o.sampleRate)
+        f2.set(b * (0.92 + 0.16 * pan), 130, o.sampleRate)
+        lvlTarget = o.shape.level(t, r, state) * loud
+        pitchNow = o.shape.pitch(f0, t) * (1 + vibDepth * Math.sin(2 * Math.PI * vibRate * t + v))
+      }
+      // (Smoothed, so syllables start and end without clicks.)
+      lvl += (lvlTarget - lvl) * 0.004
+      phase += pitchNow / o.sampleRate
+      // The glottal pulse's slope (a pulse then its undershoot): no DC, little rumble.
+      let src = -pulse
+      pulse = 0
+      if (phase >= 1) {
+        phase -= 1
+        src += 1
+        pulse = 1
+      }
+      src += (r() * 2 - 1) * noiseAmp
+      const raw = (f1.step(src) + f2.step(src) * 0.7) * lvl
+      // (A gentle high-pass around 120 Hz takes the boom out.)
+      hp = 0.97 * (hp + raw - hpIn)
+      hpIn = raw
+      const y = hp
+      left[i]! += y * gl
+      right[i]! += y * gr
+    }
+  }
+  let peak = 0
+  for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(left[i]!), Math.abs(right[i]!))
+  const k = peak > 0 ? 0.9 / peak : 0
+  for (let i = 0; i < n; i++) {
+    left[i]! *= k
+    right[i]! *= k
+  }
+  return [left, right]
+}
+
+/** Makes a buffer loop without a seam: the tail is faded into the head and cut off. */
+export function loopable(ch: Float32Array, sampleRate: number, fade = 0.4): Float32Array {
+  const f = Math.round(fade * sampleRate)
+  const out = ch.slice(0, ch.length - f)
+  for (let i = 0; i < f; i++) {
+    const w = i / f
+    out[i] = ch[i]! * w + ch[ch.length - f + i]! * (1 - w)
+  }
+  return out
+}
+
+/** Talking: syllables in phrases, each syllable a vowel. */
+const talk: VoiceShape = {
+  pitch: (f0, t) => f0 * (1 + 0.06 * Math.sin(t * 1.3 + f0)),
+  vowel: (_t, s) => VOWELS[s.vowel]!,
+  level: (t, r, s) => {
+    if (t >= s.nextChange) {
+      if (s.talking && r() < 0.15) {
+        s.talking = false
+        s.nextChange = t + 0.3 + r() * 1.2
+      } else {
+        s.talking = true
+        s.syllableStart = t
+        s.syllableLength = 0.1 + r() * 0.2
+        s.nextChange = t + s.syllableLength + r() * 0.05
+        s.vowel = Math.floor(r() * VOWELS.length)
+      }
+    }
+    if (!s.talking) return 0
+    const p = (t - s.syllableStart) / s.syllableLength
+    return p < 0 || p > 1 ? 0 : Math.sin(Math.PI * p) * (0.5 + 0.5 * r())
+  },
+}
+
+/** The hall's murmur: a loop of many people talking. */
+export function renderMurmur(sampleRate: number): [Float32Array, Float32Array] {
+  const [l, r] = renderVoices({
+    seconds: 8.4,
+    sampleRate,
+    voices: 34,
+    pitch: [95, 240],
+    seed: 11,
+    shape: talk,
+    breath: 0.25,
+  })
+  return [loopable(l, sampleRate), loopable(r, sampleRate)]
+}
+
+/** A goal: the crowd shouts on an open vowel, rising then dying away, with applause under it. */
+export function renderCheer(sampleRate: number): [Float32Array, Float32Array] {
+  const seconds = 4.2
+  const env = (t: number) => (t < 0.25 ? t / 0.25 : Math.max(0, 1 - (t - 0.25) / (seconds - 0.25)) ** 1.3)
+  const [l, r] = renderVoices({
+    seconds,
+    sampleRate,
+    voices: 48,
+    pitch: [190, 430],
+    seed: 23,
+    breath: 0.35,
+    shape: {
+      pitch: (f0, t) => f0 * (1 + 0.12 * Math.min(1, t / 0.4)) * (1 - 0.08 * Math.max(0, t - 1.5)),
+      vowel: (_t, s) => VOWELS[s.vowel % 2]!,
+      level: (t, rnd, s) => {
+        // Each voice comes in a little late (its first draw) and keeps shouting with small dips.
+        if (t < s.nextChange * 0.4) return 0
+        return env(t) * (0.75 + 0.25 * Math.sin(t * 7 + s.vowel * 3 + rnd() * 0.2))
+      },
+    },
+  })
+  addApplause(l, r, sampleRate, 0.25, seconds, 0.55, 29)
+  normalise(l, r)
+  return [l, r]
+}
+
+/** A near miss: a falling "ooh" from the whole hall. */
+export function renderOoh(sampleRate: number): [Float32Array, Float32Array] {
+  const seconds = 1.6
+  return renderVoices({
+    seconds,
+    sampleRate,
+    voices: 40,
+    pitch: [150, 330],
+    seed: 37,
+    breath: 0.3,
+    shape: {
+      pitch: (f0, t) => f0 * (t < 0.3 ? 1 + 0.15 * (t / 0.3) : 1.15 - 0.3 * Math.min(1, (t - 0.3) / 1.2)),
+      vowel: (t) => {
+        const k = Math.min(1, t / 1.2)
+        return [330 + 150 * k, 750 + 100 * k]
+      },
+      level: (t, _r, s) => {
+        const start = s.nextChange * 0.25
+        if (t < start) return 0
+        const u = t - start
+        return u < 0.18 ? u / 0.18 : Math.max(0, 1 - (u - 0.18) / 1.2)
+      },
+    },
+  })
+}
+
+/** Many hands clapping: short bright noise clicks at random moments, fading out. */
+function addApplause(
+  l: Float32Array,
+  r: Float32Array,
+  sampleRate: number,
+  from: number,
+  to: number,
+  gain: number,
+  seed: number,
+): void {
+  const rnd = rng(seed)
+  const claps = Math.round((to - from) * 260)
+  const len = Math.round(0.012 * sampleRate)
+  for (let c = 0; c < claps; c++) {
+    const t = from + rnd() * (to - from)
+    const fade = Math.max(0, 1 - (t - from) / (to - from))
+    const g = gain * fade * (0.4 + 0.6 * rnd())
+    const pan = rnd()
+    const start = Math.round(t * sampleRate)
+    let prev = 0
+    for (let i = 0; i < len && start + i < l.length; i++) {
+      // (A crude high-pass: a clap is bright.)
+      const x = rnd() * 2 - 1
+      const y = (x - prev) * 0.5
+      prev = x
+      const v = y * g * Math.exp(-i / (len * 0.3))
+      l[start + i]! += v * (1 - pan)
+      r[start + i]! += v * pan
+    }
+  }
+}
+
+function normalise(l: Float32Array, r: Float32Array): void {
+  let peak = 0
+  for (let i = 0; i < l.length; i++) peak = Math.max(peak, Math.abs(l[i]!), Math.abs(r[i]!))
+  const k = peak > 0 ? 0.9 / peak : 0
+  for (let i = 0; i < l.length; i++) {
+    l[i]! *= k
+    r[i]! *= k
+  }
+}
