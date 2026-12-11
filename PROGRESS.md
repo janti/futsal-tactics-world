@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: 7.10e2 own set pieces in the editor. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: 7.10e3 edit rotations and set pieces in the Tactical Lab (design it with the user first). Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -238,8 +238,14 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       before anybody went red, so the reds came in the next shift (4-12 min); more goals since 7.10j, more
       such runs. The test now measures the drain in open play (minutes from full to red): 4.4-5.0 in every
       run, seeds 5-14 at both half lengths, limits 3.8-6 unchanged
-- [ ] 7.10e2 Own set pieces: a corner / kick-in / free kick drawn in the editor (start spots of the four,
+- [x] 7.10e2 Own set pieces: a corner / kick-in / free kick drawn in the editor (start spots of the four,
       the receiver and the ball's target), chosen like a routine (`SET_PIECE_ROUTINES`, `src/ai/restarts.ts`)
+      Redefined by the user (2026-12-11): rotations and set pieces are chosen, not edited, in the match
+      menus; editing them moves to the Tactical Lab (7.10e3). Done (2026-12-11), picked variations: in the tactics menu (`TacticsSelect.tsx`) the player picks up to
+      3 rotations of the formation (`FORMATION_PATTERNS`, stored per formation in `rotation.patterns`) and
+      up to 3 routines per set piece (`setPieces` now lists; an old single routine or `auto` loads as a list).
+      None picked: all, varied. A variation is a rotation pattern only; combinations stay under the family
+      priorities, and a family set `off` still wins. Tests: `tests/tactical/pickedVariations.test.ts`
 - [ ] 7.10e3 Edit rotations: a move's spots and order (`rotationLibrary.ts`, planners); design it with
       the user first (big)
 

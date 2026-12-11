@@ -528,6 +528,14 @@ button.primary:focus-visible {
   flex-direction: column;
   gap: 6px;
 }
+.setup-row.inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.setup-row.inline > .setup-label {
+  min-width: 90px;
+}
 .segmented {
   display: flex;
   gap: 4px;

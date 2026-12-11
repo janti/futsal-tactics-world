@@ -8,12 +8,11 @@ import {
   PRESS_TUNING_LIMIT,
   FORMATIONS,
   PRESSING_HEIGHTS,
-  SET_PIECE_ROUTINES,
+  sanitizeSetPieces,
   type FlyingKeeperMode,
   type Formation,
   type PressingHeight,
   type SetPieceChoice,
-  type SetPieceKind,
   type CustomShape,
   type PressTriggerId,
   type PressTuning,
@@ -512,14 +511,6 @@ export function sanitizeInstructions(v: unknown): PositionInstructions {
   return out
 }
 
-/** Saved set-piece choices: each a known routine of its kind or `auto`. */
-function sanitizeSetPieces(v: unknown): SetPieceChoice {
-  const o = (v ?? {}) as Partial<Record<SetPieceKind, string>>
-  const pick = <K extends SetPieceKind>(k: K): SetPieceChoice[K] =>
-    (SET_PIECE_ROUTINES[k] as readonly string[]).includes(o[k] ?? '') ? (o[k] as SetPieceChoice[K]) : 'auto'
-  return { corner: pick('corner'), kickIn: pick('kickIn'), freeKick: pick('freeKick') }
-}
-
 function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
   try {
     const raw = localStorage.getItem(QUICK_KEY)
@@ -790,7 +781,7 @@ export const useUi = create<UiState>((set, get) => ({
         name: name.trim().slice(0, TACTIC_NAME_MAX),
         formation: q.formation,
         pressing: q.pressing,
-        setPieces: { ...q.setPieces },
+        setPieces: sanitizeSetPieces(q.setPieces),
         flyingKeeper: q.flyingKeeper,
         rotation: sanitizeRotationSettings(q.rotation),
         instructions: { ...q.instructions },
@@ -806,7 +797,7 @@ export const useUi = create<UiState>((set, get) => ({
     const { name: _name, ...tactics } = slot
     get().setQuickMatch({
       ...tactics,
-      setPieces: { ...tactics.setPieces },
+      setPieces: sanitizeSetPieces(tactics.setPieces),
       instructions: { ...tactics.instructions },
     })
   },

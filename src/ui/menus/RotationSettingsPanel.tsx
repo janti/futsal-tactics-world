@@ -44,8 +44,9 @@ export function RotationSettingsPanel(props: {
   }
   const pickPreset = (id: string) => {
     if (!id) return props.onChange({ ...v, preset: null })
+    // (A preset keeps the rotations picked for matches.)
     const p = presetSettings(id as PresetId)
-    props.onChange(p)
+    props.onChange(v.patterns ? { ...p, patterns: v.patterns } : p)
     props.onFormation?.(PRESETS[id as PresetId].formation)
   }
   const keys = advanced ? STYLE_KEYS : BASIC

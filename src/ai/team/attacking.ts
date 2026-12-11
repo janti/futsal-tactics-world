@@ -7,7 +7,7 @@ import { addScaled, closestOnSegment, dist, len, normalize, sub, type Vec2 } fro
 import { laneOpenness, predictPassTarget, pressureOn } from '../../physics/PassingPhysics'
 import type { MatchState, PlayerState, TeamId } from '../../simulation/MatchState'
 import { COURT } from '../../simulation/SimulationConfig'
-import { SET_PIECE_ROUTINES, type SetPieceKind, type SetPieceRoutineId } from '../../simulation/Tactics'
+import { routinesFor, type SetPieceKind, type SetPieceRoutineId } from '../../simulation/Tactics'
 import { deepestOutfield } from '../common'
 import { passInterceptable } from '../passing'
 import { controlAt } from '../spatial/PitchControl'
@@ -40,7 +40,7 @@ export function setPieceKind(state: MatchState, team: TeamId): SetPieceKind | nu
 
 /**
  * Attacking corner, kick-in (in the attacking half) or free kick near goal: the routine chosen in the
- * team's tactics (`setPieces`; `auto`: varied) with movement so the taker has options. Roles are fixed
+ * team's tactics (`setPieces`: the picked ones, varied; none picked: all) with movement so the taker has options. Roles are fixed
  * once per restart; spots move with the time since the taker got ready. See `SetPieceChoice`.
  */
 export function setPieceRoutine(
@@ -59,10 +59,8 @@ export function setPieceRoutine(
   const at = (a: number, b: number) => inCourt({ x: r.spot.x - side * a, y: r.spot.y - dir * b })
   const g = (x: number, d: number) => inCourt({ x: side * x, y: goalY - dir * d })
   if (!r.routine) {
-    const choice = state.teams[team].tactics.setPieces?.[kind] ?? 'auto'
-    const list = SET_PIECE_ROUTINES[kind]
-    r.routine =
-      choice !== 'auto' ? choice : list[(state.tick + Math.round(Math.abs(r.spot.x) * 7)) % list.length]!
+    const list = routinesFor(state.teams[team].tactics.setPieces, kind)
+    r.routine = list[(state.tick + Math.round(Math.abs(r.spot.x) * 7)) % list.length]!
   }
   // (At a kick-in the deep man stays behind the ball, by halfway.)
   const slots = routineSlots(r.routine, kind, at, g, { x: -side * 1.5, y: -dir * 1 })

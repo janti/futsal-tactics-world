@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Picked rotations and set pieces
+
+- The tactics menu picks up to three rotations of the formation and up to three routines per set piece for matches; none picked: the team varies all of them. Older saved tactics load as before.
+
 ### Sharper computer, quicker chips
 
 - Your sprint dribble brings the ball back in front of you after a turn; the computer takes a free run in closer, shoots less from 10 m+ and passes quicker.

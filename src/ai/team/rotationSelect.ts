@@ -12,7 +12,14 @@ import type { MatchState, PlayerState, TeamId } from '../../simulation/MatchStat
 import { fatigue } from '../../simulation/SimulationConfig'
 import { passInterceptable } from '../passing'
 import { shotValueAt } from './rotationValue'
-import { FAMILIES, KIND_FAMILY, s01, type FamilyId, type MovementKind } from './rotationLibrary'
+import {
+  FAMILIES,
+  KIND_FAMILY,
+  patternPicked,
+  s01,
+  type FamilyId,
+  type MovementKind,
+} from './rotationLibrary'
 import type { Plan } from './rotationPlanners'
 import type { RotationTeamState } from './rotationState'
 import {
@@ -297,6 +304,8 @@ export function familyAllowed(
   const famId = KIND_FAMILY[kind]
   const tac = state.teams[team].tactics
   if ((tac.priorities?.[famId] ?? 'normal') === 'off') return false
+  // Only the rotations the player picked for the formation.
+  if (!patternPicked(tac, kind)) return false
   if ((rt.familyReadyAt[famId] ?? 0) > state.time) return false
   // Short of players (a dismissal later on): no risky moves.
   const ours = outfield(state, team).length

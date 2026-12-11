@@ -5,6 +5,8 @@
 
 import {
   DEFAULT_STYLE,
+  MAX_PICKED_VARIATIONS,
+  type PatternChoice,
   type FamilyId,
   type FamilyPriority,
   type PresetId,
@@ -35,24 +37,52 @@ export type PressingHeight = 'low' | 'mid' | 'high'
  * - kick-in (attacking half) `short`: as the triangle; `screen`: a screen frees the runner inside.
  * - free kick (up to 16 m from goal, not shot directly) `square`: a square ball beside the ball struck
  *   first time; `backPost`: a screen and a runner to the back post.
- * `auto`: the team varies them.
+ * The player picks which of them the team uses (empty: all, varied).
  */
 export type CornerRoutine = 'triangle' | 'mask'
 export type KickInRoutine = 'short' | 'screen'
 export type FreeKickRoutine = 'square' | 'backPost'
 export type SetPieceRoutineId = CornerRoutine | KickInRoutine | FreeKickRoutine
 export type SetPieceKind = 'corner' | 'kickIn' | 'freeKick'
+export const SET_PIECE_KINDS: readonly SetPieceKind[] = ['corner', 'kickIn', 'freeKick']
+/** The routines picked per restart (empty: all of them, varied; older saves had one id or `auto`). */
 export interface SetPieceChoice {
-  corner: CornerRoutine | 'auto'
-  kickIn: KickInRoutine | 'auto'
-  freeKick: FreeKickRoutine | 'auto'
+  corner: CornerRoutine[]
+  kickIn: KickInRoutine[]
+  freeKick: FreeKickRoutine[]
 }
 export const SET_PIECE_ROUTINES = {
   corner: ['triangle', 'mask'],
   kickIn: ['short', 'screen'],
   freeKick: ['square', 'backPost'],
 } as const satisfies Record<SetPieceKind, readonly SetPieceRoutineId[]>
-export const DEFAULT_SET_PIECES: SetPieceChoice = { corner: 'auto', kickIn: 'auto', freeKick: 'auto' }
+export const DEFAULT_SET_PIECES: SetPieceChoice = { corner: [], kickIn: [], freeKick: [] }
+
+/** One restart's picks as a valid list in library order (an old single id or `auto` is read too). */
+function pickedOf(v: unknown, all: readonly string[]): string[] {
+  const ids = Array.isArray(v) ? v : typeof v === 'string' ? [v] : []
+  return all.filter((r) => ids.includes(r)).slice(0, MAX_PICKED_VARIATIONS)
+}
+
+/** Saved / untrusted set-piece picks made valid. */
+export function sanitizeSetPieces(v: unknown): SetPieceChoice {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
+  return {
+    corner: pickedOf(o.corner, SET_PIECE_ROUTINES.corner) as CornerRoutine[],
+    kickIn: pickedOf(o.kickIn, SET_PIECE_ROUTINES.kickIn) as KickInRoutine[],
+    freeKick: pickedOf(o.freeKick, SET_PIECE_ROUTINES.freeKick) as FreeKickRoutine[],
+  }
+}
+
+/** The routines a team varies between at this restart (its picks; none picked: all). */
+export function routinesFor(
+  choice: SetPieceChoice | undefined,
+  kind: SetPieceKind,
+): readonly SetPieceRoutineId[] {
+  const all = SET_PIECE_ROUTINES[kind]
+  const picked = pickedOf(choice?.[kind], all) as SetPieceRoutineId[]
+  return picked.length ? picked : all
+}
 
 export interface TeamTactics {
   formation: Formation
@@ -65,7 +95,9 @@ export interface TeamTactics {
   priorities: Partial<Record<FamilyId, FamilyPriority>>
   /** The preset the settings came from (null: custom). */
   preset: PresetId | null
-  /** Set-piece routines (missing: `auto` for each). */
+  /** The rotations picked for matches per formation (missing or empty: all of the formation's). */
+  patterns?: PatternChoice
+  /** Set-piece routines picked (missing or empty: all, varied). */
   setPieces?: SetPieceChoice
   /** Flying goalkeeper, 5 v 4 (missing: `off`; a computer team uses `trailing` then). See flyingKeeper.ts. */
   flyingKeeper?: FlyingKeeperMode

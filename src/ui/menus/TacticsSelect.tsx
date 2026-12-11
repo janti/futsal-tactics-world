@@ -2,13 +2,64 @@ import {
   FLYING_KEEPER_MODES,
   FORMATIONS,
   PRESSING_HEIGHTS,
+  SET_PIECE_KINDS,
   SET_PIECE_ROUTINES,
   type FlyingKeeperMode,
-  type SetPieceKind,
 } from '../../simulation/Tactics'
-import type { TranslationKey } from '../../localization/i18n'
+import { FORMATION_PATTERNS, MAX_PICKED_VARIATIONS } from '../../ai/team/rotationLibrary'
 import { useUi } from '../store'
 import { useT } from '../useT'
+
+/**
+ * Up to `MAX_PICKED_VARIATIONS` of a list picked for matches (none picked: all of them, varied). The
+ * rest are greyed out once the limit is reached.
+ */
+function VariationPicker<T extends string>(props: {
+  label: string
+  options: readonly T[]
+  picked: readonly T[]
+  name: (id: T) => string
+  onChange: (picked: T[]) => void
+  testId: string
+  /** Label and buttons on one row, no hint (the set pieces: they fit the pause menu). */
+  inline?: boolean
+}) {
+  const t = useT()
+  const full = props.picked.length >= MAX_PICKED_VARIATIONS
+  const toggle = (id: T) =>
+    props.onChange(
+      props.picked.includes(id)
+        ? props.picked.filter((p) => p !== id)
+        : props.options.filter((o) => o === id || props.picked.includes(o)),
+    )
+  return (
+    <div className={props.inline ? 'setup-row inline' : 'setup-row'} title={t('setup.variations.help')}>
+      <span className="setup-label">{props.label}</span>
+      <div className="segmented" role="group" aria-label={props.label} data-testid={props.testId}>
+        {props.options.map((id) => {
+          const on = props.picked.includes(id)
+          return (
+            <button
+              key={id}
+              data-testid={`${props.testId}-${id}`}
+              className={on ? 'active' : ''}
+              aria-pressed={on}
+              disabled={!on && full}
+              onClick={() => toggle(id)}
+            >
+              {props.name(id)}
+            </button>
+          )
+        })}
+      </div>
+      {!props.inline && (
+        <p className="setup-hint">
+          {props.picked.length === 0 ? t('setup.variations.all') : t('setup.variations.some')}
+        </p>
+      )}
+    </div>
+  )
+}
 
 /**
  * The human team's formation and pressing height (Quick Match setup and the pause menu). Remembered; a
@@ -20,8 +71,8 @@ export function TacticsSelect() {
   const pressing = useUi((s) => s.quickMatch.pressing)
   const setPieces = useUi((s) => s.quickMatch.setPieces)
   const flyingKeeper = useUi((s) => s.quickMatch.flyingKeeper)
+  const rotation = useUi((s) => s.quickMatch.rotation)
   const setQuickMatch = useUi((s) => s.setQuickMatch)
-  const kinds: SetPieceKind[] = ['corner', 'kickIn', 'freeKick']
   return (
     <>
       <div className="setup-row">
@@ -58,21 +109,28 @@ export function TacticsSelect() {
         </div>
       </div>
 
-      {kinds.map((k) => (
-        <label key={k} className="setup-row">
-          <span className="setup-label">{t(`setup.setPiece.${k}`)}</span>
-          <select
-            data-testid={`setpiece-${k}`}
-            value={setPieces[k]}
-            onChange={(e) => setQuickMatch({ setPieces: { ...setPieces, [k]: e.target.value } })}
-          >
-            {['auto', ...SET_PIECE_ROUTINES[k]].map((id) => (
-              <option key={id} value={id}>
-                {t(`setup.routine.${id}` as TranslationKey)}
-              </option>
-            ))}
-          </select>
-        </label>
+      <VariationPicker
+        label={t('setup.rotations')}
+        options={FORMATION_PATTERNS[formation]}
+        picked={rotation.patterns?.[formation] ?? []}
+        name={(k) => t(`setup.pattern.${k}`)}
+        onChange={(list) =>
+          setQuickMatch({ rotation: { ...rotation, patterns: { ...rotation.patterns, [formation]: list } } })
+        }
+        testId="patterns"
+      />
+
+      {SET_PIECE_KINDS.map((k) => (
+        <VariationPicker
+          key={k}
+          label={t(`setup.setPiece.${k}`)}
+          options={SET_PIECE_ROUTINES[k]}
+          picked={setPieces[k]}
+          name={(id) => t(`setup.routine.${id}`)}
+          onChange={(list) => setQuickMatch({ setPieces: { ...setPieces, [k]: list } })}
+          testId={`setpiece-${k}`}
+          inline
+        />
       ))}
 
       <label className="setup-row" title={t('setup.flyingKeeper.help')}>

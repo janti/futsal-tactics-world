@@ -31,6 +31,7 @@ import {
   FAMILIES,
   KIND_FAMILY,
   PATTERN_KINDS,
+  patternPicked,
   s01,
   type IndividualKind,
   type PatternKind,
@@ -355,7 +356,7 @@ function patternsOn(state: MatchState, team: TeamId): boolean {
   const t = state.teams[team].tactics
   const kinds: readonly RotationKind[] =
     t.formation === '3-1' ? ['baseEight', 'baseEightWing', 'threeCircle'] : ['butterfly', 'fourCircle']
-  return t.rotations && kinds.some((k) => t.priorities?.[KIND_FAMILY[k]] !== 'off')
+  return t.rotations && kinds.some((k) => t.priorities?.[KIND_FAMILY[k]] !== 'off' && patternPicked(t, k))
 }
 
 /**

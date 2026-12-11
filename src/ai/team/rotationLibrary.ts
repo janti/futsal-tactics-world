@@ -113,6 +113,41 @@ export const PATTERN_KINDS: readonly PatternKind[] = [
   'diagonalRotation',
   'parallelRotation',
 ]
+/** The rotations a formation can play (diagonal and parallel rotations fit every formation). */
+export const FORMATION_PATTERNS: Readonly<Record<Formation, readonly PatternKind[]>> = {
+  '3-1': ['baseEight', 'baseEightWing', 'threeCircle', 'diagonalRotation', 'parallelRotation'],
+  '4-0': ['butterfly', 'fourCircle', 'diagonalRotation', 'parallelRotation'],
+  '2-2': ['diagonalRotation', 'parallelRotation'],
+}
+/** At most this many variations (rotations of a formation, routines of a set piece) are picked for matches. */
+export const MAX_PICKED_VARIATIONS = 3
+/** The player's picked rotations per formation (missing or empty: all of the formation's). */
+export type PatternChoice = Partial<Record<Formation, PatternKind[]>>
+
+/** A movement may be started under the picked rotations (only rotations are limited by the choice). */
+export function patternPicked(
+  t: { formation: Formation; patterns?: PatternChoice },
+  kind: MovementKind,
+): boolean {
+  if (!(PATTERN_KINDS as readonly string[]).includes(kind)) return true
+  const list = t.patterns?.[t.formation]
+  return !list || list.length === 0 || list.includes(kind as PatternKind)
+}
+
+/** Saved / untrusted rotation picks made valid (the formation's own, no repeats, at most three). */
+export function sanitizePatternChoice(raw: unknown): PatternChoice {
+  const out: PatternChoice = {}
+  if (!raw || typeof raw !== 'object') return out
+  const r = raw as Record<string, unknown>
+  for (const f of Object.keys(FORMATION_PATTERNS) as Formation[]) {
+    const v = r[f]
+    if (!Array.isArray(v)) continue
+    const list = FORMATION_PATTERNS[f].filter((k) => v.includes(k)).slice(0, MAX_PICKED_VARIATIONS)
+    if (list.length) out[f] = list
+  }
+  return out
+}
+
 export const COMBINATION_KINDS: readonly CombinationKind[] = [
   'wallPass',
   'overlap',
@@ -630,6 +665,8 @@ export interface RotationSettings {
   preset: PresetId | null
   style: RotationStyle
   priorities: Partial<Record<FamilyId, FamilyPriority>>
+  /** The rotations picked for matches per formation (missing: all). */
+  patterns?: PatternChoice
 }
 
 export const DEFAULT_ROTATION_SETTINGS: Readonly<RotationSettings> = {
@@ -663,5 +700,7 @@ export function sanitizeRotationSettings(raw: unknown): RotationSettings {
     if (typeof v === 'string' && (FAMILY_PRIORITIES as readonly string[]).includes(v) && v !== 'normal')
       out.priorities[f] = v as FamilyPriority
   }
+  const patterns = sanitizePatternChoice(r.patterns)
+  if (Object.keys(patterns).length) out.patterns = patterns
   return out
 }
