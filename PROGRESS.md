@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: 7.10e3b2 tweaks to the existing rotations (sliders + copy as an own rotation's base). Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: M8 (audio, crowd, arenas, replays, analysis, modes): split it into tasks with the user first. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -258,9 +258,11 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       the editor's view switch and labelled formation / pressing, column heads (Job / Starts after / Moves)
       and numbered steps in the set-piece and rotation editors, Delete as a danger button, the Lab panel in
       sections (situation and its actions first). No feature changes; every dialog fits 1366x768 in EN and FI
-- [ ] 7.10e3b2 Tweak the existing rotations (the user chose both): sliders per library rotation (run
-      depth, width, timing) that keep the planner's logic, and "copy as the base of an own rotation"
-      (draws the library rotation into the rotation editor).
+- [x] 7.10e3b2 Tweak the existing rotations (2026-12-11): the rotation editor's "Built-in rotations" mode
+      has sliders per library rotation (run depth +-4 m, width +-3 m, later start 0-1.5 s; `tweaks` in
+      the rotation settings, applied in `tweakPlan` in `rotations.ts`, the planner still decides) and
+      "copy as own rotation" (`rotationTemplates.ts`, also "Start from" in the own-rotation mode).
+      M7 is done.
 
 Later (split into tasks like these when the milestone starts):
 

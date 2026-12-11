@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Tweaks of the built-in rotations
+
+- The rotation editor has a "Built-in rotations" mode: per rotation of the formation, how much deeper and wider its runs end and how much later they start, saved at once and used in matches and in the Lab. Any built-in rotation can be copied as the base of an own rotation.
+
 ### Clearer dialogs
 
 - Every dialog groups its controls in titled cards with the help text in view: Quick Match tabs, the pause menu, half-time and full time (statistics, goals and rotations side by side).

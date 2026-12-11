@@ -691,6 +691,41 @@ export interface RotationSettings {
   priorities: Partial<Record<FamilyId, FamilyPriority>>
   /** The rotations picked for matches per formation (missing: all). */
   patterns?: PatternChoice
+  /** The player's tweaks of the library's rotations (Tactical Lab rotation editor; missing: none). */
+  tweaks?: RotationTweaks
+}
+
+/**
+ * A tweak of a library rotation (Tactical Lab, 7.10e3b2) on top of its planner, which still decides
+ * when it fits and where the men go: its runs end `depth` m further up the court (-: shorter), `width`
+ * m wider (-: narrower) and start `delay` s later.
+ */
+export interface RotationTweak {
+  depth: number
+  width: number
+  delay: number
+}
+export type RotationTweaks = Partial<Record<PatternKind, RotationTweak>>
+export const TWEAK_LIMIT = { depth: 4, width: 3, delay: 1.5 } as const
+
+/** Saved / untrusted tweaks made valid (within the limits; a tweak that changes nothing is dropped). */
+export function sanitizeTweaks(raw: unknown): RotationTweaks {
+  const out: RotationTweaks = {}
+  if (!raw || typeof raw !== 'object') return out
+  const r = raw as Record<string, Partial<RotationTweak> | undefined>
+  const num = (n: unknown, lo: number, hi: number) =>
+    typeof n === 'number' && Number.isFinite(n) ? Math.round(Math.min(hi, Math.max(lo, n)) * 10) / 10 : 0
+  for (const k of PATTERN_KINDS) {
+    const v = r[k]
+    if (!v || typeof v !== 'object') continue
+    const t = {
+      depth: num(v.depth, -TWEAK_LIMIT.depth, TWEAK_LIMIT.depth),
+      width: num(v.width, -TWEAK_LIMIT.width, TWEAK_LIMIT.width),
+      delay: num(v.delay, 0, TWEAK_LIMIT.delay),
+    }
+    if (t.depth || t.width || t.delay) out[k] = t
+  }
+  return out
 }
 
 export const DEFAULT_ROTATION_SETTINGS: Readonly<RotationSettings> = {
@@ -726,5 +761,7 @@ export function sanitizeRotationSettings(raw: unknown): RotationSettings {
   }
   const patterns = sanitizePatternChoice(r.patterns)
   if (Object.keys(patterns).length) out.patterns = patterns
+  const tweaks = sanitizeTweaks(r.tweaks)
+  if (Object.keys(tweaks).length) out.tweaks = tweaks
   return out
 }

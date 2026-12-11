@@ -758,6 +758,7 @@ function start(
   ranked: { plan: Plan; score: number }[],
   emit?: Emit,
 ): void {
+  tweakPlan(state, team, plan)
   const r = startRotation(
     state,
     team,
@@ -777,6 +778,27 @@ function start(
   )
   if (plan.passQueue) r.passQueue = [...plan.passQueue]
   if (plan.duration) r.until = state.time + plan.duration
+}
+
+/**
+ * The player's tweak of a library rotation (Tactical Lab): its runs end further up or back and wider or
+ * narrower, and start later. The planner has already decided that it fits and where the men go.
+ */
+function tweakPlan(state: MatchState, team: TeamId, plan: Plan): void {
+  if (!isPattern(plan.kind)) return
+  const tw = state.teams[team].tactics.tweaks?.[plan.kind]
+  if (!tw) return
+  const dir = state.teams[team].attackDir
+  for (const m of plan.moves) {
+    if (m.job !== 'run') continue
+    const side = Math.sign(m.target.x) || 1
+    m.target = inCourt({
+      x: side * Math.max(0, Math.abs(m.target.x) + tw.width),
+      y: m.target.y + dir * tw.depth,
+    })
+    if (m.via) m.via = inCourt({ x: m.via.x, y: m.via.y + dir * tw.depth * 0.5 })
+    if (tw.delay > 0) m.startAt = Math.max(m.startAt ?? state.time, state.time) + tw.delay
+  }
 }
 
 /** During a rotation, at the selection rate: a combination that beats it clearly takes over. */

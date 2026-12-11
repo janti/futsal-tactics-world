@@ -7,6 +7,7 @@ import {
   DEFAULT_STYLE,
   MAX_PICKED_VARIATIONS,
   type PatternChoice,
+  type RotationTweaks,
   type FamilyId,
   type FamilyPriority,
   type PresetId,
@@ -261,6 +262,8 @@ export interface TeamTactics {
   preset: PresetId | null
   /** The rotations picked for matches per formation (missing or empty: all of the formation's). */
   patterns?: PatternChoice
+  /** The player's tweaks of the library's rotations (missing: none). */
+  tweaks?: RotationTweaks
   /** Set-piece routines picked (missing or empty: all, varied). */
   setPieces?: SetPieceChoice
   /** Flying goalkeeper, 5 v 4 (missing: `off`; a computer team uses `trailing` then). See flyingKeeper.ts. */

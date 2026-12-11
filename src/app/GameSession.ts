@@ -847,6 +847,9 @@ export class GameSession {
 /** The Lab's rotation settings; in demonstration mode only the scenario's own move may be chosen. */
 function labRotation(lab: LabState): RotationSettings {
   const kind = lab.ownRotation ? 'custom' : SCENARIOS[lab.scenario].rotation
-  const settings = lab.ownRotation ? { ...lab.rotation, patterns: undefined } : lab.rotation
+  // (The Lab's attacking team plays the library rotations with the player's tweaks of them.)
+  const tweaks = useUi.getState().quickMatch.rotation.tweaks
+  const base = { ...lab.rotation, tweaks }
+  const settings = lab.ownRotation ? { ...base, patterns: undefined } : base
   return lab.demo && kind ? { ...settings, priorities: demoPriorities(kind) } : settings
 }

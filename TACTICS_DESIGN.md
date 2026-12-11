@@ -246,6 +246,10 @@ utility against keeping the shape — full reference in **FUTSAL_ROTATIONS.md**.
   goes before the planners' offers. The carrier keeps the ball (a shot still goes, real pressure frees
   him) until the next drawn pass is on: its man within 2.5 m of his last spot and the lane open. The
   Lab plays its opening pass first (`labOpening`, Lab only).
+- Tweaks of the library rotations (7.10e3b2, `rotation.tweaks`): per pattern rotation, its runs end
+  +-4 m deeper, +-3 m wider and start up to 1.5 s later (`tweakPlan` when the plan starts). The planner
+  still decides when it fits and where from, so the rotation keeps adapting. "Copy as own rotation"
+  draws it from fixed templates (`rotationTemplates.ts`): a drawing that no longer adapts.
   Spots are ball-relative (inward, back), so a routine works on either side; picked for matches in the
   tactics menu like the built-in routines and kept in saved tactics.
 

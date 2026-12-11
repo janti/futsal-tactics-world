@@ -2020,3 +2020,32 @@ button.link:focus-visible {
 .tactical-lab .lab-row {
   margin: 4px 0;
 }
+
+/* Rotation editor: own or built-in rotations, the built-ins' tweaks. */
+.rotation-editor .dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.rotation-mode {
+  margin-left: auto;
+}
+.rotation-copy {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  font-size: 0.85rem;
+}
+.rotation-copy select {
+  min-width: 0;
+}
+.tweak-kinds {
+  flex-wrap: wrap;
+}
+.tweak-slider {
+  grid-template-columns: 8.5rem minmax(0, 1fr) 3.6rem;
+}
+.tweak-slider .tweak-name {
+  font-size: 0.85rem;
+}

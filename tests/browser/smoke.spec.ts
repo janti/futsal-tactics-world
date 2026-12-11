@@ -616,6 +616,35 @@ test('Tactical Lab: own rotation drawn, tried in the Lab and picked for matches'
   await expect(page.getByTestId('patterns-own1')).toHaveText('Fixo round')
 })
 
+test('Tactical Lab: built-in rotation tweaked and copied as an own rotation', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/?gfx=low')
+  await page.getByTestId('tactical-lab-open').click()
+  await page.getByTestId('tlab-rotation-editor').click()
+  const editor = page.getByTestId('rotation-editor')
+  await editor.getByTestId('rotation-formation-3-1').click()
+  await editor.getByTestId('rotation-mode-library').click()
+  await editor.getByTestId('tweak-kind-baseEight').click()
+  await editor.getByTestId('tweak-depth').fill('2')
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('ftw.quickMatch') ?? ''))
+    .toContain('"tweaks":{"baseEight":{"depth":2')
+  const fits = await page.evaluate(() => {
+    const b = document.querySelector('.rotation-editor .dialog-body')!
+    return b.scrollHeight <= b.clientHeight && b.scrollWidth <= b.clientWidth
+  })
+  expect(fits).toBe(true)
+  // Copied into the open own rotation: its name and drawing, ready to edit and save.
+  await editor.getByTestId('tweak-copy').click()
+  await expect(editor.getByTestId('rotation-name')).toHaveValue('Pohjakasi')
+  await expect(editor.getByTestId('rotation-to-0-1')).toBeVisible()
+  // Tried in the Lab: the scenario of that rotation.
+  await editor.getByTestId('rotation-mode-library').click()
+  await editor.getByTestId('tweak-try').click()
+  await expect(editor).toBeHidden()
+  await expect(page.getByTestId('tlab-scenario')).toHaveValue('baseEight')
+})
+
 test('Tactical Lab: scenario, modes, AI view, attempts counted', async ({ page }) => {
   test.setTimeout(120_000)
   const errors: string[] = []
