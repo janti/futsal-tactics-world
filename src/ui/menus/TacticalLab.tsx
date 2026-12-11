@@ -1,8 +1,15 @@
 import { SCENARIOS, SCENARIO_ORDER, SCENARIO_OUTCOMES, type ScenarioId } from '../../lab/scenarios'
 import { AI_STATE_COLORS } from '../../rendering/AIDebugOverlay'
 import type { TranslationKey } from '../../localization/i18n'
-import { FORMATIONS, PRESSING_HEIGHTS } from '../../simulation/Tactics'
-import { useUi, type LabMode } from '../store'
+import {
+  CUSTOM_ROUTINE_IDS,
+  FORMATIONS,
+  PRESSING_HEIGHTS,
+  SET_PIECE_KINDS,
+  type CustomRoutineId,
+  type SetPieceKind,
+} from '../../simulation/Tactics'
+import { OWN_ROUTINE_SCENARIO, useUi, type LabMode } from '../store'
 import { useT } from '../useT'
 import { RotationSettingsPanel } from './RotationSettingsPanel'
 
@@ -23,6 +30,16 @@ export function TacticalLab() {
   const clear = useUi((s) => s.clearLabResults)
   const aiDebug = useUi((s) => s.aiDebug)
   const toggleAiDebug = useUi((s) => s.toggleAiDebug)
+  const routines = useUi((s) => s.quickMatch.customRoutines)
+  const openEditor = useUi((s) => s.setRoutineEditor)
+  const tryOwn = useUi((s) => s.tryOwnRoutine)
+  // The own routines (Tactical Lab editor) are situations too: "own:<set piece>:<id>".
+  const owns = SET_PIECE_KINDS.flatMap((k) =>
+    CUSTOM_ROUTINE_IDS.filter((id) => routines[k]?.[id]).map((id) => ({
+      value: `own:${k}:${id}`,
+      label: `${t(`setup.setPiece.${k}`)}: ${routines[k]![id]!.name || t('setup.routine.own', { n: Number(id.slice(3)) })}`,
+    })),
+  )
   if (!lab) return null
   const sc = SCENARIOS[lab.scenario]
   const r = lab.results
@@ -39,17 +56,35 @@ export function TacticalLab() {
         <span>{t('tlab.scenario')}</span>
         <select
           data-testid="tlab-scenario"
-          value={lab.scenario}
-          onChange={(e) => setLab({ scenario: e.target.value as ScenarioId })}
+          value={lab.ownRoutine ? `own:${lab.ownRoutine.kind}:${lab.ownRoutine.id}` : lab.scenario}
+          onChange={(e) => {
+            const v = e.target.value
+            if (v.startsWith('own:')) {
+              const [, k, id] = v.split(':') as [string, SetPieceKind, CustomRoutineId]
+              tryOwn(k, id)
+            } else setLab({ scenario: v as ScenarioId })
+          }}
         >
           {SCENARIO_ORDER.map((id) => (
             <option key={id} value={id}>
               {t(`scenario.${id}` as TranslationKey)}
             </option>
           ))}
+          {owns.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
         </select>
       </label>
-      <p className="setting-help">{t(`scenario.${lab.scenario}.desc` as TranslationKey)}</p>
+      <p className="setting-help">
+        {lab.ownRoutine && lab.scenario === OWN_ROUTINE_SCENARIO[lab.ownRoutine.kind]
+          ? t('tlab.ownRoutine')
+          : t(`scenario.${lab.scenario}.desc` as TranslationKey)}
+      </p>
+      <button data-testid="tlab-routine-editor" onClick={() => openEditor(true)}>
+        {t('routine.title')}
+      </button>
 
       <div className="lab-row">
         <span>{t('tlab.mode')}</span>

@@ -538,6 +538,45 @@ test('camera and visuals: radar, horizontal camera, Camera Lab and graphics sett
   await expect.poll(playerScales).toBeCloseTo(big, 5)
 })
 
+test('Tactical Lab: own set piece drawn, tried in the Lab and picked for matches', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/?gfx=low')
+  await page.getByTestId('tactical-lab-open').click()
+  await page.getByTestId('tlab-routine-editor').click()
+  const editor = page.getByTestId('routine-editor')
+  await expect(editor).toBeVisible()
+  // Drag man 1's start spot across the court.
+  const box = (await editor.getByTestId('routine-start-0').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x - 60, box.y + 40, { steps: 5 })
+  await page.mouse.up()
+  await editor.getByTestId('routine-name').fill('Near post')
+  // Man 1 gets two more moves (three in all); the taker two moves after the ball.
+  await editor.getByTestId('routine-add-0').click()
+  await editor.getByTestId('routine-add-0').click()
+  await expect(editor.getByTestId('routine-add-0')).toBeDisabled()
+  await expect(editor.getByTestId('routine-to-0-2')).toBeVisible()
+  await editor.getByTestId('routine-add-taker').click()
+  await editor.getByTestId('routine-add-taker').click()
+  await expect(editor.getByTestId('routine-to-taker-1')).toBeVisible()
+  const fits = await page.evaluate(() => {
+    const b = document.querySelector('.routine-editor .dialog-body')!
+    return b.scrollHeight <= b.clientHeight && b.scrollWidth <= b.clientWidth
+  })
+  expect(fits).toBe(true)
+  await editor.getByTestId('routine-try').click()
+  await expect(editor).toBeHidden()
+  await expect.poll(() => page.evaluate(() => window.__FTW__!.getState().restart?.routine)).toBe('own1')
+  await expect(page.getByTestId('tlab-scenario')).toHaveValue('own:corner:own1')
+  // Back on the title screen, the routine is one of the corners to pick for a match.
+  await page.keyboard.press('Escape')
+  await page.getByTestId('quit').click()
+  await page.getByTestId('quick-match').click()
+  await page.getByTestId('setup-tab-tactics').click()
+  await expect(page.getByTestId('setpiece-corner-own1')).toHaveText('Near post')
+})
+
 test('Tactical Lab: scenario, modes, AI view, attempts counted', async ({ page }) => {
   test.setTimeout(120_000)
   const errors: string[] = []

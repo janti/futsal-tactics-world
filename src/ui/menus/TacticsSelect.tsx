@@ -4,6 +4,8 @@ import {
   PRESSING_HEIGHTS,
   SET_PIECE_KINDS,
   SET_PIECE_ROUTINES,
+  CUSTOM_ROUTINE_IDS,
+  type CustomRoutineId,
   type FlyingKeeperMode,
 } from '../../simulation/Tactics'
 import { FORMATION_PATTERNS, MAX_PICKED_VARIATIONS } from '../../ai/team/rotationLibrary'
@@ -72,6 +74,7 @@ export function TacticsSelect() {
   const setPieces = useUi((s) => s.quickMatch.setPieces)
   const flyingKeeper = useUi((s) => s.quickMatch.flyingKeeper)
   const rotation = useUi((s) => s.quickMatch.rotation)
+  const customRoutines = useUi((s) => s.quickMatch.customRoutines)
   const setQuickMatch = useUi((s) => s.setQuickMatch)
   return (
     <>
@@ -124,9 +127,14 @@ export function TacticsSelect() {
         <VariationPicker
           key={k}
           label={t(`setup.setPiece.${k}`)}
-          options={SET_PIECE_ROUTINES[k]}
+          options={[...SET_PIECE_ROUTINES[k], ...CUSTOM_ROUTINE_IDS.filter((id) => customRoutines[k]?.[id])]}
           picked={setPieces[k]}
-          name={(id) => t(`setup.routine.${id}`)}
+          name={(id) =>
+            id.startsWith('own')
+              ? customRoutines[k]?.[id as CustomRoutineId]?.name ||
+                t('setup.routine.own', { n: Number(id.slice(3)) })
+              : t(`setup.routine.${id as Exclude<typeof id, CustomRoutineId>}`)
+          }
           onChange={(list) => setQuickMatch({ setPieces: { ...setPieces, [k]: list } })}
           testId={`setpiece-${k}`}
           inline

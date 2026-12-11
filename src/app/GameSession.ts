@@ -124,6 +124,7 @@ export class GameSession {
               instructions: setup.instructions,
               customShape: setup.customShape ?? undefined,
               pressTuning: setup.pressTuning ?? undefined,
+              customRoutines: setup.customRoutines,
               ...setup.rotation,
             },
             opponentTactics(this.opponentPick, 1),
@@ -194,6 +195,7 @@ export class GameSession {
           q.instructions !== p.quickMatch.instructions ||
           q.customShape !== p.quickMatch.customShape ||
           q.pressTuning !== p.quickMatch.pressTuning ||
+          q.customRoutines !== p.quickMatch.customRoutines ||
           q.rotation !== p.quickMatch.rotation)
       )
         this.pendingCommands.push({
@@ -207,6 +209,7 @@ export class GameSession {
             instructions: q.instructions,
             customShape: q.customShape ?? undefined,
             pressTuning: q.pressTuning ?? undefined,
+            customRoutines: q.customRoutines,
             // (A saved tactic taken into use in the pause menu brings its rotation settings too.)
             ...q.rotation,
           },
@@ -258,7 +261,7 @@ export class GameSession {
     this.handleUiPresses()
     const ui = useUi.getState()
     // (The half-time screen holds the match until it is closed.)
-    const held = ui.paused || ui.halftime !== null
+    const held = ui.paused || ui.halftime !== null || (ui.lab !== null && ui.routineEditorOpen)
     if (!held) {
       // The Tactical Lab can run the simulation slower (or faster) than real time.
       this.accumulator += dt * (ui.lab?.speed ?? 1)
@@ -334,7 +337,16 @@ export class GameSession {
     const lab = useUi.getState().lab
     if (!lab) return
     const s = this.sim.state
-    const sc = SCENARIOS[lab.scenario]
+    const base = SCENARIOS[lab.scenario]
+    // An own routine tried in the Lab: the scenario of its set piece with that routine, the attacking
+    // team holding the player's own routines.
+    const own = lab.ownRoutine
+    const sc = own && base.setPiece ? { ...base, setPiece: { type: own.kind, routine: own.id } } : base
+    if (own)
+      s.teams[this.labAttackTeam].tactics = {
+        ...s.teams[this.labAttackTeam].tactics,
+        customRoutines: useUi.getState().quickMatch.customRoutines,
+      }
     applyScenario(s, sc, this.labAttackTeam)
     this.sim.drainEvents()
     const stats = sc.rotation ? s.rotationStats[this.labAttackTeam][sc.rotation] : null

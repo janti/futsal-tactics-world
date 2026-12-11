@@ -502,7 +502,12 @@ export interface MatchState {
    * The human's "make a run" call (`CallRun`): this teammate runs in behind until `until` (match
    * seconds) while the team keeps the ball; the AI does not take him off it. Null: none.
    */
-  calledRun: { id: number; until: number } | null
+  calledRun: {
+    id: number
+    until: number
+    /** An own set-piece routine's taker: the moves still to run after `aiRunTarget`, run exactly. */
+    legs?: Vec2[]
+  } | null
   /** Rotation library bookkeeping per team: selection, reservations, observed defending, credits. */
   rotationTeam: [RotationTeamState, RotationTeamState]
   /** AI bookkeeping: possession seen on the previous AI update. */

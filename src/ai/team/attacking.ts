@@ -7,12 +7,19 @@ import { addScaled, closestOnSegment, dist, len, normalize, sub, type Vec2 } fro
 import { laneOpenness, predictPassTarget, pressureOn } from '../../physics/PassingPhysics'
 import type { MatchState, PlayerState, TeamId } from '../../simulation/MatchState'
 import { COURT } from '../../simulation/SimulationConfig'
-import { routinesFor, type SetPieceKind, type SetPieceRoutineId } from '../../simulation/Tactics'
+import {
+  routinesFor,
+  ROUTINE_MOVE_SPEED,
+  type CustomRoutine,
+  type RoutineRole,
+  type SetPieceKind,
+  type SetPieceRoutineId,
+} from '../../simulation/Tactics'
 import { deepestOutfield } from '../common'
 import { passInterceptable } from '../passing'
 import { controlAt } from '../spatial/PitchControl'
 
-export type RoutineRole = 'short' | 'pivot' | 'deep' | 'screen' | 'runner'
+export type { RoutineRole } from '../../simulation/Tactics'
 
 /** Set-piece routines are played from free kicks this close to goal (m) and not shot directly. */
 export const FREE_KICK_ROUTINE_RANGE = 16
@@ -59,11 +66,20 @@ export function setPieceRoutine(
   const at = (a: number, b: number) => inCourt({ x: r.spot.x - side * a, y: r.spot.y - dir * b })
   const g = (x: number, d: number) => inCourt({ x: side * x, y: goalY - dir * d })
   if (!r.routine) {
-    const list = routinesFor(state.teams[team].tactics.setPieces, kind)
+    const tt = state.teams[team].tactics
+    const list = routinesFor(tt.setPieces, kind, tt.customRoutines)
     r.routine = list[(state.tick + Math.round(Math.abs(r.spot.x) * 7)) % list.length]!
   }
   // (At a kick-in the deep man stays behind the ball, by halfway.)
-  const slots = routineSlots(r.routine, kind, at, g, { x: -side * 1.5, y: -dir * 1 })
+  const own = customRoutineOf(state, team, kind, r.routine)
+  const slots = own
+    ? own.slots.map((s) => ({
+        role: s.role,
+        start: at(s.start.a, s.start.b),
+        at: s.at,
+        path: s.path.map((m) => at(m.a, m.b)),
+      }))
+    : routineSlots(r.routine, kind, at, g, { x: -side * 1.5, y: -dir * 1 })
   if (!r.routineIds) {
     const free = state.players.filter(
       (p) => p.team === team && p.role !== 'GK' && p.id !== r.takerId && !p.offCourt,
@@ -82,8 +98,60 @@ export function setPieceRoutine(
   const t = r.ready ? r.readyTimer : 0
   return r.routineIds.map((id, k) => {
     const sl = slots[k]!
-    return { id, spot: t > sl.at ? sl.to : sl.start, role: sl.role }
+    return { id, spot: routineSpotAtTime(sl, t), role: sl.role }
   })
+}
+
+/**
+ * Where a routine man heads `t` seconds after the taker got ready: his start spot until `at`, then
+ * each of his moves in turn, the next once this one could be run (`ROUTINE_MOVE_SPEED`).
+ */
+function routineSpotAtTime(sl: { start: Vec2; at: number; to?: Vec2; path?: Vec2[] }, t: number): Vec2 {
+  if (t <= sl.at) return sl.start
+  const path = sl.path ?? [sl.to!]
+  let left = t - sl.at
+  let from = sl.start
+  for (const m of path) {
+    const leg = dist(from, m) / ROUTINE_MOVE_SPEED
+    if (left < leg) return m
+    left -= leg
+    from = m
+  }
+  return path[path.length - 1]!
+}
+
+/** When the last man of an own routine has run his last move (s after the taker got ready). */
+export function routineDoneAt(own: CustomRoutine): number {
+  let done = 0
+  for (const s of own.slots) {
+    let t = s.at
+    let from = s.start
+    for (const m of s.path) {
+      t += Math.hypot(m.a - from.a, m.b - from.b) / ROUTINE_MOVE_SPEED
+      from = m
+    }
+    done = Math.max(done, t)
+  }
+  return done
+}
+
+/** The team's own routine of this id for the set piece (null: a library routine, or not defined). */
+export function customRoutineOf(
+  state: MatchState,
+  team: TeamId,
+  kind: SetPieceKind,
+  id: SetPieceRoutineId | undefined,
+): CustomRoutine | null {
+  if (!id || !id.startsWith('own')) return null
+  return state.teams[team].tactics.customRoutines?.[kind]?.[id as 'own1'] ?? null
+}
+
+/** A routine spot (from the ball) on the court for this restart. */
+export function routineSpotAt(state: MatchState, team: TeamId, s: { a: number; b: number }): Vec2 {
+  const r = state.restart!
+  const dir = state.teams[team].attackDir
+  const side = Math.sign(r.spot.x) || 1
+  return { x: clamp(r.spot.x - side * s.a, -9.2, 9.2), y: clamp(r.spot.y - dir * s.b, -18.8, 18.8) }
 }
 
 function routineSlots(

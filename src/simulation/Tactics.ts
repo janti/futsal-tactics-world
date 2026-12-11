@@ -42,14 +42,86 @@ export type PressingHeight = 'low' | 'mid' | 'high'
 export type CornerRoutine = 'triangle' | 'mask'
 export type KickInRoutine = 'short' | 'screen'
 export type FreeKickRoutine = 'square' | 'backPost'
-export type SetPieceRoutineId = CornerRoutine | KickInRoutine | FreeKickRoutine
+/** The player's own routines of a set piece, drawn in the Tactical Lab (up to three per set piece). */
+export type CustomRoutineId = 'own1' | 'own2' | 'own3'
+export const CUSTOM_ROUTINE_IDS: readonly CustomRoutineId[] = ['own1', 'own2', 'own3']
+export type SetPieceRoutineId = CornerRoutine | KickInRoutine | FreeKickRoutine | CustomRoutineId
+/** The jobs in a routine (the taker's preference among them: restarts.ts `ROUTINE_PREF`). */
+export type RoutineRole = 'short' | 'pivot' | 'deep' | 'screen' | 'runner'
+export const ROUTINE_ROLES: readonly RoutineRole[] = ['short', 'runner', 'pivot', 'deep', 'screen']
+/** A spot from the ball (m): `a` inward (towards the middle of the court), `b` back (away from the goal). */
+export interface RoutineSpot {
+  a: number
+  b: number
+}
+/**
+ * An own routine: three men, each from a start spot along up to three moves (`path`, one after the
+ * other) once the taker has been ready `at` seconds, and the taker's own moves after he has played it
+ * (`takerPath`, up to three; empty: he stays).
+ */
+export interface CustomRoutine {
+  name: string
+  slots: { role: RoutineRole; start: RoutineSpot; path: RoutineSpot[]; at: number }[]
+  takerPath: RoutineSpot[]
+}
+/** Most moves of one man (and of the taker) in an own routine. */
+export const ROUTINE_MAX_MOVES = 3
+/** The running speed a routine move is timed with (m/s): the next move starts when this one is run. */
+export const ROUTINE_MOVE_SPEED = 5
+export type CustomRoutines = Partial<Record<SetPieceKind, Partial<Record<CustomRoutineId, CustomRoutine>>>>
+/** Limits of an own routine: spots from the ball (m) and the start times (s). */
+export const ROUTINE_LIMIT = { a: 19, bMin: -10, bMax: 16, at: 2.5, name: 24 } as const
+
+/** Saved / untrusted own routines made valid (a routine needs its three men; anything else is dropped). */
+export function sanitizeCustomRoutines(v: unknown): CustomRoutines {
+  const out: CustomRoutines = {}
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, Record<string, unknown> | undefined>
+  const num = (n: unknown, lo: number, hi: number) =>
+    typeof n === 'number' && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : null
+  const spot = (s: unknown): RoutineSpot | null => {
+    const q = (s ?? {}) as Partial<RoutineSpot>
+    const a = num(q.a, -ROUTINE_LIMIT.a, ROUTINE_LIMIT.a)
+    const b = num(q.b, ROUTINE_LIMIT.bMin, ROUTINE_LIMIT.bMax)
+    return a === null || b === null ? null : { a, b }
+  }
+  const moves = (list: unknown): RoutineSpot[] =>
+    (Array.isArray(list) ? list : [])
+      .slice(0, ROUTINE_MAX_MOVES)
+      .map(spot)
+      .filter((s): s is RoutineSpot => s !== null)
+  for (const kind of SET_PIECE_KINDS) {
+    const list = o[kind]
+    if (!list || typeof list !== 'object') continue
+    for (const id of CUSTOM_ROUTINE_IDS) {
+      const r = list[id] as Partial<CustomRoutine> | undefined
+      if (!r || !Array.isArray(r.slots) || r.slots.length !== 3) continue
+      const slots: CustomRoutine['slots'] = []
+      for (const s of r.slots as unknown[]) {
+        const q = (s ?? {}) as Partial<CustomRoutine['slots'][number]>
+        const start = spot(q.start)
+        // (An early draft had one target, `to`.)
+        const path = moves(q.path ?? [(q as { to?: unknown }).to])
+        const at = num(q.at, 0, ROUTINE_LIMIT.at)
+        if (!start || !path.length || at === null || !ROUTINE_ROLES.includes(q.role as RoutineRole)) break
+        slots.push({ role: q.role as RoutineRole, start, path, at })
+      }
+      if (slots.length !== 3) continue
+      ;(out[kind] ??= {})[id] = {
+        name: typeof r.name === 'string' ? r.name.slice(0, ROUTINE_LIMIT.name) : '',
+        slots,
+        takerPath: moves(r.takerPath ?? [(r as { takerRun?: unknown }).takerRun]),
+      }
+    }
+  }
+  return out
+}
 export type SetPieceKind = 'corner' | 'kickIn' | 'freeKick'
 export const SET_PIECE_KINDS: readonly SetPieceKind[] = ['corner', 'kickIn', 'freeKick']
 /** The routines picked per restart (empty: all of them, varied; older saves had one id or `auto`). */
 export interface SetPieceChoice {
-  corner: CornerRoutine[]
-  kickIn: KickInRoutine[]
-  freeKick: FreeKickRoutine[]
+  corner: (CornerRoutine | CustomRoutineId)[]
+  kickIn: (KickInRoutine | CustomRoutineId)[]
+  freeKick: (FreeKickRoutine | CustomRoutineId)[]
 }
 export const SET_PIECE_ROUTINES = {
   corner: ['triangle', 'mask'],
@@ -68,9 +140,18 @@ function pickedOf(v: unknown, all: readonly string[]): string[] {
 export function sanitizeSetPieces(v: unknown): SetPieceChoice {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
   return {
-    corner: pickedOf(o.corner, SET_PIECE_ROUTINES.corner) as CornerRoutine[],
-    kickIn: pickedOf(o.kickIn, SET_PIECE_ROUTINES.kickIn) as KickInRoutine[],
-    freeKick: pickedOf(o.freeKick, SET_PIECE_ROUTINES.freeKick) as FreeKickRoutine[],
+    corner: pickedOf(o.corner, [
+      ...SET_PIECE_ROUTINES.corner,
+      ...CUSTOM_ROUTINE_IDS,
+    ]) as SetPieceChoice['corner'],
+    kickIn: pickedOf(o.kickIn, [
+      ...SET_PIECE_ROUTINES.kickIn,
+      ...CUSTOM_ROUTINE_IDS,
+    ]) as SetPieceChoice['kickIn'],
+    freeKick: pickedOf(o.freeKick, [
+      ...SET_PIECE_ROUTINES.freeKick,
+      ...CUSTOM_ROUTINE_IDS,
+    ]) as SetPieceChoice['freeKick'],
   }
 }
 
@@ -78,8 +159,11 @@ export function sanitizeSetPieces(v: unknown): SetPieceChoice {
 export function routinesFor(
   choice: SetPieceChoice | undefined,
   kind: SetPieceKind,
+  custom?: CustomRoutines,
 ): readonly SetPieceRoutineId[] {
-  const all = SET_PIECE_ROUTINES[kind]
+  // The own routines the team has (defined); with nothing picked they are varied in with the rest.
+  const own = CUSTOM_ROUTINE_IDS.filter((id) => custom?.[kind]?.[id])
+  const all: readonly SetPieceRoutineId[] = [...SET_PIECE_ROUTINES[kind], ...own]
   const picked = pickedOf(choice?.[kind], all) as SetPieceRoutineId[]
   return picked.length ? picked : all
 }
@@ -107,6 +191,8 @@ export interface TeamTactics {
   customShape?: CustomShape
   /** The player's fine-tuning of the pressing height (Tactical editor; missing: none). */
   pressTuning?: PressTuning
+  /** The player's own set-piece routines (Tactical Lab), picked like the others in `setPieces`. */
+  customRoutines?: CustomRoutines
 }
 
 /** The pressing triggers (`src/ai/team/pressing.ts`); the same ids as `PressTriggerKind`. */

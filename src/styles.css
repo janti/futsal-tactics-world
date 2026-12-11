@@ -1390,3 +1390,147 @@ button.primary:focus-visible {
   gap: 2px 10px;
   font-size: 0.85rem;
 }
+
+/* Set-piece editor (Tactical Lab): the attacking half and the three men's runs. */
+.routine-cols {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.routine-court {
+  width: 100%;
+  max-height: 400px;
+  background: #1d4a3a;
+  border-radius: 4px;
+  touch-action: none;
+}
+.routine-court .court-lines rect,
+.routine-court .court-lines path,
+.routine-court .court-lines circle {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 0.1;
+}
+.routine-court .court-lines .court-goal {
+  fill: rgba(255, 255, 255, 0.25);
+}
+.routine-court .routine-path {
+  stroke-width: 0.15;
+  stroke-dasharray: 0.5 0.3;
+}
+.routine-court .routine-to {
+  fill: transparent;
+  stroke-width: 0.2;
+  cursor: grab;
+}
+.routine-court .routine-start {
+  stroke: #fff;
+  stroke-width: 0.1;
+  cursor: grab;
+}
+.routine-court text {
+  fill: #fff;
+  font-size: 0.8px;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+.routine-court .routine-ball {
+  fill: #fff;
+  pointer-events: none;
+}
+.routine-man.m0 .routine-path,
+.routine-man.m0 .routine-to {
+  stroke: #e9bb48;
+}
+.routine-man.m0 .routine-start,
+.routine-row.m0 .routine-dot {
+  fill: #b8901f;
+  background: #b8901f;
+}
+.routine-man.m1 .routine-path,
+.routine-man.m1 .routine-to {
+  stroke: #6fb3ff;
+}
+.routine-man.m1 .routine-start,
+.routine-row.m1 .routine-dot {
+  fill: #2f6fbf;
+  background: #2f6fbf;
+}
+.routine-man.m2 .routine-path,
+.routine-man.m2 .routine-to {
+  stroke: #9be29b;
+}
+.routine-man.m2 .routine-start,
+.routine-row.m2 .routine-dot {
+  fill: #3d8a3d;
+  background: #3d8a3d;
+}
+.routine-man.taker .routine-path,
+.routine-man.taker .routine-to {
+  stroke: #e06f6f;
+}
+.routine-man.taker .routine-start {
+  fill: #a83c3c;
+}
+.routine-row {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.routine-row.taker .routine-taker-label {
+  grid-column: 2 / 4;
+  font-size: 0.85rem;
+}
+.routine-row.taker .routine-dot {
+  background: #a83c3c;
+}
+.routine-moves {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+.routine-moves button {
+  min-width: 1.6rem;
+  padding: 2px 6px;
+}
+.routine-moves span {
+  min-width: 0.8rem;
+  text-align: center;
+}
+.routine-court polyline.routine-path {
+  fill: none;
+}
+.routine-court text.routine-move-no {
+  font-size: 0.6px;
+}
+.routine-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+.routine-at {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.6rem;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.85rem;
+}
+.routine-at input {
+  min-width: 0;
+  width: 100%;
+}
+.routine-editor input[type='text'] {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 4px 8px;
+}
+.routine-actions {
+  display: flex;
+  gap: 10px;
+}

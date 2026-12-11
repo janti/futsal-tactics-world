@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Own set pieces
+
+- Set-piece editor in the Tactical Lab: draw your own corner, kick-in or free-kick routine with four players (three men's start spots, up to three moves each, jobs and timing, and up to three moves of the taker after playing it), save up to three per set piece, try them in the Lab and pick them for matches in the tactics menu.
+
 ### Picked rotations and set pieces
 
 - The tactics menu picks up to three rotations of the formation and up to three routines per set piece for matches; none picked: the team varies all of them. Older saved tactics load as before.

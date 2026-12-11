@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: 7.10e3 edit rotations and set pieces in the Tactical Lab (design it with the user first). Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: 7.10e3b edit rotations in the Tactical Lab (own rotation and tweaks; design it with the user first). Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -246,8 +246,11 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       up to 3 routines per set piece (`setPieces` now lists; an old single routine or `auto` loads as a list).
       None picked: all, varied. A variation is a rotation pattern only; combinations stay under the family
       priorities, and a family set `off` still wins. Tests: `tests/tactical/pickedVariations.test.ts`
-- [ ] 7.10e3 Edit rotations: a move's spots and order (`rotationLibrary.ts`, planners); design it with
-      the user first (big)
+- [x] 7.10e3a Own set pieces (2026-12-11): set-piece editor in the Tactical Lab (`RoutineEditor.tsx`),
+      three men (up to three moves each) + the taker's moves after the ball (up to three), Own 1-3 per
+      set piece, picked in the tactics menu, tried in the Lab.
+- [ ] 7.10e3b Edit rotations: the user wants both an own rotation from scratch and tweaks to the
+      existing ones (spots and order; `rotationLibrary.ts`, planners); design it with the user first (big)
 
 Later (split into tasks like these when the milestone starts):
 

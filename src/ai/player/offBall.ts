@@ -194,6 +194,17 @@ export function offBallDecision(
     // The human called him into a run in behind: he goes on with it (nothing else takes him off it).
     if (calledRunActive(state, p)) {
       p.aiState = 'run'
+      // An own set-piece routine's taker runs his moves exactly, the next once he is at this one.
+      const c = state.calledRun!
+      if (c.legs) {
+        if (c.legs.length && dist(p.pos, p.aiRunTarget) < 1.2) {
+          p.aiRunTarget = c.legs[0]!
+          state.calledRun = { ...c, legs: c.legs.slice(1) }
+        }
+        p.aiTarget = p.aiRunTarget
+        p.aiSetPieceTimer = Math.max(p.aiSetPieceTimer, 1.2)
+        return
+      }
       p.aiTarget = openRunSpot(state, p, p.aiRunTarget)
       p.aiSetPieceTimer = Math.max(p.aiSetPieceTimer, 1.2) // a ball into his stride near goal is struck first time
       return

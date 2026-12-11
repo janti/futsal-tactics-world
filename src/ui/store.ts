@@ -9,11 +9,16 @@ import {
   FORMATIONS,
   PRESSING_HEIGHTS,
   sanitizeSetPieces,
+  sanitizeCustomRoutines,
   type FlyingKeeperMode,
   type Formation,
   type PressingHeight,
   type SetPieceChoice,
   type CustomShape,
+  type CustomRoutines,
+  type CustomRoutine,
+  type CustomRoutineId,
+  type SetPieceKind,
   type PressTriggerId,
   type PressTuning,
   type Duty,
@@ -143,6 +148,8 @@ export interface QuickMatchSetup {
   customShape: CustomShape | null
   /** The human team's pressing fine-tuning (Tactical editor; null: none). */
   pressTuning: PressTuning | null
+  /** The player's own set-piece routines (Tactical Lab), picked in `setPieces` like the others. */
+  customRoutines: CustomRoutines
 }
 
 /** A goal as shown on the half-time and full-time screens (names resolved). */
@@ -254,6 +261,8 @@ export interface LabState {
   demo: boolean
   /** Drill defence: computer defenders move and mark but do not win the ball (practise the move). */
   drill: boolean
+  /** An own set-piece routine tried in place of the scenario's routine (null: the scenario's). */
+  ownRoutine: { kind: SetPieceKind; id: CustomRoutineId } | null
   /** Bumped to start the scenario again. */
   resetNonce: number
   results: LabResults
@@ -266,6 +275,13 @@ export function emptyLabResults(): LabResults {
     rotationStarted: 0,
     rotationCompleted: 0,
   }
+}
+
+/** The Lab scenario an own routine of a set piece is tried in (the ball where that scenario has it). */
+export const OWN_ROUTINE_SCENARIO: Record<SetPieceKind, ScenarioId> = {
+  corner: 'cornerTriangle',
+  kickIn: 'kickInShort',
+  freeKick: 'freeKickSquare',
 }
 
 function labFor(id: ScenarioId, prev?: LabState): LabState {
@@ -281,6 +297,7 @@ function labFor(id: ScenarioId, prev?: LabState): LabState {
     rotation: prev?.rotation ?? sanitizeRotationSettings(DEFAULT_ROTATION_SETTINGS),
     demo: prev?.demo ?? true,
     drill: prev?.drill ?? true,
+    ownRoutine: null,
     resetNonce: (prev?.resetNonce ?? 0) + 1,
     results: emptyLabResults(),
   }
@@ -317,6 +334,8 @@ export interface UiState {
   halftime: MatchResult | null
   /** Tactical Lab state while the lab is open (the match screen runs scenarios), else null. */
   lab: LabState | null
+  /** The set-piece editor dialog (Tactical Lab) is open: the Lab waits behind it. */
+  routineEditorOpen: boolean
   /** Key 7: AI debug overlay (intentions, marking, rotations; pitch control on the radar). */
   aiDebug: boolean
   matchKey: number
@@ -379,6 +398,11 @@ export interface UiState {
     >,
   ): void
   resetLabScenario(): void
+  setRoutineEditor(open: boolean): void
+  /** Store an own routine (null: delete it). */
+  saveCustomRoutine(kind: SetPieceKind, id: CustomRoutineId, routine: CustomRoutine | null): void
+  /** Play an own routine in the Lab (its set piece's scenario) and close the editor. */
+  tryOwnRoutine(kind: SetPieceKind, id: CustomRoutineId): void
   recordLabAttempt(outcome: ScenarioOutcome, rotationStarted: boolean, rotationCompleted: boolean): void
   clearLabResults(): void
   toggleAiDebug(): void
@@ -460,6 +484,7 @@ const DEFAULT_QUICK: QuickMatchSetup = {
   instructions: {},
   customShape: null,
   pressTuning: null,
+  customRoutines: {},
 }
 
 /** Saved pressing fine-tuning: numbers within the limits, known triggers; all neutral is none. */
@@ -538,6 +563,7 @@ function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
         instructions: sanitizeInstructions(v.instructions),
         customShape: sanitizeCustomShape(v.customShape),
         pressTuning: sanitizePressTuning(v.pressTuning),
+        customRoutines: sanitizeCustomRoutines(v.customRoutines),
       }
       if (q.homeIndex === q.awayIndex) q.awayIndex = (q.homeIndex + 1) % teamCount
       return q
@@ -552,6 +578,7 @@ function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
     instructions: {},
     customShape: null,
     pressTuning: null,
+    customRoutines: {},
   }
 }
 
@@ -570,6 +597,7 @@ export type SavedTactic = { name: string } & Pick<
   | 'instructions'
   | 'customShape'
   | 'pressTuning'
+  | 'customRoutines'
 >
 
 /** One stored slot; anything malformed falls back to the defaults, a non-object is an empty slot. */
@@ -590,6 +618,7 @@ export function sanitizeTacticSlot(v: unknown): SavedTactic | null {
     instructions: sanitizeInstructions(o.instructions),
     customShape: sanitizeCustomShape(o.customShape),
     pressTuning: sanitizePressTuning(o.pressTuning),
+    customRoutines: sanitizeCustomRoutines(o.customRoutines),
   }
 }
 
@@ -677,6 +706,7 @@ export const useUi = create<UiState>((set, get) => ({
   result: null,
   halftime: null,
   lab: null,
+  routineEditorOpen: false,
   aiDebug: false,
   matchKey: 0,
   hud: {
@@ -787,6 +817,7 @@ export const useUi = create<UiState>((set, get) => ({
         instructions: { ...q.instructions },
         customShape: sanitizeCustomShape(q.customShape),
         pressTuning: sanitizePressTuning(q.pressTuning),
+        customRoutines: sanitizeCustomRoutines(q.customRoutines),
       }
       save(TACTIC_SLOTS_KEY, JSON.stringify(tacticSlots))
       return { tacticSlots }
@@ -865,6 +896,23 @@ export const useUi = create<UiState>((set, get) => ({
         return { lab: { ...lab, results: emptyLabResults() }, matchKey: s.matchKey + 1 }
       return { lab }
     }),
+  setRoutineEditor: (routineEditorOpen) => set({ routineEditorOpen }),
+  saveCustomRoutine: (kind, id, routine) => {
+    const cur = get().quickMatch.customRoutines
+    const list = { ...cur[kind] }
+    if (routine) list[id] = routine
+    else delete list[id]
+    get().setQuickMatch({ customRoutines: sanitizeCustomRoutines({ ...cur, [kind]: list }) })
+  },
+  tryOwnRoutine: (kind, id) =>
+    set((s) =>
+      s.lab
+        ? {
+            lab: { ...labFor(OWN_ROUTINE_SCENARIO[kind], s.lab), ownRoutine: { kind, id } },
+            routineEditorOpen: false,
+          }
+        : {},
+    ),
   resetLabScenario: () => set((s) => (s.lab ? { lab: { ...s.lab, resetNonce: s.lab.resetNonce + 1 } } : {})),
   recordLabAttempt: (outcome, started, completed) =>
     set((s) => {

@@ -2,6 +2,7 @@
 import { clamp } from '../core/math/scalar'
 import type { SeededRandom } from '../core/random/SeededRandom'
 import { dist, sub, type Vec2 } from '../core/math/vec2'
+import { ROUTINE_MOVE_SPEED } from '../simulation/Tactics'
 import { laneOpenness, predictPassTarget } from '../physics/PassingPhysics'
 import type { MatchState, PlayerState } from '../simulation/MatchState'
 import { CHIP, COURT, PASS, PENALTY_KICK, RESTART } from '../simulation/SimulationConfig'
@@ -22,7 +23,15 @@ import {
 } from './common'
 import { walkTo } from './movement'
 import { markingPosition } from './team/defending'
-import { setPieceRoutine, type RoutineRole } from './team/attacking'
+import {
+  customRoutineOf,
+  routineDoneAt,
+  routineSpotAt,
+  setPieceKind,
+  setPieceRoutine,
+  type RoutineRole,
+} from './team/attacking'
+import { CALLED_RUN } from './player/calledRun'
 import { bestPassOption, passInterceptable } from './passing'
 
 export function restartBehaviour(
@@ -121,12 +130,31 @@ export function restartBehaviour(
       // time: the receivers keep moving to get free.
       const unsafe =
         !!best && !lofted(best.player) && passInterceptable(state, p.team, r.spot, best.player.pos)
-      const wait = r.type === 'kickoff' ? 0.5 : routine ? 1.8 : 0.9
+      // An own routine waits (within the four seconds) until its men have made their moves.
+      const kind = setPieceKind(state, p.team)
+      const own = kind ? customRoutineOf(state, p.team, kind, r.routine) : null
+      const wait =
+        r.type === 'kickoff' ? 0.5 : own ? clamp(routineDoneAt(own), 1.8, 2.6) : routine ? 1.8 : 0.9
       // Kick only once he stands behind the ball on the aim line (he walks round it when re-aiming).
       // Never let the four-second limit run out: after 2.6 s the ball goes regardless.
       const hurry = r.readyTimer > 2.8
       const inPlace = dist(p.pos, restartTakerSpot(state, r)) < 0.15
       if (best && ((p.aiHoldTimer >= wait && inPlace && !unsafe) || hurry)) {
+        // An own routine's taker makes his moves once he has played it (worked out before the kick,
+        // while the restart and its spot are still there): run one after the other, exactly.
+        const legs = (own?.takerPath ?? []).map((m) => routineSpotAt(state, p.team, m))
+        const runOn = () => {
+          if (!legs.length || state.ball.ownerId === p.id) return
+          let length = 0
+          for (let k = 0; k < legs.length; k++) length += dist(k ? legs[k - 1]! : p.pos, legs[k]!)
+          const time = Math.max(CALLED_RUN.time, length / ROUTINE_MOVE_SPEED + 1.5)
+          p.aiState = 'run'
+          p.aiRunTarget = legs[0]!
+          p.aiTarget = legs[0]!
+          p.aiRunTimer = time
+          p.aiRunCooldown = Math.max(p.aiRunCooldown, 9)
+          state.calledRun = { id: p.id, until: state.time + time, legs: legs.slice(1) }
+        }
         if (routine && routine.some((rr) => rr.id === best!.player.id)) {
           // The routine ball is played firmly so it beats a marker; the short man and the pivot strike
           // it first time if they are in range.
@@ -138,11 +166,13 @@ export function restartBehaviour(
               r.aimDir,
               clamp((d - CHIP.minDistance) / (CHIP.maxDistance - CHIP.minDistance), 0, 1),
             )
+            runOn()
             return
           }
           const arrival = clamp(dist(best.player.pos, r.spot) * 0.9, 6.5, PASS.setPieceArrival)
           actions.pass(p, r.aimDir, false, best.player, undefined, arrival)
         } else actions.pass(p, r.aimDir, false, best.player)
+        runOn()
       }
       return
     }

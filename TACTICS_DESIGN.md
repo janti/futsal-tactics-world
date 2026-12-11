@@ -231,6 +231,14 @@ utility against keeping the shape — full reference in **FUTSAL_ROTATIONS.md**.
   formation (`customShape`); rotations, the ball and the context still move the players from there.
 - Pressing fine-tuning (`pressTuning`) on top of the pressing height: block height +-4 m, press
   from +-6 m, triggers switched off one by one.
+- Own set pieces (7.10e3a, `customRoutines`): drawn in the Tactical Lab's set-piece editor, up to three
+  per set piece (Own 1-3). Four players: three men, each with a start spot, up to three moves run one
+  after the other (the next once this one could be run at 5 m/s), a job (the same roles as the built-in
+  routines) and a start time, plus up to three moves of the taker after he has played it (run exactly,
+  the next once he is at this one). The taker waits, within the four seconds, until the men's moves are
+  run.
+  Spots are ball-relative (inward, back), so a routine works on either side; picked for matches in the
+  tactics menu like the built-in routines and kept in saved tactics.
 
 ## Planned
 

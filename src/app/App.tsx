@@ -4,6 +4,7 @@ import { GamepadMenu } from '../input/GamepadMenu'
 import { KeyBindingsPanel } from '../ui/menus/KeyBindingsPanel'
 import { CameraLab } from '../ui/menus/CameraLab'
 import { TacticalLab } from '../ui/menus/TacticalLab'
+import { RoutineEditor } from '../ui/menus/RoutineEditor'
 import { PauseLineupEditor, SubstitutionsPanel } from '../ui/menus/SubstitutionsPanel'
 import { DialogTabs } from '../ui/menus/DialogTabs'
 import { TacticsSelect } from '../ui/menus/TacticsSelect'
@@ -255,6 +256,7 @@ function MatchScreen() {
   const result = useUi((s) => s.result)
   const halftime = useUi((s) => s.halftime !== null)
   const labOpen = useUi((s) => s.cameraLabOpen)
+  const routineEditor = useUi((s) => s.routineEditorOpen)
   const tacticalLab = useUi((s) => s.lab !== null)
 
   useEffect(() => {
@@ -268,7 +270,8 @@ function MatchScreen() {
     <div className={tacticalLab ? 'match-screen in-lab' : 'match-screen'}>
       <div className="viewport" ref={containerRef} />
       <Hud />
-      {tacticalLab && !paused && <TacticalLab />}
+      {tacticalLab && !paused && !routineEditor && <TacticalLab />}
+      {tacticalLab && !paused && routineEditor && <RoutineEditor />}
       {labOpen && !result && !tacticalLab && <CameraLab />}
       {result ? <MatchEnd /> : halftime ? <HalfTime /> : paused && <PauseMenu />}
     </div>
