@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Held save pose
+
+- A keeper who catches the ball in a dive no longer leans far sideways: the hips tip less, the upper body comes back upright and both gloves hold the ball. A parried dive is unchanged.
+
 ### Tweaks of the built-in rotations
 
 - The rotation editor has a "Built-in rotations" mode: per rotation of the formation, how much deeper and wider its runs end and how much later they start, saved at once and used in matches and in the Lab. Any built-in rotation can be copied as the base of an own rotation.

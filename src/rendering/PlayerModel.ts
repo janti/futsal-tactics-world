@@ -555,16 +555,20 @@ export class PlayerModel {
           // (no stretched-out "superman" figure).
           // (Hands at about head height, elbows bent: the figure from feet to gloves stays about as long
           // as the player is tall. Arms straight over the head made him look far too big for the goal.)
-          this.pelvis.rotation.z = -side * 0.65 * w
-          this.pelvis.position.x = side * 0.22 * w
-          this.pelvis.position.y = lerp(this.pelvis.position.y, 0.68, w)
-          this.torso.rotation.z = -side * 0.1 * w
+          // Caught and held: a smaller lean with the upper body coming back upright over the hips and
+          // the gloves gathering the ball in front of him. (The user, 2026-12-11: the full dive lean
+          // with the ball held looked a little too far sideways.)
+          const held = p.holding
+          this.pelvis.rotation.z = -side * (held ? 0.36 : 0.65) * w
+          this.pelvis.position.x = side * (held ? 0.13 : 0.22) * w
+          this.pelvis.position.y = lerp(this.pelvis.position.y, held ? 0.76 : 0.68, w)
+          this.torso.rotation.z = (held ? side * 0.12 : -side * 0.1) * w
           // (Arms less far out, the user 2026-12-09: from above the dive still looked far too big.)
           near.upper.rotation.x = -0.75 * w
-          near.upper.rotation.z = side * (0.15 + 0.6 * w)
+          near.upper.rotation.z = side * (0.15 + (held ? 0.3 : 0.6) * w)
           near.lower.rotation.x = -1.7 * w
           far.upper.rotation.x = -1.0 * w
-          far.upper.rotation.z = side * 0.5 * w
+          far.upper.rotation.z = side * (held ? 0.3 : 0.5) * w
           far.lower.rotation.x = -1.7 * w
           const push = side > 0 ? this.legR : this.legL
           const lead = side > 0 ? this.legL : this.legR

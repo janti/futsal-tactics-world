@@ -263,6 +263,9 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       the rotation settings, applied in `tweakPlan` in `rotations.ts`, the planner still decides) and
       "copy as own rotation" (`rotationTemplates.ts`, also "Start from" in the own-rotation mode).
       M7 is done.
+- [x] 7.10v (the user, 2026-12-11) Held save pose: a ball caught in a dive is held with a smaller lean
+      (hips about 21 degrees, the upper body back upright, gloves together on the ball); a parried dive keeps
+      the full dive pose. Rendering only (`PlayerModel.ts`).
 
 Later (split into tasks like these when the milestone starts):
 
@@ -342,7 +345,7 @@ AI vs AI is out of date, see the balance above.
   Measured (scripted human pivot turning at once, 20 seeds, 8/11/14 m out): turns 5/13/7 (before 14-19);
   with a sole feint 11/14/5. pivotDuel: plain <= 5, feint >= 6 of 20 still holds.
 - Keeper dive pose: the figure from feet to gloves stays about as long as the player is tall (hands at head
-  height, elbows bent).
+  height, elbows bent). Caught in a dive (2026-12-11): a smaller lean, upper body upright over the hips.
 - Defensive switching (2026-12-06): a ball off a human-team outfield player (`deflect`) gives him control in
   every mode; automatic switches have their own cooldown (`autoSwitchCooldown`) and never block the button;
   `SWITCHING` 0.6 m / 0.25 s / 1 s (was 1 m / 0.4 s / 1.5 s); nearest mode aims at an opponent pass's receiver.
