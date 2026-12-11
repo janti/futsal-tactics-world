@@ -2060,3 +2060,59 @@ button.link:focus-visible {
   min-width: 3.2rem;
   text-align: right;
 }
+
+/* Replays: a badge at the top, the controls along the bottom. */
+.replay-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 16px 18px;
+  z-index: 20;
+}
+.replay-badge {
+  margin-top: 54px;
+  padding: 4px 14px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #10161d;
+  background: #f2c94c;
+  border-radius: 4px;
+}
+.replay-bar {
+  margin-top: auto;
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  width: min(1040px, 96vw);
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(16, 22, 29, 0.9);
+}
+.replay-bar > button {
+  flex: none;
+}
+.replay-seek {
+  flex: 1 1 220px;
+  min-width: 160px;
+}
+.replay-time {
+  font-variant-numeric: tabular-nums;
+  min-width: 6.5rem;
+}
+.replay-keys {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+/* (The replay's controls take the bottom of the screen: the player cards wait.) */
+.match-screen:has(.replay-overlay) .player-card,
+.match-screen:has(.replay-overlay) .help-hint {
+  display: none;
+}

@@ -1,4 +1,5 @@
 import { ACESFilmicToneMapping, Color, Fog, Scene, SRGBColorSpace, WebGLRenderer } from 'three'
+import type { ReplayView } from '../app/Replay'
 import { CameraController, focusFromSnapshot, presentationUpSign } from '../camera/CameraController'
 import type { CameraPresetId, CameraSettings } from '../camera/CameraSettings'
 import type { MatchSnapshot } from '../simulation/MatchSnapshot'
@@ -57,6 +58,9 @@ export class ThreeRenderer {
   private readonly container: HTMLElement
   private readonly resizeObserver: ResizeObserver
   private snapped = false
+  /** The replays' left-to-right view (from above, as in play); the `tv` view uses the match camera. */
+  private readonly replayCamera = new CameraController('horizontalTactical')
+  private replayFresh = true
 
   constructor(container: HTMLElement, state: MatchState, options: GraphicsOptions = DEFAULT_GRAPHICS) {
     this.container = container
@@ -130,6 +134,7 @@ export class ThreeRenderer {
     this.renderer.domElement.style.width = '100%'
     this.renderer.domElement.style.height = '100%'
     this.cameraController.setAspect(w / h)
+    this.replayCamera.setAspect(w / h)
   }
 
   /** `throwAim`: throw charge 0..1 while the human keeper holds the ball in the hands, else null. */
@@ -167,6 +172,32 @@ export class ThreeRenderer {
       this.cameraController.update(focus, dt)
     }
     this.renderer.render(this.scene, this.cameraController.camera)
+  }
+
+  /**
+   * A replay frame (M8b): the snapshots drawn as in play, from above: the match camera again (`tv`) or
+   * the court left to right (`horizontal`). `dt`: the replay's own time step (slow motion is smaller).
+   */
+  renderReplay(prev: MatchSnapshot, curr: MatchSnapshot, alpha: number, dt: number, view: ReplayView): void {
+    this.players.update(prev, curr, alpha, dt, null)
+    this.ball.update(prev, curr, alpha)
+    const bc = this.ball.center
+    this.goals.update(bc.x, bc.y, bc.z, dt)
+    this.ball.offset(this.goals.ballOffset)
+    const held = this.players.diveHoldPosition(curr)
+    if (held) this.ball.center.copy(held)
+    const cam = view === 'tv' ? this.cameraController : this.replayCamera
+    cam.upSign = this.cameraController.upSign
+    const focus = focusFromSnapshot(curr, curr.teamDirs)
+    if (this.replayFresh) cam.snap(focus)
+    else cam.update(focus, dt)
+    this.replayFresh = false
+    this.renderer.render(this.scene, cam.camera)
+  }
+
+  /** The next replay frame starts its camera afresh (a new replay or another view). */
+  resetReplayCamera(): void {
+    this.replayFresh = true
   }
 
   /** Jump the camera straight to the play on the next frame (no sweep), e.g. a new lab attempt. */

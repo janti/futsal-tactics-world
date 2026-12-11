@@ -206,6 +206,46 @@ test('AI opponents participate and the clock runs; the match sounds play', async
   expect(await page.evaluate(() => localStorage.getItem('ftw.volume'))).toBe('0')
 })
 
+test('replays: a goal replays by itself; the pause menu replays the last seconds', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/?gfx=low')
+  await page.getByTestId('quick-match').click()
+  await page.getByTestId('start-match').click()
+  await takeKickOff(page)
+  await page.waitForTimeout(1500)
+  // A shot into the far corner (test only: the ball is put in flight, the keeper stands aside).
+  await page.evaluate(() => {
+    const s = window.__FTW__!.getState()
+    const dir = s.teams[0].attackDir
+    const b = s.ball
+    b.ownerId = null
+    b.mode = 'free'
+    b.pos = { x: 1.3, y: dir * 17.5 }
+    b.vel = { x: 0, y: dir * 26 }
+    b.z = 0.9
+    b.vz = 0
+    b.lastTouchTeam = 0
+    for (const p of s.players) if (p.role === 'GK') p.pos = { x: -1.4, y: p.pos.y }
+  })
+  const replay = page.getByTestId('replay')
+  await expect(replay).toBeVisible({ timeout: 8000 })
+  await expect(replay.getByTestId('replay-view-tv')).toHaveClass(/active/)
+  await page.keyboard.press('Enter')
+  await expect(replay).toBeHidden()
+  // From the pause menu: paused, stepped, another camera, and back to the menu.
+  await page.keyboard.press('Escape')
+  await page.getByTestId('open-replay').click()
+  await expect(replay).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(replay.getByTestId('replay-play')).toHaveText('▶')
+  await page.keyboard.press('KeyC')
+  await expect(replay.getByTestId('replay-view-horizontal')).toHaveClass(/active/)
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('pause-menu')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
 test('defensive player selection setting persists and reaches the running match', async ({ page }) => {
   await page.goto('/?gfx=low')
   const select = page.getByTestId('setting-defensive-switch')

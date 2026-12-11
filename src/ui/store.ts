@@ -1,4 +1,5 @@
 import { defaultLineup, sanitizeLineup, type Lineup } from '../ai/team/lineups'
+import type { ReplaySpeed, ReplayView } from '../app/Replay'
 import { setVolume as setAudioVolume } from '../audio/audioContext'
 import {
   DEFAULT_SET_PIECES,
@@ -68,6 +69,19 @@ import {
  * UI state only. Positions and other per-tick simulation data never live here; the game loop pushes
  * HUD values at ~10 Hz.
  */
+/** A replay on screen (GameSession plays the clip; the overlay shows these and changes them). */
+export interface ReplayUi {
+  kind: 'goal' | 'manual'
+  playing: boolean
+  speed: ReplaySpeed
+  view: ReplayView
+  /** Position and end of the clip (ticks), reported by the game for the slider. */
+  pos: number
+  end: number
+  /** A position asked for by the slider (ticks), taken by the game. */
+  seek: number | null
+}
+
 export interface HudState {
   homeName: string
   awayName: string
@@ -324,6 +338,10 @@ export interface UiState {
   screen: 'title' | 'setup' | 'match'
   lang: Lang
   paused: boolean
+  /** A replay on screen (M8b): the match is held while it plays. */
+  replay: ReplayUi | null
+  /** Show a replay after each goal (remembered). */
+  autoReplay: boolean
   showHelp: boolean
   cameraPreset: CameraPresetId
   /** Player control preferences (persisted; applied to the running match immediately). */
@@ -378,6 +396,11 @@ export interface UiState {
   restartMatch(): void
   quitToTitle(): void
   setPaused(p: boolean): void
+  /** Opens a replay: `goal` after a goal, `manual` from the pause menu (back to it when closed). */
+  startReplay(kind: ReplayUi['kind']): void
+  updateReplay(patch: Partial<Omit<ReplayUi, 'kind'>>): void
+  closeReplay(): void
+  setAutoReplay(v: boolean): void
   toggleHelp(): void
   setCameraPreset(id: CameraPresetId): void
   setControls(c: Partial<ControlOptions>): void
@@ -439,6 +462,7 @@ const LANG_KEY = 'ftw.lang'
 const CAMERA_KEY = 'ftw.camera'
 const CONTROLS_KEY = 'ftw.controls'
 const PRESENTATION_KEY = 'ftw.keepAttackingUp'
+const AUTO_REPLAY_KEY = 'ftw.autoReplay'
 const PLAYER_SCALE_KEY = 'ftw.playerScale'
 const VOLUME_KEY = 'ftw.volume'
 const KEYS_KEY = 'ftw.keys'
@@ -679,6 +703,15 @@ function loadTacticSlots(): (SavedTactic | null)[] {
   return Array.from({ length: TACTIC_SLOT_COUNT }, (_, i) => sanitizeTacticSlot(list[i]))
 }
 
+function loadFlag(key: string, fallback: boolean): boolean {
+  try {
+    const v = localStorage.getItem(key)
+    return v === null ? fallback : v !== 'false'
+  } catch {
+    return fallback
+  }
+}
+
 function loadKeepAttackingUp(): boolean {
   try {
     return localStorage.getItem(PRESENTATION_KEY) !== 'false'
@@ -737,6 +770,8 @@ export const useUi = create<UiState>((set, get) => ({
   screen: 'title',
   lang: loadLang(),
   paused: false,
+  replay: null,
+  autoReplay: loadFlag(AUTO_REPLAY_KEY, true),
   showHelp: false,
   cameraPreset: loadCamera(),
   controls: loadControls(),
@@ -802,10 +837,18 @@ export const useUi = create<UiState>((set, get) => ({
       flash: null,
       result: null,
       halftime: null,
+      replay: null,
       lab: null,
     })),
   restartMatch: () =>
-    set((s) => ({ paused: false, matchKey: s.matchKey + 1, flash: null, result: null, halftime: null })),
+    set((s) => ({
+      paused: false,
+      matchKey: s.matchKey + 1,
+      flash: null,
+      result: null,
+      halftime: null,
+      replay: null,
+    })),
   quitToTitle: () =>
     set({
       screen: 'title',
@@ -813,10 +856,30 @@ export const useUi = create<UiState>((set, get) => ({
       flash: null,
       result: null,
       halftime: null,
+      replay: null,
       cameraLabOpen: false,
       lab: null,
     }),
   setPaused: (paused) => set({ paused }),
+  startReplay: (kind) =>
+    set({
+      paused: false,
+      replay: {
+        kind,
+        playing: true,
+        speed: kind === 'goal' ? 0.5 : 1,
+        view: 'tv',
+        pos: 0,
+        end: 0,
+        seek: null,
+      },
+    }),
+  updateReplay: (patch) => set((s) => (s.replay ? { replay: { ...s.replay, ...patch } } : {})),
+  closeReplay: () => set((s) => ({ replay: null, paused: s.replay?.kind === 'manual' })),
+  setAutoReplay: (autoReplay) => {
+    save(AUTO_REPLAY_KEY, String(autoReplay))
+    set({ autoReplay })
+  },
   toggleHelp: () => set((s) => ({ showHelp: !s.showHelp })),
   setCameraPreset: (cameraPreset) => {
     try {
@@ -933,6 +996,7 @@ export const useUi = create<UiState>((set, get) => ({
       flash: null,
       result: null,
       halftime: null,
+      replay: null,
       cameraLabOpen: false,
       lab: labFor(s.lab?.scenario ?? 'twoOnKeeper', s.lab ?? undefined),
     })),

@@ -10,6 +10,7 @@ import { copySnapshot, createSnapshot, writeSnapshot, type MatchSnapshot } from 
 import { BREAK, DT, HANDS, MAX_FRAME_TIME, RESTART, TIMEOUT } from '../simulation/SimulationConfig'
 import { playEndSignal, primeEndSignal } from '../audio/endSignal'
 import { playEventSounds, setCrowd, stopCrowd } from '../audio/matchSounds'
+import { ReplayRecorder, type ReplayClip, type ReplayView } from './Replay'
 import type { Command } from '../simulation/Commands'
 import { opponentTactics } from '../ai/team/opponentTactics'
 import { officialTime } from '../simulation/MatchRules'
@@ -66,6 +67,15 @@ export class GameSession {
   private accumulator = 0
   /** End of a half or the match signalled (siren): its screen opens once the players have walked off. */
   private breakPending: 'half' | 'full' | null = null
+  /** The last seconds of play, for replays (presentation only). */
+  private readonly recorder: ReplayRecorder
+  /** The replay on screen and its view. */
+  private replayClip: ReplayClip | null = null
+  private replayView: ReplayView = 'tv'
+  /** Time the finished goal replay has stood on its last frame (s). */
+  private replayEndHold = 0
+  /** The tick of a goal whose replay is due once the players have started celebrating. */
+  private goalReplayTick: number | null = null
   private lastTime = -1
   private raf = 0
   private hudTimer = 0
@@ -144,6 +154,7 @@ export class GameSession {
     this.input = new InputManager(window, useUi.getState().keyBindings)
     this.prev = createSnapshot(this.sim.state)
     this.curr = createSnapshot(this.sim.state)
+    this.recorder = new ReplayRecorder(this.sim.state)
 
     const ui = useUi.getState()
     this.applyCamera()
@@ -269,11 +280,16 @@ export class GameSession {
     const held =
       ui.paused ||
       ui.halftime !== null ||
+      ui.replay !== null ||
       (ui.lab !== null && (ui.routineEditorOpen || ui.rotationEditorOpen))
     if (!held) {
       // The Tactical Lab can run the simulation slower (or faster) than real time.
       this.accumulator += dt * (ui.lab?.speed ?? 1)
-      while (this.accumulator >= DT && useUi.getState().halftime === null) {
+      while (
+        this.accumulator >= DT &&
+        useUi.getState().halftime === null &&
+        useUi.getState().replay === null
+      ) {
         this.input.setThrowMode(this.humanKeeperHolding())
         this.input.setPassCharge(this.humanOnBall())
         const commands = this.input.sample(this.renderer.cameraController.getBasis())
@@ -281,12 +297,20 @@ export class GameSession {
         copySnapshot(this.curr, this.prev)
         this.sim.step(commands)
         writeSnapshot(this.sim.state, this.curr)
+        this.recorder.record(this.curr)
         const events = this.sim.drainEvents()
         this.handleEvents(events)
         // (The Tactical Lab is an empty hall: the ball and the whistle, no crowd.)
         playEventSounds(events, !ui.lab)
         if (ui.lab) this.labTick(events)
         this.accumulator -= DT
+        // A goal's replay once the scorer has wheeled away (1.25 s), from 3 s before the goal.
+        if (this.goalReplayTick !== null && this.sim.state.tick >= this.goalReplayTick + 75) {
+          const goal = this.goalReplayTick
+          this.goalReplayTick = null
+          this.openReplay(this.recorder.indexOfTick(goal - 180), this.recorder.indexOfTick(goal + 60))
+          useUi.getState().startReplay('goal')
+        }
         // The end-of-time siren went: the break / result screen once the players have walked off the court
         // (checked every tick: the half-time screen stops the stepping before the second half starts).
         if (this.breakPending && this.sim.state.phaseTimer >= BREAK.walkOff) {
@@ -296,17 +320,23 @@ export class GameSession {
         }
       }
     }
-    // The crowd murmurs, louder as the ball nears a goal; silent while the match is held.
+    // The crowd murmurs, louder as the ball nears a goal; silent while the match is held (still
+    // buzzing during a replay).
     const ballY = Math.abs(this.sim.state.ball.pos.y)
-    setCrowd(ui.lab || held ? 0 : 0.4 + 0.6 * Math.min(1, Math.max(0, (ballY - 8) / 10)))
-    const alpha = held ? 1 : this.accumulator / DT
-    this.renderer.render(
-      this.prev,
-      this.curr,
-      alpha,
-      held ? 0 : dt,
-      this.humanKeeperHolding() ? this.input.shotCharge : null,
-    )
+    setCrowd(ui.lab ? 0 : ui.replay ? 0.5 : held ? 0 : 0.4 + 0.6 * Math.min(1, Math.max(0, (ballY - 8) / 10)))
+    const uiNow = useUi.getState()
+    if (uiNow.replay) this.drawReplay(dt)
+    else {
+      if (this.replayClip) this.endReplay()
+      const alpha = held ? 1 : this.accumulator / DT
+      this.renderer.render(
+        this.prev,
+        this.curr,
+        alpha,
+        held ? 0 : dt,
+        this.humanKeeperHolding() ? this.input.shotCharge : null,
+      )
+    }
 
     const cam = this.renderer.cameraController
     const range = cam.visibleRange()
@@ -587,7 +617,8 @@ export class GameSession {
   private handleUiPresses(): void {
     const ui = useUi.getState()
     for (const a of this.input.takeUiPresses()) {
-      if (a === 'pause' && ui.halftime) ui.setHalftime(null)
+      if (a === 'pause' && ui.replay) ui.closeReplay()
+      else if (a === 'pause' && ui.halftime) ui.setHalftime(null)
       else if (a === 'pause') ui.setPaused(!ui.paused)
       else if (a === 'help') ui.toggleHelp()
       else if (a === 'cameraLab') ui.toggleCameraLab()
@@ -604,6 +635,59 @@ export class GameSession {
         })
       }
     }
+  }
+
+  /** A replay of the recorded snapshots `from`..`to`. */
+  private openReplay(from: number, to: number): void {
+    const clip = this.recorder.clip(from, to)
+    this.replayClip = clip
+    this.replayEndHold = 0
+    this.renderer.resetReplayCamera()
+    this.input.reset()
+  }
+
+  /** One frame of the replay on screen; the overlay's controls are read from the store. */
+  private drawReplay(dt: number): void {
+    const ui = useUi.getState()
+    const r = ui.replay!
+    // (From the pause menu: the whole recording, starting 12 s from its end.)
+    if (!this.replayClip) {
+      if (this.recorder.length < 2) {
+        ui.closeReplay()
+        return
+      }
+      this.openReplay(0, this.recorder.length - 1)
+      this.replayClip!.seek(this.replayClip!.end - 12 * 60)
+    }
+    const clip = this.replayClip!
+    if (r.seek !== null) {
+      clip.seek(r.seek)
+      ui.updateReplay({ seek: null })
+    }
+    clip.speed = r.speed
+    clip.playing = r.playing
+    if (r.view !== this.replayView) {
+      this.replayView = r.view
+      this.renderer.resetReplayCamera()
+    }
+    clip.advance(dt)
+    const f = clip.frame()
+    this.renderer.renderReplay(f.prev, f.curr, f.alpha, r.playing ? dt * r.speed : 0, r.view)
+    if (Math.abs(r.pos - clip.pos) >= 3 || r.end !== clip.end || (clip.ended && r.pos !== clip.pos))
+      ui.updateReplay({ pos: clip.pos, end: clip.end })
+    if (!clip.ended) return
+    // A goal's replay closes by itself a moment after its end; one from the pause menu waits.
+    if (r.kind === 'goal') {
+      this.replayEndHold += dt
+      if (this.replayEndHold > 0.8) ui.closeReplay()
+    } else if (r.playing) ui.updateReplay({ playing: false })
+  }
+
+  /** Back to the match after a replay. */
+  private endReplay(): void {
+    this.replayClip = null
+    this.renderer.snapCamera()
+    this.input.reset()
   }
 
   private handleEvents(events: MatchEvent[]): void {
@@ -624,6 +708,7 @@ export class GameSession {
             : { key: 'hud.goal', until: performance.now() + 2400 },
         )
         ui.setHud({ score: [e.score[0], e.score[1]] })
+        if (!ui.lab && ui.autoReplay) this.goalReplayTick = e.tick
       } else if (e.type === 'HalfTime') {
         this.input.reset()
         playEndSignal()

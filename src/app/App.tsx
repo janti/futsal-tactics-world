@@ -14,6 +14,7 @@ import { PlayerScaleSelect } from '../ui/menus/PlayerScaleSelect'
 import { CAMERA_PRESET_ORDER, type CameraPresetId } from '../camera/CameraSettings'
 import { GRAPHICS_PRESET_ORDER, type GraphicsPreset } from '../rendering/ThreeRenderer'
 import { Hud, ControlsPanel } from '../ui/hud/Hud'
+import { ReplayOverlay } from '../ui/hud/ReplayOverlay'
 import { HalfTime, MatchEnd } from '../ui/hud/MatchEnd'
 import { QuickMatchSetupScreen } from '../ui/menus/QuickMatchSetup'
 import { MATCH_SEED_BASE, useUi } from '../ui/store'
@@ -55,6 +56,8 @@ function SettingsPanel() {
   const controls = useUi((s) => s.controls)
   const setControls = useUi((s) => s.setControls)
   const keepUp = useUi((s) => s.keepAttackingUp)
+  const autoReplay = useUi((s) => s.autoReplay)
+  const setAutoReplay = useUi((s) => s.setAutoReplay)
   const setKeepUp = useUi((s) => s.setKeepAttackingUp)
   const camera = useUi((s) => s.cameraPreset)
   const setCamera = useUi((s) => s.setCameraPreset)
@@ -119,6 +122,15 @@ function SettingsPanel() {
             onChange={(e) => setKeepUp(e.target.checked)}
           />
           <span>{t('settings.keepAttackingUp')}</span>
+        </label>
+        <label className="setup-check">
+          <input
+            type="checkbox"
+            data-testid="setting-auto-replay"
+            checked={autoReplay}
+            onChange={(e) => setAutoReplay(e.target.checked)}
+          />
+          <span>{t('settings.autoReplay')}</span>
         </label>
       </section>
       <section className="dialog-section">
@@ -271,6 +283,7 @@ function MatchScreen() {
   const containerRef = useRef<HTMLDivElement>(null)
   const matchKey = useUi((s) => s.matchKey)
   const paused = useUi((s) => s.paused)
+  const replay = useUi((s) => s.replay !== null)
   const result = useUi((s) => s.result)
   const halftime = useUi((s) => s.halftime !== null)
   const labOpen = useUi((s) => s.cameraLabOpen)
@@ -289,6 +302,7 @@ function MatchScreen() {
     <div className={tacticalLab ? 'match-screen in-lab' : 'match-screen'}>
       <div className="viewport" ref={containerRef} />
       <Hud />
+      {replay && <ReplayOverlay />}
       {tacticalLab && !paused && !routineEditor && !rotationEditor && <TacticalLab />}
       {tacticalLab && !paused && routineEditor && <RoutineEditor />}
       {tacticalLab && !paused && rotationEditor && !routineEditor && <RotationEditor />}
@@ -302,6 +316,7 @@ function PauseMenu() {
   const t = useT()
   const setPaused = useUi((s) => s.setPaused)
   const restartMatch = useUi((s) => s.restartMatch)
+  const startReplay = useUi((s) => s.startReplay)
   const quit = useUi((s) => s.quitToTitle)
   const labOpen = useUi((s) => s.cameraLabOpen)
   const toggleLab = useUi((s) => s.toggleCameraLab)
@@ -324,6 +339,9 @@ function PauseMenu() {
           <nav className="menu-actions">
             <button className="primary" autoFocus onClick={() => setPaused(false)}>
               {t('menu.resume')}
+            </button>
+            <button data-testid="open-replay" onClick={() => startReplay('manual')}>
+              {t('menu.replay')}
             </button>
             {!inTacticalLab && <button onClick={restartMatch}>{t('menu.restart')}</button>}
             {!inTacticalLab && (

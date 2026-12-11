@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Replays
+
+- A goal is replayed at half speed (skip with Enter or Esc; can be turned off in the settings). The pause menu replays the last 15 seconds: play / pause, 1x, 1/2x or 1/4x, the match camera again or the court left to right (both from above, no 3D views), a slider and step keys.
+
 ### Goal net sound
 
 - The ball in the net now sounds like one: a soft thump into the mesh, the nylon's swish and a short rattle of the hooks, instead of a noise puff.
