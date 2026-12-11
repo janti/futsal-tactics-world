@@ -108,6 +108,8 @@ export const en = {
   'lab.sideMargin': 'Side margin (m)',
   'lab.reset': 'Reset to Vertical Smart',
   'settings.playerScale': 'Player size',
+  'settings.volume': 'Sound volume',
+  'settings.volume.off': 'Off',
   'settings.playerScale.real': '100 % (true size)',
   'settings.playerScale.default': '112 % (default, easier to read)',
   'settings.goalCelebration': 'Goal celebration: the whole team celebrates before the kick-off',
@@ -348,7 +350,8 @@ export const en = {
   'rotEdit.mode.library': 'Built-in rotations',
   'rotEdit.copy': 'Start from',
   'rotEdit.copy.pick': 'a built-in rotation…',
-  'rotEdit.copy.help': 'Draws a built-in rotation here as the base of this own rotation (save it to keep it).',
+  'rotEdit.copy.help':
+    'Draws a built-in rotation here as the base of this own rotation (save it to keep it).',
   'rotEdit.library.help':
     'The rotation from the Lab scenario spots, ball to the right. Your tweak moves where the runs end and when they start; the rotation still decides by itself when it fits.',
   'rotEdit.tweak.title': 'Tweak',

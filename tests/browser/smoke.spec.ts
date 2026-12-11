@@ -163,7 +163,17 @@ test('quick match: move, pass, shoot, camera, no console errors', async ({ page 
   expect(errors).toEqual([])
 })
 
-test('AI opponents participate and the clock runs', async ({ page }) => {
+test('AI opponents participate and the clock runs; the match sounds play', async ({ page }) => {
+  // Counts the synthesised sounds started (the browser plays them silently here).
+  await page.addInitScript(() => {
+    const w = window as unknown as { __sounds: number }
+    w.__sounds = 0
+    const start = AudioScheduledSourceNode.prototype.start
+    AudioScheduledSourceNode.prototype.start = function (...a: Parameters<typeof start>) {
+      w.__sounds++
+      return start.apply(this, a)
+    }
+  })
   await page.goto('/?gfx=low')
   await page.getByTestId('quick-match').click()
   await page.getByTestId('start-match').click()
@@ -188,6 +198,12 @@ test('AI opponents participate and the clock runs', async ({ page }) => {
   }))
   expect(info.playing).toBeGreaterThan(4)
   expect(info.events.PassStarted ?? 0).toBeGreaterThan(0)
+  expect(await page.evaluate(() => (window as unknown as { __sounds: number }).__sounds)).toBeGreaterThan(3)
+  // The volume setting is kept.
+  await page.keyboard.press('Escape')
+  await page.getByTestId('pause-tab-settings').click()
+  await page.getByTestId('setting-volume').fill('0')
+  expect(await page.evaluate(() => localStorage.getItem('ftw.volume'))).toBe('0')
 })
 
 test('defensive player selection setting persists and reaches the running match', async ({ page }) => {

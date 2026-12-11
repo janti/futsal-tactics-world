@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: M8 (audio, crowd, arenas, replays, analysis, modes): split it into tasks with the user first. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: M8, the next part with the user (replays, match analysis, crowd and arenas, modes); M8a sounds done. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -269,7 +269,12 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
 
 Later (split into tasks like these when the milestone starts):
 
-- [ ] M8 audio, crowd, arenas, replays, analysis, coach / spectator / training modes
+- [x] M8a Match sounds (2026-12-11, the user chose sounds first): synthesised with Web Audio, no sound
+      files (`src/audio/matchSounds.ts`: kicks by speed, touches, bounces, post, boards, catch / parry,
+      tackle, net, whistle, crowd murmur rising near a goal, cheer, "ooh"; no crowd in the Lab). Played
+      from the match events in `GameSession`; master volume in the settings (`ftw.volume`). To check
+      by ear in play: loudness balance and the whistle.
+- [ ] M8 rest: replays, match analysis, crowd and arenas, coach / spectator / training modes
 - [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances
 - [ ] M10 performance, compatibility, accessibility, localisation review, offline, deployment
 

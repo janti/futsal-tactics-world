@@ -110,6 +110,8 @@ export const fi: Record<keyof typeof en, string> = {
   'lab.deadZone': 'Kuollut alue (m)',
   'lab.sideMargin': 'Sivumarginaali (m)',
   'lab.reset': 'Palauta Pysty – älykäs',
+  'settings.volume': 'Äänenvoimakkuus',
+  'settings.volume.off': 'Pois',
   'settings.playerScale': 'Pelaajien koko',
   'settings.playerScale.real': '100 % (todellinen koko)',
   'settings.playerScale.default': '112 % (oletus, helpompi erottaa)',

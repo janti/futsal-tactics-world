@@ -9,6 +9,7 @@ import { MatchSimulation } from '../simulation/MatchSimulation'
 import { copySnapshot, createSnapshot, writeSnapshot, type MatchSnapshot } from '../simulation/MatchSnapshot'
 import { BREAK, DT, HANDS, MAX_FRAME_TIME, RESTART, TIMEOUT } from '../simulation/SimulationConfig'
 import { playEndSignal, primeEndSignal } from '../audio/endSignal'
+import { playEventSounds, setCrowd, stopCrowd } from '../audio/matchSounds'
 import type { Command } from '../simulation/Commands'
 import { opponentTactics } from '../ai/team/opponentTactics'
 import { officialTime } from '../simulation/MatchRules'
@@ -247,6 +248,7 @@ export class GameSession {
     this.renderer.dispose()
     this.radar.dispose()
     this.aiOverlay.dispose()
+    stopCrowd()
     if (window.__FTW__ === this.debug) delete window.__FTW__
   }
 
@@ -281,6 +283,8 @@ export class GameSession {
         writeSnapshot(this.sim.state, this.curr)
         const events = this.sim.drainEvents()
         this.handleEvents(events)
+        // (The Tactical Lab is an empty hall: the ball and the whistle, no crowd.)
+        playEventSounds(events, !ui.lab)
         if (ui.lab) this.labTick(events)
         this.accumulator -= DT
         // The end-of-time siren went: the break / result screen once the players have walked off the court
@@ -292,6 +296,9 @@ export class GameSession {
         }
       }
     }
+    // The crowd murmurs, louder as the ball nears a goal; silent while the match is held.
+    const ballY = Math.abs(this.sim.state.ball.pos.y)
+    setCrowd(ui.lab || held ? 0 : 0.4 + 0.6 * Math.min(1, Math.max(0, (ballY - 8) / 10)))
     const alpha = held ? 1 : this.accumulator / DT
     this.renderer.render(
       this.prev,

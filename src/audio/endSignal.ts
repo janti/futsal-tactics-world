@@ -3,42 +3,19 @@
  * timekeepers' table, not the referee's whistle), synthesised with Web Audio as a placeholder until the
  * real sounds arrive: one long, loud horn of a few detuned sawtooth voices, slightly band-limited.
  */
-let ctx: AudioContext | null = null
+import { audioContext, output, primeAudio } from './audioContext'
 
-function context(): AudioContext | null {
-  if (typeof window === 'undefined') return null
-  const Ctor =
-    window.AudioContext ??
-    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-  if (!Ctor) return null
-  ctx ??= new Ctor()
-  if (ctx.state === 'suspended') void ctx.resume()
-  return ctx
-}
-
-/**
- * Wakes the audio up ahead of time (at the start of a match and on the first key or click), so the siren
- * sounds on the very tick time runs out instead of after the browser has started its audio.
- */
-export function primeEndSignal(): void {
-  if (typeof window === 'undefined') return
-  context()
-  const wake = (): void => {
-    context()
-    window.removeEventListener('keydown', wake)
-    window.removeEventListener('pointerdown', wake)
-  }
-  window.addEventListener('keydown', wake)
-  window.addEventListener('pointerdown', wake)
-}
+/** Wakes the audio up ahead of time, so the siren sounds on the very tick time runs out. */
+export const primeEndSignal = primeAudio
 
 /** Length of the signal (s). */
 export const END_SIGNAL_LENGTH = 1.6
 
 /** The end-of-time siren (the same for a half and for the match). Silent where audio is unavailable. */
 export function playEndSignal(): void {
-  const ac = context()
-  if (!ac) return
+  const ac = audioContext()
+  const dest = output()
+  if (!ac || !dest) return
   const start = ac.currentTime + 0.02
   const end = start + END_SIGNAL_LENGTH
   const out = ac.createGain()
@@ -51,7 +28,7 @@ export function playEndSignal(): void {
   tone.type = 'lowpass'
   tone.frequency.setValueAtTime(2400, start)
   tone.Q.setValueAtTime(1.2, start)
-  tone.connect(out).connect(ac.destination)
+  tone.connect(out).connect(dest)
   for (const [f, g] of [
     [440, 0.5],
     [443, 0.5],

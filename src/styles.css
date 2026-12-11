@@ -2049,3 +2049,14 @@ button.link:focus-visible {
 .tweak-slider .tweak-name {
   font-size: 0.85rem;
 }
+
+/* Settings: the sound volume slider and its value. */
+.setting-volume {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.setting-volume span {
+  min-width: 3.2rem;
+  text-align: right;
+}

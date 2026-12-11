@@ -1,4 +1,5 @@
 import { defaultLineup, sanitizeLineup, type Lineup } from '../ai/team/lineups'
+import { setVolume as setAudioVolume } from '../audio/audioContext'
 import {
   DEFAULT_SET_PIECES,
   DUTIES,
@@ -331,6 +332,8 @@ export interface UiState {
   keepAttackingUp: boolean
   /** Player visual size (1 = true size; larger values improve readability). */
   playerScale: number
+  /** Sound volume 0..1 (0: muted). */
+  volume: number
   /** Quick Match setup (persisted). */
   quickMatch: QuickMatchSetup
   /** The player's own saved tactics (Tactical editor; persisted, `TACTIC_SLOT_COUNT` slots, null: empty). */
@@ -380,6 +383,7 @@ export interface UiState {
   setControls(c: Partial<ControlOptions>): void
   setKeepAttackingUp(v: boolean): void
   setPlayerScale(v: number): void
+  setVolume(v: number): void
   setQuickMatch(q: Partial<QuickMatchSetup>): void
   /** Save the human team's current tactics into slot `i` under `name`. */
   saveTacticSlot(i: number, name: string): void
@@ -436,6 +440,7 @@ const CAMERA_KEY = 'ftw.camera'
 const CONTROLS_KEY = 'ftw.controls'
 const PRESENTATION_KEY = 'ftw.keepAttackingUp'
 const PLAYER_SCALE_KEY = 'ftw.playerScale'
+const VOLUME_KEY = 'ftw.volume'
 const KEYS_KEY = 'ftw.keys'
 const CUSTOM_CAMERA_KEY = 'ftw.customCamera'
 const RADAR_KEY = 'ftw.radar'
@@ -477,6 +482,19 @@ function loadKeyBindings(): KeyBindings {
     /* storage unavailable or invalid JSON */
   }
   return defaultBindings()
+}
+
+function loadVolume(): number {
+  let v = 0.8
+  try {
+    const raw = localStorage.getItem(VOLUME_KEY)
+    const n = raw === null ? NaN : Number(raw)
+    if (Number.isFinite(n)) v = Math.min(1, Math.max(0, n))
+  } catch {
+    /* default */
+  }
+  setAudioVolume(v)
+  return v
 }
 
 function loadPlayerScale(): number {
@@ -724,6 +742,7 @@ export const useUi = create<UiState>((set, get) => ({
   controls: loadControls(),
   keepAttackingUp: loadKeepAttackingUp(),
   playerScale: loadPlayerScale(),
+  volume: loadVolume(),
   quickMatch: loadQuickMatch(),
   tacticSlots: loadTacticSlots(),
   keyBindings: loadKeyBindings(),
@@ -817,6 +836,12 @@ export const useUi = create<UiState>((set, get) => ({
       }
       return { controls }
     }),
+  setVolume: (v) => {
+    const volume = Math.round(Math.min(1, Math.max(0, v)) * 20) / 20
+    save(VOLUME_KEY, String(volume))
+    setAudioVolume(volume)
+    set({ volume })
+  },
   setPlayerScale: (playerScale) => {
     save(PLAYER_SCALE_KEY, String(playerScale))
     set({ playerScale })

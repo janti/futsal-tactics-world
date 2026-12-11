@@ -1,0 +1,353 @@
+import type { MatchEvent } from '../simulation/Events'
+import { audioContext, output } from './audioContext'
+
+/**
+ * The match sounds (M8a), synthesised with Web Audio: no sound files, nothing to license. Ball kicks
+ * and touches, the post, a save, the net, the referee's whistle and the crowd (a murmur that rises as
+ * the ball nears a goal, a cheer for a goal, an "ooh" for a near miss). Played from the match events,
+ * never from the simulation itself, so the simulation stays deterministic and silent.
+ */
+export type SoundId =
+  | 'kick'
+  | 'touch'
+  | 'bounce'
+  | 'post'
+  | 'boards'
+  | 'catch'
+  | 'parry'
+  | 'tackle'
+  | 'net'
+  | 'whistle'
+  | 'whistleLong'
+  | 'cheer'
+  | 'ooh'
+
+export interface Cue {
+  sound: SoundId
+  /** Loudness 0..1. */
+  gain: number
+}
+
+const clamp01 = (v: number): number => Math.min(1, Math.max(0, v))
+
+/**
+ * The sounds of one match event (pure: tested without audio). `crowd`: a match with spectators (not
+ * the Tactical Lab's empty hall).
+ */
+export function cuesFor(e: MatchEvent, crowd: boolean): Cue[] {
+  switch (e.type) {
+    case 'BallKicked':
+      // A pass is about 6-18 m/s, a shot 18-30 m/s; a soft touch or a dribble barely sounds.
+      return e.speed < 4
+        ? [{ sound: 'touch', gain: 0.25 + e.speed * 0.05 }]
+        : [{ sound: 'kick', gain: clamp01(0.3 + (e.speed - 4) / 26) }]
+    case 'BallBounced':
+      return e.speed > 2.5 ? [{ sound: 'bounce', gain: clamp01(e.speed / 12) }] : []
+    case 'PostHit': {
+      const cues: Cue[] = [{ sound: 'post', gain: clamp01(0.4 + e.speed / 25) }]
+      if (crowd && e.speed > 8) cues.push({ sound: 'ooh', gain: 0.8 })
+      return cues
+    }
+    case 'WallHit':
+      return e.speed > 3 ? [{ sound: 'boards', gain: clamp01(e.speed / 18) }] : []
+    case 'Save': {
+      const cues: Cue[] = [{ sound: e.caught ? 'catch' : 'parry', gain: 0.8 }]
+      if (crowd) cues.push({ sound: 'ooh', gain: e.caught ? 0.45 : 0.7 })
+      return cues
+    }
+    case 'Tackle':
+      return e.success ? [{ sound: 'tackle', gain: 0.6 }] : []
+    case 'GoalScored':
+      return [
+        { sound: 'net', gain: 0.9 },
+        { sound: 'whistleLong', gain: 0.8 },
+        ...(crowd ? [{ sound: 'cheer' as const, gain: 1 }] : []),
+      ]
+    case 'Foul':
+    case 'KeeperHoldTimeout':
+    case 'RestartTimeout':
+    case 'ClearanceRetaken':
+      return [{ sound: 'whistle', gain: 0.8 }]
+    default:
+      return []
+  }
+}
+
+/** The same sound again within this time (s) is dropped: a fast Lab run or a scramble is not a din. */
+const MIN_GAP: Partial<Record<SoundId, number>> = {
+  touch: 0.08,
+  bounce: 0.08,
+  kick: 0.05,
+  ooh: 1.2,
+  cheer: 2,
+}
+const lastPlayed: Partial<Record<SoundId, number>> = {}
+
+let noiseBuffer: AudioBuffer | null = null
+/** Two seconds of white noise, made once (deterministic, no Math.random needed). */
+function noise(ac: AudioContext): AudioBuffer {
+  if (noiseBuffer && noiseBuffer.sampleRate === ac.sampleRate) return noiseBuffer
+  const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate)
+  const d = buf.getChannelData(0)
+  let x = 0x2f6b1d
+  for (let i = 0; i < d.length; i++) {
+    x ^= x << 13
+    x ^= x >>> 17
+    x ^= x << 5
+    d[i] = ((x >>> 0) / 0xffffffff) * 2 - 1
+  }
+  noiseBuffer = buf
+  return buf
+}
+
+/** A gain envelope: up to `peak` in `attack` s, then down to silence by `end` s. */
+function envelope(ac: AudioContext, at: number, peak: number, attack: number, end: number): GainNode {
+  const g = ac.createGain()
+  g.gain.setValueAtTime(0.0001, at)
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), at + attack)
+  g.gain.exponentialRampToValueAtTime(0.0001, at + end)
+  return g
+}
+
+function noiseBurst(
+  ac: AudioContext,
+  dest: AudioNode,
+  at: number,
+  o: {
+    type: BiquadFilterType
+    freq: number
+    q?: number
+    peak: number
+    attack: number
+    end: number
+    offset?: number
+  },
+): void {
+  const src = ac.createBufferSource()
+  src.buffer = noise(ac)
+  const f = ac.createBiquadFilter()
+  f.type = o.type
+  f.frequency.setValueAtTime(o.freq, at)
+  if (o.q) f.Q.setValueAtTime(o.q, at)
+  src
+    .connect(f)
+    .connect(envelope(ac, at, o.peak, o.attack, o.end))
+    .connect(dest)
+  src.start(at, o.offset ?? 0)
+  src.stop(at + o.end + 0.02)
+}
+
+function tone(
+  ac: AudioContext,
+  dest: AudioNode,
+  at: number,
+  o: { type: OscillatorType; from: number; to?: number; peak: number; attack: number; end: number },
+): OscillatorNode {
+  const osc = ac.createOscillator()
+  osc.type = o.type
+  osc.frequency.setValueAtTime(o.from, at)
+  if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, at + o.end)
+  osc.connect(envelope(ac, at, o.peak, o.attack, o.end)).connect(dest)
+  osc.start(at)
+  osc.stop(at + o.end + 0.02)
+  return osc
+}
+
+/** The referee's pea whistle: a shrill tone trilled by the pea. */
+function whistle(ac: AudioContext, dest: AudioNode, at: number, gain: number, length: number): void {
+  const osc = ac.createOscillator()
+  osc.type = 'square'
+  osc.frequency.setValueAtTime(2950, at)
+  const trill = ac.createOscillator()
+  trill.frequency.setValueAtTime(28, at)
+  const depth = ac.createGain()
+  depth.gain.setValueAtTime(140, at)
+  trill.connect(depth).connect(osc.frequency)
+  const f = ac.createBiquadFilter()
+  f.type = 'bandpass'
+  f.frequency.setValueAtTime(3000, at)
+  f.Q.setValueAtTime(3, at)
+  const g = ac.createGain()
+  g.gain.setValueAtTime(0.0001, at)
+  g.gain.exponentialRampToValueAtTime(0.12 * gain, at + 0.02)
+  g.gain.setValueAtTime(0.12 * gain, at + length - 0.05)
+  g.gain.exponentialRampToValueAtTime(0.0001, at + length)
+  osc.connect(f).connect(g).connect(dest)
+  for (const o of [osc, trill]) {
+    o.start(at)
+    o.stop(at + length + 0.02)
+  }
+}
+
+/** Plays one sound now (nothing where audio is unavailable). */
+export function playSound(c: Cue): void {
+  const ac = audioContext()
+  const dest = output()
+  if (!ac || !dest || c.gain <= 0) return
+  const now = ac.currentTime
+  const gap = MIN_GAP[c.sound]
+  if (gap !== undefined && now - (lastPlayed[c.sound] ?? -1) < gap) return
+  lastPlayed[c.sound] = now
+  const at = now + 0.005
+  const g = c.gain
+  switch (c.sound) {
+    case 'kick':
+      // The boot on a futsal ball: a thump and a short leathery slap.
+      tone(ac, dest, at, { type: 'sine', from: 150, to: 60, peak: 0.5 * g, attack: 0.004, end: 0.14 })
+      noiseBurst(ac, dest, at, {
+        type: 'bandpass',
+        freq: 1500,
+        q: 0.9,
+        peak: 0.35 * g,
+        attack: 0.002,
+        end: 0.06,
+      })
+      break
+    case 'touch':
+      tone(ac, dest, at, { type: 'sine', from: 120, to: 70, peak: 0.25 * g, attack: 0.004, end: 0.08 })
+      break
+    case 'bounce':
+      tone(ac, dest, at, { type: 'sine', from: 95, to: 55, peak: 0.35 * g, attack: 0.003, end: 0.12 })
+      noiseBurst(ac, dest, at, { type: 'lowpass', freq: 700, peak: 0.12 * g, attack: 0.002, end: 0.05 })
+      break
+    case 'post':
+      // An aluminium post rings: a few inharmonic partials and the hit.
+      for (const [f, p, end] of [
+        [523, 0.22, 0.9],
+        [1347, 0.14, 0.6],
+        [2211, 0.08, 0.4],
+        [3330, 0.05, 0.25],
+      ] as const)
+        tone(ac, dest, at, { type: 'sine', from: f, peak: p * g, attack: 0.002, end })
+      noiseBurst(ac, dest, at, { type: 'highpass', freq: 1800, peak: 0.2 * g, attack: 0.001, end: 0.04 })
+      break
+    case 'boards':
+      noiseBurst(ac, dest, at, { type: 'lowpass', freq: 420, peak: 0.45 * g, attack: 0.003, end: 0.18 })
+      tone(ac, dest, at, { type: 'sine', from: 80, to: 50, peak: 0.3 * g, attack: 0.003, end: 0.15 })
+      break
+    case 'catch':
+      // Gloves closing on the ball: a sharp slap.
+      noiseBurst(ac, dest, at, {
+        type: 'bandpass',
+        freq: 2200,
+        q: 0.8,
+        peak: 0.45 * g,
+        attack: 0.001,
+        end: 0.07,
+      })
+      tone(ac, dest, at, { type: 'sine', from: 140, to: 80, peak: 0.3 * g, attack: 0.003, end: 0.09 })
+      break
+    case 'parry':
+      tone(ac, dest, at, { type: 'sine', from: 170, to: 70, peak: 0.45 * g, attack: 0.003, end: 0.13 })
+      noiseBurst(ac, dest, at, { type: 'bandpass', freq: 1100, peak: 0.3 * g, attack: 0.002, end: 0.07 })
+      break
+    case 'tackle':
+      noiseBurst(ac, dest, at, { type: 'lowpass', freq: 600, peak: 0.35 * g, attack: 0.004, end: 0.12 })
+      break
+    case 'net':
+      // The ball in the net: a soft rustle.
+      noiseBurst(ac, dest, at, {
+        type: 'bandpass',
+        freq: 900,
+        q: 0.6,
+        peak: 0.2 * g,
+        attack: 0.03,
+        end: 0.45,
+      })
+      break
+    case 'whistle':
+      whistle(ac, dest, at, g, 0.32)
+      break
+    case 'whistleLong':
+      whistle(ac, dest, at + 0.25, g, 0.85)
+      break
+    case 'cheer':
+      // The hall erupts: a broad noise swelling up and dying away over a few seconds.
+      noiseBurst(ac, dest, at, {
+        type: 'bandpass',
+        freq: 1100,
+        q: 0.5,
+        peak: 0.32 * g,
+        attack: 0.35,
+        end: 3.6,
+        offset: 0.3,
+      })
+      noiseBurst(ac, dest, at, {
+        type: 'lowpass',
+        freq: 500,
+        peak: 0.25 * g,
+        attack: 0.4,
+        end: 3.2,
+        offset: 0.9,
+      })
+      break
+    case 'ooh':
+      // A crowd's "ooh": a vowel-like band that falls.
+      {
+        const src = ac.createBufferSource()
+        src.buffer = noise(ac)
+        const f = ac.createBiquadFilter()
+        f.type = 'bandpass'
+        f.Q.setValueAtTime(4, at)
+        f.frequency.setValueAtTime(520, at)
+        f.frequency.exponentialRampToValueAtTime(330, at + 1.1)
+        src
+          .connect(f)
+          .connect(envelope(ac, at, 0.5 * g, 0.18, 1.2))
+          .connect(dest)
+        src.start(at, 0.5)
+        src.stop(at + 1.25)
+      }
+      break
+  }
+}
+
+/** The sounds of a tick's events. */
+export function playEventSounds(events: readonly MatchEvent[], crowd: boolean): void {
+  for (const e of events) for (const c of cuesFor(e, crowd)) playSound(c)
+}
+
+let murmur: { src: AudioBufferSourceNode; gain: GainNode; level: number } | null = null
+
+/**
+ * The crowd's murmur, 0 (silent) .. 1 (on its feet): call every frame; it follows smoothly. It starts at
+ * the first call with a level above zero and stops with `stopCrowd`.
+ */
+export function setCrowd(level: number): void {
+  const ac = audioContext()
+  const dest = output()
+  if (!ac || !dest) return
+  if (!murmur) {
+    if (level <= 0) return
+    const src = ac.createBufferSource()
+    src.buffer = noise(ac)
+    src.loop = true
+    const low = ac.createBiquadFilter()
+    low.type = 'lowpass'
+    low.frequency.value = 900
+    const band = ac.createBiquadFilter()
+    band.type = 'peaking'
+    band.frequency.value = 400
+    band.gain.value = 6
+    const gain = ac.createGain()
+    gain.gain.value = 0
+    src.connect(low).connect(band).connect(gain).connect(dest)
+    src.start()
+    murmur = { src, gain, level: -1 }
+  }
+  const l = clamp01(level)
+  if (Math.abs(l - murmur.level) < 0.02) return
+  murmur.level = l
+  murmur.gain.gain.setTargetAtTime(0.06 * l, ac.currentTime, 0.4)
+}
+
+export function stopCrowd(): void {
+  if (!murmur) return
+  try {
+    murmur.src.stop()
+  } catch {
+    /* already stopped */
+  }
+  murmur.src.disconnect()
+  murmur = null
+}

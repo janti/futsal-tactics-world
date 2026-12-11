@@ -62,6 +62,8 @@ function SettingsPanel() {
   const setShowRadar = useUi((s) => s.setShowRadar)
   const graphics = useUi((s) => s.graphics)
   const setGraphics = useUi((s) => s.setGraphics)
+  const volume = useUi((s) => s.volume)
+  const setVolume = useUi((s) => s.setVolume)
   return (
     <div className="settings-panel dialog-cols">
       <section className="dialog-section">
@@ -121,6 +123,21 @@ function SettingsPanel() {
       </section>
       <section className="dialog-section">
         <h3>{t('settings.display')}</h3>
+        <label className="setting-row">
+          <span>{t('settings.volume')}</span>
+          <span className="setting-volume">
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              data-testid="setting-volume"
+              value={volume}
+              onChange={(e) => setVolume(Number(e.target.value))}
+            />
+            <span>{volume === 0 ? t('settings.volume.off') : `${Math.round(volume * 100)} %`}</span>
+          </span>
+        </label>
         <label className="setting-row">
           <span>{t('settings.playerScale')}</span>
           <PlayerScaleSelect />

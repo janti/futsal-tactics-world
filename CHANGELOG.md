@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Match sounds
+
+- Kicks, touches, bounces, the post, saves, tackles, the net, the referee's whistle and a crowd that murmurs louder as the ball nears a goal, cheers a goal and gasps at a near miss; synthesised in the browser, no sound files. A sound volume setting (Off-100 %).
+
 ### Held save pose
 
 - A keeper who catches the ball in a dive no longer leans far sideways: the hips tip less, the upper body comes back upright and both gloves hold the ball. A parried dive is unchanged.
