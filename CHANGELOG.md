@@ -4,6 +4,7 @@
 
 ### Match analysis
 
+- The Analysis tab fits the screen without a scroll bar (titles and legends on one line, possession as a compact strip).
 - An Analysis tab at half-time and full time: every shot on a court map sized by its expected goals (xG) with the xG totals, each team's pass network at the players' average spots, and possession per 5-minute period.
 
 ### Replays

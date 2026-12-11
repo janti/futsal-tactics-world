@@ -118,12 +118,12 @@ function Possession({ periods, colors }: { periods: MatchAnalysis['possession'];
             >
               {p !== null && (
                 <>
-                  <span style={{ height: `${p * 100}%`, background: colors[0] }} />
-                  <span style={{ height: `${(1 - p) * 100}%`, background: colors[1] }} />
+                  <span style={{ width: `${p * 100}%`, background: colors[0] }} />
+                  <span style={{ width: `${(1 - p) * 100}%`, background: colors[1] }} />
+                  <b className="possession-label">{Math.round(p * 100)}</b>
                 </>
               )}
             </div>
-            <span className="possession-label">{p === null ? '–' : `${Math.round(p * 100)}`}</span>
             <span className="possession-time">
               {t('analysis.period', { half: i < 4 ? 1 : 2, from, to: from + 5 })}
             </span>
@@ -148,38 +148,42 @@ export function AnalysisView({ result }: { result: MatchResult }) {
     <div className="analysis" data-testid="analysis">
       <div className="dialog-cols">
         <section className="dialog-card">
-          <h3>{t('analysis.shots')}</h3>
-          <p className="analysis-xg" data-testid="analysis-xg">
-            <span className="sb-chip" style={{ background: result.colors[0] }} />
-            {t('analysis.xgLine', { xg: a.xg[0].toFixed(1), goals: goals(0) })}
-            <span className="analysis-sep">·</span>
-            <span className="sb-chip" style={{ background: result.colors[1] }} />
-            {t('analysis.xgLine', { xg: a.xg[1].toFixed(1), goals: goals(1) })}
-          </p>
+          <div className="analysis-title">
+            <h3>{t('analysis.shots')}</h3>
+            <span className="analysis-xg" data-testid="analysis-xg">
+              <span className="sb-chip" style={{ background: result.colors[0] }} />
+              {t('analysis.xgLine', { xg: a.xg[0].toFixed(1), goals: goals(0) })}
+              <span className="analysis-sep">·</span>
+              <span className="sb-chip" style={{ background: result.colors[1] }} />
+              {t('analysis.xgLine', { xg: a.xg[1].toFixed(1), goals: goals(1) })}
+            </span>
+          </div>
           <ShotMap shots={a.shots} colors={result.colors} />
-          <p className="card-help">{t('analysis.shots.help')}</p>
+          <p className="analysis-legend">{t('analysis.shots.help')}</p>
         </section>
         <section className="dialog-card">
-          <h3>{t('analysis.network')}</h3>
-          <div className="analysis-head">
+          <div className="analysis-title">
+            <h3>{t('analysis.network')}</h3>
             <div className="segmented" role="group" aria-label={t('analysis.network')}>
               {([0, 1] as const).map((k) => (
                 <button
                   key={k}
                   data-testid={`analysis-team-${k}`}
                   className={k === team ? 'active' : ''}
+                  title={result.names[k]}
                   onClick={() => setTeam(k)}
                 >
-                  {result.names[k]}
+                  <span className="sb-chip" style={{ background: result.colors[k] }} />
+                  {k === 0 ? t('analysis.home') : t('analysis.away')}
                 </button>
               ))}
             </div>
           </div>
           <PassNetwork net={a.network[team]} color={result.colors[team]} />
-          <p className="card-help">{t('analysis.network.help')}</p>
+          <p className="analysis-legend">{t('analysis.network.help')}</p>
         </section>
       </div>
-      <section className="dialog-card">
+      <section className="dialog-card analysis-possession">
         <h3>{t('analysis.possession')}</h3>
         <Possession periods={a.possession} colors={result.colors} />
       </section>

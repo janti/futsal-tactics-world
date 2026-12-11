@@ -2158,54 +2158,94 @@ button.link:focus-visible {
   stroke: rgba(0, 0, 0, 0.6);
   stroke-width: 0.15;
 }
+.analysis .dialog-card {
+  gap: 6px;
+}
+.analysis-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+}
+.analysis-title h3 {
+  margin: 0;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--amber);
+}
+.analysis-title .segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  font-size: 0.8rem;
+}
 .analysis-xg {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 0 0 6px;
+  gap: 5px;
+  font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .analysis-sep {
-  margin: 0 6px;
+  margin: 0 4px;
   opacity: 0.6;
 }
-.analysis-head {
-  margin: 0 0 6px;
+.analysis-legend {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--text2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.analysis-head .segmented button {
-  padding: 2px 10px;
+.analysis-possession {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 12px;
+}
+.analysis-possession h3 {
+  flex: 0 0 7.5rem;
 }
 .possession-periods {
+  flex: 1;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
 }
 .possession-period {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  font-size: 0.8rem;
+  gap: 2px;
+  font-size: 0.72rem;
 }
 .possession-period.second-half {
-  border-left: 1px solid rgba(255, 255, 255, 0.2);
-  padding-left: 8px;
+  border-left: 1px solid rgba(255, 255, 255, 0.25);
+  padding-left: 6px;
 }
 .possession-bar {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  width: 100%;
-  max-width: 44px;
-  height: 64px;
-  border-radius: 4px;
+  height: 16px;
+  border-radius: 3px;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.06);
 }
 .possession-label {
-  font-weight: 700;
+  position: absolute;
+  left: 4px;
+  top: 0;
+  line-height: 16px;
+  font-size: 0.72rem;
+  color: #fff;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
   font-variant-numeric: tabular-nums;
 }
 .possession-time {
   opacity: 0.7;
   white-space: nowrap;
+  text-align: center;
 }

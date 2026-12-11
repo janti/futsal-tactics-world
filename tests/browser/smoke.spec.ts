@@ -440,6 +440,14 @@ test('quick match setup, half-time and the full-time result screen', async ({ pa
   await page.getByTestId('analysis-toggle').click()
   await expect(page.getByTestId('analysis-xg')).toContainText('xG')
   await expect(page.getByTestId('analysis-possession').locator('.possession-period')).toHaveCount(8)
+  // (It fits a 1280 x 720 screen without a scroll bar.)
+  await page.setViewportSize({ width: 1280, height: 720 })
+  const fits = await page.evaluate(() => {
+    const b = document.querySelector('.end-card .dialog-body')!
+    return b.scrollHeight <= b.clientHeight + 1
+  })
+  expect(fits).toBe(true)
+  await page.setViewportSize({ width: 960, height: 540 })
   // Rematch starts a fresh match with the same setup.
   await page.getByTestId('rematch').click()
   await expect(page.getByTestId('match-end')).toBeHidden()
