@@ -1580,3 +1580,443 @@ button.primary:focus-visible {
   gap: 6px;
   flex-wrap: wrap;
 }
+
+/*
+ * Clarity pass: grouped cards with an amber heading, dark text inputs, danger buttons, checkable chips
+ * for multi-selects, column heads for editor rows.
+ */
+.dialog-card {
+  background: rgba(28, 41, 56, 0.55);
+  border: 1px solid #243446;
+  border-radius: 4px;
+  padding: 10px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.dialog-card > h3 {
+  margin: 0;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--amber);
+}
+.dialog-card > h3 .card-sub {
+  margin-left: 8px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+  color: var(--text2);
+}
+.card-help {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--text2);
+}
+.dialog input[type='text'] {
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  background: #0c141d;
+  border: 1px solid #2c3d51;
+  border-radius: 3px;
+  padding: 6px 8px;
+}
+.dialog input[type='text']:focus {
+  border-color: var(--blue);
+  outline: none;
+}
+button.danger {
+  color: #f0a8a8;
+  border-color: #5a2b2b;
+  background: transparent;
+}
+button.danger:hover,
+button.danger:focus-visible {
+  color: #fff;
+  border-color: #e06f6f;
+  background: #5a2b2b;
+}
+button.link {
+  border: none;
+  background: none;
+  padding: 2px 0;
+  color: var(--text2);
+  font-weight: 400;
+  font-size: 0.82rem;
+  text-decoration: underline;
+}
+button.link:hover,
+button.link:focus-visible {
+  color: var(--text);
+}
+.segmented.multi button::before {
+  content: '+';
+  display: inline-block;
+  width: 1em;
+  margin-right: 4px;
+  opacity: 0.45;
+}
+.segmented.multi button.active::before {
+  content: '\2713';
+  opacity: 1;
+}
+.col-heads {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text2);
+}
+
+/* Quick Match, Match tab: the two teams face each other; length and difficulty as cards. */
+.dialog .setup-teams {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  margin-bottom: 4px;
+}
+.setup-teams .setup-team:first-child {
+  order: 0;
+}
+.setup-vs {
+  order: 1;
+  font-weight: 800;
+  font-style: italic;
+  font-size: 1.3rem;
+  color: var(--amber);
+  text-transform: uppercase;
+}
+.setup-teams .setup-team:nth-child(2) {
+  order: 2;
+}
+.setup-team {
+  border: 1px solid #243446;
+  border-radius: 4px;
+}
+.setup-next {
+  margin-top: 4px;
+}
+.setup-footnote {
+  margin-top: auto;
+}
+
+/* Tactical editor: the view switch on top, labelled formation and pressing, reset under the court. */
+.segmented.editor-view {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+}
+.segmented.editor-view button {
+  padding: 7px 10px;
+  border-radius: 0;
+}
+.segmented.editor-view button:first-child {
+  border-radius: 3px 0 0 3px;
+}
+.segmented.editor-view button:last-child {
+  border-radius: 0 3px 3px 0;
+}
+.segmented.editor-view button.active {
+  background: rgba(233, 187, 72, 0.12);
+}
+.editor-controls {
+  gap: 8px 18px;
+}
+.editor-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.editor-under {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.editor-under .editor-reset {
+  flex-shrink: 0;
+}
+.editor-under .editor-reset:disabled {
+  opacity: 0.35;
+  cursor: default;
+  text-decoration: none;
+}
+.dialog-card.press-tuning h3 {
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: var(--amber);
+  font-size: 0.78rem;
+}
+.tactic-slot {
+  padding-bottom: 6px;
+  border-bottom: 1px solid #243446;
+}
+.tactic-slot:last-of-type {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.tactic-slot button {
+  padding: 5px 12px;
+}
+.tactic-slot-summary.empty {
+  font-style: italic;
+  opacity: 0.7;
+}
+
+/* Rotation settings: the description under each slider in a dialog, a tip beside the basic view. */
+.rotation-desc {
+  grid-column: 1 / -1;
+  margin-top: -4px;
+  font-size: 0.76rem;
+  color: var(--text2);
+}
+.dialog .rotation-main {
+  gap: 0.6rem;
+}
+.dialog .rotation-settings.advanced .rotation-desc,
+.tactical-lab .rotation-desc,
+.tactical-lab .rotation-tip {
+  display: none;
+}
+.dialog .rotation-tip {
+  background: rgba(28, 41, 56, 0.55);
+  border: 1px solid #243446;
+  border-radius: 4px;
+  padding: 10px 14px;
+}
+
+/* Substitutions: numbered steps, a stamina column head; the bench is dimmed until someone is picked. */
+.subs-head {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 10px 2px 0;
+}
+.subs-head.waiting {
+  opacity: 0.6;
+}
+
+/* Half-time and full time: statistics, goals and rotations as cards; team colours head the columns. */
+.end-card .end-stats {
+  margin: 0;
+}
+.end-card .end-stats td {
+  padding: 3px 6px;
+}
+.end-card .end-stats tbody tr:nth-child(odd) td {
+  background: rgba(255, 255, 255, 0.025);
+}
+.end-stats th {
+  padding: 0 0 4px;
+  text-align: center;
+}
+.end-stats th .sb-chip {
+  display: inline-block;
+  width: 26px;
+  height: 5px;
+}
+.end-card .goal-list {
+  margin: 0;
+}
+.pstats-team .end-heading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.pstats-legend {
+  margin-top: 10px;
+}
+
+/* Tactical Lab panel: situation and its actions first, then the teams, playback and results. */
+.tactical-lab h4 {
+  margin: 12px 0 6px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid #2c3d51;
+  color: var(--amber);
+}
+.lab-scenario select {
+  width: 100%;
+}
+.tactical-lab .setting-help {
+  margin: 4px 0 0;
+}
+.tactical-lab .lab-buttons {
+  margin: 8px 0 4px;
+}
+.tactical-lab .lab-buttons .primary {
+  width: 100%;
+  font-size: 0.95rem;
+  padding: 8px 12px;
+}
+.tactical-lab .lab-editors {
+  align-items: center;
+  margin-top: 8px;
+  color: var(--text2);
+}
+.tactical-lab .lab-editors button {
+  padding: 3px 10px;
+  font-size: 0.82rem;
+}
+.tactical-lab .lab-row {
+  margin: 6px 0;
+}
+.tactical-lab .lab-row > span {
+  flex: 0 1 6.5rem;
+}
+.tactical-lab .lab-row > .segmented {
+  justify-content: flex-end;
+}
+.lab-results-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.lab-results-head .link {
+  font-size: 0.75rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Set-piece and rotation editors: court and steps on the left; slot, men and passes as cards. */
+.editor-left {
+  align-items: center;
+  gap: 6px;
+}
+.editor-left .routine-court {
+  max-height: 330px;
+}
+.editor-how {
+  align-self: stretch;
+  margin: 0;
+  padding-left: 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.routine-editor .dialog-card,
+.rotation-editor .dialog-card {
+  padding: 8px 12px 10px;
+  gap: 7px;
+}
+.routine-editor .routine-row,
+.rotation-editor .routine-row {
+  grid-template-columns: 1.6rem minmax(0, 1.25fr) minmax(0, 1fr) 5.4rem;
+}
+.routine-head {
+  margin-bottom: -3px;
+}
+.routine-head > span:last-child {
+  text-align: center;
+}
+.routine-moves {
+  justify-content: center;
+}
+.rotation-editor .rotation-passes {
+  font-size: 0.82rem;
+}
+.routine-editor .segmented button,
+.rotation-editor .segmented button {
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+.dialog-card .segmented button {
+  padding: 5px 11px;
+  font-size: 0.86rem;
+}
+.dialog-card .setup-row.inline {
+  gap: 8px;
+}
+.dialog-card .setup-row.inline > .setup-label {
+  min-width: 6.2rem;
+}
+.tactical-lab {
+  width: 330px;
+}
+.tactical-lab .lab-row > span {
+  flex: 0 0 4.8rem;
+}
+.tactical-lab .segmented {
+  flex-wrap: nowrap;
+}
+.tactical-lab .segmented button {
+  padding: 3px 7px;
+  font-size: 0.8rem;
+}
+.tactical-lab > .setup-check {
+  margin-top: 2px;
+}
+.dialog-card .setup-row.inline {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.dialog-card .setup-row.inline > .setup-label {
+  min-width: 0;
+  font-size: 0.68rem;
+}
+.tactical-lab .segmented button {
+  white-space: nowrap;
+  font-size: 0.78rem;
+}
+.tactical-lab {
+  width: 340px;
+}
+.tactical-lab .lab-row > span {
+  flex: 0 0 4.2rem;
+}
+.tactical-lab .segmented button {
+  padding: 3px 6px;
+}
+.routine-editor .routine-row {
+  grid-template-columns: 1.6rem minmax(0, 1.7fr) minmax(0, 1fr) 5.4rem;
+}
+.dialog .setup-footnote {
+  margin-top: auto;
+}
+.dialog .rotation-main,
+.dialog .rotation-priorities {
+  background: rgba(28, 41, 56, 0.55);
+  border: 1px solid #243446;
+  border-radius: 4px;
+  padding: 10px 14px 12px;
+}
+.dialog .rotation-main > .setup-row > .setup-label,
+.dialog .rotation-priorities > .setup-label {
+  color: var(--amber);
+}
+.dialog .rotation-priorities {
+  padding: 8px 12px;
+  row-gap: 1px;
+}
+.dialog .rotation-priority select {
+  padding: 1px 4px;
+}
+.tactical-lab .lab-row {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.tactical-lab .lab-row > .segmented {
+  margin-left: auto;
+}
+.editor-left .rotation-court {
+  max-height: 300px;
+}
+.editor-duty-inline {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.tactical-editor .dialog-card {
+  gap: 6px;
+}
+.tactical-editor .tactic-slot {
+  padding-bottom: 5px;
+}
+.tactical-lab h4 {
+  margin: 10px 0 5px;
+}
+.tactical-lab .lab-row {
+  margin: 4px 0;
+}

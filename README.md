@@ -21,6 +21,13 @@ marks man-to-man and runs set-piece routines.
 
 ---
 
+## Made by a futsal coach
+
+Futsal Tactics World is designed and developed by a UEFA B licensed coach with experience in the
+Finnish women's Futsal-Liiga, who has won the Finnish championship as head coach. The rotations,
+pressing, set-piece routines and the way the AI reads the game come from years of hands-on futsal
+coaching, not from a rulebook alone.
+
 ## Why it is different
 
 - **Futsal, not small football.** 40 × 20 m court, 3 × 2 m goals, a heavy low-bouncing ball, kick-ins

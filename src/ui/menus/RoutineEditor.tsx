@@ -172,107 +172,123 @@ export function RoutineEditor() {
         <DialogTabs tabs={KIND_TABS} value={kind} onChange={(k) => open(k, id)} testId="routine-kind" />
         <div className="dialog-body">
           <div className="dialog-cols routine-cols">
-            <svg
-              ref={svgRef}
-              className="routine-court"
-              viewBox="-10.6 -1.6 21.2 21.8"
-              data-testid="routine-court"
-              onPointerMove={move}
-              onPointerUp={() => setHandle(null)}
-              onPointerCancel={() => setHandle(null)}
-            >
-              <g className="court-lines">
-                <rect x={-10} y={0} width={20} height={20} />
-                <path
-                  d={`M${-1.5 - r},0 A${r},${r} 0 0 0 -1.5,${r} L1.5,${r} A${r},${r} 0 0 0 ${1.5 + r},0`}
-                />
-                <circle cx={0} cy={6} r={0.12} />
-                <circle cx={0} cy={10} r={0.12} />
-                <path d="M-3,20 A3,3 0 0 1 3,20" />
-                <rect className="court-goal" x={-1.5} y={-1} width={3} height={1} />
-              </g>
-              {routine.slots.map((s, i) => {
-                const a = toSvg(s.start)
-                return (
-                  <g key={i} className={`routine-man m${i}`}>
-                    {pathOf(i, s.start, s.path)}
-                    <g data-testid={`routine-start-${i}`} onPointerDown={grab({ slot: i, move: -1 })}>
-                      <circle className="routine-start" cx={a.x} cy={a.y} r={0.9} />
-                      <text x={a.x} y={a.y + 0.3}>
-                        {i + 1}
-                      </text>
+            <div className="dialog-section editor-left">
+              <svg
+                ref={svgRef}
+                className="routine-court"
+                viewBox="-10.6 -1.6 21.2 21.8"
+                data-testid="routine-court"
+                onPointerMove={move}
+                onPointerUp={() => setHandle(null)}
+                onPointerCancel={() => setHandle(null)}
+              >
+                <g className="court-lines">
+                  <rect x={-10} y={0} width={20} height={20} />
+                  <path
+                    d={`M${-1.5 - r},0 A${r},${r} 0 0 0 -1.5,${r} L1.5,${r} A${r},${r} 0 0 0 ${1.5 + r},0`}
+                  />
+                  <circle cx={0} cy={6} r={0.12} />
+                  <circle cx={0} cy={10} r={0.12} />
+                  <path d="M-3,20 A3,3 0 0 1 3,20" />
+                  <rect className="court-goal" x={-1.5} y={-1} width={3} height={1} />
+                </g>
+                {routine.slots.map((s, i) => {
+                  const a = toSvg(s.start)
+                  return (
+                    <g key={i} className={`routine-man m${i}`}>
+                      {pathOf(i, s.start, s.path)}
+                      <g data-testid={`routine-start-${i}`} onPointerDown={grab({ slot: i, move: -1 })}>
+                        <circle className="routine-start" cx={a.x} cy={a.y} r={0.9} />
+                        <text x={a.x} y={a.y + 0.3}>
+                          {i + 1}
+                        </text>
+                      </g>
                     </g>
-                  </g>
-                )
-              })}
-              <g className="routine-man taker">
-                {pathOf('taker', { a: 0, b: 0 }, routine.takerPath)}
-                <circle className="routine-start" cx={b0.x} cy={b0.y} r={0.9} />
-                <text x={b0.x} y={b0.y + 0.3}>
-                  P
-                </text>
-              </g>
-              <circle className="routine-ball" cx={b0.x} cy={b0.y} r={0.35} />
-            </svg>
+                  )
+                })}
+                <g className="routine-man taker">
+                  {pathOf('taker', { a: 0, b: 0 }, routine.takerPath)}
+                  <circle className="routine-start" cx={b0.x} cy={b0.y} r={0.9} />
+                  <text x={b0.x} y={b0.y + 0.3}>
+                    P
+                  </text>
+                </g>
+                <circle className="routine-ball" cx={b0.x} cy={b0.y} r={0.35} />
+              </svg>
+              <ol className="editor-how card-help">
+                <li>{t('routine.how1')}</li>
+                <li>{t('routine.how2')}</li>
+                <li>{t('routine.how3')}</li>
+              </ol>
+            </div>
 
             <section className="dialog-section">
-              <div className="segmented" role="group" aria-label={t('routine.slot')}>
-                {CUSTOM_ROUTINE_IDS.map((i) => (
-                  <button
-                    key={i}
-                    data-testid={`routine-slot-${i}`}
-                    className={i === id ? 'active' : ''}
-                    onClick={() => open(kind, i)}
-                  >
-                    {name(i)}
-                  </button>
-                ))}
-              </div>
-              <input
-                type="text"
-                maxLength={ROUTINE_LIMIT.name}
-                value={routine.name}
-                placeholder={t('setup.routine.own', { n: Number(id.slice(3)) })}
-                aria-label={t('routine.name')}
-                data-testid="routine-name"
-                onChange={(e) => setRoutine({ ...routine, name: e.target.value })}
-              />
-              {routine.slots.map((s, i) => (
-                <div key={i} className={`routine-row m${i}`}>
-                  <span className="routine-dot">{i + 1}</span>
-                  <select
-                    data-testid={`routine-role-${i}`}
-                    value={s.role}
-                    aria-label={t('routine.role')}
-                    onChange={(e) => setSlot(i, { role: e.target.value as RoutineRole })}
-                  >
-                    {ROUTINE_ROLES.map((role) => (
-                      <option key={role} value={role}>
-                        {t(`routine.role.${role}`)}
-                      </option>
-                    ))}
-                  </select>
-                  <label className="routine-at" title={t('routine.at.help')}>
-                    <input
-                      type="range"
-                      min={0}
-                      max={ROUTINE_LIMIT.at}
-                      step={0.1}
-                      data-testid={`routine-at-${i}`}
-                      value={s.at}
-                      onChange={(e) => setSlot(i, { at: Number(e.target.value) })}
-                    />
-                    <span>{s.at.toFixed(1)} s</span>
-                  </label>
-                  {stepper(i, s.path.length, 1)}
+              <div className="dialog-card">
+                <div className="segmented" role="group" aria-label={t('routine.slot')}>
+                  {CUSTOM_ROUTINE_IDS.map((i) => (
+                    <button
+                      key={i}
+                      data-testid={`routine-slot-${i}`}
+                      className={i === id ? 'active' : ''}
+                      onClick={() => open(kind, i)}
+                    >
+                      {name(i)}
+                    </button>
+                  ))}
                 </div>
-              ))}
-              <div className="routine-row taker">
-                <span className="routine-dot">P</span>
-                <span className="routine-taker-label">{t('routine.takerRun')}</span>
-                {stepper('taker', routine.takerPath.length, 0)}
+                <input
+                  type="text"
+                  maxLength={ROUTINE_LIMIT.name}
+                  value={routine.name}
+                  placeholder={t('setup.routine.own', { n: Number(id.slice(3)) })}
+                  aria-label={t('routine.name')}
+                  data-testid="routine-name"
+                  onChange={(e) => setRoutine({ ...routine, name: e.target.value })}
+                />
               </div>
-              <p className="setup-hint">{t('routine.hint')}</p>
+              <div className="dialog-card">
+                <div className="routine-row routine-head col-heads" aria-hidden>
+                  <span />
+                  <span>{t('routine.role')}</span>
+                  <span title={t('routine.at.help')}>{t('routine.at')}</span>
+                  <span title={t('routine.moves.help')}>{t('routine.moves')}</span>
+                </div>
+                {routine.slots.map((s, i) => (
+                  <div key={i} className={`routine-row m${i}`}>
+                    <span className="routine-dot">{i + 1}</span>
+                    <select
+                      data-testid={`routine-role-${i}`}
+                      value={s.role}
+                      aria-label={t('routine.role')}
+                      onChange={(e) => setSlot(i, { role: e.target.value as RoutineRole })}
+                    >
+                      {ROUTINE_ROLES.map((role) => (
+                        <option key={role} value={role}>
+                          {t(`routine.role.${role}`)}
+                        </option>
+                      ))}
+                    </select>
+                    <label className="routine-at" title={t('routine.at.help')}>
+                      <input
+                        type="range"
+                        min={0}
+                        max={ROUTINE_LIMIT.at}
+                        step={0.1}
+                        data-testid={`routine-at-${i}`}
+                        value={s.at}
+                        onChange={(e) => setSlot(i, { at: Number(e.target.value) })}
+                      />
+                      <span>{s.at.toFixed(1)} s</span>
+                    </label>
+                    {stepper(i, s.path.length, 1)}
+                  </div>
+                ))}
+                <div className="routine-row taker">
+                  <span className="routine-dot">P</span>
+                  <span className="routine-taker-label">{t('routine.takerRun')}</span>
+                  {stepper('taker', routine.takerPath.length, 0)}
+                </div>
+              </div>
             </section>
           </div>
         </div>
@@ -282,6 +298,7 @@ export function RoutineEditor() {
           </button>
           <div className="routine-actions">
             <button
+              className="danger"
               data-testid="routine-delete"
               disabled={!saved}
               onClick={() => {

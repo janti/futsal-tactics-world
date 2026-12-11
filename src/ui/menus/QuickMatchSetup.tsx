@@ -128,24 +128,26 @@ export function QuickMatchSetupScreen() {
                     </label>
                   )
                 })}
+                <span className="setup-vs" aria-hidden>
+                  {t('setup.vs')}
+                </span>
               </div>
               <div className="dialog-cols">
-                <section className="dialog-section">
-                  <div className="setup-row">
-                    <span className="setup-label">{t('setup.halfLength')}</span>
-                    <div className="segmented" role="group" aria-label={t('setup.halfLength')}>
-                      {HALF_LENGTH_OPTIONS.map((m) => (
-                        <button
-                          key={m}
-                          data-testid={`half-${m}`}
-                          className={m === q.halfMinutes ? 'active' : ''}
-                          onClick={() => setQuickMatch({ halfMinutes: m })}
-                        >
-                          {t('setup.minutes', { n: m })}
-                        </button>
-                      ))}
-                    </div>
+                <section className="dialog-card">
+                  <h3>{t('setup.length')}</h3>
+                  <div className="segmented" role="group" aria-label={t('setup.halfLength')}>
+                    {HALF_LENGTH_OPTIONS.map((m) => (
+                      <button
+                        key={m}
+                        data-testid={`half-${m}`}
+                        className={m === q.halfMinutes ? 'active' : ''}
+                        onClick={() => setQuickMatch({ halfMinutes: m })}
+                      >
+                        {t('setup.minutes', { n: m })}
+                      </button>
+                    ))}
                   </div>
+                  <p className="card-help">{t('setup.halfLength')}</p>
                   <label className="setup-check">
                     <input
                       type="checkbox"
@@ -156,29 +158,29 @@ export function QuickMatchSetupScreen() {
                     <span>{t('setup.effectiveClock')}</span>
                   </label>
                 </section>
-                <section className="dialog-section">
-                  <div className="setup-row">
-                    <span className="setup-label">{t('setup.difficulty')}</span>
-                    <div className="segmented" role="group" aria-label={t('setup.difficulty')}>
-                      {DIFFICULTIES.map((d) => (
-                        <button
-                          key={d}
-                          data-testid={`difficulty-${d}`}
-                          className={d === q.difficulty ? 'active' : ''}
-                          onClick={() => setQuickMatch({ difficulty: d })}
-                        >
-                          {t(`setup.difficulty.${d}`)}
-                        </button>
-                      ))}
-                    </div>
+                <section className="dialog-card">
+                  <h3>{t('setup.difficulty')}</h3>
+                  <div className="segmented" role="group" aria-label={t('setup.difficulty')}>
+                    {DIFFICULTIES.map((d) => (
+                      <button
+                        key={d}
+                        data-testid={`difficulty-${d}`}
+                        className={d === q.difficulty ? 'active' : ''}
+                        onClick={() => setQuickMatch({ difficulty: d })}
+                      >
+                        {t(`setup.difficulty.${d}`)}
+                      </button>
+                    ))}
                   </div>
-                  {hasLocalRosters() && (
-                    <p className="setting-help" data-testid="local-rosters-note">
-                      {t('setup.localRosters')}
-                    </p>
-                  )}
+                  <p className="card-help">{t(`setup.difficulty.${q.difficulty}.help`)}</p>
                 </section>
               </div>
+              <p className="card-help setup-next">{t('setup.nextTabs')}</p>
+              {hasLocalRosters() && (
+                <p className="setting-help setup-footnote" data-testid="local-rosters-note">
+                  {t('setup.localRosters')}
+                </p>
+              )}
             </>
           )}
 

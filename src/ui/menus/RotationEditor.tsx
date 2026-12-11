@@ -181,169 +181,190 @@ export function RotationEditor() {
         />
         <div className="dialog-body">
           <div className="dialog-cols routine-cols rotation-cols">
-            <svg
-              ref={svgRef}
-              className="routine-court rotation-court"
-              viewBox={`-10.6 -1.6 21.2 ${DEPTH + 2.2}`}
-              data-testid="rotation-court"
-              onPointerMove={move}
-              onPointerUp={() => setHandle(null)}
-              onPointerCancel={() => setHandle(null)}
-            >
-              <g className="court-lines">
-                <rect x={-10} y={0} width={20} height={DEPTH} />
-                <line x1={-10} y1={20} x2={10} y2={20} />
-                <circle cx={0} cy={20} r={3} />
-                <path
-                  d={`M${-1.5 - r},0 A${r},${r} 0 0 0 -1.5,${r} L1.5,${r} A${r},${r} 0 0 0 ${1.5 + r},0`}
-                />
-                <circle cx={0} cy={6} r={0.12} />
-                <circle cx={0} cy={10} r={0.12} />
-                <rect className="court-goal" x={-1.5} y={-1} width={3} height={1} />
-              </g>
-              {(() => {
-                // The drawn passes as arrows from man to man (the trigger first, from the start spots).
-                const end = (k: number) => {
-                  const s = rot.slots[k]!
-                  return s.path[s.path.length - 1] ?? s.start
-                }
-                const lines = [{ a: rot.slots[rot.trigger.from]!.start, b: rot.slots[rot.trigger.to]!.start }]
-                rot.passes.forEach((k, i) => lines.push({ a: end(holderBefore(i)), b: end(k) }))
-                return lines.map((l, i) => (
-                  <line key={i} className="rotation-pass" x1={l.a.x} y1={l.a.d} x2={l.b.x} y2={l.b.d} />
-                ))
-              })()}
-              {rot.slots.map((s, k) => {
-                const pts = [s.start, ...s.path]
-                return (
-                  <g key={k} className={`routine-man m${k}`}>
-                    <polyline className="routine-path" points={pts.map((q) => `${q.x},${q.d}`).join(' ')} />
-                    {s.path.map((q, i) => (
-                      <g
-                        key={i}
-                        data-testid={`rotation-to-${k}-${i}`}
-                        onPointerDown={grab({ slot: k, move: i })}
-                      >
-                        <circle className="routine-to" cx={q.x} cy={q.d} r={0.7} />
-                        <text className="routine-move-no" x={q.x} y={q.d + 0.22}>
-                          {i + 1}
+            <div className="dialog-section editor-left">
+              <svg
+                ref={svgRef}
+                className="routine-court rotation-court"
+                viewBox={`-10.6 -1.6 21.2 ${DEPTH + 2.2}`}
+                data-testid="rotation-court"
+                onPointerMove={move}
+                onPointerUp={() => setHandle(null)}
+                onPointerCancel={() => setHandle(null)}
+              >
+                <g className="court-lines">
+                  <rect x={-10} y={0} width={20} height={DEPTH} />
+                  <line x1={-10} y1={20} x2={10} y2={20} />
+                  <circle cx={0} cy={20} r={3} />
+                  <path
+                    d={`M${-1.5 - r},0 A${r},${r} 0 0 0 -1.5,${r} L1.5,${r} A${r},${r} 0 0 0 ${1.5 + r},0`}
+                  />
+                  <circle cx={0} cy={6} r={0.12} />
+                  <circle cx={0} cy={10} r={0.12} />
+                  <rect className="court-goal" x={-1.5} y={-1} width={3} height={1} />
+                </g>
+                {(() => {
+                  // The drawn passes as arrows from man to man (the trigger first, from the start spots).
+                  const end = (k: number) => {
+                    const s = rot.slots[k]!
+                    return s.path[s.path.length - 1] ?? s.start
+                  }
+                  const lines = [
+                    { a: rot.slots[rot.trigger.from]!.start, b: rot.slots[rot.trigger.to]!.start },
+                  ]
+                  rot.passes.forEach((k, i) => lines.push({ a: end(holderBefore(i)), b: end(k) }))
+                  return lines.map((l, i) => (
+                    <line key={i} className="rotation-pass" x1={l.a.x} y1={l.a.d} x2={l.b.x} y2={l.b.d} />
+                  ))
+                })()}
+                {rot.slots.map((s, k) => {
+                  const pts = [s.start, ...s.path]
+                  return (
+                    <g key={k} className={`routine-man m${k}`}>
+                      <polyline className="routine-path" points={pts.map((q) => `${q.x},${q.d}`).join(' ')} />
+                      {s.path.map((q, i) => (
+                        <g
+                          key={i}
+                          data-testid={`rotation-to-${k}-${i}`}
+                          onPointerDown={grab({ slot: k, move: i })}
+                        >
+                          <circle className="routine-to" cx={q.x} cy={q.d} r={0.7} />
+                          <text className="routine-move-no" x={q.x} y={q.d + 0.22}>
+                            {i + 1}
+                          </text>
+                        </g>
+                      ))}
+                      <g data-testid={`rotation-start-${k}`} onPointerDown={grab({ slot: k, move: -1 })}>
+                        <circle className="routine-start" cx={s.start.x} cy={s.start.d} r={0.9} />
+                        <text x={s.start.x} y={s.start.d + 0.3}>
+                          {k + 1}
                         </text>
                       </g>
-                    ))}
-                    <g data-testid={`rotation-start-${k}`} onPointerDown={grab({ slot: k, move: -1 })}>
-                      <circle className="routine-start" cx={s.start.x} cy={s.start.d} r={0.9} />
-                      <text x={s.start.x} y={s.start.d + 0.3}>
-                        {k + 1}
-                      </text>
                     </g>
-                  </g>
-                )
-              })}
-            </svg>
+                  )
+                })}
+              </svg>
+              <ol className="editor-how card-help">
+                <li>{t('rotEdit.how1')}</li>
+                <li>{t('rotEdit.how2')}</li>
+                <li>{t('rotEdit.how3')}</li>
+              </ol>
+            </div>
 
             <section className="dialog-section">
-              <div className="segmented" role="group" aria-label={t('rotEdit.slot')}>
-                {CUSTOM_ROTATION_IDS.map((i) => (
-                  <button
-                    key={i}
-                    data-testid={`rotation-slot-${i}`}
-                    className={i === id ? 'active' : ''}
-                    onClick={() => open(formation, i)}
-                  >
-                    {name(i)}
-                  </button>
+              <div className="dialog-card">
+                <div className="segmented" role="group" aria-label={t('rotEdit.slot')}>
+                  {CUSTOM_ROTATION_IDS.map((i) => (
+                    <button
+                      key={i}
+                      data-testid={`rotation-slot-${i}`}
+                      className={i === id ? 'active' : ''}
+                      onClick={() => open(formation, i)}
+                    >
+                      {name(i)}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="text"
+                  maxLength={ROTATION_LIMIT.name}
+                  value={rot.name}
+                  placeholder={t('setup.pattern.own', { n: Number(id.slice(3)) })}
+                  aria-label={t('routine.name')}
+                  data-testid="rotation-name"
+                  onChange={(e) => setRot({ ...rot, name: e.target.value })}
+                />
+              </div>
+              <div className="dialog-card">
+                <div className="routine-row routine-head col-heads" aria-hidden>
+                  <span />
+                  <span>{t('rotEdit.player')}</span>
+                  <span title={t('rotEdit.at.help')}>{t('routine.at')}</span>
+                  <span title={t('routine.moves.help')}>{t('routine.moves')}</span>
+                </div>
+                {rot.slots.map((s, k) => (
+                  <div key={k} className={`routine-row m${k}`}>
+                    <span className="routine-dot">{k + 1}</span>
+                    <span className="rotation-role">{roleName(k)}</span>
+                    <label className="routine-at" title={t('rotEdit.at.help')}>
+                      <input
+                        type="range"
+                        min={0}
+                        max={ROTATION_LIMIT.at}
+                        step={0.1}
+                        data-testid={`rotation-at-${k}`}
+                        value={s.at}
+                        onChange={(e) => setSlot(k, { at: Number(e.target.value) })}
+                      />
+                      <span>{s.at.toFixed(1)} s</span>
+                    </label>
+                    <span className="routine-moves" title={t('routine.moves.help')}>
+                      <button
+                        data-testid={`rotation-remove-${k}`}
+                        aria-label={t('routine.moves.remove')}
+                        disabled={s.path.length === 0}
+                        onClick={() => setSlot(k, { path: s.path.slice(0, -1) })}
+                      >
+                        −
+                      </button>
+                      <span data-testid={`rotation-moves-${k}`}>{s.path.length}</span>
+                      <button
+                        data-testid={`rotation-add-${k}`}
+                        aria-label={t('routine.moves.add')}
+                        disabled={s.path.length >= ROUTINE_MAX_MOVES}
+                        onClick={() => addMove(k)}
+                      >
+                        +
+                      </button>
+                    </span>
+                  </div>
                 ))}
               </div>
-              <input
-                type="text"
-                maxLength={ROTATION_LIMIT.name}
-                value={rot.name}
-                placeholder={t('setup.pattern.own', { n: Number(id.slice(3)) })}
-                aria-label={t('routine.name')}
-                data-testid="rotation-name"
-                onChange={(e) => setRot({ ...rot, name: e.target.value })}
-              />
-              {rot.slots.map((s, k) => (
-                <div key={k} className={`routine-row m${k}`}>
-                  <span className="routine-dot">{k + 1}</span>
-                  <span className="rotation-role">{roleName(k)}</span>
-                  <label className="routine-at" title={t('rotEdit.at.help')}>
-                    <input
-                      type="range"
-                      min={0}
-                      max={ROTATION_LIMIT.at}
-                      step={0.1}
-                      data-testid={`rotation-at-${k}`}
-                      value={s.at}
-                      onChange={(e) => setSlot(k, { at: Number(e.target.value) })}
-                    />
-                    <span>{s.at.toFixed(1)} s</span>
-                  </label>
-                  <span className="routine-moves" title={t('routine.moves.help')}>
+              <div className="dialog-card">
+                <h3>{t('rotEdit.passes')}</h3>
+                <div className="rotation-passes">
+                  <span>{t('rotEdit.trigger')}</span>
+                  {manSelect(
+                    rot.trigger.from,
+                    (k) => setTrigger({ from: k }),
+                    'rotation-trigger-from',
+                    rot.trigger.to,
+                  )}
+                  <span>→</span>
+                  {manSelect(
+                    rot.trigger.to,
+                    (k) => setTrigger({ to: k }),
+                    'rotation-trigger-to',
+                    rot.trigger.from,
+                  )}
+                </div>
+                <div className="rotation-passes">
+                  <span>{t('rotEdit.then')}</span>
+                  {rot.passes.map((k, i) => (
+                    <span key={i} className="rotation-pass-step">
+                      <span>→</span>
+                      {manSelect(k, (n) => setPass(i, n), `rotation-pass-${i}`, holderBefore(i))}
+                    </span>
+                  ))}
+                  <span className="routine-moves">
                     <button
-                      data-testid={`rotation-remove-${k}`}
-                      aria-label={t('routine.moves.remove')}
-                      disabled={s.path.length === 0}
-                      onClick={() => setSlot(k, { path: s.path.slice(0, -1) })}
+                      data-testid="rotation-pass-remove"
+                      aria-label={t('rotEdit.pass.remove')}
+                      disabled={rot.passes.length === 0}
+                      onClick={() => setRot({ ...rot, passes: rot.passes.slice(0, -1) })}
                     >
                       −
                     </button>
-                    <span data-testid={`rotation-moves-${k}`}>{s.path.length}</span>
                     <button
-                      data-testid={`rotation-add-${k}`}
-                      aria-label={t('routine.moves.add')}
-                      disabled={s.path.length >= ROUTINE_MAX_MOVES}
-                      onClick={() => addMove(k)}
+                      data-testid="rotation-pass-add"
+                      aria-label={t('rotEdit.pass.add')}
+                      disabled={rot.passes.length >= ROTATION_LIMIT.passes}
+                      onClick={addPass}
                     >
                       +
                     </button>
                   </span>
                 </div>
-              ))}
-              <div className="rotation-passes">
-                <span>{t('rotEdit.trigger')}</span>
-                {manSelect(
-                  rot.trigger.from,
-                  (k) => setTrigger({ from: k }),
-                  'rotation-trigger-from',
-                  rot.trigger.to,
-                )}
-                <span>→</span>
-                {manSelect(
-                  rot.trigger.to,
-                  (k) => setTrigger({ to: k }),
-                  'rotation-trigger-to',
-                  rot.trigger.from,
-                )}
               </div>
-              <div className="rotation-passes">
-                <span>{t('rotEdit.then')}</span>
-                {rot.passes.map((k, i) => (
-                  <span key={i} className="rotation-pass-step">
-                    <span>→</span>
-                    {manSelect(k, (n) => setPass(i, n), `rotation-pass-${i}`, holderBefore(i))}
-                  </span>
-                ))}
-                <span className="routine-moves">
-                  <button
-                    data-testid="rotation-pass-remove"
-                    aria-label={t('rotEdit.pass.remove')}
-                    disabled={rot.passes.length === 0}
-                    onClick={() => setRot({ ...rot, passes: rot.passes.slice(0, -1) })}
-                  >
-                    −
-                  </button>
-                  <button
-                    data-testid="rotation-pass-add"
-                    aria-label={t('rotEdit.pass.add')}
-                    disabled={rot.passes.length >= ROTATION_LIMIT.passes}
-                    onClick={addPass}
-                  >
-                    +
-                  </button>
-                </span>
-              </div>
-              <p className="setup-hint">{t('rotEdit.hint')}</p>
             </section>
           </div>
         </div>
@@ -353,6 +374,7 @@ export function RotationEditor() {
           </button>
           <div className="routine-actions">
             <button
+              className="danger"
               data-testid="rotation-delete"
               disabled={!saved}
               onClick={() => {

@@ -49,8 +49,20 @@ function MatchSummary({ result, extra }: { result: MatchResult; extra?: ReactNod
   const [a, b] = result.stats
   return (
     <div className="dialog-cols">
-      <section className="dialog-section">
+      <section className="dialog-card">
+        <h3>{t('end.stats')}</h3>
         <table className="end-stats">
+          <thead>
+            <tr>
+              <th className="num">
+                <span className="sb-chip" style={{ background: result.colors[0] }} />
+              </th>
+              <th />
+              <th className="num">
+                <span className="sb-chip" style={{ background: result.colors[1] }} />
+              </th>
+            </tr>
+          </thead>
           <tbody>
             {ROWS.map(([key, f]) => (
               <tr key={key}>
@@ -63,23 +75,27 @@ function MatchSummary({ result, extra }: { result: MatchResult; extra?: ReactNod
         </table>
       </section>
       <section className="dialog-section">
-        {result.goals.length > 0 && (
-          <ul className="goal-list" data-testid="goal-list" aria-label={t('end.goals')}>
-            {result.goals.map((g, i) => (
-              // Scorer first, then the assist, for both teams (the away goals sit on the right with
-              // the minute at the outer edge).
-              <li key={i} className={g.team === 0 ? 'home' : 'away'}>
-                {g.team === 0 && <span className="goal-time">{g.minute}</span>}
-                <span className="goal-scorer">
-                  {g.scorer ?? '–'}
-                  {g.ownGoal && ` (${t('end.ownGoal')})`}
-                </span>
-                {g.assist && <span className="goal-assist">({g.assist})</span>}
-                {g.team !== 0 && <span className="goal-time">{g.minute}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="dialog-card">
+          <h3>{t('end.goals')}</h3>
+          {result.goals.length === 0 && <p className="card-help">{t('end.noGoals')}</p>}
+          {result.goals.length > 0 && (
+            <ul className="goal-list" data-testid="goal-list" aria-label={t('end.goals')}>
+              {result.goals.map((g, i) => (
+                // Scorer first, then the assist, for both teams (the away goals sit on the right with
+                // the minute at the outer edge).
+                <li key={i} className={g.team === 0 ? 'home' : 'away'}>
+                  {g.team === 0 && <span className="goal-time">{g.minute}</span>}
+                  <span className="goal-scorer">
+                    {g.scorer ?? '–'}
+                    {g.ownGoal && ` (${t('end.ownGoal')})`}
+                  </span>
+                  {g.assist && <span className="goal-assist">({g.assist})</span>}
+                  {g.team !== 0 && <span className="goal-time">{g.minute}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         {extra}
       </section>
     </div>
@@ -98,8 +114,8 @@ function RotationSummaryView({ rotations }: { rotations: MatchResult['rotations'
   const [a, b] = rotations
   if (a.started + b.started === 0) return null
   return (
-    <section data-testid="rotation-stats">
-      <h3 className="end-heading">{t('rotStats.title')}</h3>
+    <section className="dialog-card" data-testid="rotation-stats">
+      <h3>{t('rotStats.title')}</h3>
       <table className="end-stats">
         <tbody>
           {ROTATION_ROWS.map(([key, f]) => (
@@ -111,7 +127,7 @@ function RotationSummaryView({ rotations }: { rotations: MatchResult['rotations'
           ))}
         </tbody>
       </table>
-      <p className="setup-label">{t('rotStats.top')}</p>
+      <p className="col-heads">{t('rotStats.top')}</p>
       <div className="rotation-top">
         {rotations.map((r, i) => (
           <ul key={i}>
@@ -196,7 +212,7 @@ function PlayerStatsView({ result }: { result: MatchResult }) {
           </div>
         ))}
       </div>
-      <p className="setup-label">{t('pstats.legend')}</p>
+      <p className="card-help pstats-legend">{t('pstats.legend')}</p>
     </div>
   )
 }

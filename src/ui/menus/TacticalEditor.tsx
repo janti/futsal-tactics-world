@@ -149,59 +149,68 @@ export function TacticalEditor() {
     })
   }
   const slotName = (i: number) => names[i]?.trim() || `${t('editor.slot')} ${i + 1}`
+  const dutyPicker = selected && (
+    <div className="segmented" role="group" aria-label={t('editor.duty')}>
+      {DUTIES.map((d) => (
+        <button
+          key={d}
+          data-testid={`editor-duty-${d}`}
+          className={(q.instructions[selected] ?? 'normal') === d ? 'active' : ''}
+          title={t(`editor.duty.${d}.help`)}
+          onClick={() => setDuty(selected, d)}
+        >
+          {t(`editor.duty.${d}`)}
+        </button>
+      ))}
+    </div>
+  )
   return (
     <div className="dialog-cols tactical-editor" data-testid="tactical-editor">
       <section className="dialog-section">
-        <h3>{t('editor.shape')}</h3>
-        <div className="editor-controls">
-          <div className="segmented" role="group" aria-label={t('editor.view')}>
-            {(['attack', 'defend'] as const).map((v) => (
-              <button
-                key={v}
-                data-testid={`editor-view-${v}`}
-                className={v === view ? 'active' : ''}
-                onClick={() => setView(v)}
-              >
-                {t(`editor.view.${v}`)}
-              </button>
-            ))}
-          </div>
-          <div className="segmented" role="group" aria-label={t('setup.formation')}>
-            {FORMATIONS.map((f) => (
-              <button
-                key={f}
-                data-testid={`editor-formation-${f}`}
-                className={f === q.formation ? 'active' : ''}
-                title={t(`setup.formation.${f}`)}
-                onClick={() => setQuickMatch({ formation: f })}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-          <div className="segmented" role="group" aria-label={t('setup.pressing')}>
-            {PRESSING_HEIGHTS.map((h) => (
-              <button
-                key={h}
-                data-testid={`editor-pressing-${h}`}
-                className={h === q.pressing ? 'active' : ''}
-                onClick={() => setQuickMatch({ pressing: h })}
-              >
-                {t(`setup.pressing.${h}`)}
-              </button>
-            ))}
-          </div>
-          {view === 'attack' && (
+        <div className="segmented editor-view" role="group" aria-label={t('editor.view')}>
+          {(['attack', 'defend'] as const).map((v) => (
             <button
-              className="editor-reset"
-              data-testid="editor-reset-shape"
-              disabled={!custom}
-              title={t('editor.resetShape.help')}
-              onClick={() => setQuickMatch({ customShape: null })}
+              key={v}
+              data-testid={`editor-view-${v}`}
+              className={v === view ? 'active' : ''}
+              onClick={() => setView(v)}
             >
-              {t('editor.resetShape')}
+              {t(`editor.view.${v}`)}
             </button>
-          )}
+          ))}
+        </div>
+        <div className="editor-controls">
+          <div className="editor-field">
+            <span className="col-heads">{t('setup.formation')}</span>
+            <div className="segmented" role="group" aria-label={t('setup.formation')}>
+              {FORMATIONS.map((f) => (
+                <button
+                  key={f}
+                  data-testid={`editor-formation-${f}`}
+                  className={f === q.formation ? 'active' : ''}
+                  title={t(`setup.formation.${f}`)}
+                  onClick={() => setQuickMatch({ formation: f })}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="editor-field">
+            <span className="col-heads">{t('setup.pressing')}</span>
+            <div className="segmented" role="group" aria-label={t('setup.pressing')}>
+              {PRESSING_HEIGHTS.map((h) => (
+                <button
+                  key={h}
+                  data-testid={`editor-pressing-${h}`}
+                  className={h === q.pressing ? 'active' : ''}
+                  onClick={() => setQuickMatch({ pressing: h })}
+                >
+                  {t(`setup.pressing.${h}`)}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
         <svg
           ref={svgRef}
@@ -256,66 +265,49 @@ export function TacticalEditor() {
             )
           })}
         </svg>
-        {selected ? (
-          <div className="setup-row editor-duty">
-            <span className="setup-label">{t(`role.${selected}` as TranslationKey)}</span>
-            <div className="segmented" role="group" aria-label={t('editor.duty')}>
-              {DUTIES.map((d) => (
-                <button
-                  key={d}
-                  data-testid={`editor-duty-${d}`}
-                  className={(q.instructions[selected] ?? 'normal') === d ? 'active' : ''}
-                  title={t(`editor.duty.${d}.help`)}
-                  onClick={() => setDuty(selected, d)}
-                >
-                  {t(`editor.duty.${d}`)}
-                </button>
-              ))}
+        <div className="editor-under">
+          {view === 'defend' && selected ? (
+            <div className="editor-duty-inline">
+              <span className="col-heads">
+                {t('editor.duty')} · {t(`role.${selected}` as TranslationKey)}
+              </span>
+              {dutyPicker}
             </div>
-          </div>
-        ) : (
-          <p className="setup-hint">
-            {t(`editor.hint.${view}`)} {t('editor.pickPlayer')}
-          </p>
-        )}
+          ) : (
+            <p className="card-help">{t(`editor.hint.${view}`)}</p>
+          )}
+          {view === 'attack' && (
+            <button
+              className="link editor-reset"
+              data-testid="editor-reset-shape"
+              disabled={!custom}
+              title={t('editor.resetShape.help')}
+              onClick={() => setQuickMatch({ customShape: null })}
+            >
+              {t('editor.resetShape')}
+            </button>
+          )}
+        </div>
       </section>
 
       <section className="dialog-section">
-        <h3>{t('editor.slots')}</h3>
-        {Array.from({ length: TACTIC_SLOT_COUNT }, (_, i) => {
-          const slot = slots[i]
-          return (
-            <div key={i} className="tactic-slot" data-testid={`tactic-slot-${i}`}>
-              <input
-                type="text"
-                maxLength={TACTIC_NAME_MAX}
-                value={names[i] ?? ''}
-                placeholder={`${t('editor.slot')} ${i + 1}`}
-                aria-label={`${t('editor.slot')} ${i + 1}`}
-                data-testid={`tactic-slot-${i}-name`}
-                onChange={(e) => setNames(names.map((n, k) => (k === i ? e.target.value : n)))}
-              />
-              <span className="tactic-slot-summary">
-                {slot
-                  ? `${slot.formation} · ${t(`setup.pressing.${slot.pressing}`)} · ${
-                      slot.rotation.preset
-                        ? t(`rot.preset.${slot.rotation.preset}` as TranslationKey)
-                        : t('rot.custom')
-                    }`
-                  : t('editor.empty')}
-              </span>
-              <button data-testid={`tactic-slot-${i}-save`} onClick={() => saveSlot(i, slotName(i))}>
-                {t('editor.save')}
-              </button>
-              <button data-testid={`tactic-slot-${i}-load`} disabled={!slot} onClick={() => loadSlot(i)}>
-                {t('editor.load')}
-              </button>
-            </div>
-          )
-        })}
-        {view === 'attack' && <p className="setup-hint">{t('editor.slotsHint')}</p>}
-        {view === 'defend' && (
-          <div className="press-tuning" data-testid="press-tuning">
+        {view === 'attack' ? (
+          <div className="dialog-card editor-duty">
+            <h3>
+              {t('editor.duty')}
+              {selected && <span className="card-sub">{t(`role.${selected}` as TranslationKey)}</span>}
+            </h3>
+            {selected ? (
+              <>
+                {dutyPicker}
+                <p className="card-help">{t(`editor.duty.${q.instructions[selected] ?? 'normal'}.help`)}</p>
+              </>
+            ) : (
+              <p className="card-help">{t('editor.pickPlayer')}</p>
+            )}
+          </div>
+        ) : (
+          <div className="dialog-card press-tuning" data-testid="press-tuning">
             <h3>{t('editor.press')}</h3>
             {(['line', 'engage'] as const).map((k) => (
               <label key={k} className="rotation-slider" title={t(`editor.press.${k}.help`)}>
@@ -332,7 +324,7 @@ export function TacticalEditor() {
                 <span className="rotation-value">{`${tuning[k] > 0 ? '+' : ''}${tuning[k]} m`}</span>
               </label>
             ))}
-            <span className="setup-label">{t('editor.press.triggers')}</span>
+            <span className="col-heads">{t('editor.press.triggers')}</span>
             <div className="press-triggers">
               {PRESS_TRIGGER_KINDS.map((k) => (
                 <label key={k} className="setup-check" title={t(`editor.trigger.${k}.help`)}>
@@ -352,6 +344,47 @@ export function TacticalEditor() {
             </div>
           </div>
         )}
+
+        <div className="dialog-card">
+          <h3>{t('editor.slots')}</h3>
+          {Array.from({ length: TACTIC_SLOT_COUNT }, (_, i) => {
+            const slot = slots[i]
+            return (
+              <div key={i} className="tactic-slot" data-testid={`tactic-slot-${i}`}>
+                <input
+                  type="text"
+                  maxLength={TACTIC_NAME_MAX}
+                  value={names[i] ?? ''}
+                  placeholder={`${t('editor.slot')} ${i + 1}`}
+                  aria-label={`${t('editor.slot')} ${i + 1}`}
+                  data-testid={`tactic-slot-${i}-name`}
+                  onChange={(e) => setNames(names.map((n, k) => (k === i ? e.target.value : n)))}
+                />
+                <button data-testid={`tactic-slot-${i}-save`} onClick={() => saveSlot(i, slotName(i))}>
+                  {t('editor.save')}
+                </button>
+                <button
+                  className={slot ? 'load' : ''}
+                  data-testid={`tactic-slot-${i}-load`}
+                  disabled={!slot}
+                  onClick={() => loadSlot(i)}
+                >
+                  {t('editor.load')}
+                </button>
+                <span className={slot ? 'tactic-slot-summary' : 'tactic-slot-summary empty'}>
+                  {slot
+                    ? `${slot.formation} · ${t(`setup.pressing.${slot.pressing}`)} · ${
+                        slot.rotation.preset
+                          ? t(`rot.preset.${slot.rotation.preset}` as TranslationKey)
+                          : t('rot.custom')
+                      }`
+                    : t('editor.empty')}
+                </span>
+              </div>
+            )
+          })}
+          {view === 'attack' && <p className="card-help">{t('editor.slotsHint')}</p>}
+        </div>
       </section>
     </div>
   )

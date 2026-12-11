@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Clearer dialogs
+
+- Every dialog groups its controls in titled cards with the help text in view: Quick Match tabs, the pause menu, half-time and full time (statistics, goals and rotations side by side).
+- Rotations and set pieces to pick show a check mark when picked; the tactical editor has a view switch, labelled formation and pressing, and the player instruction in its own card.
+- The set-piece and rotation editors have column heads (job, start time, moves), numbered steps under the court and a red Delete; the Tactical Lab panel is split into situation, teams, playback and results.
+
 ### Own rotations
 
 - Rotation editor in the Tactical Lab: draw your own rotation for a formation, four players with up to three moves each and their timing, the pass that starts it and up to three passes after it. Save up to three per formation, try them in the Lab and pick them for matches in the tactics menu; in a match it starts from its pass, mirrored to the ball side.

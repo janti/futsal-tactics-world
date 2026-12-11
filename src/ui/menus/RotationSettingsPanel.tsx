@@ -51,7 +51,7 @@ export function RotationSettingsPanel(props: {
   }
   const keys = advanced ? STYLE_KEYS : BASIC
   return (
-    <div className="rotation-settings" data-testid={props.testId}>
+    <div className={advanced ? 'rotation-settings advanced' : 'rotation-settings'} data-testid={props.testId}>
       <div className="rotation-main">
         <div className="setup-row">
           <span className="setup-label">{t('rot.preset')}</span>
@@ -81,6 +81,7 @@ export function RotationSettingsPanel(props: {
               onChange={(e) => setStyle(key, Number(e.target.value))}
             />
             <span className="rotation-value">{v.style[key]}</span>
+            <span className="rotation-desc">{t(tk(`rot.style.${key}.desc`))}</span>
           </label>
         ))}
         <label className="setup-check">
@@ -93,6 +94,7 @@ export function RotationSettingsPanel(props: {
           <span>{t('rot.advanced')}</span>
         </label>
       </div>
+      {!advanced && <p className="rotation-tip card-help">{t('rot.tip')}</p>}
       {advanced && (
         <div className="rotation-priorities">
           <span className="setup-label">{t('rot.priorities')}</span>

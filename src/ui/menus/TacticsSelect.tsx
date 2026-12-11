@@ -27,6 +27,8 @@ function VariationPicker<T extends string>(props: {
   testId: string
   /** Label and buttons on one row, no hint (the set pieces: they fit the pause menu). */
   inline?: boolean
+  /** No label of its own: the card heading names it. */
+  bare?: boolean
 }) {
   const t = useT()
   const full = props.picked.length >= MAX_PICKED_VARIATIONS
@@ -38,8 +40,8 @@ function VariationPicker<T extends string>(props: {
     )
   return (
     <div className={props.inline ? 'setup-row inline' : 'setup-row'} title={t('setup.variations.help')}>
-      <span className="setup-label">{props.label}</span>
-      <div className="segmented" role="group" aria-label={props.label} data-testid={props.testId}>
+      {!props.bare && <span className="setup-label">{props.label}</span>}
+      <div className="segmented multi" role="group" aria-label={props.label} data-testid={props.testId}>
         {props.options.map((id) => {
           const on = props.picked.includes(id)
           return (
@@ -57,7 +59,7 @@ function VariationPicker<T extends string>(props: {
         })}
       </div>
       {!props.inline && (
-        <p className="setup-hint">
+        <p className="card-help">
           {props.picked.length === 0 ? t('setup.variations.all') : t('setup.variations.some')}
         </p>
       )}
@@ -80,92 +82,118 @@ export function TacticsSelect() {
   const customRotations = useUi((s) => s.quickMatch.customRotations)
   const setQuickMatch = useUi((s) => s.setQuickMatch)
   return (
-    <>
-      <div className="setup-row">
-        <span className="setup-label">{t('setup.formation')}</span>
-        <div className="segmented" role="group" aria-label={t('setup.formation')}>
-          {FORMATIONS.map((f) => (
-            <button
-              key={f}
-              data-testid={`formation-${f}`}
-              className={f === formation ? 'active' : ''}
-              title={t(`setup.formation.${f}`)}
-              onClick={() => setQuickMatch({ formation: f })}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
+    <div className="dialog-cols tactics-cols">
+      <div className="dialog-section">
+        <section className="dialog-card">
+          <h3>{t('setup.formation')}</h3>
+          <div className="segmented" role="group" aria-label={t('setup.formation')}>
+            {FORMATIONS.map((f) => (
+              <button
+                key={f}
+                data-testid={`formation-${f}`}
+                className={f === formation ? 'active' : ''}
+                title={t(`setup.formation.${f}`)}
+                onClick={() => setQuickMatch({ formation: f })}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+          <p className="card-help">{t(`setup.formation.${formation}`)}</p>
+        </section>
+
+        <section className="dialog-card">
+          <h3>{t('setup.pressing')}</h3>
+          <div className="segmented" role="group" aria-label={t('setup.pressing')}>
+            {PRESSING_HEIGHTS.map((h) => (
+              <button
+                key={h}
+                data-testid={`pressing-${h}`}
+                className={h === pressing ? 'active' : ''}
+                onClick={() => setQuickMatch({ pressing: h })}
+              >
+                {t(`setup.pressing.${h}`)}
+              </button>
+            ))}
+          </div>
+          <p className="card-help">{t(`setup.pressing.${pressing}.help`)}</p>
+        </section>
+
+        <section className="dialog-card">
+          <h3>{t('setup.flyingKeeper')}</h3>
+          <select
+            data-testid="flying-keeper"
+            aria-label={t('setup.flyingKeeper')}
+            value={flyingKeeper}
+            onChange={(e) => setQuickMatch({ flyingKeeper: e.target.value as FlyingKeeperMode })}
+          >
+            {FLYING_KEEPER_MODES.map((m) => (
+              <option key={m} value={m}>
+                {t(`setup.flyingKeeper.${m}`)}
+              </option>
+            ))}
+          </select>
+          <p className="card-help">{t('setup.flyingKeeper.help')}</p>
+        </section>
       </div>
-      <p className="setup-hint">{t(`setup.formation.${formation}`)}</p>
 
-      <div className="setup-row">
-        <span className="setup-label">{t('setup.pressing')}</span>
-        <div className="segmented" role="group" aria-label={t('setup.pressing')}>
-          {PRESSING_HEIGHTS.map((h) => (
-            <button
-              key={h}
-              data-testid={`pressing-${h}`}
-              className={h === pressing ? 'active' : ''}
-              onClick={() => setQuickMatch({ pressing: h })}
-            >
-              {t(`setup.pressing.${h}`)}
-            </button>
+      <div className="dialog-section">
+        <section className="dialog-card">
+          <h3>
+            {t('setup.rotations')}
+            <span className="card-sub">{t('setup.pickUpTo')}</span>
+          </h3>
+          <VariationPicker
+            label={t('setup.rotations')}
+            options={[
+              ...FORMATION_PATTERNS[formation],
+              ...CUSTOM_ROTATION_IDS.filter((id) => customRotations[formation]?.[id]),
+            ]}
+            picked={rotation.patterns?.[formation] ?? []}
+            name={(k) =>
+              k.startsWith('own')
+                ? customRotations[formation]?.[k as CustomRotationId]?.name ||
+                  t('setup.pattern.own', { n: Number(k.slice(3)) })
+                : t(`setup.pattern.${k as Exclude<typeof k, CustomRotationId>}`)
+            }
+            onChange={(list) =>
+              setQuickMatch({
+                rotation: { ...rotation, patterns: { ...rotation.patterns, [formation]: list } },
+              })
+            }
+            testId="patterns"
+            bare
+          />
+        </section>
+
+        <section className="dialog-card">
+          <h3>
+            {t('setup.setPieces')}
+            <span className="card-sub">{t('setup.pickUpTo')}</span>
+          </h3>
+          {SET_PIECE_KINDS.map((k) => (
+            <VariationPicker
+              key={k}
+              label={t(`setup.setPiece.${k}`)}
+              options={[
+                ...SET_PIECE_ROUTINES[k],
+                ...CUSTOM_ROUTINE_IDS.filter((id) => customRoutines[k]?.[id]),
+              ]}
+              picked={setPieces[k]}
+              name={(id) =>
+                id.startsWith('own')
+                  ? customRoutines[k]?.[id as CustomRoutineId]?.name ||
+                    t('setup.routine.own', { n: Number(id.slice(3)) })
+                  : t(`setup.routine.${id as Exclude<typeof id, CustomRoutineId>}`)
+              }
+              onChange={(list) => setQuickMatch({ setPieces: { ...setPieces, [k]: list } })}
+              testId={`setpiece-${k}`}
+              inline
+            />
           ))}
-        </div>
+          <p className="card-help">{t('setup.setPieces.help')}</p>
+        </section>
       </div>
-
-      <VariationPicker
-        label={t('setup.rotations')}
-        options={[
-          ...FORMATION_PATTERNS[formation],
-          ...CUSTOM_ROTATION_IDS.filter((id) => customRotations[formation]?.[id]),
-        ]}
-        picked={rotation.patterns?.[formation] ?? []}
-        name={(k) =>
-          k.startsWith('own')
-            ? customRotations[formation]?.[k as CustomRotationId]?.name ||
-              t('setup.pattern.own', { n: Number(k.slice(3)) })
-            : t(`setup.pattern.${k as Exclude<typeof k, CustomRotationId>}`)
-        }
-        onChange={(list) =>
-          setQuickMatch({ rotation: { ...rotation, patterns: { ...rotation.patterns, [formation]: list } } })
-        }
-        testId="patterns"
-      />
-
-      {SET_PIECE_KINDS.map((k) => (
-        <VariationPicker
-          key={k}
-          label={t(`setup.setPiece.${k}`)}
-          options={[...SET_PIECE_ROUTINES[k], ...CUSTOM_ROUTINE_IDS.filter((id) => customRoutines[k]?.[id])]}
-          picked={setPieces[k]}
-          name={(id) =>
-            id.startsWith('own')
-              ? customRoutines[k]?.[id as CustomRoutineId]?.name ||
-                t('setup.routine.own', { n: Number(id.slice(3)) })
-              : t(`setup.routine.${id as Exclude<typeof id, CustomRoutineId>}`)
-          }
-          onChange={(list) => setQuickMatch({ setPieces: { ...setPieces, [k]: list } })}
-          testId={`setpiece-${k}`}
-          inline
-        />
-      ))}
-
-      <label className="setup-row" title={t('setup.flyingKeeper.help')}>
-        <span className="setup-label">{t('setup.flyingKeeper')}</span>
-        <select
-          data-testid="flying-keeper"
-          value={flyingKeeper}
-          onChange={(e) => setQuickMatch({ flyingKeeper: e.target.value as FlyingKeeperMode })}
-        >
-          {FLYING_KEEPER_MODES.map((m) => (
-            <option key={m} value={m}>
-              {t(`setup.flyingKeeper.${m}`)}
-            </option>
-          ))}
-        </select>
-      </label>
-    </>
+    </div>
   )
 }

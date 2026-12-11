@@ -20,7 +20,10 @@ export function SubstitutionsPanel() {
         <p className="setup-hint">{t('subs.hint')}</p>
         <div className="subs-columns">
           <div>
-            <div className="setup-label">{t('subs.onCourt')}</div>
+            <div className="subs-head">
+              <span className="col-heads">{t('subs.step.out')}</span>
+              <span className="col-heads">{t('subs.staminaHead')}</span>
+            </div>
             {squad.court.map((p) => (
               <button
                 key={p.id}
@@ -38,7 +41,10 @@ export function SubstitutionsPanel() {
             ))}
           </div>
           <div>
-            <div className="setup-label">{t('subs.bench')}</div>
+            <div className={out === null ? 'subs-head waiting' : 'subs-head'}>
+              <span className="col-heads">{t('subs.step.in')}</span>
+              <span className="col-heads">{t('subs.staminaHead')}</span>
+            </div>
             {squad.bench.map((b) => (
               <button
                 key={b.profileId}

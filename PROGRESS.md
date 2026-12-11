@@ -253,6 +253,11 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
       `customRotations.ts`): four men from their start spots, up to three moves each with a start time,
       started by a drawn pass (slot to slot, mirrored to the ball side, moved with the receiver), then up
       to three drawn passes; Own 1-3 per formation, picked in the tactics menu, tried in the Lab.
+- [x] 7.10u (the user, 2026-12-11) Clearer dialogs: grouped cards with amber headings and visible help
+      (Quick Match tabs, pause menu, half-time / full time), checkable chips for the pick-up-to-3 lists,
+      the editor's view switch and labelled formation / pressing, column heads (Job / Starts after / Moves)
+      and numbered steps in the set-piece and rotation editors, Delete as a danger button, the Lab panel in
+      sections (situation and its actions first). No feature changes; every dialog fits 1366x768 in EN and FI
 - [ ] 7.10e3b2 Tweak the existing rotations (the user chose both): sliders per library rotation (run
       depth, width, timing) that keep the planner's logic, and "copy as the base of an own rotation"
       (draws the library rotation into the rotation editor).

@@ -65,9 +65,10 @@ export function TacticalLab() {
       </header>
       <p className="setting-help">{t('tlab.help')}</p>
 
-      <label className="lab-row">
-        <span>{t('tlab.scenario')}</span>
+      <h4>{t('tlab.scenario')}</h4>
+      <label className="lab-scenario">
         <select
+          aria-label={t('tlab.scenario')}
           data-testid="tlab-scenario"
           value={
             lab.ownRoutine
@@ -111,15 +112,34 @@ export function TacticalLab() {
             ? t('tlab.ownRotation')
             : t(`scenario.${lab.scenario}.desc` as TranslationKey)}
       </p>
-      <div className="lab-editors">
-        <button data-testid="tlab-routine-editor" onClick={() => openEditor(true)}>
-          {t('routine.title')}
+      <div className="lab-buttons">
+        <button className="primary" data-testid="tlab-reset" onClick={reset}>
+          {t('tlab.reset')}
         </button>
-        <button data-testid="tlab-rotation-editor" onClick={() => openRotationEditor(true)}>
-          {t('rotEdit.title')}
+      </div>
+      <label className="setup-check">
+        <input
+          type="checkbox"
+          checked={lab.autoRepeat}
+          onChange={(e) => setLab({ autoRepeat: e.target.checked })}
+        />
+        <span>{t('tlab.autoRepeat')}</span>
+      </label>
+      <div className="lab-editors">
+        <span>{t('tlab.ownMoves')}</span>
+        <button data-testid="tlab-routine-editor" title={t('routine.title')} onClick={() => openEditor(true)}>
+          {t('tlab.editor.setPiece')}
+        </button>
+        <button
+          data-testid="tlab-rotation-editor"
+          title={t('rotEdit.title')}
+          onClick={() => openRotationEditor(true)}
+        >
+          {t('tlab.editor.rotation')}
         </button>
       </div>
 
+      <h4>{t('tlab.section.teams')}</h4>
       <div className="lab-row">
         <span>{t('tlab.mode')}</span>
         <div className="segmented">
@@ -207,6 +227,7 @@ export function TacticalLab() {
         </details>
       )}
 
+      <h4>{t('tlab.section.view')}</h4>
       <div className="lab-row">
         <span>{t('tlab.speed')}</span>
         <div className="segmented">
@@ -223,24 +244,16 @@ export function TacticalLab() {
         </div>
       </div>
       <label className="setup-check">
-        <input
-          type="checkbox"
-          checked={lab.autoRepeat}
-          onChange={(e) => setLab({ autoRepeat: e.target.checked })}
-        />
-        <span>{t('tlab.autoRepeat')}</span>
-      </label>
-      <label className="setup-check">
         <input type="checkbox" data-testid="tlab-ai-debug" checked={aiDebug} onChange={toggleAiDebug} />
         <span>{t('tlab.aiDebug')}</span>
       </label>
-      <div className="lab-buttons">
-        <button className="primary" data-testid="tlab-reset" onClick={reset}>
-          {t('tlab.reset')}
-        </button>
-      </div>
 
-      <h4>{t('tlab.results')}</h4>
+      <h4 className="lab-results-head">
+        {t('tlab.results')}
+        <button className="link" onClick={clear}>
+          {t('tlab.clear')}
+        </button>
+      </h4>
       <table className="lab-results" data-testid="tlab-results">
         <tbody>
           <tr>
@@ -265,7 +278,6 @@ export function TacticalLab() {
           )}
         </tbody>
       </table>
-      <button onClick={clear}>{t('tlab.clear')}</button>
 
       {aiDebug && (
         <>
