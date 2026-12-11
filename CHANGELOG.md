@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Match analysis
+
+- An Analysis tab at half-time and full time: every shot on a court map sized by its expected goals (xG) with the xG totals, each team's pass network at the players' average spots, and possession per 5-minute period.
+
 ### Replays
 
 - A goal is replayed at half speed (skip with Enter or Esc; can be turned off in the settings). The pause menu replays the last 15 seconds: play / pause, 1x, 1/2x or 1/4x, the match camera again or the court left to right (both from above, no 3D views), a slider and step keys.

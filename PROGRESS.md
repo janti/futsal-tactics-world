@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: M8, the next part with the user (replays, match analysis, crowd and arenas, modes); M8a sounds and M8b replays done. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: M8, the next part with the user (replays, match analysis, crowd and arenas, modes); M8a sounds, M8b replays and M8c match analysis done. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -281,7 +281,11 @@ Later (split into tasks like these when the milestone starts):
       speed; setting `ftw.autoReplay`), the pause menu replays the last 15 s. Controls: play /
       pause, 1x / 1/2x / 1/4x, the match camera or left to right, slider, keys. The user does not
       want 3D replay views (behind the goal, side line): replays stay from above.
-- [ ] M8 rest: match analysis, crowd and arenas, coach / spectator / training modes
+- [x] M8c Match analysis (2026-12-11): an Analysis tab at half-time and full time
+      (`src/app/matchAnalysis.ts` from the events, `AnalysisView.tsx`): shot map with a simple xG
+      model (distance and angle), pass network per team at average spots (links of 2+ passes),
+      possession per 5-minute period. xG model not calibrated against real data.
+- [ ] M8 rest: crowd and arenas, coach / spectator / training modes
 - [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances
 - [ ] M10 performance, compatibility, accessibility, localisation review, offline, deployment
 

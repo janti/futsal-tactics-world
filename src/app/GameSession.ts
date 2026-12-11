@@ -11,6 +11,7 @@ import { BREAK, DT, HANDS, MAX_FRAME_TIME, RESTART, TIMEOUT } from '../simulatio
 import { playEndSignal, primeEndSignal } from '../audio/endSignal'
 import { playEventSounds, setCrowd, stopCrowd } from '../audio/matchSounds'
 import { ReplayRecorder, type ReplayClip, type ReplayView } from './Replay'
+import { MatchAnalysisRecorder } from './matchAnalysis'
 import type { Command } from '../simulation/Commands'
 import { opponentTactics } from '../ai/team/opponentTactics'
 import { officialTime } from '../simulation/MatchRules'
@@ -67,6 +68,8 @@ export class GameSession {
   private accumulator = 0
   /** End of a half or the match signalled (siren): its screen opens once the players have walked off. */
   private breakPending: 'half' | 'full' | null = null
+  /** Shots, passes and possession for the half-time and full-time analysis. */
+  private readonly analysis = new MatchAnalysisRecorder()
   /** The last seconds of play, for replays (presentation only). */
   private readonly recorder: ReplayRecorder
   /** The replay on screen and its view. */
@@ -302,6 +305,8 @@ export class GameSession {
         this.handleEvents(events)
         // (The Tactical Lab is an empty hall: the ball and the whistle, no crowd.)
         playEventSounds(events, !ui.lab)
+        this.analysis.events(events, this.sim.state)
+        this.analysis.tick(this.sim.state)
         if (ui.lab) this.labTick(events)
         this.accumulator -= DT
         // A goal's replay once the scorer has wheeled away (1.25 s), from 3 s before the goal.
@@ -775,6 +780,7 @@ export class GameSession {
       names: [s.teams[0].name, s.teams[1].name],
       colors: [hex(s.teams[0].primaryColor), hex(s.teams[1].primaryColor)],
       stats: [{ ...s.stats[0] }, { ...s.stats[1] }],
+      analysis: this.analysis.result(),
       rotations: [rotationSummary(s.rotationStats[0]), rotationSummary(s.rotationStats[1])],
       players: Object.entries(s.playerStats).flatMap(([id, st]) => {
         const p = profileById(s, Number(id))

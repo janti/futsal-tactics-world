@@ -1,5 +1,6 @@
 import { defaultLineup, sanitizeLineup, type Lineup } from '../ai/team/lineups'
 import type { ReplaySpeed, ReplayView } from '../app/Replay'
+import type { MatchAnalysis } from '../app/matchAnalysis'
 import { setVolume as setAudioVolume } from '../audio/audioContext'
 import {
   DEFAULT_SET_PIECES,
@@ -198,6 +199,8 @@ export interface MatchResult {
   names: [string, string]
   colors: [string, string]
   stats: [TeamStats, TeamStats]
+  /** Shot map, pass network and possession per period (missing in old saved results). */
+  analysis?: MatchAnalysis
   rotations: [RotationSummary, RotationSummary]
   /** Everybody who played, for the player statistics. */
   players: PlayerLine[]

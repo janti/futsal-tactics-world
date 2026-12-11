@@ -4,6 +4,7 @@ import type { TranslationKey } from '../../localization/i18n'
 import { formatClock } from '../formatClock'
 import { useUi, type MatchResult, type PlayerLine, type RotationSummary } from '../store'
 import { useT } from '../useT'
+import { AnalysisView } from './AnalysisView'
 
 type Row = [TranslationKey, (s: TeamStats, o: TeamStats) => string]
 
@@ -229,8 +230,16 @@ function EndDialog(props: {
   children: ReactNode
 }) {
   const t = useT()
-  const [players, setPlayers] = useState(false)
+  type View = 'summary' | 'analysis' | 'players'
+  const [view, setView] = useState<View>('summary')
   const result = props.result
+  const tabs = [
+    { id: 'summary', label: t('end.summary'), testId: 'summary-toggle' },
+    ...(result.analysis ? [{ id: 'analysis', label: t('analysis.title'), testId: 'analysis-toggle' }] : []),
+    ...(result.players.length > 0
+      ? [{ id: 'players', label: t('pstats.title'), testId: 'player-stats-toggle' }]
+      : []),
+  ] as { id: View; label: string; testId: string }[]
   return (
     <div className="pause-overlay" data-testid={props.testId} data-menu>
       <div className="dialog end-card">
@@ -238,30 +247,27 @@ function EndDialog(props: {
           <h2>{t(props.title)}</h2>
         </header>
         <ScoreLine result={result} />
-        {result.players.length > 0 && (
+        {tabs.length > 1 && (
           <div className="dialog-tabs" role="tablist">
-            <button
-              role="tab"
-              aria-selected={!players}
-              className={players ? '' : 'active'}
-              onClick={() => setPlayers(false)}
-            >
-              {t('end.summary')}
-            </button>
-            <button
-              role="tab"
-              aria-selected={players}
-              data-testid="player-stats-toggle"
-              className={players ? 'active' : ''}
-              onClick={() => setPlayers(true)}
-            >
-              {t('pstats.title')}
-            </button>
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                role="tab"
+                aria-selected={view === tab.id}
+                data-testid={tab.testId}
+                className={view === tab.id ? 'active' : ''}
+                onClick={() => setView(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
         )}
         <div className="dialog-body">
-          {players ? (
+          {view === 'players' ? (
             <PlayerStatsView result={result} />
+          ) : view === 'analysis' ? (
+            <AnalysisView result={result} />
           ) : (
             <MatchSummary result={result} extra={props.extra} />
           )}

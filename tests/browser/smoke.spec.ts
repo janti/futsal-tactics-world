@@ -43,6 +43,8 @@ test('quick match: move, pass, shoot, camera, no console errors', async ({ page 
     if (m.type() === 'error') errors.push(m.text())
   })
   page.on('pageerror', (e) => errors.push(e.message))
+  // (A goal's replay holds the match for seconds: this test chases the ball against the clock.)
+  await page.addInitScript(() => localStorage.setItem('ftw.autoReplay', 'false'))
 
   await page.goto('/?gfx=low')
   await page.getByTestId('quick-match').click()
@@ -434,6 +436,10 @@ test('quick match setup, half-time and the full-time result screen', async ({ pa
   await expect(page.getByTestId('player-stats')).toContainText('Rating')
   await expect(page.getByTestId('player-stats').locator('table')).toHaveCount(2)
   await expect(page.getByTestId('player-stats').locator('td.rating').first()).toHaveText(/^\d+\.\d$/)
+  // The analysis: shot map, pass network and possession per period.
+  await page.getByTestId('analysis-toggle').click()
+  await expect(page.getByTestId('analysis-xg')).toContainText('xG')
+  await expect(page.getByTestId('analysis-possession').locator('.possession-period')).toHaveCount(8)
   // Rematch starts a fresh match with the same setup.
   await page.getByTestId('rematch').click()
   await expect(page.getByTestId('match-end')).toBeHidden()
