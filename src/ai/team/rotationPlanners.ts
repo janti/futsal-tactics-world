@@ -41,6 +41,10 @@ export interface Plan {
   carrierId: number
   moves: RotationMove[]
   trigger: string
+  /** An own rotation (`kind` 'custom'): its id, the passes after the trigger and how long it lasts. */
+  customId?: 'own1' | 'own2' | 'own3'
+  passQueue?: number[]
+  duration?: number
 }
 
 /** Rotations happen between these distances (m) from the goal attacked (build-up and midcourt). */

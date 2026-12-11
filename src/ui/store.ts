@@ -10,12 +10,16 @@ import {
   PRESSING_HEIGHTS,
   sanitizeSetPieces,
   sanitizeCustomRoutines,
+  sanitizeCustomRotations,
   type FlyingKeeperMode,
   type Formation,
   type PressingHeight,
   type SetPieceChoice,
   type CustomShape,
   type CustomRoutines,
+  type CustomRotations,
+  type CustomRotation,
+  type CustomRotationId,
   type CustomRoutine,
   type CustomRoutineId,
   type SetPieceKind,
@@ -150,6 +154,8 @@ export interface QuickMatchSetup {
   pressTuning: PressTuning | null
   /** The player's own set-piece routines (Tactical Lab), picked in `setPieces` like the others. */
   customRoutines: CustomRoutines
+  /** The player's own rotations (Tactical Lab), picked in `rotation.patterns` like the others. */
+  customRotations: CustomRotations
 }
 
 /** A goal as shown on the half-time and full-time screens (names resolved). */
@@ -263,6 +269,8 @@ export interface LabState {
   drill: boolean
   /** An own set-piece routine tried in place of the scenario's routine (null: the scenario's). */
   ownRoutine: { kind: SetPieceKind; id: CustomRoutineId } | null
+  /** An own rotation tried (its drawn start spots, its opening pass; null: none). */
+  ownRotation: { formation: Formation; id: CustomRotationId } | null
   /** Bumped to start the scenario again. */
   resetNonce: number
   results: LabResults
@@ -284,6 +292,13 @@ export const OWN_ROUTINE_SCENARIO: Record<SetPieceKind, ScenarioId> = {
   freeKick: 'freeKickSquare',
 }
 
+/** The Lab scenario an own rotation is tried in: its defenders; the attackers stand where it is drawn. */
+export const OWN_ROTATION_SCENARIO: Record<Formation, ScenarioId> = {
+  '3-1': 'baseEight',
+  '4-0': 'butterfly',
+  '2-2': 'baseEight',
+}
+
 function labFor(id: ScenarioId, prev?: LabState): LabState {
   const sc = SCENARIOS[id]
   return {
@@ -298,6 +313,7 @@ function labFor(id: ScenarioId, prev?: LabState): LabState {
     demo: prev?.demo ?? true,
     drill: prev?.drill ?? true,
     ownRoutine: null,
+    ownRotation: null,
     resetNonce: (prev?.resetNonce ?? 0) + 1,
     results: emptyLabResults(),
   }
@@ -336,6 +352,8 @@ export interface UiState {
   lab: LabState | null
   /** The set-piece editor dialog (Tactical Lab) is open: the Lab waits behind it. */
   routineEditorOpen: boolean
+  /** The rotation editor dialog (Tactical Lab) is open: the Lab waits behind it. */
+  rotationEditorOpen: boolean
   /** Key 7: AI debug overlay (intentions, marking, rotations; pitch control on the radar). */
   aiDebug: boolean
   matchKey: number
@@ -399,6 +417,11 @@ export interface UiState {
   ): void
   resetLabScenario(): void
   setRoutineEditor(open: boolean): void
+  setRotationEditor(open: boolean): void
+  /** Store an own rotation (null: delete it). */
+  saveCustomRotation(formation: Formation, id: CustomRotationId, rotation: CustomRotation | null): void
+  /** Play an own rotation in the Lab (from its drawn spots) and close the editor. */
+  tryOwnRotation(formation: Formation, id: CustomRotationId): void
   /** Store an own routine (null: delete it). */
   saveCustomRoutine(kind: SetPieceKind, id: CustomRoutineId, routine: CustomRoutine | null): void
   /** Play an own routine in the Lab (its set piece's scenario) and close the editor. */
@@ -485,6 +508,7 @@ const DEFAULT_QUICK: QuickMatchSetup = {
   customShape: null,
   pressTuning: null,
   customRoutines: {},
+  customRotations: {},
 }
 
 /** Saved pressing fine-tuning: numbers within the limits, known triggers; all neutral is none. */
@@ -564,6 +588,7 @@ function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
         customShape: sanitizeCustomShape(v.customShape),
         pressTuning: sanitizePressTuning(v.pressTuning),
         customRoutines: sanitizeCustomRoutines(v.customRoutines),
+        customRotations: sanitizeCustomRotations(v.customRotations),
       }
       if (q.homeIndex === q.awayIndex) q.awayIndex = (q.homeIndex + 1) % teamCount
       return q
@@ -579,6 +604,7 @@ function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
     customShape: null,
     pressTuning: null,
     customRoutines: {},
+    customRotations: {},
   }
 }
 
@@ -598,6 +624,7 @@ export type SavedTactic = { name: string } & Pick<
   | 'customShape'
   | 'pressTuning'
   | 'customRoutines'
+  | 'customRotations'
 >
 
 /** One stored slot; anything malformed falls back to the defaults, a non-object is an empty slot. */
@@ -619,6 +646,7 @@ export function sanitizeTacticSlot(v: unknown): SavedTactic | null {
     customShape: sanitizeCustomShape(o.customShape),
     pressTuning: sanitizePressTuning(o.pressTuning),
     customRoutines: sanitizeCustomRoutines(o.customRoutines),
+    customRotations: sanitizeCustomRotations(o.customRotations),
   }
 }
 
@@ -707,6 +735,7 @@ export const useUi = create<UiState>((set, get) => ({
   halftime: null,
   lab: null,
   routineEditorOpen: false,
+  rotationEditorOpen: false,
   aiDebug: false,
   matchKey: 0,
   hud: {
@@ -818,6 +847,7 @@ export const useUi = create<UiState>((set, get) => ({
         customShape: sanitizeCustomShape(q.customShape),
         pressTuning: sanitizePressTuning(q.pressTuning),
         customRoutines: sanitizeCustomRoutines(q.customRoutines),
+        customRotations: sanitizeCustomRotations(q.customRotations),
       }
       save(TACTIC_SLOTS_KEY, JSON.stringify(tacticSlots))
       return { tacticSlots }
@@ -884,7 +914,7 @@ export const useUi = create<UiState>((set, get) => ({
   setLab: (patch) =>
     set((s) => {
       if (!s.lab) return {}
-      if (patch.scenario && patch.scenario !== s.lab.scenario) {
+      if (patch.scenario && (patch.scenario !== s.lab.scenario || s.lab.ownRoutine || s.lab.ownRotation)) {
         // A new scenario: its own tactics, fresh results, started at once.
         return {
           lab: { ...labFor(patch.scenario, s.lab), ...omit(patch, 'scenario', 'formation', 'pressing') },
@@ -910,6 +940,28 @@ export const useUi = create<UiState>((set, get) => ({
         ? {
             lab: { ...labFor(OWN_ROUTINE_SCENARIO[kind], s.lab), ownRoutine: { kind, id } },
             routineEditorOpen: false,
+          }
+        : {},
+    ),
+  setRotationEditor: (rotationEditorOpen) => set({ rotationEditorOpen }),
+  saveCustomRotation: (formation, id, rotation) => {
+    const cur = get().quickMatch.customRotations
+    const list = { ...cur[formation] }
+    if (rotation) list[id] = rotation
+    else delete list[id]
+    get().setQuickMatch({ customRotations: sanitizeCustomRotations({ ...cur, [formation]: list }) })
+  },
+  tryOwnRotation: (formation, id) =>
+    set((s) =>
+      s.lab
+        ? {
+            lab: {
+              ...labFor(OWN_ROTATION_SCENARIO[formation], s.lab),
+              formation,
+              demo: true,
+              ownRotation: { formation, id },
+            },
+            rotationEditorOpen: false,
           }
         : {},
     ),

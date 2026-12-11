@@ -1,4 +1,5 @@
 /** The ball carrier: dribbling, shooting, passing decisions, 1 v 1 challenges, breakaways. */
+import { customRotationHold, customRotationPassTarget } from '../team/customRotations'
 import { flyingAttack } from '../team/flyingKeeper'
 import { attackShape } from '../team/roles'
 import { attr, clamp } from '../../core/math/scalar'
@@ -396,6 +397,10 @@ export function carrierBehaviour(
   // 5 v 4 (either side's flying keeper up): the ball stays on the floor, no lifted ball (the user,
   // 2026-12-08).
   if (flyingAttack(state, p.team)) options = options.filter((o) => o.kind !== 'wingLift')
+  // An own rotation's carrier waits for its drawn pass (he carries meanwhile); a shot is still taken
+  // and real pressure frees him.
+  if (customRotationHold(state, p) && pressureOn(state, p) < 0.6)
+    options = options.filter((o) => OWN_ROTATION_KEEPS.has(o.kind))
   const best = options.reduce<CarrierOption | null>((b, o) => (!b || o.utility > b.utility ? o : b), null)
   p.aiDecision = best ? best.kind : 'carry'
   if (best) {
@@ -413,6 +418,14 @@ export function carrierBehaviour(
       passAndMove(state, p)
   }
 }
+
+/** What an own rotation's carrier still does while he waits for its drawn pass. */
+const OWN_ROTATION_KEEPS: ReadonlySet<CarrierOptionKind> = new Set([
+  'shoot',
+  'longShot',
+  'emptyNet',
+  'ownRotation',
+])
 
 /**
  * The ball still has to go across: no ball into depth yet. In a match a real chance is taken all the
@@ -512,6 +525,8 @@ function runnerPastDefender(state: MatchState, wall: PlayerState, runner: Player
 }
 
 export type CarrierOptionKind =
+  /** The next pass of an own rotation (customRotations.ts). */
+  | 'ownRotation'
   | 'shoot'
   | 'longShot'
   /** At the empty net, their keeper up the court (EMPTY_NET). */
@@ -593,6 +608,19 @@ export function carrierOptions(
 ): CarrierOption[] {
   const a = p.profile.attributes
   const out: CarrierOption[] = []
+  // The Tactical Lab trying an own rotation: its opening pass first, whatever else is on.
+  const opening = state.labOpening
+  if (opening && opening.from === p.id && p.aiHoldTimer > 0.4) {
+    const to = state.players[opening.to]!
+    out.push({
+      kind: 'ownRotation',
+      utility: 5,
+      act: (x) => {
+        state.labOpening = null
+        x.pass(p, sub(to.pos, p.pos), false, to)
+      },
+    })
+  }
   const lane = shootingLane(state, p, c.goal.y)
   // Their keeper up the court (a flying keeper) and the way to the empty net clear: shoot from anywhere.
   const theirKeeper = state.players.find((q) => q.team !== p.team && q.role === 'GK' && !q.offCourt)
@@ -763,6 +791,15 @@ export function carrierOptions(
         },
       })
   }
+
+  // An own rotation: the next of its drawn passes once that man is on his last move (lane open).
+  const ownPass = customRotationPassTarget(state, p)
+  if (ownPass && p.aiHoldTimer > 0.15)
+    out.push({
+      kind: 'ownRotation',
+      utility: 0.9,
+      act: (x) => x.pass(p, sub(ownPass.pos, p.pos), false, ownPass),
+    })
 
   // Third man: the ball into the link while the third man is already on his way.
   const link = thirdManLinkTarget(state, p)

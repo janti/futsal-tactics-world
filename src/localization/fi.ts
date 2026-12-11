@@ -140,6 +140,7 @@ export const fi: Record<keyof typeof en, string> = {
   'setup.pattern.fourCircle': 'Neljän kierto',
   'setup.pattern.diagonalRotation': 'Diagonaalikierto',
   'setup.pattern.parallelRotation': 'Rinnakkaiskierto',
+  'setup.pattern.own': 'Oma rotaatio {n}',
   'setup.setPiece.corner': 'Kulmat',
   'setup.setPiece.kickIn': 'Sivurajat',
   'setup.setPiece.freeKick': 'Vaparit',
@@ -316,6 +317,23 @@ export const fi: Record<keyof typeof en, string> = {
   'tlab.help':
     'Pelitilanteet toistuvat yhä uudelleen. Muuta taktiikkaa ja katso, mitä tekoäly tekee (7: tekoälynäkymä).',
   'tlab.scenario': 'Tilanne',
+  'tlab.ownRotation': 'Oma rotaatio, piirretty rotaatioeditorissa: sen aloitussyöttö pelataan ensin.',
+  'rotEdit.title': 'Rotaatioeditori',
+  'rotEdit.formation.3-1': '3-1',
+  'rotEdit.formation.4-0': '4-0',
+  'rotEdit.formation.2-2': '2-2',
+  'rotEdit.role.FIXO': 'Fixo',
+  'rotEdit.role.ALA_L': 'Vasen ala',
+  'rotEdit.role.ALA_R': 'Oikea ala',
+  'rotEdit.role.PIVOT': 'Pivotti',
+  'rotEdit.slot': 'Oma rotaatio',
+  'rotEdit.at.help': 'Milloin hän aloittaa liikkeensä rotaation käynnistävän syötön jälkeen.',
+  'rotEdit.trigger': 'Käynnistyy syötöstä',
+  'rotEdit.then': 'Sitten pallo',
+  'rotEdit.pass.add': 'Lisää syöttö',
+  'rotEdit.pass.remove': 'Poista viimeinen syöttö',
+  'rotEdit.hint':
+    'Raahaa pelaajat aloituspaikoille ja renkaat liikkeiden kohteisiin (kullakin enintään kolme, juostaan järjestyksessä). Ottelussa rotaatio käynnistyy, kun ensimmäinen syöttö pelataan 12–36 m päässä maalista, ja peilautuu pallon puolelle. Seuraava syöttö lähtee, kun pelaaja on viimeisellä paikallaan ja syöttölinja on auki.',
   'tlab.ownRoutine': 'Oma rutiini, piirretty erikoistilanne-editorissa.',
   'routine.title': 'Erikoistilanne-editori',
   'routine.slot': 'Oma rutiini',
@@ -533,6 +551,8 @@ export const fi: Record<keyof typeof en, string> = {
   'family.isolation.desc':
     'Kaverit tyhjentävät hyvän harhauttajan käytävän; yksi jää varmaksi vaihtoehdoksi.',
   'family.betweenLines': 'Linjojen väliin liikkuminen',
+  'family.custom': 'Omat rotaatiot',
+  'family.custom.desc': 'Taktiikkalaboratoriossa piirtämäsi rotaatiot, käynnistyvät syötöstään.',
   'family.betweenLines.desc':
     'Tasku puolustuslohkon sisällä, näkyvissä pallolliselle, varjojen ulkopuolella.',
   'debug.rotation.threeCircle': 'kolmen rotaatio',
@@ -658,6 +678,7 @@ export const fi: Record<keyof typeof en, string> = {
   'family.wingLift.desc':
     'Purku 4-0-kierrosta: keskustan pelaaja juoksee laitaan rajaa pitkin, laitapelaaja nostaa pallon puolustuksen yli hänen juoksuunsa ja vastakkainen laita nousee samalla pystyyn.',
   'debug.rotation.wingLift': 'laitanosto',
+  'debug.rotation.custom': 'oma rotaatio',
   'debug.decision.wingLift': 'laitanosto',
   'debug.decision.setBack': 'alas tai sivulle',
   'scenario.wingLift': 'Laitanosto (4-0)',

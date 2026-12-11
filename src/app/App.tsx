@@ -5,6 +5,7 @@ import { KeyBindingsPanel } from '../ui/menus/KeyBindingsPanel'
 import { CameraLab } from '../ui/menus/CameraLab'
 import { TacticalLab } from '../ui/menus/TacticalLab'
 import { RoutineEditor } from '../ui/menus/RoutineEditor'
+import { RotationEditor } from '../ui/menus/RotationEditor'
 import { PauseLineupEditor, SubstitutionsPanel } from '../ui/menus/SubstitutionsPanel'
 import { DialogTabs } from '../ui/menus/DialogTabs'
 import { TacticsSelect } from '../ui/menus/TacticsSelect'
@@ -257,6 +258,7 @@ function MatchScreen() {
   const halftime = useUi((s) => s.halftime !== null)
   const labOpen = useUi((s) => s.cameraLabOpen)
   const routineEditor = useUi((s) => s.routineEditorOpen)
+  const rotationEditor = useUi((s) => s.rotationEditorOpen)
   const tacticalLab = useUi((s) => s.lab !== null)
 
   useEffect(() => {
@@ -270,8 +272,9 @@ function MatchScreen() {
     <div className={tacticalLab ? 'match-screen in-lab' : 'match-screen'}>
       <div className="viewport" ref={containerRef} />
       <Hud />
-      {tacticalLab && !paused && !routineEditor && <TacticalLab />}
+      {tacticalLab && !paused && !routineEditor && !rotationEditor && <TacticalLab />}
       {tacticalLab && !paused && routineEditor && <RoutineEditor />}
+      {tacticalLab && !paused && rotationEditor && !routineEditor && <RotationEditor />}
       {labOpen && !result && !tacticalLab && <CameraLab />}
       {result ? <MatchEnd /> : halftime ? <HalfTime /> : paused && <PauseMenu />}
     </div>

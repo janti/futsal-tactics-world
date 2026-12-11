@@ -237,6 +237,15 @@ utility against keeping the shape — full reference in **FUTSAL_ROTATIONS.md**.
   routines) and a start time, plus up to three moves of the taker after he has played it (run exactly,
   the next once he is at this one). The taker waits, within the four seconds, until the men's moves are
   run.
+- Own rotations (7.10e3b1, `customRotations`, `customRotations.ts`): drawn in the Tactical Lab's rotation
+  editor, up to three per formation, picked in `rotation.patterns` like the library's (movement kind
+  `custom`, family "own rotations"). The four men (slots in role order) have start spots and up to three
+  moves each with a start time. It starts when its pass (slot to slot) is played in the rotation zone:
+  the passer and receiver are the men of that pass, the other two go to the nearer remaining slots; the
+  drawing is mirrored to the side that fits and moved up or down with the receiver. A drawn rotation
+  goes before the planners' offers. The carrier keeps the ball (a shot still goes, real pressure frees
+  him) until the next drawn pass is on: its man within 2.5 m of his last spot and the lane open. The
+  Lab plays its opening pass first (`labOpening`, Lab only).
   Spots are ball-relative (inward, back), so a routine works on either side; picked for matches in the
   tactics menu like the built-in routines and kept in saved tactics.
 

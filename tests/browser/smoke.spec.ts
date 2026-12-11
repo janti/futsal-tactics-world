@@ -577,6 +577,45 @@ test('Tactical Lab: own set piece drawn, tried in the Lab and picked for matches
   await expect(page.getByTestId('setpiece-corner-own1')).toHaveText('Near post')
 })
 
+test('Tactical Lab: own rotation drawn, tried in the Lab and picked for matches', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/?gfx=low')
+  await page.getByTestId('tactical-lab-open').click()
+  await page.getByTestId('tlab-rotation-editor').click()
+  const editor = page.getByTestId('rotation-editor')
+  await expect(editor).toBeVisible()
+  // Drag the pivot's start spot, give him a move and the ball after the fixo.
+  const box = (await editor.getByTestId('rotation-start-3').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 30, box.y + 10, { steps: 5 })
+  await page.mouse.up()
+  await editor.getByTestId('rotation-add-3').click()
+  await expect(editor.getByTestId('rotation-to-3-0')).toBeVisible()
+  await editor.getByTestId('rotation-pass-add').click()
+  await editor.getByTestId('rotation-pass-1').selectOption('3')
+  await editor.getByTestId('rotation-name').fill('Fixo round')
+  const fits = await page.evaluate(() => {
+    const b = document.querySelector('.rotation-editor .dialog-body')!
+    return b.scrollHeight <= b.clientHeight && b.scrollWidth <= b.clientWidth
+  })
+  expect(fits).toBe(true)
+  await editor.getByTestId('rotation-try').click()
+  await expect(editor).toBeHidden()
+  await expect(page.getByTestId('tlab-scenario')).toHaveValue('rot:3-1:own1')
+  await expect
+    .poll(() => page.evaluate(() => window.__FTW__!.getState().rotation[0]?.kind ?? null), {
+      timeout: 15_000,
+    })
+    .toBe('custom')
+  // Back on the title screen, the rotation is one of the 3-1 rotations to pick for a match.
+  await page.keyboard.press('Escape')
+  await page.getByTestId('quit').click()
+  await page.getByTestId('quick-match').click()
+  await page.getByTestId('setup-tab-tactics').click()
+  await expect(page.getByTestId('patterns-own1')).toHaveText('Fixo round')
+})
+
 test('Tactical Lab: scenario, modes, AI view, attempts counted', async ({ page }) => {
   test.setTimeout(120_000)
   const errors: string[] = []

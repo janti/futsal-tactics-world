@@ -37,6 +37,7 @@ export type FamilyId =
   | 'isolation'
   | 'wingLift'
   | 'betweenLines'
+  | 'custom'
 
 export const FAMILY_IDS: readonly FamilyId[] = [
   'wingClearance',
@@ -65,6 +66,7 @@ export const FAMILY_IDS: readonly FamilyId[] = [
   'isolation',
   'wingLift',
   'betweenLines',
+  'custom',
 ]
 
 /** Rotations of the formation: continuous off-ball movement started by the pass to a side. */
@@ -101,7 +103,8 @@ export type CombinationKind =
 /** Individual movements: no team slot, they respect the slot's jobs and reservations. */
 export type IndividualKind = 'vCut' | 'betweenLines'
 
-export type RotationKind = PatternKind | CombinationKind
+/** `custom`: one of the player's own rotations (Tactical Lab), drawn rather than planned. */
+export type RotationKind = PatternKind | CombinationKind | 'custom'
 export type MovementKind = RotationKind | IndividualKind
 
 export const PATTERN_KINDS: readonly PatternKind[] = [
@@ -121,17 +124,24 @@ export const FORMATION_PATTERNS: Readonly<Record<Formation, readonly PatternKind
 }
 /** At most this many variations (rotations of a formation, routines of a set piece) are picked for matches. */
 export const MAX_PICKED_VARIATIONS = 3
+/** An own rotation picked for a formation (Tactical Lab: `CustomRotationId` in Tactics.ts). */
+export type OwnRotationPick = 'own1' | 'own2' | 'own3'
+const OWN_PICKS: readonly OwnRotationPick[] = ['own1', 'own2', 'own3']
 /** The player's picked rotations per formation (missing or empty: all of the formation's). */
-export type PatternChoice = Partial<Record<Formation, PatternKind[]>>
+export type PatternChoice = Partial<Record<Formation, (PatternKind | OwnRotationPick)[]>>
 
-/** A movement may be started under the picked rotations (only rotations are limited by the choice). */
+/**
+ * A movement may be started under the picked rotations (only rotations are limited by the choice);
+ * an own rotation (`kind` 'custom') by its id.
+ */
 export function patternPicked(
   t: { formation: Formation; patterns?: PatternChoice },
   kind: MovementKind,
+  own?: OwnRotationPick,
 ): boolean {
-  if (!(PATTERN_KINDS as readonly string[]).includes(kind)) return true
+  if (kind !== 'custom' && !(PATTERN_KINDS as readonly string[]).includes(kind)) return true
   const list = t.patterns?.[t.formation]
-  return !list || list.length === 0 || list.includes(kind as PatternKind)
+  return !list || list.length === 0 || list.includes(kind === 'custom' ? own! : (kind as PatternKind))
 }
 
 /** Saved / untrusted rotation picks made valid (the formation's own, no repeats, at most three). */
@@ -142,7 +152,9 @@ export function sanitizePatternChoice(raw: unknown): PatternChoice {
   for (const f of Object.keys(FORMATION_PATTERNS) as Formation[]) {
     const v = r[f]
     if (!Array.isArray(v)) continue
-    const list = FORMATION_PATTERNS[f].filter((k) => v.includes(k)).slice(0, MAX_PICKED_VARIATIONS)
+    const list = [...FORMATION_PATTERNS[f], ...OWN_PICKS]
+      .filter((k) => v.includes(k))
+      .slice(0, MAX_PICKED_VARIATIONS)
     if (list.length) out[f] = list
   }
   return out
@@ -169,7 +181,7 @@ export const COMBINATION_KINDS: readonly CombinationKind[] = [
   'wingLift',
 ]
 export const INDIVIDUAL_KINDS: readonly IndividualKind[] = ['vCut', 'betweenLines']
-export const ROTATION_KINDS: readonly RotationKind[] = [...PATTERN_KINDS, ...COMBINATION_KINDS]
+export const ROTATION_KINDS: readonly RotationKind[] = [...PATTERN_KINDS, ...COMBINATION_KINDS, 'custom']
 export const MOVEMENT_KINDS: readonly MovementKind[] = [...ROTATION_KINDS, ...INDIVIDUAL_KINDS]
 
 /** Shared building blocks (documented in FUTSAL_ROTATIONS.md; one implementation each). */
@@ -508,6 +520,18 @@ export const FAMILIES: Readonly<Record<FamilyId, FamilyDefinition>> = {
     risk: 0.35,
     coordination: 0.3,
     cooldown: 6,
+  },
+  custom: {
+    id: 'custom',
+    kinds: ['custom'],
+    type: 'pattern',
+    formations: F(1, 1, 1),
+    phases: ['buildUp', 'midcourt'],
+    roles: ['run', 'carry', 'cover'],
+    primitives: ['passTrigger', 'runWithEta', 'delayedStart'],
+    risk: 0.2,
+    coordination: 0.5,
+    cooldown: 4,
   },
   betweenLines: {
     id: 'betweenLines',

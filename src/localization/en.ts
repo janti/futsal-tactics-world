@@ -138,6 +138,7 @@ export const en = {
   'setup.pattern.fourCircle': '4-player rotation',
   'setup.pattern.diagonalRotation': 'Diagonal rotation',
   'setup.pattern.parallelRotation': 'Parallel rotation',
+  'setup.pattern.own': 'Own rotation {n}',
   'setup.setPiece.corner': 'Corners',
   'setup.setPiece.kickIn': 'Kick-ins',
   'setup.setPiece.freeKick': 'Free kicks',
@@ -309,6 +310,23 @@ export const en = {
   'tlab.help':
     'Set situations played again and again. Change the tactics and watch what the AI does (7: AI view).',
   'tlab.scenario': 'Situation',
+  'tlab.ownRotation': 'Your own rotation, drawn in the rotation editor: its opening pass is played first.',
+  'rotEdit.title': 'Rotation editor',
+  'rotEdit.formation.3-1': '3-1',
+  'rotEdit.formation.4-0': '4-0',
+  'rotEdit.formation.2-2': '2-2',
+  'rotEdit.role.FIXO': 'Fixo',
+  'rotEdit.role.ALA_L': 'Left ala',
+  'rotEdit.role.ALA_R': 'Right ala',
+  'rotEdit.role.PIVOT': 'Pivot',
+  'rotEdit.slot': 'Own rotation',
+  'rotEdit.at.help': 'When he starts his moves, after the pass that starts the rotation.',
+  'rotEdit.trigger': 'Starts with the pass',
+  'rotEdit.then': 'Then the ball to',
+  'rotEdit.pass.add': 'Add a pass',
+  'rotEdit.pass.remove': 'Remove the last pass',
+  'rotEdit.hint':
+    'Drag the men to their start spots and the rings to their moves (up to three each, run in order). In a match it starts when the first pass is played 12-36 m from goal, mirrored to the ball side; each next pass goes once its man is at his last spot and the lane is open.',
   'tlab.ownRoutine': 'Your own routine, drawn in the set-piece editor.',
   'routine.title': 'Set-piece editor',
   'routine.slot': 'Own routine',
@@ -525,6 +543,8 @@ export const en = {
   'family.isolation': 'Isolation for 1 v 1',
   'family.isolation.desc':
     "The teammates clear away from a good dribbler's corridor; one stays as the safe option.",
+  'family.custom': 'Own rotations',
+  'family.custom.desc': 'The rotations you drew in the Tactical Lab, started by their pass.',
   'family.betweenLines': 'Between the lines',
   'family.betweenLines.desc':
     'Finding a pocket inside the block, visible from the carrier, out of the cover shadows.',
@@ -650,6 +670,7 @@ export const en = {
   'family.wingLift.desc':
     'A way out of the 4-0: a central man runs out to the wing up the line, the wing lifts the ball over the defence into his run and the far wing goes up at the same time.',
   'debug.rotation.wingLift': 'wing lift',
+  'debug.rotation.custom': 'own rotation',
   'debug.decision.wingLift': 'wing lift',
   'debug.decision.setBack': 'back / to a side',
   'scenario.wingLift': 'Wing lift (4-0)',

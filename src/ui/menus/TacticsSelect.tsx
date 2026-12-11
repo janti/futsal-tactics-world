@@ -5,6 +5,8 @@ import {
   SET_PIECE_KINDS,
   SET_PIECE_ROUTINES,
   CUSTOM_ROUTINE_IDS,
+  CUSTOM_ROTATION_IDS,
+  type CustomRotationId,
   type CustomRoutineId,
   type FlyingKeeperMode,
 } from '../../simulation/Tactics'
@@ -75,6 +77,7 @@ export function TacticsSelect() {
   const flyingKeeper = useUi((s) => s.quickMatch.flyingKeeper)
   const rotation = useUi((s) => s.quickMatch.rotation)
   const customRoutines = useUi((s) => s.quickMatch.customRoutines)
+  const customRotations = useUi((s) => s.quickMatch.customRotations)
   const setQuickMatch = useUi((s) => s.setQuickMatch)
   return (
     <>
@@ -114,9 +117,17 @@ export function TacticsSelect() {
 
       <VariationPicker
         label={t('setup.rotations')}
-        options={FORMATION_PATTERNS[formation]}
+        options={[
+          ...FORMATION_PATTERNS[formation],
+          ...CUSTOM_ROTATION_IDS.filter((id) => customRotations[formation]?.[id]),
+        ]}
         picked={rotation.patterns?.[formation] ?? []}
-        name={(k) => t(`setup.pattern.${k}`)}
+        name={(k) =>
+          k.startsWith('own')
+            ? customRotations[formation]?.[k as CustomRotationId]?.name ||
+              t('setup.pattern.own', { n: Number(k.slice(3)) })
+            : t(`setup.pattern.${k as Exclude<typeof k, CustomRotationId>}`)
+        }
         onChange={(list) =>
           setQuickMatch({ rotation: { ...rotation, patterns: { ...rotation.patterns, [formation]: list } } })
         }

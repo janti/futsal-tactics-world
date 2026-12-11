@@ -271,7 +271,12 @@ export function offBallDecision(
       if (move.job === 'run' || move.job === 'post') {
         p.aiState = 'run'
         // (Landing point and far post are fixed; any other run ends in the open.)
-        if (move.job === 'run' && rot.kind !== 'wingLift' && (!move.via || move.viaDone))
+        if (
+          move.job === 'run' &&
+          rot.kind !== 'wingLift' &&
+          rot.kind !== 'custom' &&
+          (!move.via || move.viaDone)
+        )
           p.aiTarget = openRunSpot(state, p, move.target)
         // A runner the carrier can find (runnerOption); he finishes a ball in front of goal first time.
         p.aiRunTarget = move.target

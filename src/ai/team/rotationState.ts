@@ -30,6 +30,8 @@ export interface RotationMove {
   startAt?: number
   /** Where he stood when the move started (vacated space). */
   origin?: Vec2
+  /** An own rotation: the moves after `target`, run in turn (customRotations.ts). */
+  next?: Vec2[]
 }
 
 /**
@@ -64,6 +66,8 @@ export interface Rotation {
   /** The carrier the rotation is built round (the wall pass: the passer, who is also the runner). */
   carrierId: number
   moves: RotationMove[]
+  /** An own rotation: the men the ball goes on to, in turn (customRotations.ts). */
+  passQueue?: number[]
   /** Simulation time it started / ends at the latest. */
   started: number
   until: number

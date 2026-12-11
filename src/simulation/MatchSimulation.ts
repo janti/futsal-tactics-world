@@ -3551,6 +3551,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
     rotationTeam: [emptyRotationTeam(), emptyRotationTeam()],
     drill: false,
     calledRun: null,
+    labOpening: null,
     possessionSinceTick: 0,
     teamPhase: ['setPiece', 'setPiece'],
     aiPrevPossession: null,

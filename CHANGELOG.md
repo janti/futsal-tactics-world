@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Own rotations
+
+- Rotation editor in the Tactical Lab: draw your own rotation for a formation, four players with up to three moves each and their timing, the pass that starts it and up to three passes after it. Save up to three per formation, try them in the Lab and pick them for matches in the tactics menu; in a match it starts from its pass, mirrored to the ball side.
+
 ### Own set pieces
 
 - Set-piece editor in the Tactical Lab: draw your own corner, kick-in or free-kick routine with four players (three men's start spots, up to three moves each, jobs and timing, and up to three moves of the taker after playing it), save up to three per set piece, try them in the Lab and pick them for matches in the tactics menu.

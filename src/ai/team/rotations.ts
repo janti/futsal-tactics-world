@@ -48,6 +48,7 @@ import {
   type Plan,
 } from './rotationPlanners'
 import { SELECT, rankPlans, stayScore, familyAllowed } from './rotationSelect'
+import { advanceCustom, customRotationPlans } from './customRotations'
 import type { EndReason, Rotation, RotationMove, RotationStats, RotationTeamState } from './rotationState'
 import {
   attackDir,
@@ -106,6 +107,7 @@ export const ROTATION = {
     pisada: 1.5,
     isolation: 3,
     wingLift: 3.4,
+    custom: 6,
   } satisfies Record<RotationKind, number>,
   /** Rotations happen between these distances (m) from the goal attacked (build-up and midcourt). */
   zone: ROTATION_ZONE,
@@ -690,6 +692,11 @@ export function updateRotations(state: MatchState, emit?: Emit): void {
       if (!state.rotation[team]) continue
       reassignTargets(state, team, r)
       updateOpportunity(state, team, r, emit)
+      if (r.kind === 'custom') {
+        const end = advanceCustom(state, r)
+        if (end) endRotation(state, team, end.completed, end.reason, emit)
+        continue
+      }
       if (!isPattern(r.kind)) {
         advanceCombination(state, team, r, emit)
         continue
@@ -713,6 +720,13 @@ export function updateRotations(state: MatchState, emit?: Emit): void {
 
 function select(state: MatchState, team: TeamId, passNow: boolean, comboReady: boolean, emit?: Emit): void {
   const rt = state.rotationTeam[team]
+  // The player's own rotation drawn for this pass goes before anything the planners offer.
+  const own = passNow ? customRotationPlans(state, team, rt)[0] : undefined
+  if (own) {
+    const stay = stayScore(state, team)
+    start(state, team, own, stay + 1, stay, [], emit)
+    return
+  }
   const planners = [...(passNow ? PATTERN_PLANNERS : []), ...(comboReady ? COMBINATION_PLANNERS : [])]
   const ranked = rankPlans(state, team, planners, rt)
   const stay = stayScore(state, team)
@@ -744,7 +758,7 @@ function start(
   ranked: { plan: Plan; score: number }[],
   emit?: Emit,
 ): void {
-  startRotation(
+  const r = startRotation(
     state,
     team,
     plan.kind,
@@ -761,6 +775,8 @@ function start(
     },
     emit,
   )
+  if (plan.passQueue) r.passQueue = [...plan.passQueue]
+  if (plan.duration) r.until = state.time + plan.duration
 }
 
 /** During a rotation, at the selection rate: a combination that beats it clearly takes over. */

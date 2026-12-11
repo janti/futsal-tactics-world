@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: 7.10e3b edit rotations in the Tactical Lab (own rotation and tweaks; design it with the user first). Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: 7.10e3b2 tweaks to the existing rotations (sliders + copy as an own rotation's base). Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -249,8 +249,13 @@ M7, rules and tactical editor (read `RULES_DESIGN.md` before 7.1; decide the rul
 - [x] 7.10e3a Own set pieces (2026-12-11): set-piece editor in the Tactical Lab (`RoutineEditor.tsx`),
       three men (up to three moves each) + the taker's moves after the ball (up to three), Own 1-3 per
       set piece, picked in the tactics menu, tried in the Lab.
-- [ ] 7.10e3b Edit rotations: the user wants both an own rotation from scratch and tweaks to the
-      existing ones (spots and order; `rotationLibrary.ts`, planners); design it with the user first (big)
+- [x] 7.10e3b1 Own rotations (2026-12-11): rotation editor in the Tactical Lab (`RotationEditor.tsx`,
+      `customRotations.ts`): four men from their start spots, up to three moves each with a start time,
+      started by a drawn pass (slot to slot, mirrored to the ball side, moved with the receiver), then up
+      to three drawn passes; Own 1-3 per formation, picked in the tactics menu, tried in the Lab.
+- [ ] 7.10e3b2 Tweak the existing rotations (the user chose both): sliders per library rotation (run
+      depth, width, timing) that keep the planner's logic, and "copy as the base of an own rotation"
+      (draws the library rotation into the rotation editor).
 
 Later (split into tasks like these when the milestone starts):
 

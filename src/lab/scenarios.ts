@@ -615,6 +615,7 @@ export function applyScenario(state: MatchState, sc: Scenario, attackTeam: TeamI
   b.duel = null
   b.contest = null
   state.lastPass = null
+  state.labOpening = null
   state.celebration = null
   state.lastShot = null
 

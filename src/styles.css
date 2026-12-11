@@ -1534,3 +1534,49 @@ button.primary:focus-visible {
   display: flex;
   gap: 10px;
 }
+
+/* Rotation editor (Tactical Lab): the attacking half, four men, the drawn passes. */
+.rotation-court {
+  max-height: 410px;
+}
+.rotation-court line {
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 0.1;
+}
+.rotation-court line.rotation-pass {
+  stroke: #fff;
+  stroke-width: 0.12;
+  stroke-dasharray: 0.25 0.25;
+}
+.routine-man.m3 .routine-path,
+.routine-man.m3 .routine-to {
+  stroke: #d39bff;
+}
+.routine-man.m3 .routine-start,
+.routine-row.m3 .routine-dot {
+  fill: #8045b0;
+  background: #8045b0;
+}
+.rotation-role {
+  font-size: 0.85rem;
+}
+.rotation-passes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+.rotation-passes select {
+  font-size: 0.8rem;
+}
+.rotation-pass-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.lab-editors {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}

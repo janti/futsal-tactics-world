@@ -502,6 +502,11 @@ export interface MatchState {
    * The human's "make a run" call (`CallRun`): this teammate runs in behind until `until` (match
    * seconds) while the team keeps the ball; the AI does not take him off it. Null: none.
    */
+  /**
+   * Tactical Lab only: the computer carrier `from` plays this pass first (the pass that starts an own
+   * rotation being tried). Null in matches.
+   */
+  labOpening: { from: number; to: number } | null
   calledRun: {
     id: number
     until: number

@@ -115,6 +115,86 @@ export function sanitizeCustomRoutines(v: unknown): CustomRoutines {
   }
   return out
 }
+/** Own rotations (Tactical Lab, 7.10e3b): up to three per formation, picked like the others. */
+export type CustomRotationId = 'own1' | 'own2' | 'own3'
+export const CUSTOM_ROTATION_IDS: readonly CustomRotationId[] = ['own1', 'own2', 'own3']
+/** A spot of an own rotation: across (m, + right looking at the goal attacked) and from that goal (m). */
+export interface RotationSpot {
+  x: number
+  d: number
+}
+/** Limits of an own rotation's spots (the attacking half and a little beyond) and start times. */
+export const ROTATION_LIMIT = { x: 9.5, dMin: 1, dMax: 30, at: 3, name: 24, passes: 3 } as const
+/**
+ * An own rotation: the four outfield men from their start spots (`slots`, the formation's spots), each
+ * along up to `ROUTINE_MAX_MOVES` moves once `at` seconds have gone; started by a pass from one slot to
+ * another (`trigger`) in the rotation zone, then the ball goes on to the slots in `passes` in turn, each
+ * once the man is at his last move and the lane is open. Spots are drawn for the trigger receiver's side
+ * and mirrored for the other side, moved up or down the court with the receiver.
+ */
+export interface CustomRotation {
+  name: string
+  slots: { start: RotationSpot; path: RotationSpot[]; at: number }[]
+  trigger: { from: number; to: number }
+  passes: number[]
+}
+export type CustomRotations = Partial<Record<Formation, Partial<Record<CustomRotationId, CustomRotation>>>>
+
+/** Saved / untrusted own rotations made valid (four men, a trigger between two of them; else dropped). */
+export function sanitizeCustomRotations(v: unknown): CustomRotations {
+  const out: CustomRotations = {}
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, Record<string, unknown> | undefined>
+  const num = (n: unknown, lo: number, hi: number) =>
+    typeof n === 'number' && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : null
+  const spot = (s: unknown): RotationSpot | null => {
+    const q = (s ?? {}) as Partial<RotationSpot>
+    const x = num(q.x, -ROTATION_LIMIT.x, ROTATION_LIMIT.x)
+    const d = num(q.d, ROTATION_LIMIT.dMin, ROTATION_LIMIT.dMax)
+    return x === null || d === null ? null : { x, d }
+  }
+  const slotNo = (n: unknown) =>
+    Number.isInteger(n) && (n as number) >= 0 && (n as number) < 4 ? (n as number) : null
+  for (const f of FORMATIONS) {
+    const list = o[f]
+    if (!list || typeof list !== 'object') continue
+    for (const id of CUSTOM_ROTATION_IDS) {
+      const r = list[id] as Partial<CustomRotation> | undefined
+      if (!r || !Array.isArray(r.slots) || r.slots.length !== 4 || !r.trigger) continue
+      const slots: CustomRotation['slots'] = []
+      for (const s of r.slots as unknown[]) {
+        const q = (s ?? {}) as Partial<CustomRotation['slots'][number]>
+        const start = spot(q.start)
+        const at = num(q.at, 0, ROTATION_LIMIT.at)
+        if (!start || at === null) break
+        const path = (Array.isArray(q.path) ? q.path : [])
+          .slice(0, ROUTINE_MAX_MOVES)
+          .map(spot)
+          .filter((m): m is RotationSpot => m !== null)
+        slots.push({ start, path, at })
+      }
+      const from = slotNo(r.trigger.from)
+      const to = slotNo(r.trigger.to)
+      if (slots.length !== 4 || from === null || to === null || from === to) continue
+      // Each pass goes on from the man who has the ball, to somebody else.
+      const passes: number[] = []
+      let holder = to
+      for (const n of Array.isArray(r.passes) ? r.passes.slice(0, ROTATION_LIMIT.passes) : []) {
+        const k = slotNo(n)
+        if (k === null || k === holder) break
+        passes.push(k)
+        holder = k
+      }
+      ;(out[f] ??= {})[id] = {
+        name: typeof r.name === 'string' ? r.name.slice(0, ROTATION_LIMIT.name) : '',
+        slots,
+        trigger: { from, to },
+        passes,
+      }
+    }
+  }
+  return out
+}
+
 export type SetPieceKind = 'corner' | 'kickIn' | 'freeKick'
 export const SET_PIECE_KINDS: readonly SetPieceKind[] = ['corner', 'kickIn', 'freeKick']
 /** The routines picked per restart (empty: all of them, varied; older saves had one id or `auto`). */
@@ -193,6 +273,8 @@ export interface TeamTactics {
   pressTuning?: PressTuning
   /** The player's own set-piece routines (Tactical Lab), picked like the others in `setPieces`. */
   customRoutines?: CustomRoutines
+  /** The player's own rotations (Tactical Lab), picked like the others in `patterns`. */
+  customRotations?: CustomRotations
 }
 
 /** The pressing triggers (`src/ai/team/pressing.ts`); the same ids as `PressTriggerKind`. */

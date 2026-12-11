@@ -18,10 +18,10 @@ import { playerRating } from './playerRating'
 import { formatClock } from '../ui/formatClock'
 import { useUi, type HudState, type LabState, type MatchResult, type QuickSubsView } from '../ui/store'
 import { AIDebugOverlay, type DebugLabels } from '../rendering/AIDebugOverlay'
-import { SCENARIOS, applyScenario, demoPriorities, scenarioOutcome } from '../lab/scenarios'
+import { SCENARIOS, applyScenario, demoPriorities, scenarioOutcome, type Scenario } from '../lab/scenarios'
 import type { RotationSettings } from '../ai/team/rotationLibrary'
 import { profileById, type PlayerProfile, type TeamId } from '../simulation/MatchState'
-import { mergeTactics, type TeamTactics } from '../simulation/Tactics'
+import { OUTFIELD_ROLES, mergeTactics, type TeamTactics } from '../simulation/Tactics'
 import { DICTIONARIES, translate, type TranslationKey } from '../localization/i18n'
 
 /** Tactical Lab: pause (ticks) between an attempt's outcome and the next start. */
@@ -125,6 +125,7 @@ export class GameSession {
               customShape: setup.customShape ?? undefined,
               pressTuning: setup.pressTuning ?? undefined,
               customRoutines: setup.customRoutines,
+              customRotations: setup.customRotations,
               ...setup.rotation,
             },
             opponentTactics(this.opponentPick, 1),
@@ -196,6 +197,7 @@ export class GameSession {
           q.customShape !== p.quickMatch.customShape ||
           q.pressTuning !== p.quickMatch.pressTuning ||
           q.customRoutines !== p.quickMatch.customRoutines ||
+          q.customRotations !== p.quickMatch.customRotations ||
           q.rotation !== p.quickMatch.rotation)
       )
         this.pendingCommands.push({
@@ -210,6 +212,7 @@ export class GameSession {
             customShape: q.customShape ?? undefined,
             pressTuning: q.pressTuning ?? undefined,
             customRoutines: q.customRoutines,
+            customRotations: q.customRotations,
             // (A saved tactic taken into use in the pause menu brings its rotation settings too.)
             ...q.rotation,
           },
@@ -261,7 +264,10 @@ export class GameSession {
     this.handleUiPresses()
     const ui = useUi.getState()
     // (The half-time screen holds the match until it is closed.)
-    const held = ui.paused || ui.halftime !== null || (ui.lab !== null && ui.routineEditorOpen)
+    const held =
+      ui.paused ||
+      ui.halftime !== null ||
+      (ui.lab !== null && (ui.routineEditorOpen || ui.rotationEditorOpen))
     if (!held) {
       // The Tactical Lab can run the simulation slower (or faster) than real time.
       this.accumulator += dt * (ui.lab?.speed ?? 1)
@@ -341,13 +347,40 @@ export class GameSession {
     // An own routine tried in the Lab: the scenario of its set piece with that routine, the attacking
     // team holding the player's own routines.
     const own = lab.ownRoutine
-    const sc = own && base.setPiece ? { ...base, setPiece: { type: own.kind, routine: own.id } } : base
+    let sc = own && base.setPiece ? { ...base, setPiece: { type: own.kind, routine: own.id } } : base
     if (own)
       s.teams[this.labAttackTeam].tactics = {
         ...s.teams[this.labAttackTeam].tactics,
         customRoutines: useUi.getState().quickMatch.customRoutines,
       }
+    // An own rotation tried: the attackers where it is drawn (slots in role order), the drawn passer on
+    // the ball, the team holding the player's own rotations; its opening pass is played first.
+    const ownRot = lab.ownRotation
+    const customRotations = useUi.getState().quickMatch.customRotations
+    const rot = ownRot ? customRotations[ownRot.formation]?.[ownRot.id] : undefined
+    if (ownRot && rot) {
+      const attackers = {} as Scenario['attackers']
+      OUTFIELD_ROLES.forEach((role, k) => (attackers[role] = { ...rot.slots[k]!.start, run: 0 }))
+      sc = {
+        ...base,
+        attackers,
+        carrier: OUTFIELD_ROLES[rot.trigger.from]!,
+        attackFormation: ownRot.formation,
+        rotation: 'custom',
+      }
+      s.teams[this.labAttackTeam].tactics = {
+        ...s.teams[this.labAttackTeam].tactics,
+        formation: ownRot.formation,
+        customRotations,
+        patterns: undefined,
+      }
+    }
     applyScenario(s, sc, this.labAttackTeam)
+    if (ownRot && rot) {
+      const id = (k: number) =>
+        s.players.find((p) => p.team === this.labAttackTeam && p.role === OUTFIELD_ROLES[k])!.id
+      s.labOpening = { from: id(rot.trigger.from), to: id(rot.trigger.to) }
+    }
     this.sim.drainEvents()
     const stats = sc.rotation ? s.rotationStats[this.labAttackTeam][sc.rotation] : null
     this.labAttempt = {
@@ -377,7 +410,8 @@ export class GameSession {
       if (outcome) {
         a.done = true
         a.doneTick = a.ticks
-        const stats = sc.rotation ? this.sim.state.rotationStats[this.labAttackTeam][sc.rotation] : null
+        const kind = lab.ownRotation ? 'custom' : sc.rotation
+        const stats = kind ? this.sim.state.rotationStats[this.labAttackTeam][kind] : null
         ui.recordLabAttempt(
           outcome,
           stats !== null && stats.started > a.rotStarted,
@@ -812,6 +846,7 @@ export class GameSession {
 
 /** The Lab's rotation settings; in demonstration mode only the scenario's own move may be chosen. */
 function labRotation(lab: LabState): RotationSettings {
-  const kind = SCENARIOS[lab.scenario].rotation
-  return lab.demo && kind ? { ...lab.rotation, priorities: demoPriorities(kind) } : lab.rotation
+  const kind = lab.ownRotation ? 'custom' : SCENARIOS[lab.scenario].rotation
+  const settings = lab.ownRotation ? { ...lab.rotation, patterns: undefined } : lab.rotation
+  return lab.demo && kind ? { ...settings, priorities: demoPriorities(kind) } : settings
 }
