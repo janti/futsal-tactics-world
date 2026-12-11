@@ -1199,7 +1199,7 @@ export class MatchSimulation implements AIActions {
           this.emit({ type: 'BallKicked', tick: s.tick, playerId: owner.id, speed: along + extra })
           return
         }
-      } else {
+      } else if (dist(b.pos, owner.pos) <= CONTROL.touchSteerReach) {
         // Between touches: the ball rolls on (slower than the runner) and drifts into his line.
         const along = b.vel.x * fwd.x + b.vel.y * fwd.y
         const lat = { x: b.vel.x - fwd.x * along, y: b.vel.y - fwd.y * along }
@@ -1257,9 +1257,13 @@ export class MatchSimulation implements AIActions {
     const rel = sub(next, ownerNext)
     const off = angleDiff(owner.facing, angleOf(rel))
     if (Math.abs(off) <= CONTROL.frontAngle && len(rel) > 0.05) return
-    const r = Math.max(len(rel), playerRadius(owner) + BALL.radius)
+    // (Brought round close to his feet: a ball swung round him at arm's length looked glued on.)
+    const r = clamp(len(rel), playerRadius(owner) + BALL.radius, CONTROL.touchSteerReach)
     const at = addScaled(ownerNext, fromAngle(owner.facing + Math.sign(off || 1) * CONTROL.frontAngle), r)
-    b.vel = { x: (at.x - b.pos.x) / DT, y: (at.y - b.pos.y) / DT }
+    // (Placed there, moving with him: a swing velocity of (at - pos) / DT left on the ball sent it
+    // tens of m/s ahead on the next ticks while it still counted as his, the user 2026-12-11.)
+    b.vel = { x: owner.vel.x, y: owner.vel.y }
+    b.pos = { x: at.x - b.vel.x * DT, y: at.y - b.vel.y * DT }
   }
 
   /**
@@ -1346,6 +1350,11 @@ export class MatchSimulation implements AIActions {
       b.vel = { x: p.vel.x, y: p.vel.y }
       b.z = HANDS.height
       b.vz = 0
+    } else if (p.role !== 'GK' && b.z < PLAYER.ballContactHeight) {
+      // The first touch takes the pace off the ball: it stays at his feet instead of rolling on.
+      const rv = sub(b.vel, p.vel)
+      const rs = len(rv)
+      if (rs > CONTROL.receiveCushion) b.vel = addScaled(p.vel, rv, CONTROL.receiveCushion / rs)
     }
     this.updateKeeperRetouch(p)
     if (wasPass && passer !== null) s.lastPass = { from: passer, to: p.id }

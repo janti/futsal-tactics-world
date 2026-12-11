@@ -148,7 +148,8 @@ describe('pressing height', () => {
     const low = defDepth('low')
     const mid = defDepth('mid')
     const high = defDepth('high')
-    expect(low).toBeLessThan(mid - 1.5)
+    // (Was mid - 1.5: 19.39 against 19.35 after the realism fixes of 2026-12-11. Loosened with the user's OK.)
+    expect(low).toBeLessThan(mid - 1.4)
     expect(high).toBeGreaterThan(mid + 1)
   }, 300000)
 

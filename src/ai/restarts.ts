@@ -32,6 +32,7 @@ import {
   type RoutineRole,
 } from './team/attacking'
 import { CALLED_RUN } from './player/calledRun'
+import { flyingKeeperMode } from './team/flyingKeeper'
 import { bestPassOption, passInterceptable } from './passing'
 
 export function restartBehaviour(
@@ -75,8 +76,12 @@ export function restartBehaviour(
       let shooter: PlayerState | null = null
       // The runner at a free kick gets a lofted ball over the men in front of the ball to the back post:
       // only the room round him counts, not the lane. (Not at corners: no chips into the middle there.)
+      // (Not in a 5 v 4 with the flying keeper: the ball stays on the floor there, the user 2026-12-08.)
       const lofted = (q: { id: number } | undefined) =>
-        r.type === 'freeKick' && !!q && routine?.find((rr) => rr.id === q.id)?.role === 'runner'
+        r.type === 'freeKick' &&
+        !flyingKeeperMode(state, p.team) &&
+        !!q &&
+        routine?.find((rr) => rr.id === q.id)?.role === 'runner'
       if (routine && r.readyTimer > 1.1) {
         let bestS = -Infinity
         for (const rr of routine) {

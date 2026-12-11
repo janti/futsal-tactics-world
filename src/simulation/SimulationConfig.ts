@@ -429,8 +429,15 @@ export const CONTROL = {
   sprintGatherAhead: 0.4,
   /** Between touches the ball rolls at this fraction of the runner's speed, so he catches it up. */
   touchRollRatio: 0.93,
-  /** A knocked-ahead ball is lost beyond this distance. */
-  touchLoseDistance: 2.3,
+  /** A knocked-ahead ball is lost beyond this distance (was 2.3: a ball a few metres ahead still
+   * "travelled with" its carrier, the user 2026-12-11). */
+  touchLoseDistance: 1.6,
+  /** Between touches the ball is steered (drifts into his line, keeps his pace) only this close (m);
+   * further out it just rolls. */
+  touchSteerReach: 1.1,
+  /** A received ball (outfield, on the floor) is cushioned: at most this fast (m/s) relative to the
+   * receiver after the first touch, else a firm pass rolled on metres ahead while counted as his. */
+  receiveCushion: 1.8,
   /** Opponents win a ball that is away from the dribbler's feet much more easily. */
   looseBallStealFactor: 3,
   /** Shielding: steal rate factor when the dribbler's body is between the opponent and the ball. */
@@ -491,6 +498,15 @@ export const LIVELY_BALL = {
   receiveChance: [0.3, 0.06] as const,
   /** The computer's passes: pace error (sd as a fraction of the pace, passing worst..best) x (0.6 + pressure). */
   paceError: [0.12, 0.03] as const,
+  /**
+   * The computer's pass played off his body (measured 2026-12-11: a third of its passes went more than
+   * 90 degrees, one in eight more than 135, from where he faced, as accurate and firm as a pass in front
+   * of him): beyond `offBodyFrom` rad the angle error grows up to x (1 + `offBodyAngle`) and the pace
+   * error up to x (1 + `offBodyPace`) for a ball played straight behind him.
+   */
+  offBodyFrom: 1,
+  offBodyAngle: 3,
+  offBodyPace: 1.5,
   /** An opponent reaching for a pass beyond this fraction of his reach controls it cleanly only below
    * `edgeCleanSpeed` m/s (relative); a firmer ball comes off his foot. */
   edgeReach: 0.7,

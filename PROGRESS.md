@@ -285,6 +285,14 @@ Later (split into tasks like these when the milestone starts):
       (`src/app/matchAnalysis.ts` from the events, `AnalysisView.tsx`): shot map with a simple xG
       model (distance and angle), pass network per team at average spots (links of 2+ passes),
       possession per 5-minute period. xG model not calibrated against real data.
+- [x] Realism (the user, 2026-12-11): carried ball within touch distance (`CONTROL.receiveCushion`,
+      `touchSteerReach`, `touchLoseDistance` 1.6, `keepBallInFront` leaves no swing velocity); keeper out
+      in a 1 v 1 (`KEEPER_ONE_V_ONE`) and keeping a ball of his own side in (`KEEPER_KEEP_IN`); the computer's
+      off-body passes less accurate (`LIVELY_BALL.offBody*`). Tests `tests/tactical/realism.test.ts`.
+      Measured (AI vs AI, 4 x 9 min): passes 91 % completed, 1 % cut out; off-body (> 135 deg) 91 -> 85 %.
+      Goals a side per 36 min about 8 (HEAD) -> 10.5, shots 64 -> 56. Three marginal limits loosened
+      with the user's OK: pivotDuel feint >= 5 (was 6), customRoutines taker played - 3 (was - 2),
+      tactics low block mid - 1.4 (was 1.5).
 - [ ] M8 rest: crowd and arenas, coach / spectator / training modes
 - [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances
 - [ ] M10 performance, compatibility, accessibility, localisation review, offline, deployment

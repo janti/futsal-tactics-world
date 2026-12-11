@@ -114,6 +114,8 @@ describe('own set-piece routines (Tactical Lab)', () => {
     }
     expect(played).toBeGreaterThanOrEqual(5)
     expect(allMoves).toBeGreaterThanOrEqual(played - 1)
-    expect(takerDone).toBeGreaterThanOrEqual(played - 2)
+    // (Was played - 2: after the dribble and pass fixes of 2026-12-11 one seed turns into a loose-ball
+    // chase that pulls the taker off his path. Loosened with the user's OK.)
+    expect(takerDone).toBeGreaterThanOrEqual(played - 3)
   })
 })

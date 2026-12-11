@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Ball, keeper and passing realism
+
+- A carried ball stays within touch distance: a firm pass is cushioned by the first touch, a ball more than 1.1 m away is no longer steered and is loose beyond 1.6 m (was 2.3 m); a ball brought round in front of a turning carrier no longer keeps a swing of up to 47 m/s.
+- The keeper comes out at an attacker through on goal also with a chaser on his back or out wide, rushes a ball knocked too far ahead, and goes for a ball off his own side rolling over the goal line to keep it in (no corner).
+- The computer's passes played behind or across his body are less accurate (up to 4 x the angle error); its lofted free-kick routine ball stays on the floor in a 5 v 4.
+
 ### Match analysis
 
 - The Analysis tab fits the screen without a scroll bar (titles and legends on one line, possession as a compact strip).

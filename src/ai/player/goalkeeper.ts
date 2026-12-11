@@ -12,9 +12,37 @@ import { walkTo } from '../movement'
 import { TWO_V_ONE, twoVersusOne } from '../team/defending'
 import { interceptPoint, passInterceptable } from '../passing'
 import { flyingShapeSpot, isFlyingKeeper } from '../team/flyingKeeper'
+import { isBreakaway } from './carrier'
 
 /** Keeper coming off his line against a free shooting chance (metres off the line). */
 export const KEEPER_OUT = { base: 0.9, perMetre: 0.22, max: 2.8 } as const
+
+/**
+ * One on one (the user, 2026-12-11: the keeper never came out): an opponent through on goal (no
+ * outfield defender goal-side, no second attacker up with him) inside `from` m, chased or not, the
+ * keeper comes out on the line to the ball: `base` m plus `perMetre` for every metre the carrier is
+ * inside `closeFrom` m, at most `max` m off his line and never nearer him than `standOff` m (further
+ * out, measured, the 1 v 1 finishing rate fell from about 53 % to 25-35 %). A ball more than `rushBall`
+ * m off the carrier's feet, in front of him, he rushes out to smother.
+ * (Tried and dropped: holding his depth on a shot instead of dropping back to 1.6 m, and a step forward
+ * to 2 m on shots from beyond 10 m: AI vs AI goals rose from about 10.5 to 13 a side per 36 min.)
+ */
+export const KEEPER_ONE_V_ONE = {
+  from: 14,
+  closeFrom: 13,
+  base: 0.9,
+  perMetre: 0.22,
+  max: 2.8,
+  standOff: 2.6,
+  rushBall: 0.9,
+} as const
+
+/**
+ * A ball off his own side (a teammate's deflection, his own parry) rolling over his goal line, wide of
+ * the posts by up to `wide` m or into the goal: the keeper goes for it to keep it in (no corner), when
+ * he can get to a point on its path before the line (`slack` s late at most) and no opponent is first.
+ */
+export const KEEPER_KEEP_IN = { wide: 3, slack: 0.15 } as const
 
 /**
  * Keeper up the court while his team has the ball in the opponents' half: this far from his goal line
@@ -204,6 +232,17 @@ export function goalkeeperBehaviour(
     return
   }
 
+  // A ball off our side rolling over the goal line (a corner) or into the goal: go and keep it in.
+  if (!practice && ball.mode === 'free' && ball.lastTouchTeam === p.team && ball.keeperRetouchId !== p.id) {
+    const keep = keepInPoint(state, p, goalLineY)
+    if (keep) {
+      p.aiState = 'claim'
+      walkTo(p, keep, true)
+      p.faceTarget = null
+      return
+    }
+  }
+
   // Claim loose balls in the penalty area when the keeper gets there first (unless the
   // second-possession rule forbids him to play it again).
   // (The practice keeper leaves the attackers' passes alone.)
@@ -270,7 +309,26 @@ export function goalkeeperBehaviour(
   // so a well-placed shot can still beat him.
   const shooter = ball.ownerId !== null ? state.players[ball.ownerId]! : null
   let narrowing = false
-  if (
+  if (shooter && !practice && !ball.inHands && oneOnOne(state, p, shooter, goal, db)) {
+    // Through on goal: out to meet him, or straight at a ball he has knocked too far ahead.
+    const ballOff = dist(ball.pos, shooter.pos)
+    if (ballOff > KEEPER_ONE_V_ONE.rushBall && dist(ball.pos, goal) < db) {
+      p.aiState = 'claim'
+      walkTo(p, ball.pos, true)
+      p.faceTarget = null
+      return
+    }
+    // Further out the closer he comes (he closes him down), never nearer him than `standOff`.
+    const out = Math.min(
+      KEEPER_ONE_V_ONE.max,
+      KEEPER_ONE_V_ONE.base + (KEEPER_ONE_V_ONE.closeFrom - db) * KEEPER_ONE_V_ONE.perMetre,
+      db - KEEPER_ONE_V_ONE.standOff,
+    )
+    if (out > depth) {
+      depth = out
+      narrowing = true
+    }
+  } else if (
     shooter &&
     shooter.team !== p.team &&
     shooter.role !== 'GK' &&
@@ -298,8 +356,62 @@ export function goalkeeperBehaviour(
     const t = (planeY - ball.pos.y) / bis.y
     if (t > 0) tx = ball.pos.x + bis.x * t
   }
-  const target = { x: clamp(tx, -(POST_X - 0.3), POST_X - 0.3), y: planeY }
+  // (Further out he may stand wider than the posts: he is on the line to the ball.)
+  const wide = POST_X - 0.3 + Math.max(0, depth - 2.2) * 0.6
+  const target = { x: clamp(tx, -wide, wide), y: planeY }
   walkTo(p, target, dist(target, p.pos) > (narrowing ? 2.5 : 1.2))
+}
+
+/** An opponent carrier through on goal on his own (`KEEPER_ONE_V_ONE`). */
+function oneOnOne(state: MatchState, gk: PlayerState, carrier: PlayerState, goal: Vec2, db: number): boolean {
+  if (carrier.team === gk.team || carrier.role === 'GK' || db > KEEPER_ONE_V_ONE.from || db < 2) return false
+  if (Math.abs(carrier.pos.x) > 8 || !isBreakaway(state, carrier, goal)) return false
+  // A second attacker up with him: a square ball would beat a keeper who has come out.
+  for (const o of state.players)
+    if (o.team === carrier.team && o.id !== carrier.id && o.role !== 'GK' && dist(o.pos, goal) < db + 2)
+      return false
+  return true
+}
+
+/**
+ * Where the keeper meets a ball of his own side running over his goal line near the goal
+ * (`KEEPER_KEEP_IN`), or null: not going over there, or he cannot get there (or an opponent is first).
+ */
+function keepInPoint(state: MatchState, gk: PlayerState, goalLineY: number): Vec2 | null {
+  const ball = state.ball
+  const toLine = Math.sign(goalLineY)
+  if (ball.vel.y * toLine < 1 || ball.z > PLAYER.goalkeeperReachHeight) return null
+  let pos = ball.pos
+  let vel = ball.vel
+  const h = 0.04
+  for (let t = 0; t < 3; t += h) {
+    const s = len(vel)
+    if (s < 0.3) return null // it stops in play
+    const ns = Math.max(0, s - (BALL.rollingDecel + BALL.rollingDrag * s) * h)
+    vel = { x: (vel.x / s) * ns, y: (vel.y / s) * ns }
+    pos = addScaled(pos, vel, h)
+    if ((pos.y - goalLineY) * toLine >= 0) {
+      if (Math.abs(pos.x) > COURT.goalHalfWidth + KEEPER_KEEP_IN.wide) return null
+      break
+    }
+  }
+  if ((pos.y - goalLineY) * toLine < 0) return null
+  // The first point on its path he gets to in time (a little in from the line).
+  pos = ball.pos
+  vel = ball.vel
+  for (let t = 0; t < 3; t += h) {
+    const s = len(vel)
+    const ns = Math.max(0, s - (BALL.rollingDecel + BALL.rollingDrag * s) * h)
+    vel = { x: (vel.x / s) * ns, y: (vel.y / s) * ns }
+    pos = addScaled(pos, vel, h)
+    if ((pos.y - goalLineY) * toLine > -0.15) return null // too late
+    const myT = estimateTimeToReach(gk, pos)
+    if (myT > t + KEEPER_KEEP_IN.slack) continue
+    for (const o of state.players)
+      if (o.team !== gk.team && !o.offCourt && estimateTimeToReach(o, pos) < myT - 0.1) return null
+    return pos
+  }
+  return null
 }
 
 /**

@@ -1,4 +1,4 @@
-import { attr, clamp, lerp } from '../core/math/scalar'
+import { angleDiff, attr, clamp, lerp } from '../core/math/scalar'
 import type { SeededRandom } from '../core/random/SeededRandom'
 import {
   addScaled,
@@ -283,15 +283,33 @@ export function planPass(
   let speed = clamp(rollingLaunchSpeed(d, arrival), PASS.minSpeed, PASS.maxSpeed)
   // The computer's pass to a teammate: a pace error too (a ball a little short or too firm), more under
   // pressure (`LIVELY_BALL`). The human's pace is his own (crisp passes); none in a Lab drill.
-  if (receiver && power === undefined && passer.id !== state.controlledId && !state.drill) {
-    const paceSd = attr(a.passing, LIVELY_BALL.paceError[0], LIVELY_BALL.paceError[1]) * (0.6 + pressure)
+  // Aimed from where the ball is (in front of his feet), so it goes straight to the receiver.
+  const from = state.ball.ownerId === passer.id ? state.ball.pos : passer.pos
+  // Played off his body (behind him, over his shoulder): less accurate, the pace less sure.
+  const computer = receiver && power === undefined && passer.id !== state.controlledId && !state.drill
+  const offBody = computer
+    ? clamp(
+        (Math.abs(angleDiff(passer.facing, angleOf(sub(target, from)))) - LIVELY_BALL.offBodyFrom) /
+          (Math.PI - LIVELY_BALL.offBodyFrom),
+        0,
+        1,
+      )
+    : 0
+  if (computer) {
+    const paceSd =
+      attr(a.passing, LIVELY_BALL.paceError[0], LIVELY_BALL.paceError[1]) *
+      (0.6 + pressure) *
+      (1 + offBody * LIVELY_BALL.offBodyPace)
     speed = clamp(speed * (1 + clamp(rng.gaussian() * paceSd, -0.35, 0.35)), PASS.minSpeed, PASS.maxSpeed)
   }
   const skill = attr(a.passing, 1, 0.15)
   const sigma =
-    PASS.maxAngleErrorRad * skill * (0.6 + pressure) * (through ? 1.3 : 1) * (assist === 'semi' ? 1.3 : 1)
-  // Aimed from where the ball is (in front of his feet), so it goes straight to the receiver.
-  const from = state.ball.ownerId === passer.id ? state.ball.pos : passer.pos
+    PASS.maxAngleErrorRad *
+    skill *
+    (0.6 + pressure) *
+    (through ? 1.3 : 1) *
+    (assist === 'semi' ? 1.3 : 1) *
+    (1 + offBody * LIVELY_BALL.offBodyAngle)
   const angle = angleOf(sub(target, from)) + rng.gaussian() * sigma
   const velocity = fromAngle(angle, speed)
   return { receiverId: receiver ? receiver.id : null, target, velocity, speed }

@@ -59,7 +59,9 @@ describe('defending a pivot with his back to goal', () => {
       if (run(seed, true) === 'turned') feint++
     }
     expect(plain).toBeLessThanOrEqual(5)
-    expect(feint).toBeGreaterThanOrEqual(6)
+    // (Was >= 6: some feint turns had beaten the man only with a ball flung on at up to 47 m/s after
+    // the turn, the dribble bug fixed 2026-12-11; measured 5 since. Loosened with the user's OK.)
+    expect(feint).toBeGreaterThanOrEqual(5)
     expect(feint).toBeLessThan(20)
   }, 60000)
 })
