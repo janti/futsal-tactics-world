@@ -217,6 +217,9 @@ export const fi: Record<keyof typeof en, string> = {
   'setup.difficulty.hard.help': 'Tietokone lukee peliä nopeammin ja sen pelaajat ovat hieman vahvempia.',
   'setup.nextTabs':
     'Valmis pelattavaksi sellaisenaan. Muilla välilehdillä asetetaan taktiikka, muoto, rotaatiot ja ketjut; niitä voi muuttaa myös ottelun aikana taukovalikosta.',
+  'setup.spectate': 'Katso ottelua (tietokone pelaa molempia joukkueita; kotijoukkueella sinun taktiikkasi)',
+  'hud.spectating': 'Katsojatila',
+  'hud.watchSpeed': 'Ottelun nopeus',
   'setup.effectiveClock': 'Tehollinen peliaika (kello pysähtyy, kun pallo ei ole pelissä)',
   'setup.start': 'Aloita ottelu',
   'setup.back': 'Takaisin',

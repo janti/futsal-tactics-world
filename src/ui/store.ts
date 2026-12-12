@@ -175,6 +175,8 @@ export interface QuickMatchSetup {
   customRoutines: CustomRoutines
   /** The player's own rotations (Tactical Lab), picked in `rotation.patterns` like the others. */
   customRotations: CustomRotations
+  /** Spectator mode (M8): the computer plays both teams; the home team keeps these tactics. */
+  spectate: boolean
 }
 
 /** A goal as shown on the half-time and full-time screens (names resolved). */
@@ -360,6 +362,8 @@ export interface UiState {
   volume: number
   /** Quick Match setup (persisted). */
   quickMatch: QuickMatchSetup
+  /** Spectator mode: how fast the match runs (1 = real time; not persisted). */
+  watchSpeed: number
   /** The player's own saved tactics (Tactical editor; persisted, `TACTIC_SLOT_COUNT` slots, null: empty). */
   tacticSlots: (SavedTactic | null)[]
   /** Keyboard bindings (persisted). */
@@ -414,6 +418,7 @@ export interface UiState {
   setPlayerScale(v: number): void
   setVolume(v: number): void
   setQuickMatch(q: Partial<QuickMatchSetup>): void
+  setWatchSpeed(v: number): void
   /** Save the human team's current tactics into slot `i` under `name`. */
   saveTacticSlot(i: number, name: string): void
   /** Take the tactics of slot `i` into use (a running match gets them as `SetTactics`). */
@@ -558,6 +563,7 @@ const DEFAULT_QUICK: QuickMatchSetup = {
   pressTuning: null,
   customRoutines: {},
   customRotations: {},
+  spectate: false,
 }
 
 /** Saved pressing fine-tuning: numbers within the limits, known triggers; all neutral is none. */
@@ -639,6 +645,7 @@ function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
         pressTuning: sanitizePressTuning(v.pressTuning),
         customRoutines: sanitizeCustomRoutines(v.customRoutines),
         customRotations: sanitizeCustomRotations(v.customRotations),
+        spectate: v.spectate === true,
       }
       if (q.homeIndex === q.awayIndex) q.awayIndex = (q.homeIndex + 1) % teamCount
       return q
@@ -787,6 +794,7 @@ export const useUi = create<UiState>((set, get) => ({
   playerScale: loadPlayerScale(),
   volume: loadVolume(),
   quickMatch: loadQuickMatch(),
+  watchSpeed: 1,
   tacticSlots: loadTacticSlots(),
   keyBindings: loadKeyBindings(),
   customCamera: loadCustomCamera(),
@@ -965,6 +973,7 @@ export const useUi = create<UiState>((set, get) => ({
       return { customCamera }
     }),
   toggleCameraLab: () => set((s) => ({ cameraLabOpen: !s.cameraLabOpen })),
+  setWatchSpeed: (watchSpeed) => set({ watchSpeed }),
   setShowRadar: (showRadar) => {
     save(RADAR_KEY, String(showRadar))
     set({ showRadar })

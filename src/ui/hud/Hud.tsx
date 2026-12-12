@@ -23,12 +23,18 @@ const RESTART_KEYS: Record<string, TranslationKey> = {
 /** From this many accumulated fouls the next one is a DFKSAF: the counter is highlighted. */
 const FOUL_WARNING = PENALTY_KICK.accumulatedBeforeDfksaf
 
+/** Spectator mode: how fast the watched match can run. */
+const WATCH_SPEEDS = [1, 2, 4]
+
 export function Hud() {
   const hud = useUi((s) => s.hud)
   const flash = useUi((s) => s.flash)
   const showHelp = useUi((s) => s.showHelp)
   const requestQuickSub = useUi((s) => s.requestQuickSub)
   const requestTimeOut = useUi((s) => s.requestTimeOut)
+  const spectating = useUi((s) => s.quickMatch.spectate && s.lab === null)
+  const watchSpeed = useUi((s) => s.watchSpeed)
+  const setWatchSpeed = useUi((s) => s.setWatchSpeed)
   const t = useT()
   const [, force] = useState(0)
 
@@ -255,6 +261,24 @@ export function Hud() {
             <span className="pc-label">{t('hud.opponentBall')}</span>
             <span className="pc-name">{hud.opponentCarrier.name}</span>
             <span className="pc-role">{t(`role.${hud.opponentCarrier.role}` as TranslationKey)}</span>
+          </div>
+        </div>
+      )}
+
+      {spectating && (
+        <div className="watch-speed" data-testid="watch-speed">
+          <span className="ws-label">{t('hud.spectating')}</span>
+          <div className="segmented" role="group" aria-label={t('hud.watchSpeed')}>
+            {WATCH_SPEEDS.map((v) => (
+              <button
+                key={v}
+                data-testid={`watch-speed-${v}`}
+                className={v === watchSpeed ? 'active' : ''}
+                onClick={() => setWatchSpeed(v)}
+              >
+                {v}×
+              </button>
+            ))}
           </div>
         </div>
       )}

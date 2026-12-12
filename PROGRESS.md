@@ -12,7 +12,7 @@ Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
 ## Next tasks (top first, one per session)
 
-Next: M8, the next part with the user (replays, match analysis, crowd and arenas, modes); M8a sounds, M8b replays, M8c match analysis and M8d crowd and arenas done; left: game modes. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: M8, the next part with the user (replays, match analysis, crowd and arenas, modes); M8a sounds, M8b replays, M8c match analysis and M8d crowd and arenas and M8e spectator mode done; left: coach and training modes. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -297,7 +297,9 @@ Later (split into tasks like these when the milestone starts):
       Goals a side per 36 min about 8 (HEAD) -> 10.5, shots 64 -> 56. Three marginal limits loosened
       with the user's OK: pivotDuel feint >= 5 (was 6), customRoutines taker played - 3 (was - 2),
       tactics low block mid - 1.4 (was 1.5).
-- [ ] M8 rest: coach / spectator / training modes
+- [x] M8e Spectator mode (2026-12-12): Quick Match option, the computer plays both teams (the home team
+      with the player's tactics), match speed 1x / 2x / 4x in the HUD (`watchSpeed`, not saved).
+- [ ] M8 rest: coach / training modes
 - [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances
 - [ ] M10 performance, compatibility, accessibility, localisation review, offline, deployment
 

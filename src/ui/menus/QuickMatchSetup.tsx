@@ -174,6 +174,15 @@ export function QuickMatchSetupScreen() {
                     ))}
                   </div>
                   <p className="card-help">{t(`setup.difficulty.${q.difficulty}.help`)}</p>
+                  <label className="setup-check">
+                    <input
+                      type="checkbox"
+                      data-testid="setup-spectate"
+                      checked={q.spectate}
+                      onChange={(e) => setQuickMatch({ spectate: e.target.checked })}
+                    />
+                    <span>{t('setup.spectate')}</span>
+                  </label>
                 </section>
               </div>
               <section className="dialog-card setup-arena">

@@ -123,7 +123,8 @@ export class GameSession {
       seed,
       home: TEAM_LIBRARY[setup.homeIndex] ?? TEAM_LIBRARY[0]!,
       away: TEAM_LIBRARY[setup.awayIndex] ?? TEAM_LIBRARY[1]!,
-      humanTeam: lab?.mode === 'watch' ? null : 0,
+      // (Spectator mode: the computer plays both teams.)
+      humanTeam: lab ? (lab.mode === 'watch' ? null : 0) : setup.spectate ? null : 0,
       control: useUi.getState().controls,
       // The lab never reaches half-time.
       rules: lab
@@ -292,8 +293,9 @@ export class GameSession {
       ui.replay !== null ||
       (ui.lab !== null && (ui.routineEditorOpen || ui.rotationEditorOpen))
     if (!held) {
-      // The Tactical Lab can run the simulation slower (or faster) than real time.
-      this.accumulator += dt * (ui.lab?.speed ?? 1)
+      // The Tactical Lab can run the simulation slower (or faster) than real time; a watched match faster.
+      const speed = ui.lab ? ui.lab.speed : this.sim.state.humanTeam === null ? ui.watchSpeed : 1
+      this.accumulator += dt * speed
       while (
         this.accumulator >= DT &&
         useUi.getState().halftime === null &&

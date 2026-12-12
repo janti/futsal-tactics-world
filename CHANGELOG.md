@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Spectator mode: in Quick Match the computer can play both teams (your tactics for the home team);
+  the match runs at 1x, 2x or 4x speed from the HUD.
+
 ### Ball, keeper and passing realism
 
 - A carried ball stays within touch distance: a firm pass is cushioned by the first touch, a ball more than 1.1 m away is no longer steered and is loose beyond 1.6 m (was 2.3 m); a ball brought round in front of a turning carrier no longer keeps a swing of up to 47 m/s.

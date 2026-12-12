@@ -752,3 +752,21 @@ test('Tactical Lab: scenario, modes, AI view, attempts counted', async ({ page }
   await expect(page.getByTestId('tactical-lab-open')).toBeVisible()
   expect(errors).toEqual([])
 })
+
+test('spectator mode: the computer plays both teams, the match can run faster', async ({ page }) => {
+  await page.goto('/?gfx=low')
+  await page.getByTestId('quick-match').click()
+  await page.getByTestId('setup-spectate').check()
+  await page.getByTestId('start-match').click()
+  await expect
+    .poll(() => page.evaluate(() => window.__FTW__?.getState().tick ?? 0), { timeout: 15_000 })
+    .toBeGreaterThan(30)
+  expect(await page.evaluate(() => window.__FTW__!.getState().humanTeam)).toBeNull()
+  await expect(page.getByTestId('controlled-player')).toHaveCount(0)
+  await page.getByTestId('watch-speed-4').click()
+  const t0 = await page.evaluate(() => window.__FTW__!.getState().tick)
+  await page.waitForTimeout(2000)
+  const t1 = await page.evaluate(() => window.__FTW__!.getState().tick)
+  // (Real time would be about 120 ticks in 2 s.)
+  expect(t1 - t0).toBeGreaterThan(200)
+})

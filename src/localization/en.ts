@@ -214,6 +214,9 @@ export const en = {
   'setup.difficulty.hard.help': 'The computer reads the game faster and its players are a little stronger.',
   'setup.nextTabs':
     'Ready to play as it is. The other tabs set the tactics, the shape, the rotations and the lines; they can also be changed from the pause menu during the match.',
+  'setup.spectate': 'Watch the match (the computer plays both teams; your tactics for the home team)',
+  'hud.spectating': 'Spectating',
+  'hud.watchSpeed': 'Match speed',
   'setup.effectiveClock': 'Effective time (the clock stops when the ball is out of play)',
   'setup.start': 'Kick off',
   'setup.back': 'Back',
