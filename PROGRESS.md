@@ -353,6 +353,10 @@ AI vs AI is out of date, see the balance above.
   spread 8-14 tested). Weaker teams defend worse: they mark further off and leave space
   (`src/ai/team/markingQuality.ts`, only when the teams clearly differ). Real names only in the
   git-ignored `src/data/local/rosters.json`.
+- (2026-12-12) Outnumbered near our goal, the last man covers the middle, not a far touch-line man
+  (`LAST_MAN_COVER`, `tests/tactical/lastMan.test.ts`). The computer's misplaced passes
+  (`LIVELY_BALL.misplace*`) apply only against a human team: AI v AI completion tests stay as they were.
+  Against the test bot 93 % -> 88.5 % (target 75-85 %; raise `misplace` if the user still finds it too high).
 
 - The human player's passes are crisp (tap 8.7 m/s at the receiver); the computer's `arrivalSpeed` stays at 8,
   because raising it raises the shots in AI vs AI.

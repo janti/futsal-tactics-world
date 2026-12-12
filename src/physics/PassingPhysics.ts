@@ -310,7 +310,22 @@ export function planPass(
     (through ? 1.3 : 1) *
     (assist === 'semi' ? 1.3 : 1) *
     (1 + offBody * LIVELY_BALL.offBodyAngle)
-  const angle = angleOf(sub(target, from)) + rng.gaussian() * sigma
+  let angle = angleOf(sub(target, from)) + rng.gaussian() * sigma
+  // Now and then the computer's pass is simply a poor one: well off line or badly paced, more often for
+  // a weaker passer, under pressure and over a longer distance (`LIVELY_BALL.misplace*`). Only against
+  // the human: that is where nearly every pass arrived (computer v computer was already about 91 %).
+  if (computer && state.humanTeam !== null && passer.team !== state.humanTeam) {
+    const chance =
+      attr(a.passing, LIVELY_BALL.misplace[0], LIVELY_BALL.misplace[1]) *
+      (1 + pressure * LIVELY_BALL.misplacePressure) *
+      (1 + d / LIVELY_BALL.misplaceLength) *
+      (1 + offBody)
+    if (rng.chance(chance)) {
+      angle +=
+        (rng.chance(0.5) ? 1 : -1) * rng.range(LIVELY_BALL.misplaceAngle[0], LIVELY_BALL.misplaceAngle[1])
+      speed = clamp(speed * (1 + rng.range(-1, 1) * LIVELY_BALL.misplacePace), PASS.minSpeed, PASS.maxSpeed)
+    }
+  }
   const velocity = fromAngle(angle, speed)
   return { receiverId: receiver ? receiver.id : null, target, velocity, speed }
 }

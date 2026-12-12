@@ -109,6 +109,15 @@ export function markingPosition(state: MatchState, p: PlayerState, pressing: (nu
   if (man === undefined) return anchor
   const a = state.players[man]!
   const ownGoal = { x: 0, y: -dir * COURT.halfLength }
+  // The last man with a harmless man (out at the far touch line, the ball on the other side near our
+  // goal) covers the middle instead of following him out (the user, 2026-12-12: he went out to such a
+  // man and left a 2 v 1 on the ball side; a ball across to him is long and can be read).
+  if (lastManCovers(state, p, a)) {
+    const s = Math.sign(a.pos.x)
+    const toBall = normalize(sub(ball, ownGoal))
+    const cover = addScaled(ownGoal, toBall, LAST_MAN_COVER.depth)
+    return { x: s * Math.min(cover.x * s, LAST_MAN_COVER.maxX), y: cover.y }
+  }
   // The ball out wide near our goal and his man at (or going to) the back post: stay between the ball
   // and him, so the ball across to the far post is cut out (goal-side would be in the net).
   const backPost = backPostThreat(state, p.team, a)
@@ -207,6 +216,48 @@ export function markingPosition(state: MatchState, p: PlayerState, pressing: (nu
     if (-ownSide * pos.x > 2) return { x: -ownSide * 2, y: pos.y }
   }
   return pos
+}
+
+/**
+ * The last man (deepest outfield defender) and a man of his out wide on the far side (`wide` m or more
+ * from the middle, `apart` m or more across from the ball, the ball within `ballFrom` m of our goal, the
+ * man not within `near` m of our goal nor running at it at `run` m/s, and we outnumbered within
+ * `ballFrom` m of our goal): he covers the middle, `depth` m
+ * out on the line from our goal to the ball, at most `maxX` m over to that side.
+ */
+export const LAST_MAN_COVER = {
+  wide: 5.5,
+  apart: 8,
+  ballFrom: 16,
+  maxX: 2.5,
+  near: 6,
+  run: 2,
+  depth: 5,
+} as const
+
+function lastManCovers(state: MatchState, p: PlayerState, a: PlayerState): boolean {
+  const dir = state.teams[p.team].attackDir
+  const ownGoal = { x: 0, y: -dir * COURT.halfLength }
+  const ball = state.ball.pos
+  if (dist(ball, ownGoal) > LAST_MAN_COVER.ballFrom) return false
+  if (Math.abs(a.pos.x) < LAST_MAN_COVER.wide || Math.abs(a.pos.x - ball.x) < LAST_MAN_COVER.apart)
+    return false
+  if (Math.sign(a.pos.x) === Math.sign(ball.x) || dist(a.pos, ownGoal) < LAST_MAN_COVER.near) return false
+  const toGoal = normalize(sub(ownGoal, a.pos))
+  if (a.vel.x * toGoal.x + a.vel.y * toGoal.y > LAST_MAN_COVER.run) return false
+  for (const q of state.players)
+    if (q.team === p.team && q.role !== 'GK' && !q.offCourt && q.id !== p.id && q.pos.y * dir < p.pos.y * dir)
+      return false
+  // Only when we are short near our goal (their outfield men within `ballFrom` m outnumber ours).
+  let theirs = 0
+  let ours = 0
+  for (const q of state.players) {
+    if (q.role === 'GK' || q.offCourt || dist(q.pos, ownGoal) > LAST_MAN_COVER.ballFrom) continue
+    if (q.team === p.team) ours++
+    else theirs++
+  }
+  if (theirs <= ours) return false
+  return true
 }
 
 /** Back-post tracking (see `backPostThreat`): metres from the man towards the ball, and goal-side. */
