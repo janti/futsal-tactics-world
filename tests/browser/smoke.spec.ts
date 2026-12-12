@@ -369,32 +369,6 @@ test('tactical editor: the shape follows the settings, a saved tactic is taken i
     .toBe('touchline')
 })
 
-test('time-out: T asks for it, granted at the own restart, counts down, T resumes', async ({ page }) => {
-  await page.goto('/?gfx=low')
-  await page.getByTestId('quick-match').click()
-  await page.getByTestId('start-match').click()
-  await page.waitForFunction(() => window.__FTW__?.getState().restart?.ready === true)
-  const own = await page.evaluate(() => {
-    const s = window.__FTW__!.getState()
-    return s.restart!.team === s.humanTeam
-  })
-  await page.keyboard.press('KeyT')
-  if (!own) {
-    // The opponents kick off: asked for, waiting for the own restart.
-    await expect(page.getByTestId('timeout-button')).toHaveClass(/requested/)
-    return
-  }
-  const banner = page.getByTestId('timeout-banner')
-  await expect(banner).toBeVisible()
-  const secs = async () => Number((await banner.textContent())!.match(/(\d+) s/)![1])
-  const first = await secs()
-  await expect.poll(secs, { timeout: 5_000 }).toBeLessThan(first)
-  await page.keyboard.press('KeyT')
-  await expect(banner).toBeHidden()
-  // Used for this half: no button any more.
-  await expect(page.getByTestId('timeout-button')).toBeHidden()
-})
-
 test('quick match setup, half-time and the full-time result screen', async ({ page }) => {
   await page.goto('/?gfx=low')
   await page.getByTestId('quick-match').click()

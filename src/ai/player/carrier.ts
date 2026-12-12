@@ -1503,6 +1503,9 @@ function breakawayBehaviour(
   p.aiBreakawayCorner = 0
 }
 
+/** The chance of taking on the human in his own half is scaled by this. */
+export const CHALLENGE_VS_HUMAN_DEEP = 0.5
+
 /**
  * Start a 1v1 dribble challenge: one defender close in front, no cover behind him, and the carrier
  * is not the last man. Better dribblers try it more often. On the wing he either cuts inside or goes
@@ -1538,7 +1541,11 @@ function startChallenge(
   // One decision per possession (the first time a defender stands in front of him).
   if (p.aiChallengeTimer < 0 && !force) return false
   const a = p.profile.attributes
-  if (!force && !rng.chance(attackingHalf ? attr(a.dribbling, 0.4, 0.8) : attr(a.dribbling, 0.22, 0.6))) {
+  // (In his own half against the human half as often: he won most of those and the ball was lost in
+  // front of our goal, the user 2026-12-12.)
+  const vsHumanDeep = !attackingHalf && !turn && defender.id === state.controlledId && !state.drill
+  const chance = attackingHalf ? attr(a.dribbling, 0.4, 0.8) : attr(a.dribbling, 0.22, 0.6)
+  if (!force && !rng.chance(chance * (vsHumanDeep ? CHALLENGE_VS_HUMAN_DEEP : 1))) {
     p.aiChallengeTimer = -1
     return false
   }

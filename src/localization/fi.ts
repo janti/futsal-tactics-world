@@ -313,12 +313,6 @@ export const fi: Record<keyof typeof en, string> = {
   'hud.shift': 'Vaihdon kunto',
   'hud.quickSub': 'Vaihto',
   'hud.lineChange': 'Vaihda koko kentällinen ({n})',
-  'hud.timeOut': 'Aikalisä',
-  'hud.timeOutRequested': 'Aikalisä pyydetty: seuraavalla omalla erikoistilanteella',
-  'hud.timeOutOwn': 'Aikalisä: vaihda pelaajia ja taktiikkaa (Esc)',
-  'hud.timeOutTheirs': 'Vastustajan aikalisä',
-  'hud.timeOutEnd': 'Jatka peliä',
-  'controls.timeOut': 'Aikalisä (yksi per puoliaika, omalla erikoistilanteella); uudelleen: peru tai jatka',
   'hud.substitution': 'Vaihto: {in} sisään, {out} ulos',
   'lineup.title': 'Kentälliset ja vaihtoparit',
   'lineup.locked':

@@ -31,7 +31,6 @@ export function Hud() {
   const flash = useUi((s) => s.flash)
   const showHelp = useUi((s) => s.showHelp)
   const requestQuickSub = useUi((s) => s.requestQuickSub)
-  const requestTimeOut = useUi((s) => s.requestTimeOut)
   const spectating = useUi((s) => s.quickMatch.spectate && s.lab === null)
   const watchSpeed = useUi((s) => s.watchSpeed)
   const setWatchSpeed = useUi((s) => s.setWatchSpeed)
@@ -91,38 +90,7 @@ export function Hud() {
         ))}
       </div>
 
-      {hud.timeOut && !hud.timeOut.active && (hud.timeOut.left > 0 || hud.timeOut.requested) && (
-        <button
-          type="button"
-          className={'timeout-button' + (hud.timeOut.requested ? ' requested' : '')}
-          data-testid="timeout-button"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => requestTimeOut()}
-        >
-          <span className="qs-key">T · R3</span>{' '}
-          {t(hud.timeOut.requested ? 'hud.timeOutRequested' : 'hud.timeOut')}
-        </button>
-      )}
-
-      {hud.timeOut?.active && (
-        <div className="restart-banner timeout-banner" data-testid="timeout-banner">
-          {t(hud.timeOut.active.own ? 'hud.timeOutOwn' : 'hud.timeOutTheirs')}
-          <span className="restart-countdown"> · {Math.ceil(hud.timeOut.active.remaining)} s</span>
-          {hud.timeOut.active.own && (
-            <button
-              type="button"
-              className="qs-button timeout-end"
-              data-testid="timeout-end"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => requestTimeOut()}
-            >
-              <span className="qs-key">T · R3</span> {t('hud.timeOutEnd')}
-            </button>
-          )}
-        </div>
-      )}
-
-      {hud.phase === 'restart' && hud.restartType && !hud.timeOut?.active && (
+      {hud.phase === 'restart' && hud.restartType && (
         <div className="restart-banner" data-testid="restart-banner">
           {t(RESTART_KEYS[hud.restartType]!)}
           {hud.restartCountdown !== null && (
@@ -305,7 +273,6 @@ export function ControlsPanel() {
     [k('sole'), 'controls.sole'],
     [`${k('run')} (RB)`, 'controls.run'],
     ['N / M (View / LB)', 'controls.quickSubs'],
-    ['T (R3)', 'controls.timeOut'],
     ['F5 / 5', 'controls.camera'],
     ['Esc / P', 'controls.pause'],
     ['6', 'controls.cameraLab'],

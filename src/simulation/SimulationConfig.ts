@@ -824,18 +824,6 @@ export const RUN_UP = {
   latest: 3.0,
 }
 
-/**
- * Time-outs (7.7, Law 7): one per team per half, granted when the ball is out of play and the team that
- * asked has it (its own restart before the kick). The play stands still meanwhile; the players get some
- * of their shift back and every substitution ordered is done at once.
- */
-export const TIMEOUT = {
-  perHalf: GAME_RULES.time.timeoutsPerPeriod,
-  seconds: GAME_RULES.time.timeoutSeconds,
-  shiftRest: 0.35,
-  staminaRest: 0.02,
-}
-
 /** Flying substitutions (7.5). */
 export const SUBSTITUTION = {
   /** The player going off jogs to this far outside the touch line in his zone... */
@@ -886,6 +874,13 @@ export const SWITCHING = {
    */
   contestReach: 1.2,
   contestBallSpeed: 5,
+  /**
+   * Their carrier running at our goal (within `within` m of it, at least `speed` m/s towards it): a man
+   * less than `goalSide` m goal-side of the ball is beaten (scored `beatenScore` + his distance); the
+   * others by their distance off the carrier's way to goal plus `depthWeight` per metre ahead of him
+   * (the user, 2026-12-12: control came too late for the man who could still stop him).
+   */
+  runAtGoal: { within: 22, speed: 1.5, goalSide: 0.5, depthWeight: 0.15, beatenScore: 50 },
 } as const
 
 /**

@@ -45,7 +45,7 @@ export const DEFAULT_GAMEPAD: Partial<Record<InputAction, number[]>> = {
   switch: [3],
   sprint: [7],
   sole: [6],
-  // RB (the user, 2026-12-09: on R3 the time-out came by accident; LB is the line change, R3 the time-out).
+  // RB (the user, 2026-12-09; LB is the line change).
   run: [5],
   // Start (9) is handled by GamepadMenu, which also works while paused and in the menus.
   up: [12],

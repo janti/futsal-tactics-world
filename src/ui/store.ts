@@ -124,14 +124,6 @@ export interface HudState {
   fourSeconds: { elapsed: number; team: 0 | 1; kind: 'restart' | 'clearance' | 'keeper' } | null
   /** Substitutions offered at the human team's own restart (keys N / M), else null. */
   quickSubs: QuickSubsView | null
-  /** The human team's time-outs (key T, RB): left this half, asked for, one under way. */
-  timeOut?: TimeOutView | null
-}
-
-export interface TimeOutView {
-  left: number
-  requested: boolean
-  active: { team: 0 | 1; own: boolean; remaining: number } | null
 }
 
 export interface QuickSubPlayerView {
@@ -398,9 +390,6 @@ export interface UiState {
   /** Take the offered substitutions at a stoppage: the suggested ones or the whole line. */
   quickSubRequest: { kind: 'suggested' | 'line'; n: number } | null
   requestQuickSub(kind: 'suggested' | 'line'): void
-  /** Ask for a time-out, withdraw the request, or end the team's own time-out. */
-  timeOutRequest: number
-  requestTimeOut(): void
   setLang(lang: Lang): void
   startMatch(): void
   restartMatch(): void
@@ -834,7 +823,6 @@ export const useUi = create<UiState>((set, get) => ({
     keeperHands: false,
     fourSeconds: null,
     quickSubs: null,
-    timeOut: null,
   },
   flash: null,
   setLang: (lang) => {
@@ -1002,8 +990,6 @@ export const useUi = create<UiState>((set, get) => ({
   subRequest: null,
   requestSubstitution: (outId, inProfileId) => set({ subRequest: { outId, inProfileId } }),
   quickSubRequest: null,
-  timeOutRequest: 0,
-  requestTimeOut: () => set((s) => ({ timeOutRequest: s.timeOutRequest + 1 })),
   requestQuickSub: (kind) => set((s) => ({ quickSubRequest: { kind, n: (s.quickSubRequest?.n ?? 0) + 1 } })),
   openLab: () =>
     set((s) => ({

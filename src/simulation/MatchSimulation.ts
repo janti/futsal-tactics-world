@@ -114,7 +114,6 @@ import {
   SWITCHING,
   RUN_UP,
   THROW,
-  TIMEOUT,
 } from './SimulationConfig'
 import { CALLED_RUN, calledRunTarget, pickCalledRunner } from '../ai/player/calledRun'
 import { DEFAULT_CONTROL_OPTIONS, type ControlOptions } from './ControlOptions'
@@ -238,9 +237,8 @@ export class MatchSimulation implements AIActions {
       this.updateBall()
       return
     }
-    // (The computer coaches give the same commands as the human: substitutions, time-outs, tactics.)
+    // (The computer coaches give the same commands as the human: substitutions, tactics.)
     this.applyTeamCommands([...commands, ...coachCommands(s)])
-    if (this.updateTimeOut()) return
     if (this.updateClock()) return
     s.switchCooldown = Math.max(0, s.switchCooldown - DT)
     s.autoSwitchCooldown = Math.max(0, s.autoSwitchCooldown - DT)
@@ -308,47 +306,7 @@ export class MatchSimulation implements AIActions {
       if (c.type === 'SetControlOptions') s.control = { ...s.control, ...c.options }
       if (c.type === 'SetTactics') s.teams[c.team].tactics = mergeTactics(s.teams[c.team].tactics, c.tactics)
       if (c.type === 'Substitute') this.orderSubstitution(c.team, c.outId, c.inProfileId)
-      if (c.type === 'TimeOut' && !s.drill)
-        s.timeouts.requested[c.team] = !c.cancel && s.timeouts.used[c.team] < TIMEOUT.perHalf
-      if (c.type === 'EndTimeOut' && s.timeouts.active?.team === c.team) s.timeouts.active.remaining = 0
     }
-  }
-
-  /**
-   * Grant a requested time-out at the team's own restart before the kick, and while one is under way
-   * hold everything still (true: nothing else this tick). At its end the ordered substitutions are done
-   * at once, everybody gets some of his shift back and the restart's seconds start again.
-   */
-  private updateTimeOut(): boolean {
-    const s = this.state
-    const to = s.timeouts
-    const r = s.restart
-    if (!to.active && s.phase === 'restart' && r && !r.kick) {
-      const t = r.team
-      if (to.requested[t] && to.used[t] < TIMEOUT.perHalf) {
-        to.requested[t] = false
-        to.used[t]++
-        to.active = { team: t, remaining: TIMEOUT.seconds }
-        this.emit({ type: 'TimeOutStarted', tick: s.tick, team: t })
-      }
-    }
-    const a = to.active
-    if (!a) return false
-    a.remaining -= DT
-    for (const p of s.players) p.vel = { x: 0, y: 0 }
-    if (a.remaining > 0) return true
-    to.active = null
-    this.completeAllSubstitutions()
-    for (const p of s.players) {
-      p.shift = Math.min(1, p.shift + TIMEOUT.shiftRest)
-      p.stamina = Math.min(1, p.stamina + TIMEOUT.staminaRest)
-    }
-    if (r) {
-      r.timer = 0
-      r.readyTimer = 0
-    }
-    this.emit({ type: 'TimeOutEnded', tick: s.tick, team: a.team })
-    return true
   }
 
   private applyCommands(commands: readonly Command[]): void {
@@ -2777,8 +2735,6 @@ export class MatchSimulation implements AIActions {
     for (const p of s.players) p.shift = 1
     for (const b of s.bench) for (const e of b) e.shift = 1
     s.accumulatedFouls = [0, 0] // (accumulated fouls are counted per half)
-    // (One time-out per half; an unused one is not carried over.)
-    s.timeouts = { used: [0, 0], requested: [false, false], active: null }
     s.possessionTeam = null
     this.setupKickoff(s.firstKickoffTeam === 0 ? 1 : 0)
     this.emit({ type: 'SecondHalfStarted', tick: s.tick })
@@ -3228,8 +3184,33 @@ export class MatchSimulation implements AIActions {
         : { x: b.pos.x + vel.x * SWITCHING.lead, y: b.pos.y + vel.y * SWITCHING.lead }
     const goal = { x: 0, y: -s.teams[s.humanTeam!].attackDir * COURT.halfLength }
     const ballToGoal = dist(b.pos, goal)
-    const beaten = (p: PlayerState) => dist(p.pos, goal) > ballToGoal + 0.3
-    const score = (p: PlayerState) => dist(p.pos, target) + (beaten(p) ? SWITCHING.beatenPenalty : 0)
+    // Their carrier running at our goal (the user, 2026-12-12: control came too late to stop a man
+    // through or for the one covering): only a man goal-side of him can stop him, so a man level with
+    // him or behind is beaten, and the goal-side men are judged by how near they are to his way to goal.
+    const toGoal =
+      ballToGoal > 0.1 ? { x: (goal.x - b.pos.x) / ballToGoal, y: (goal.y - b.pos.y) / ballToGoal } : null
+    const attacking =
+      mover !== null &&
+      mover.team !== s.humanTeam &&
+      toGoal !== null &&
+      ballToGoal < SWITCHING.runAtGoal.within &&
+      vel.x * toGoal.x + vel.y * toGoal.y > SWITCHING.runAtGoal.speed
+    const ahead = (p: PlayerState) => (p.pos.x - b.pos.x) * toGoal!.x + (p.pos.y - b.pos.y) * toGoal!.y
+    const beaten = (p: PlayerState) =>
+      dist(p.pos, goal) > ballToGoal + 0.3 ||
+      // (A man right on the ball, shoulder to shoulder, is in the fight for it: not beaten.)
+      (attacking && ahead(p) < SWITCHING.runAtGoal.goalSide && dist(p.pos, b.pos) > SWITCHING.contestReach)
+    const laneScore = (p: PlayerState) => {
+      const a = Math.min(Math.max(ahead(p), 0), ballToGoal)
+      const off = Math.hypot(p.pos.x - (b.pos.x + toGoal!.x * a), p.pos.y - (b.pos.y + toGoal!.y * a))
+      return off + a * SWITCHING.runAtGoal.depthWeight
+    }
+    const score = (p: PlayerState) =>
+      attacking
+        ? beaten(p)
+          ? SWITCHING.runAtGoal.beatenScore + dist(p.pos, target)
+          : laneScore(p)
+        : dist(p.pos, target) + (beaten(p) ? SWITCHING.beatenPenalty : 0)
     if (mode === 'assisted' && !beaten(current)) return
     const margin = mode === 'assisted' ? SWITCHING.assistedMargin : SWITCHING.nearestHysteresis
     let best: PlayerState | null = null
@@ -3562,7 +3543,6 @@ export function createInitialState(setup: MatchSetup): MatchState {
     difficulty: setup.difficulty ?? 'normal',
     indirectKickBy: null,
     accumulatedFouls: [0, 0],
-    timeouts: { used: [0, 0], requested: [false, false], active: null },
     coach: [newCoach(), newCoach()],
     carrierStill: { id: null, t: 0 },
     humanCarry: { id: null, sole: 0, sprint: 0 },

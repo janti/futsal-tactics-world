@@ -27,7 +27,16 @@ export interface Cue {
   sound: SoundId
   /** Loudness 0..1. */
   gain: number
+  /** Seconds after now (a hit the picture shows a little later than the simulation has it). */
+  delay?: number
 }
+
+/**
+ * The picture is drawn between the last two simulation ticks, so a contact is seen about one to two
+ * ticks after the tick that has it: the post's ring waits as long (the user, 2026-12-12: it rang
+ * before the ball reached the post).
+ */
+const POST_DELAY = 0.035
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v))
 
@@ -45,7 +54,8 @@ export function cuesFor(e: MatchEvent, crowd: boolean): Cue[] {
     case 'BallBounced':
       return e.speed > 2.5 ? [{ sound: 'bounce', gain: clamp01(e.speed / 12) }] : []
     case 'PostHit': {
-      const cues: Cue[] = [{ sound: 'post', gain: clamp01(0.4 + e.speed / 25) }]
+      // (Quieter, the user 2026-12-12: was 0.4 + speed / 25.)
+      const cues: Cue[] = [{ sound: 'post', gain: clamp01(0.22 + e.speed / 45), delay: POST_DELAY }]
       if (crowd && e.speed > 8) cues.push({ sound: 'ooh', gain: 0.8 })
       return cues
     }
@@ -230,7 +240,7 @@ export function playSound(c: Cue): void {
   const gap = MIN_GAP[c.sound]
   if (gap !== undefined && now - (lastPlayed[c.sound] ?? -1) < gap) return
   lastPlayed[c.sound] = now
-  const at = now + 0.005
+  const at = now + 0.005 + (c.delay ?? 0)
   const g = c.gain
   switch (c.sound) {
     case 'kick':

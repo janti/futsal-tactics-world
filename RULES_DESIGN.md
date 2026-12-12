@@ -237,6 +237,8 @@ the official booklet and its summary of changes. Data in `src/rules/RulesEdition
 
 ### Time-outs (7.7)
 
+- Removed from the game (the user, 2026-12-12): no time-outs for the human or the AI coach; the law
+  data stays in `GAME_RULES.time`. The notes below record the 7.7 design.
 - One 1-minute time-out per team per half (`TIMEOUT`, from `GAME_RULES.time`); an unused one is not
   carried over. Law 7: granted when the ball is out of play and the team that asked has it, so a request
   (key T, gamepad RB, HUD button) waits for the team's own restart before the kick (a kick-off included)

@@ -7,7 +7,7 @@ import { PITCH_GRID, pitchControl } from '../ai/spatial/PitchControl'
 import type { MatchEvent } from '../simulation/Events'
 import { MatchSimulation } from '../simulation/MatchSimulation'
 import { copySnapshot, createSnapshot, writeSnapshot, type MatchSnapshot } from '../simulation/MatchSnapshot'
-import { BREAK, DT, HANDS, MAX_FRAME_TIME, RESTART, TIMEOUT } from '../simulation/SimulationConfig'
+import { BREAK, DT, HANDS, MAX_FRAME_TIME, RESTART } from '../simulation/SimulationConfig'
 import { playEndSignal, primeEndSignal } from '../audio/endSignal'
 import { playEventSounds, setCrowd, stopCrowd } from '../audio/matchSounds'
 import { ReplayRecorder, type ReplayClip, type ReplayView } from './Replay'
@@ -200,7 +200,6 @@ export class GameSession {
         this.pendingCommands.push({ type: 'Substitute', team: this.sim.state.humanTeam, ...req })
         this.pushSquad()
       }
-      if (s.timeOutRequest !== p.timeOutRequest) this.toggleTimeOut()
       const quick = s.quickSubRequest
       if (quick && quick !== p.quickSubRequest) this.takeQuickSubs(quick.kind)
       if (s.keyBindings !== p.keyBindings) this.input.setBindings(s.keyBindings)
@@ -534,30 +533,6 @@ export class GameSession {
       return
     if (e.code === 'KeyN') useUi.getState().requestQuickSub('suggested')
     if (e.code === 'KeyM') useUi.getState().requestQuickSub('line')
-    if (e.code === 'KeyT') useUi.getState().requestTimeOut()
-  }
-
-  /** Key T / RB: ask for a time-out (again: withdraw the request), or end the team's own one. */
-  private toggleTimeOut(): void {
-    const s = this.sim.state
-    const team = s.humanTeam
-    if (team === null || useUi.getState().lab) return
-    if (s.timeouts.active?.team === team) this.pendingCommands.push({ type: 'EndTimeOut', team })
-    else if (s.timeouts.requested[team]) this.pendingCommands.push({ type: 'TimeOut', team, cancel: true })
-    else if (s.timeouts.used[team] < TIMEOUT.perHalf) this.pendingCommands.push({ type: 'TimeOut', team })
-  }
-
-  /** The time-out state for the HUD (nothing in the Lab or without a human team). */
-  private timeOutView(): HudState['timeOut'] {
-    const s = this.sim.state
-    const team = s.humanTeam
-    if (team === null || useUi.getState().lab) return null
-    const a = s.timeouts.active
-    return {
-      left: Math.max(0, TIMEOUT.perHalf - s.timeouts.used[team]),
-      requested: s.timeouts.requested[team],
-      active: a ? { team: a.team, own: a.team === team, remaining: a.remaining } : null,
-    }
   }
 
   /** Order the offered substitutions (they start at once: the restart waits for them). */
@@ -907,7 +882,6 @@ export class GameSession {
           : null,
       fourSeconds: this.fourSecondCount(),
       quickSubs: this.quickSubsView(),
-      timeOut: this.timeOutView(),
     })
   }
 

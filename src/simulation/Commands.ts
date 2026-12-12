@@ -30,7 +30,3 @@ export type Command =
   | { type: 'SetTactics'; team: TeamId; tactics: Partial<TeamTactics> }
   /** A flying substitution: court slot `outId` walks off to the zone, bench player `inProfileId` comes on. */
   | { type: 'Substitute'; team: TeamId; outId: number; inProfileId: number }
-  /** Ask for a time-out (granted at the team's next own restart); `cancel` withdraws the request. */
-  | { type: 'TimeOut'; team: TeamId; cancel?: boolean }
-  /** The team that called the time-out ends it early. */
-  | { type: 'EndTimeOut'; team: TeamId }

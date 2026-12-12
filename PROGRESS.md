@@ -317,6 +317,11 @@ Later (split into tasks like these when the milestone starts):
       indirect free kick to the opponents (`KeeperBackPass`). The computer's passers still avoid an illegal one.
       To check in play: the e2e quick-match tests failed against another session's reused dev server
       ("onPivotsBack is not defined", committed code, not this change); rerun on a fresh server.
+- [x] Time-outs removed, post sound, switching on a run at goal (the user, 2026-12-12): no time-outs at all
+      (sim, AI coach, HUD, T / R3; the 7.7 tests went with them); the post rings 35 ms later (the picture
+      lags the sim by 1-2 ticks) and quieter; with their carrier running at our goal a man level with him
+      or behind is beaten and control goes to the man nearest his way to goal (`SWITCHING.runAtGoal`):
+      before 1.3-1.9 s late or never, now at once (`tests/integration/runAtGoalSwitch.test.ts`).
 - [ ] M8 rest: coach / training modes
 - [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances
 - [ ] M10 performance, compatibility, accessibility, localisation review, offline, deployment
@@ -386,6 +391,11 @@ AI vs AI is out of date, see the balance above.
   misplace pace error; releasing it early when the human sprints in (pressure up, shorter hold):
   lost 14.3 -> 19.9 (and 16.6 milder), reverted. The hold before the ball goes is not the problem
   either; left as it is.
+- (2026-12-12) Finland (bot) v Sweden (weakest, women 69): pass 87-89 %, cut 3 %, lost 18-20 per
+  6 min, 8 of them 1 v 1s against the bot in Sweden's half. `CHALLENGE_VS_HUMAN_DEEP` 0.5: lost
+  19.5 -> 18 (within noise). Brazil and Spain lose as many against the bot (16-22), so it is not the
+  ratings: AI v AI Sweden beat Finland W 6-4, lost to Spain W 4-11, 47-50 % possession (gaps fine).
+  Open: the computer against a human who chases the ball everywhere (support near the carrier).
 - (2026-12-12) A pass into the human team's pivot: the defender on his back follows him in and presses
   him (`ON_HIS_BACK`, `onPivotsBack`, `tests/tactical/pivotFollow.test.ts`): 2.4 m -> about 1.2 m off when
   he has turned. Human team only (AI v AI tests are chaotic to it). Open: the pivot showing up the wing

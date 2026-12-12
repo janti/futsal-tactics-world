@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- In its own half the computer takes the human on 1 v 1 half as often (he won most of those in front of its goal).
+
+- Time-outs removed from the game (no T / R3, no HUD button, the computer coach takes none).
+- The post rings when the ball is seen reaching it (not a little before) and more quietly.
+- Nearest and assisted selection: when their carrier runs at our goal, control goes at once to the man
+  who can still stop him (goal-side, nearest his way to goal), not to one level with him or behind.
+
 ### Keeper kits and passes back to the keeper
 
 - Goalkeeper kits are chosen per match so each stands out clearly from both teams' kits and from the other keeper (`keeperKits.ts`).

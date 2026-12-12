@@ -26,6 +26,14 @@ describe('match sounds', () => {
     expect(sounds({ type: 'PassCompleted', tick: 0, playerId: 1, receiverId: 2 })).toEqual([])
   })
 
+  it('the post rings a little after the hit (the picture is a tick or two behind) and not too loud', () => {
+    const post = cuesFor({ type: 'PostHit', tick: 0, speed: 20 }, false)[0]!
+    expect(post.sound).toBe('post')
+    expect(post.delay).toBeGreaterThan(0.015)
+    expect(post.delay).toBeLessThan(0.06)
+    expect(post.gain).toBeLessThan(0.7)
+  })
+
   it('play nothing and do not throw where there is no audio (tests, servers)', () => {
     expect(() => {
       playEventSounds([{ type: 'PostHit', tick: 0, speed: 20 }], true)

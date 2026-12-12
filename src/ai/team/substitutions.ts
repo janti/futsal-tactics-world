@@ -26,8 +26,6 @@ const fitness = (x: { stamina: number; shift: number }) => fatigue(x.stamina, x.
  */
 export function ownBallStoppage(s: MatchState, team: TeamId): boolean {
   const r = s.restart
-  // (A time-out: both teams may change, whoever called it.)
-  if (s.timeouts.active) return true
   // (Open until the kick: the walk to the ball and the four seconds give the human time to choose. Once
   // the taker is at the ball he stays for the kick and goes off after it.)
   if (s.phase === 'restart') return !!r && r.team === team && !r.kick
