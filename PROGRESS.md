@@ -349,6 +349,10 @@ AI vs AI is out of date, see the balance above.
 | Original M6 specification  |                                                       | `docs/prompts/M6-rotation-library.md`    |
 
 ## Decisions from the user that are easy to break
+- (2026-12-12) National teams: top 30 men and women by ranking (`src/data/teams.ts`, quality from rank,
+  spread 8-14 tested). Weaker teams defend worse: they mark further off and leave space
+  (`src/ai/team/markingQuality.ts`, only when the teams clearly differ). Real names only in the
+  git-ignored `src/data/local/rosters.json`.
 
 - The human player's passes are crisp (tap 8.7 m/s at the receiver); the computer's `arrivalSpeed` stays at 8,
   because raising it raises the shots in AI vs AI.

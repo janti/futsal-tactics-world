@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### National teams: the top 30 men and top 30 women
+
+- 60 national teams from the futsal world rankings (late 2025; Russia, suspended, left out), ranked in the Quick Match picker; quality 82-71 (men), 80-69 (women) by rank, fictional players from 23 name pools (some borrowed by neighbours).
+- Stronger nations pass, finish and read the game better (`NATIONAL_SKILL_KEYS`); a clearly weaker team marks from further off and sags more (`markingQuality.ts`; even teams unchanged). AI v AI, 8 min x 20: Brazil v Panama 15-2-3, Brazil v Finland 9-8-3.
+
 ### The computer's dribbling, passing and shooting
 
 - A computer carrier keeps the ball closer: a shorter sprint touch, the ball lost beyond 1.3 m (was 1.6) and never more than about 57 degrees round from where he faces (was 80).

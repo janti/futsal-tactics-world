@@ -1,7 +1,7 @@
 import { clamp } from '../core/math/scalar'
 import { SeededRandom } from '../core/random/SeededRandom'
 import type { PlayerAttributes, PlayerProfile, PlayerRole } from '../simulation/MatchState'
-import { NAME_POOLS } from './namePools'
+import { namePoolFor } from './namePools'
 
 /** Fictional name pools. Combinations are procedurally generated and not intended to depict real people. */
 const FINNISH_FIRST = [
@@ -134,11 +134,37 @@ const GK_ONLY = new Set<keyof PlayerAttributes>([
   'footwork',
 ])
 
-export function generateAttributes(rng: SeededRandom, role: PlayerRole, quality: number): PlayerAttributes {
+/**
+ * National teams: passing, finishing and reading the game in defence set the top nations apart more than the overall level does, so
+ * these attributes move further from the middle of the national range (76) than the rest.
+ */
+const NATIONAL_SKILL_KEYS = new Set<keyof PlayerAttributes>([
+  'passing',
+  'firstTouch',
+  'vision',
+  'decisions',
+  'composure',
+  'finishing',
+  'shotAccuracy',
+  'positioning',
+  'anticipation',
+  'concentration',
+  'interception',
+])
+export const NATIONAL_SKILL_CENTER = 76
+export const NATIONAL_SKILL_GAIN = 1
+
+export function generateAttributes(
+  rng: SeededRandom,
+  role: PlayerRole,
+  quality: number,
+  national = false,
+): PlayerAttributes {
   const bias = ROLE_BIAS[role]
   const out = {} as PlayerAttributes
+  const edge = national ? (quality - NATIONAL_SKILL_CENTER) * NATIONAL_SKILL_GAIN : 0
   for (const key of ATTR_KEYS) {
-    const base = GK_ONLY.has(key) && role !== 'GK' ? 25 : quality
+    const base = GK_ONLY.has(key) && role !== 'GK' ? 25 : quality + (NATIONAL_SKILL_KEYS.has(key) ? edge : 0)
     const v = base + (bias[key] ?? 0) + rng.gaussian() * 8
     out[key] = Math.round(clamp(v, 1, 99))
   }
@@ -159,7 +185,7 @@ export function generatePlayer(
   quality: number,
   opts: GenerateOptions = {},
 ): PlayerProfile {
-  const pool = opts.nation ? NAME_POOLS[opts.nation] : undefined
+  const pool = opts.nation ? namePoolFor(opts.nation) : undefined
   const international = !pool && rng.chance(0.15)
   let firstName: string
   let lastName: string
@@ -189,7 +215,7 @@ export function generatePlayer(
     preferredFoot: rng.chance(0.25) ? 'left' : 'right',
     shirtNumber,
     position: role,
-    attributes: generateAttributes(rng, role, quality),
+    attributes: generateAttributes(rng, role, quality, opts.nation !== undefined),
     skinTone: rng.pick(SKIN_TONES),
     hairColor: rng.pick(HAIR_COLORS),
     // Women's squads: mostly long hair (style 1), sometimes short or tied.

@@ -119,6 +119,7 @@ export function QuickMatchSetupScreen() {
                             {TEAM_LIBRARY.map((tm, i) =>
                               tm.category === g ? (
                                 <option key={tm.id} value={i}>
+                                  {tm.rank !== undefined ? `${tm.rank}. ` : ''}
                                   {teamDisplayName(tm, lang)}
                                 </option>
                               ) : null,

@@ -23,6 +23,8 @@ export interface TeamDefinition {
   secondaryColor: number
   numberColor: number
   quality: number
+  /** Place in the futsal world ranking (national teams only). */
+  rank?: number
   /** The team's usual tactics (the computer plays them; defaults otherwise). */
   tactics?: Partial<TeamTactics>
 }
@@ -36,6 +38,28 @@ const NATION_TACTICS: Record<string, Partial<TeamTactics>> = {
   ITA: { formation: '2-2', pressing: 'mid' },
   IRN: { formation: '3-1', pressing: 'high' },
   KAZ: { formation: '2-2', pressing: 'low' },
+  UKR: { formation: '3-1', pressing: 'mid' },
+  JPN: { formation: '4-0', pressing: 'high' },
+  THA: { formation: '4-0', pressing: 'mid' },
+  CRO: { formation: '3-1', pressing: 'low' },
+}
+
+/**
+ * The futsal world rankings the national teams follow (top 30 men, top 30 women), as of late 2025: after
+ * the 2024 men's and the 2025 women's Futsal World Cups. Russia, suspended from FIFA competitions, is left
+ * out and the next nation moves up. Only the order matters to the game; update it freely.
+ */
+export const NATIONAL_TEAM_COUNT = 30
+/** Team quality of rank 1 and rank 30 (all are top futsal nations, so the spread stays modest). */
+export const NATIONAL_QUALITY = {
+  men: { best: 82, last: 71 },
+  women: { best: 80, last: 69 },
+} as const
+
+/** Quality from a ranking place: linear from the best to the 30th. */
+export function qualityForRank(category: 'men' | 'women', rank: number): number {
+  const q = NATIONAL_QUALITY[category]
+  return Math.round(q.best - ((q.best - q.last) * (rank - 1)) / (NATIONAL_TEAM_COUNT - 1))
 }
 
 export const TEAM_LIBRARY: TeamDefinition[] = [
@@ -97,18 +121,18 @@ function nationalTeams(): TeamDefinition[] {
     primary: number
     secondary: number
     number: number
-    men?: number
-    women?: number
+    menRank?: number
+    womenRank?: number
   }[] = [
     {
-      code: 'FIN',
-      name: 'Finland',
-      nameFi: 'Suomi',
-      primary: 0xf2f5f8,
-      secondary: 0x1d3f8f,
-      number: 0x1d3f8f,
-      men: 66,
-      women: 62,
+      code: 'BRA',
+      name: 'Brazil',
+      nameFi: 'Brasilia',
+      primary: 0xf7d917,
+      secondary: 0x1d6f3a,
+      number: 0x1d4f9e,
+      menRank: 1,
+      womenRank: 1,
     },
     {
       code: 'ESP',
@@ -117,28 +141,8 @@ function nationalTeams(): TeamDefinition[] {
       primary: 0xc8102e,
       secondary: 0xf1bf00,
       number: 0xf1bf00,
-      men: 82,
-      women: 80,
-    },
-    {
-      code: 'POR',
-      name: 'Portugal',
-      nameFi: 'Portugali',
-      primary: 0x8b1e2d,
-      secondary: 0x046a38,
-      number: 0xf2f5f8,
-      men: 81,
-      women: 78,
-    },
-    {
-      code: 'BRA',
-      name: 'Brazil',
-      nameFi: 'Brasilia',
-      primary: 0xf7d917,
-      secondary: 0x1d6f3a,
-      number: 0x1d4f9e,
-      men: 82,
-      women: 80,
+      menRank: 2,
+      womenRank: 2,
     },
     {
       code: 'ARG',
@@ -147,26 +151,18 @@ function nationalTeams(): TeamDefinition[] {
       primary: 0x75aadb,
       secondary: 0xf2f5f8,
       number: 0x101923,
-      men: 78,
-      women: 72,
+      menRank: 3,
+      womenRank: 4,
     },
     {
-      code: 'ITA',
-      name: 'Italy',
-      nameFi: 'Italia',
-      primary: 0x0b4fa2,
-      secondary: 0xf2f5f8,
+      code: 'POR',
+      name: 'Portugal',
+      nameFi: 'Portugali',
+      primary: 0x8b1e2d,
+      secondary: 0x046a38,
       number: 0xf2f5f8,
-      women: 72,
-    },
-    {
-      code: 'MAR',
-      name: 'Morocco',
-      nameFi: 'Marokko',
-      primary: 0xc1272d,
-      secondary: 0x006233,
-      number: 0xf2f5f8,
-      men: 77,
+      menRank: 4,
+      womenRank: 3,
     },
     {
       code: 'IRN',
@@ -175,7 +171,18 @@ function nationalTeams(): TeamDefinition[] {
       primary: 0xda1f26,
       secondary: 0xf2f5f8,
       number: 0xf2f5f8,
-      men: 77,
+      menRank: 5,
+      womenRank: 7,
+    },
+    {
+      code: 'MAR',
+      name: 'Morocco',
+      nameFi: 'Marokko',
+      primary: 0xc1272d,
+      secondary: 0x006233,
+      number: 0xf2f5f8,
+      menRank: 6,
+      womenRank: 11,
     },
     {
       code: 'KAZ',
@@ -184,14 +191,311 @@ function nationalTeams(): TeamDefinition[] {
       primary: 0x00afca,
       secondary: 0xfec50c,
       number: 0xfec50c,
-      men: 75,
+      menRank: 7,
+    },
+    {
+      code: 'UKR',
+      name: 'Ukraine',
+      nameFi: 'Ukraina',
+      primary: 0xffd500,
+      secondary: 0x005bbb,
+      number: 0x005bbb,
+      menRank: 8,
+      womenRank: 9,
+    },
+    {
+      code: 'FRA',
+      name: 'France',
+      nameFi: 'Ranska',
+      primary: 0x1f3a93,
+      secondary: 0xf2f5f8,
+      number: 0xf2f5f8,
+      menRank: 9,
+    },
+    {
+      code: 'CRO',
+      name: 'Croatia',
+      nameFi: 'Kroatia',
+      primary: 0xf2f5f8,
+      secondary: 0xd0102e,
+      number: 0x171796,
+      menRank: 10,
+      womenRank: 18,
+    },
+    {
+      code: 'ITA',
+      name: 'Italy',
+      nameFi: 'Italia',
+      primary: 0x0b4fa2,
+      secondary: 0xf2f5f8,
+      number: 0xf2f5f8,
+      menRank: 11,
+      womenRank: 5,
+    },
+    {
+      code: 'PAR',
+      name: 'Paraguay',
+      nameFi: 'Paraguay',
+      primary: 0xd52b1e,
+      secondary: 0xf2f5f8,
+      number: 0x0038a8,
+      menRank: 12,
+      womenRank: 16,
+    },
+    {
+      code: 'JPN',
+      name: 'Japan',
+      nameFi: 'Japani',
+      primary: 0x0d2c6c,
+      secondary: 0xf2f5f8,
+      number: 0xf2f5f8,
+      menRank: 13,
+      womenRank: 6,
+    },
+    {
+      code: 'THA',
+      name: 'Thailand',
+      nameFi: 'Thaimaa',
+      primary: 0x1d3f8f,
+      secondary: 0xd0102e,
+      number: 0xf2f5f8,
+      menRank: 14,
+      womenRank: 10,
+    },
+    {
+      code: 'UZB',
+      name: 'Uzbekistan',
+      nameFi: 'Uzbekistan',
+      primary: 0xf2f5f8,
+      secondary: 0x0099b5,
+      number: 0x0099b5,
+      menRank: 15,
+    },
+    {
+      code: 'CZE',
+      name: 'Czechia',
+      nameFi: 'Tšekki',
+      primary: 0xd7141a,
+      secondary: 0x11457e,
+      number: 0xf2f5f8,
+      menRank: 16,
+      womenRank: 19,
+    },
+    {
+      code: 'VEN',
+      name: 'Venezuela',
+      nameFi: 'Venezuela',
+      primary: 0x7a1f2b,
+      secondary: 0xfcd116,
+      number: 0xfcd116,
+      menRank: 17,
+      womenRank: 17,
+    },
+    {
+      code: 'SLO',
+      name: 'Slovenia',
+      nameFi: 'Slovenia',
+      primary: 0xf2f5f8,
+      secondary: 0x005da4,
+      number: 0x005da4,
+      menRank: 18,
+    },
+    {
+      code: 'POL',
+      name: 'Poland',
+      nameFi: 'Puola',
+      primary: 0xf2f5f8,
+      secondary: 0xdc143c,
+      number: 0xdc143c,
+      menRank: 19,
+      womenRank: 14,
+    },
+    {
+      code: 'AFG',
+      name: 'Afghanistan',
+      nameFi: 'Afganistan',
+      primary: 0xd0102e,
+      secondary: 0x101923,
+      number: 0xf2f5f8,
+      menRank: 20,
+    },
+    {
+      code: 'COL',
+      name: 'Colombia',
+      nameFi: 'Kolumbia',
+      primary: 0xfcd116,
+      secondary: 0x003893,
+      number: 0x003893,
+      menRank: 21,
+      womenRank: 8,
+    },
+    {
+      code: 'NED',
+      name: 'Netherlands',
+      nameFi: 'Alankomaat',
+      primary: 0xf36c21,
+      secondary: 0x101923,
+      number: 0x101923,
+      menRank: 22,
+      womenRank: 13,
+    },
+    {
+      code: 'SRB',
+      name: 'Serbia',
+      nameFi: 'Serbia',
+      primary: 0xc6363c,
+      secondary: 0x0c4076,
+      number: 0xf2f5f8,
+      menRank: 23,
+    },
+    {
+      code: 'SVK',
+      name: 'Slovakia',
+      nameFi: 'Slovakia',
+      primary: 0x0b4ea2,
+      secondary: 0xf2f5f8,
+      number: 0xf2f5f8,
+      menRank: 24,
+      womenRank: 20,
+    },
+    {
+      code: 'GEO',
+      name: 'Georgia',
+      nameFi: 'Georgia',
+      primary: 0xf2f5f8,
+      secondary: 0xe8112d,
+      number: 0xe8112d,
+      menRank: 25,
+    },
+    {
+      code: 'FIN',
+      name: 'Finland',
+      nameFi: 'Suomi',
+      primary: 0xf2f5f8,
+      secondary: 0x1d3f8f,
+      number: 0x1d3f8f,
+      menRank: 26,
+      womenRank: 15,
+    },
+    {
+      code: 'KGZ',
+      name: 'Kyrgyzstan',
+      nameFi: 'Kirgisia',
+      primary: 0xe8112d,
+      secondary: 0xffef00,
+      number: 0xffef00,
+      menRank: 27,
+    },
+    {
+      code: 'VIE',
+      name: 'Vietnam',
+      nameFi: 'Vietnam',
+      primary: 0xda251d,
+      secondary: 0xffcd00,
+      number: 0xffcd00,
+      menRank: 28,
+      womenRank: 21,
+    },
+    {
+      code: 'BEL',
+      name: 'Belgium',
+      nameFi: 'Belgia',
+      primary: 0xc8102e,
+      secondary: 0x101923,
+      number: 0xfae042,
+      menRank: 29,
+      womenRank: 29,
+    },
+    {
+      code: 'PAN',
+      name: 'Panama',
+      nameFi: 'Panama',
+      primary: 0xd21034,
+      secondary: 0x005293,
+      number: 0xf2f5f8,
+      menRank: 30,
+      womenRank: 26,
+    },
+    {
+      code: 'HUN',
+      name: 'Hungary',
+      nameFi: 'Unkari',
+      primary: 0xce2939,
+      secondary: 0x477050,
+      number: 0xf2f5f8,
+      womenRank: 12,
+    },
+    {
+      code: 'PHI',
+      name: 'Philippines',
+      nameFi: 'Filippiinit',
+      primary: 0x0038a8,
+      secondary: 0xce1126,
+      number: 0xf2f5f8,
+      womenRank: 22,
+    },
+    {
+      code: 'CAN',
+      name: 'Canada',
+      nameFi: 'Kanada',
+      primary: 0xd80621,
+      secondary: 0xf2f5f8,
+      number: 0xf2f5f8,
+      womenRank: 23,
+    },
+    {
+      code: 'CHI',
+      name: 'Chile',
+      nameFi: 'Chile',
+      primary: 0xd52b1e,
+      secondary: 0x0039a6,
+      number: 0xf2f5f8,
+      womenRank: 24,
+    },
+    {
+      code: 'URU',
+      name: 'Uruguay',
+      nameFi: 'Uruguay',
+      primary: 0x5cbfeb,
+      secondary: 0x101923,
+      number: 0x101923,
+      womenRank: 25,
+    },
+    {
+      code: 'CRC',
+      name: 'Costa Rica',
+      nameFi: 'Costa Rica',
+      primary: 0xce1126,
+      secondary: 0x002b7f,
+      number: 0xf2f5f8,
+      womenRank: 27,
+    },
+    {
+      code: 'NZL',
+      name: 'New Zealand',
+      nameFi: 'Uusi-Seelanti',
+      primary: 0xf2f5f8,
+      secondary: 0x101923,
+      number: 0x101923,
+      womenRank: 28,
+    },
+    {
+      code: 'SWE',
+      name: 'Sweden',
+      nameFi: 'Ruotsi',
+      primary: 0xfecc02,
+      secondary: 0x006aa7,
+      number: 0x006aa7,
+      womenRank: 30,
     },
   ]
   const out: TeamDefinition[] = []
   for (const category of ['men', 'women'] as const) {
-    for (const n of nations) {
-      const quality = n[category]
-      if (quality === undefined) continue
+    const ranked = nations
+      .map((n) => ({ n, rank: category === 'men' ? n.menRank : n.womenRank }))
+      .filter((e): e is { n: (typeof nations)[number]; rank: number } => e.rank !== undefined)
+      .sort((a, b) => a.rank - b.rank)
+    for (const { n, rank } of ranked) {
       const suffix = category === 'men' ? 'M' : 'W'
       out.push({
         id: `${n.code}-${suffix}`,
@@ -203,7 +507,8 @@ function nationalTeams(): TeamDefinition[] {
         primaryColor: n.primary,
         secondaryColor: n.secondary,
         numberColor: n.number,
-        quality,
+        quality: qualityForRank(category, rank),
+        rank,
         ...(NATION_TACTICS[n.code] ? { tactics: NATION_TACTICS[n.code] } : {}),
       })
     }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { BENCH_ROLES, TEAM_LIBRARY } from '../../src/data/teams'
-import { NAME_POOLS } from '../../src/data/namePools'
+import { BENCH_ROLES, NATIONAL_QUALITY, TEAM_LIBRARY, teamDisplayName } from '../../src/data/teams'
+import { NAME_POOLS, namePoolFor } from '../../src/data/namePools'
 import { generatePlayer } from '../../src/data/playerGenerator'
 import { applyRosterPlayer, pickBench, pickStartingFive, roleFromPosition } from '../../src/data/localRosters'
 import { SeededRandom } from '../../src/core/random/SeededRandom'
@@ -15,7 +15,40 @@ describe('team library', () => {
     expect(ids).toContain('FIN-W')
     // The first four are the original clubs (saved Quick Match choices keep pointing at them).
     expect(TEAM_LIBRARY.slice(0, 4).every((t) => t.category === 'club')).toBe(true)
-    for (const t of TEAM_LIBRARY) if (t.category !== 'club') expect(NAME_POOLS[t.nation]).toBeDefined()
+    for (const t of TEAM_LIBRARY) if (t.category !== 'club') expect(namePoolFor(t.nation)).toBeDefined()
+  })
+
+  it('has the top 30 men and top 30 women by ranking, quality falling with rank within a modest spread', () => {
+    for (const category of ['men', 'women'] as const) {
+      const teams = TEAM_LIBRARY.filter((t) => t.category === category)
+      expect(teams).toHaveLength(30)
+      expect(teams.map((t) => t.rank)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1))
+      expect(new Set(teams.map((t) => t.nation)).size).toBe(30)
+      for (let i = 1; i < teams.length; i++)
+        expect(teams[i]!.quality).toBeLessThanOrEqual(teams[i - 1]!.quality)
+      const q = teams.map((t) => t.quality)
+      expect(Math.max(...q)).toBe(NATIONAL_QUALITY[category].best)
+      expect(Math.min(...q)).toBe(NATIONAL_QUALITY[category].last)
+      // Top futsal nations all: the best and the 30th differ by 8-14 quality points.
+      expect(Math.max(...q) - Math.min(...q)).toBeGreaterThanOrEqual(8)
+      expect(Math.max(...q) - Math.min(...q)).toBeLessThanOrEqual(14)
+      // Clubs stay below every national team.
+      const clubs = TEAM_LIBRARY.filter((t) => t.category === 'club').map((t) => t.quality)
+      expect(Math.min(...q)).toBeGreaterThan(Math.max(...clubs))
+      for (const t of teams) {
+        expect(t.id).toBe(`${t.nation}-${category === 'men' ? 'M' : 'W'}`)
+        expect(teamDisplayName(t, 'en')).toBeTruthy()
+        expect(teamDisplayName(t, 'fi')).toBeTruthy()
+      }
+    }
+  })
+
+  it('every name pool has enough distinct names', () => {
+    for (const pool of Object.values(NAME_POOLS)) {
+      expect(new Set(pool.male).size).toBeGreaterThanOrEqual(10)
+      expect(new Set(pool.female).size).toBeGreaterThanOrEqual(10)
+      expect(new Set(pool.surnames).size).toBeGreaterThanOrEqual(10)
+    }
   })
 
   it('national teams get fictional names from their nation pool; women players are generated as women', () => {

@@ -10,6 +10,7 @@ import { blockTopOf } from '../../simulation/Tactics'
 import { meetBall } from '../passing'
 import { pressTriggerActive } from './pressing'
 import { defensiveRole } from './roles'
+import { MARKING_GAP, markingLooseness } from './markingQuality'
 
 /**
  * Anti-ball-chasing: at most one player per team goes for the ball (loose ball or pressing the
@@ -138,13 +139,17 @@ export function markingPosition(state: MatchState, p: PlayerState, pressing: (nu
     : height === 'high'
       ? clamp(0.8 + (dist(a.pos, ball) - 6) / 30, 0.8, 1.4)
       : clamp(1 + (dist(a.pos, ownGoal) - 8) / 14 + (dist(a.pos, ball) - 6) / 20, 1, 2.2)
-  const goalSide = addScaled(a.pos, normalize(sub(ownGoal, a.pos)), tight)
+  // A clearly weaker team marks from further off and sags more (see markingQuality.ts).
+  const loose = markingLooseness(state, p.team)
+  const goalSide = addScaled(a.pos, normalize(sub(ownGoal, a.pos)), tight + loose * MARKING_GAP.extraGap)
   // Inside shoulder: cover the middle side of the man (and a touch towards the ball).
   const inside = { x: -Math.sign(a.pos.x) * Math.min(0.8, Math.abs(a.pos.x) * 0.3), y: 0 }
   let mark = addScaled({ x: goalSide.x + inside.x, y: goalSide.y }, normalize(sub(ball, goalSide)), 0.15)
   // Help side: a man far from the ball is marked loosely, sagging towards the middle in front of goal
   // so the defender can cover a carrier who gets through.
-  const away = isPivot ? 0 : clamp((dist(a.pos, ball) - 7) / 10, 0, height === 'high' ? 0.2 : 0.45)
+  const away =
+    (isPivot ? 0 : clamp((dist(a.pos, ball) - 7) / 10, 0, height === 'high' ? 0.2 : 0.45)) +
+    loose * MARKING_GAP.extraSag
   const middle = { x: a.pos.x * 0.3, y: (a.pos.y + ownGoal.y) / 2 }
   mark = { x: mark.x + (middle.x - mark.x) * away, y: mark.y + (middle.y - mark.y) * away }
   mark = denyPivotLane(state, p, a, mark)
@@ -322,8 +327,7 @@ function denyPivotLane(state: MatchState, p: PlayerState, man: PlayerState, mark
     // Not above the top of the team's block (the pressing height decides how high that is).
     const dir = state.teams[p.team].attackDir
     const topY =
-      -dir * COURT.halfLength +
-      dir * blockTopOf(state.teams[p.team].tactics) * 2 * COURT.halfLength
+      -dir * COURT.halfLength + dir * blockTopOf(state.teams[p.team].tactics) * 2 * COURT.halfLength
     if ((screen.y - topY) * dir > 0) screen = { x: screen.x, y: topY }
     return screen
   }
