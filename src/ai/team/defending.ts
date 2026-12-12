@@ -58,8 +58,13 @@ export function pickBallWinner(state: MatchState, team: TeamId): number | null {
     // (unless he is the last man: then he must).
     if (outnumbered && p.id === outnumbered.defender.id) continue
     const drole = defensiveRole(state, p)
+    // The man already on the back of a carrier with his back to our goal (their pivot receiving) stays
+    // on him: he follows him in, while another drops off would leave the pivot free to turn (the user,
+    // 2026-12-12). On his back he contains, he does not dive in (movement.ts `BACK_CONTAIN`).
+    const onHisBack = owner !== null && onPivotsBack(state, p, owner)
+    if (onHisBack) t -= ON_HIS_BACK.bonus
     // The last man does not go up to press the ball outside his area (an ala or the pivot does).
-    if (drole === 'FIXO' && owner && dist(target, ownGoal) > 15 && steadyDefence(state, team)) t += 0.9
+    else if (drole === 'FIXO' && owner && dist(target, ownGoal) > 15 && steadyDefence(state, team)) t += 0.9
     if (drole === 'FIXO' && owner && !engaged && dist(target, ownGoal) < 16 && fixoHasMan(state, p, owner.id))
       t += 0.8
     // The pivot holds the middle and his man; the alas press the carrier. Only a carrier with his
@@ -81,6 +86,25 @@ export function pickBallWinner(state: MatchState, team: TeamId): number | null {
   if (state.humanTeam === team && state.controlledId !== null && !(bestT < humanT - (loose ? 0.3 : 0.7)))
     return null
   return best.id
+}
+
+/**
+ * The defender on a back-to-goal carrier's back (within `reach` m, goal-side) keeps him (`bonus` s);
+ * on a pass to the man he is behind, he follows him in `follow` m goal-side of him.
+ */
+export const ON_HIS_BACK = { reach: 2.4, bonus: 1, follow: 0.8 } as const
+
+/**
+ * `p` is on the back of `a`: a human team's pivot (or the human) with his back to our goal within
+ * `PIVOT_MARK.followFrom` m of it, `p` goal-side of him within `ON_HIS_BACK.reach` m.
+ */
+export function onPivotsBack(state: MatchState, p: PlayerState, a: PlayerState): boolean {
+  if (a.team === p.team || state.drill || !carrierBackToGoal(state, a)) return false
+  const ownGoal = { x: 0, y: -state.teams[p.team].attackDir * COURT.halfLength }
+  if (dist(a.pos, ownGoal) > PIVOT_MARK.followFrom || dist(p.pos, a.pos) > ON_HIS_BACK.reach) return false
+  if (dist(p.pos, ownGoal) >= dist(a.pos, ownGoal)) return false
+  // (Against a human team only: the computer v computer balance stays as it was.)
+  return a.team === state.humanTeam && (a.id === state.controlledId || a.role === 'PIVOT')
 }
 
 /** The carrier faces his own goal (back to the goal he attacks): he can only play it back. */

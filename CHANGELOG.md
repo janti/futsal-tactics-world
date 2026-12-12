@@ -10,6 +10,7 @@
 ### Last man and the computer's passing against the human
 
 - Outnumbered near goal, the last defender covers the middle instead of following a harmless man out at the far touch line (`LAST_MAN_COVER`).
+- A pass into the human team's pivot: the defender on his back follows him in and stays on him instead of dropping off to his zone with his back to the ball (`ON_HIS_BACK`).
 - The computer's passes against the human now and then go astray (off line or badly paced; more often for a weaker passer, under pressure, over distance): completion of its played passes 93 % -> about 88 % against the test bot.
 
 ### The computer's dribbling, passing and shooting

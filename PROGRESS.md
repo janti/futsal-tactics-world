@@ -357,6 +357,10 @@ AI vs AI is out of date, see the balance above.
   (`LAST_MAN_COVER`, `tests/tactical/lastMan.test.ts`). The computer's misplaced passes
   (`LIVELY_BALL.misplace*`) apply only against a human team: AI v AI completion tests stay as they were.
   Against the test bot 93 % -> 88.5 % (target 75-85 %; raise `misplace` if the user still finds it too high).
+- (2026-12-12) A pass into the human team's pivot: the defender on his back follows him in and presses
+  him (`ON_HIS_BACK`, `onPivotsBack`, `tests/tactical/pivotFollow.test.ts`): 2.4 m -> about 1.2 m off when
+  he has turned. Human team only (AI v AI tests are chaotic to it). Open: the pivot showing up the wing
+  when the ball is on our own half's wing; moving his anchor there alone did not help (measured).
 
 - The human player's passes are crisp (tap 8.7 m/s at the receiver); the computer's `arrivalSpeed` stays at 8,
   because raising it raises the shots in AI vs AI.

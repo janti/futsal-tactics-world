@@ -16,6 +16,8 @@ import {
   twoVersusOne,
   twoVersusOneSpot,
   PIVOT_MARK,
+  ON_HIS_BACK,
+  onPivotsBack,
 } from '../team/defending'
 import {
   runInBehind,
@@ -76,8 +78,15 @@ export function offBallDecision(
       // A pass to him: meet it (stepping on towards it); a loose ball: the quickest point to win it.
       // (Close to a loose ball he goes onto it, aiming through it and a little ahead so that he does not
       // ease off beside or behind a rolling ball: the meeting point is 0.55 m off it, outside his reach.)
-      p.aiTarget =
-        ball.intendedReceiverId === p.id
+      // A pass to the man he is right behind (their pivot coming to meet it): he follows him in on his
+      // back instead of waiting on the ball's line (the user, 2026-12-12: the pivot came off him and
+      // turned in peace).
+      const recv = ball.intendedReceiverId !== null ? state.players[ball.intendedReceiverId]! : null
+      const ownGoal = { x: 0, y: -dir * COURT.halfLength }
+      const onBack = recv !== null && onPivotsBack(state, p, recv)
+      p.aiTarget = onBack
+        ? addScaled(recv.pos, normalize(sub(ownGoal, recv.pos)), ON_HIS_BACK.follow)
+        : ball.intendedReceiverId === p.id
           ? (tapInPoint(state, p) ?? receivePoint(state, p))
           : dist(p.pos, ball.pos) < 1.5 && ball.z < 0.3 && ball.vz <= 0 && len(ball.vel) < 5
             ? addScaled(addScaled(ball.pos, ball.vel, 0.25), normalize(sub(ball.pos, p.pos)), 1)
