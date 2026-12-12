@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ARENA_IDS } from '../../rendering/arenas'
 import { TEAM_LIBRARY, teamDisplayName, type TeamCategory } from '../../data/teams'
 import { hasLocalRosters } from '../../data/localRosters'
 import { HALF_LENGTH_OPTIONS } from '../../simulation/MatchRules'
@@ -175,6 +176,22 @@ export function QuickMatchSetupScreen() {
                   <p className="card-help">{t(`setup.difficulty.${q.difficulty}.help`)}</p>
                 </section>
               </div>
+              <section className="dialog-card setup-arena">
+                <h3>{t('setup.arena')}</h3>
+                <div className="segmented" role="group" aria-label={t('setup.arena')}>
+                  {ARENA_IDS.map((a) => (
+                    <button
+                      key={a}
+                      data-testid={`arena-${a}`}
+                      className={a === q.arena ? 'active' : ''}
+                      onClick={() => setQuickMatch({ arena: a })}
+                    >
+                      {t(`setup.arena.${a}`)}
+                    </button>
+                  ))}
+                </div>
+                <p className="card-help">{t(`setup.arena.${q.arena}.help`)}</p>
+              </section>
               <p className="card-help setup-next">{t('setup.nextTabs')}</p>
               {hasLocalRosters() && (
                 <p className="setting-help setup-footnote" data-testid="local-rosters-note">

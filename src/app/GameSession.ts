@@ -12,6 +12,7 @@ import { playEndSignal, primeEndSignal } from '../audio/endSignal'
 import { playEventSounds, setCrowd, stopCrowd } from '../audio/matchSounds'
 import { ReplayRecorder, type ReplayClip, type ReplayView } from './Replay'
 import { MatchAnalysisRecorder } from './matchAnalysis'
+import { ARENAS } from '../rendering/arenas'
 import type { Command } from '../simulation/Commands'
 import { opponentTactics } from '../ai/team/opponentTactics'
 import { officialTime } from '../simulation/MatchRules'
@@ -68,6 +69,8 @@ export class GameSession {
   private accumulator = 0
   /** End of a half or the match signalled (siren): its screen opens once the players have walked off. */
   private breakPending: 'half' | 'full' | null = null
+  /** How loud the hall's crowd is (a school gym's handful is quiet). */
+  private readonly crowdLoudness: number
   /** Shots, passes and possession for the half-time and full-time analysis. */
   private readonly analysis = new MatchAnalysisRecorder()
   /** The last seconds of play, for replays (presentation only). */
@@ -151,7 +154,10 @@ export class GameSession {
       container,
       this.sim.state,
       graphicsFromUrl(window.location.search, useUi.getState().graphics),
+      // (The Tactical Lab trains in the town hall.)
+      lab ? 'classic' : setup.arena,
     )
+    this.crowdLoudness = Math.min(1.25, ARENAS[lab ? 'classic' : setup.arena].crowd)
     this.radar = new Radar(container)
     this.aiOverlay = new AIDebugOverlay(container)
     this.input = new InputManager(window, useUi.getState().keyBindings)
@@ -328,7 +334,11 @@ export class GameSession {
     // The crowd murmurs, louder as the ball nears a goal; silent while the match is held (still
     // buzzing during a replay).
     const ballY = Math.abs(this.sim.state.ball.pos.y)
-    setCrowd(ui.lab ? 0 : ui.replay ? 0.5 : held ? 0 : 0.4 + 0.6 * Math.min(1, Math.max(0, (ballY - 8) / 10)))
+    this.renderer.setCrowdExcitement(Math.min(1, Math.max(0, (ballY - 8) / 10)))
+    setCrowd(
+      (ui.lab ? 0 : ui.replay ? 0.5 : held ? 0 : 0.4 + 0.6 * Math.min(1, Math.max(0, (ballY - 8) / 10))) *
+        this.crowdLoudness,
+    )
     const uiNow = useUi.getState()
     if (uiNow.replay) this.drawReplay(dt)
     else {
@@ -714,6 +724,7 @@ export class GameSession {
         )
         ui.setHud({ score: [e.score[0], e.score[1]] })
         if (!ui.lab && ui.autoReplay) this.goalReplayTick = e.tick
+        this.renderer.crowdCelebrate(e.team)
       } else if (e.type === 'HalfTime') {
         this.input.reset()
         playEndSignal()

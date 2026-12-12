@@ -1,5 +1,7 @@
 import { ACESFilmicToneMapping, Color, Fog, Scene, SRGBColorSpace, WebGLRenderer } from 'three'
 import type { ReplayView } from '../app/Replay'
+import { ARENAS, type ArenaId } from './arenas'
+import type { Crowd } from './Crowd'
 import { CameraController, focusFromSnapshot, presentationUpSign } from '../camera/CameraController'
 import type { CameraPresetId, CameraSettings } from '../camera/CameraSettings'
 import type { MatchSnapshot } from '../simulation/MatchSnapshot'
@@ -61,8 +63,15 @@ export class ThreeRenderer {
   /** The replays' left-to-right view (from above, as in play); the `tv` view uses the match camera. */
   private readonly replayCamera = new CameraController('horizontalTactical')
   private replayFresh = true
+  /** The spectators (none in an empty hall). */
+  private readonly crowd: Crowd | null
 
-  constructor(container: HTMLElement, state: MatchState, options: GraphicsOptions = DEFAULT_GRAPHICS) {
+  constructor(
+    container: HTMLElement,
+    state: MatchState,
+    options: GraphicsOptions = DEFAULT_GRAPHICS,
+    arena: ArenaId = 'classic',
+  ) {
     this.container = container
     this.renderer = new WebGLRenderer({ antialias: options.antialias, powerPreference: 'high-performance' })
     this.renderer.outputColorSpace = SRGBColorSpace
@@ -72,10 +81,13 @@ export class ThreeRenderer {
     this.renderer.domElement.setAttribute('data-testid', 'game-canvas')
     container.appendChild(this.renderer.domElement)
 
-    this.scene.background = new Color(0x141c25)
-    this.scene.fog = new Fog(0x141c25, 140, 220)
+    const style = ARENAS[arena]
+    this.scene.background = new Color(style.background)
+    this.scene.fog = new Fog(style.background, 140, 220)
     this.scene.add(createLighting(this.renderer, options.shadows))
-    this.scene.add(createCourt(this.renderer, options.crowdDensity))
+    const court = createCourt(this.renderer, options.crowdDensity, style)
+    this.crowd = (court.userData.crowd as Crowd | undefined) ?? null
+    this.scene.add(court)
     this.goals = new GoalRenderer()
     this.scene.add(this.goals.group)
     const blob = createBlobTexture()
@@ -146,6 +158,7 @@ export class ThreeRenderer {
     throwAim: number | null = null,
   ): void {
     this.players.update(prev, curr, alpha, dt, throwAim)
+    this.crowd?.update(dt)
     this.ball.update(prev, curr, alpha)
     const bc = this.ball.center
     this.goals.update(bc.x, bc.y, bc.z, dt)
@@ -180,6 +193,7 @@ export class ThreeRenderer {
    */
   renderReplay(prev: MatchSnapshot, curr: MatchSnapshot, alpha: number, dt: number, view: ReplayView): void {
     this.players.update(prev, curr, alpha, dt, null)
+    this.crowd?.update(dt)
     this.ball.update(prev, curr, alpha)
     const bc = this.ball.center
     this.goals.update(bc.x, bc.y, bc.z, dt)
@@ -193,6 +207,16 @@ export class ThreeRenderer {
     else cam.update(focus, dt)
     this.replayFresh = false
     this.renderer.render(this.scene, cam.camera)
+  }
+
+  /** A goal: the scoring team's fans get up and jump. */
+  crowdCelebrate(team: 0 | 1): void {
+    this.crowd?.celebrate(team)
+  }
+
+  /** How restless the spectators are, 0..1 (the ball near a goal). */
+  setCrowdExcitement(level: number): void {
+    if (this.crowd) this.crowd.excitement = level
   }
 
   /** The next replay frame starts its camera afresh (a new replay or another view). */

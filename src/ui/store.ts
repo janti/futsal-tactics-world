@@ -1,6 +1,7 @@
 import { defaultLineup, sanitizeLineup, type Lineup } from '../ai/team/lineups'
 import type { ReplaySpeed, ReplayView } from '../app/Replay'
 import type { MatchAnalysis } from '../app/matchAnalysis'
+import { isArenaId, type ArenaId } from '../rendering/arenas'
 import { setVolume as setAudioVolume } from '../audio/audioContext'
 import {
   DEFAULT_SET_PIECES,
@@ -152,6 +153,8 @@ export interface QuickMatchSetup {
   halfMinutes: HalfLengthMinutes
   effectiveClock: boolean
   difficulty: Difficulty
+  /** The hall the match is played in (looks only). */
+  arena: ArenaId
   /** The human team's formation and pressing height. */
   formation: Formation
   pressing: PressingHeight
@@ -543,6 +546,7 @@ const DEFAULT_QUICK: QuickMatchSetup = {
   halfMinutes: 3,
   effectiveClock: true,
   difficulty: 'normal',
+  arena: 'classic',
   formation: '3-1',
   pressing: 'mid',
   setPieces: { ...DEFAULT_SET_PIECES },
@@ -619,6 +623,7 @@ function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
           : 3,
         effectiveClock: typeof v.effectiveClock === 'boolean' ? v.effectiveClock : true,
         difficulty: isDifficulty(v.difficulty) ? v.difficulty : 'normal',
+        arena: isArenaId(v.arena) ? v.arena : 'classic',
         formation: FORMATIONS.includes(v.formation as Formation) ? (v.formation as Formation) : '3-1',
         pressing: PRESSING_HEIGHTS.includes(v.pressing as PressingHeight)
           ? (v.pressing as PressingHeight)

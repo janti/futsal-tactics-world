@@ -401,6 +401,11 @@ test('quick match setup, half-time and the full-time result screen', async ({ pa
   await expect(page.getByTestId('setup-screen')).toBeVisible()
   await page.getByTestId('setup-away').selectOption({ index: 2 })
   await page.getByTestId('half-2').click()
+  // (The hall is kept with the setup.)
+  await page.getByTestId('arena-school').click()
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('ftw.quickMatch') ?? ''))
+    .toContain('"arena":"school"')
   await page.getByTestId('start-match').click()
   await expect(page.getByTestId('clock')).toHaveText('20:00')
   await expect(page.getByTestId('half')).toHaveText('1.')

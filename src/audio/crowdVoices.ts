@@ -50,7 +50,7 @@ class Resonator {
 
 export interface VoiceShape {
   /** Pitch at time t (s) for a voice of base pitch f0. */
-  pitch: (f0: number, t: number) => number
+  pitch: (f0: number, t: number, voice: VoiceState) => number
   /** The voice's loudness at time t (s), 0..1, given its own random draw r (0..1). */
   level: (t: number, r: () => number, voice: VoiceState) => number
   /** Formants at time t: a vowel index or interpolated F1, F2. */
@@ -64,6 +64,8 @@ export interface VoiceState {
   syllableLength: number
   talking: boolean
   vowel: number
+  /** The current syllable's pitch offset (intonation), as a factor around 1. */
+  inflection: number
 }
 
 interface Options {
@@ -75,6 +77,8 @@ interface Options {
   shape: VoiceShape
   /** Breathiness 0..1 (noise mixed into the source). */
   breath?: number
+  /** How much of the voice is voiced (the pulse train), 0..1; the rest of the sound is the breath. */
+  voicing?: number
 }
 
 /** Renders the voices into two channels, peak-normalised to 0.9. */
@@ -84,6 +88,7 @@ export function renderVoices(o: Options): [Float32Array, Float32Array] {
   const right = new Float32Array(n)
   const r = rng(o.seed)
   const breath = o.breath ?? 0.15
+  const voicing = o.voicing ?? 1
   const CONTROL = 32 // samples between formant / level updates
   for (let v = 0; v < o.voices; v++) {
     const f0 = o.pitch[0] + r() * (o.pitch[1] - o.pitch[0])
@@ -98,6 +103,7 @@ export function renderVoices(o: Options): [Float32Array, Float32Array] {
       syllableLength: 0.2,
       talking: r() < 0.6,
       vowel: Math.floor(r() * VOWELS.length),
+      inflection: 1,
     }
     const vibRate = 4 + r() * 3
     const vibDepth = 0.01 + r() * 0.02
@@ -111,27 +117,47 @@ export function renderVoices(o: Options): [Float32Array, Float32Array] {
     let lvl = 0
     let lvlTarget = 0
     let pitchNow = f0
+    // (Each speaker's own vocal tract: lower voices have lower formants.)
+    const tract = 0.9 + 0.12 * ((f0 - o.pitch[0]) / Math.max(1, o.pitch[1] - o.pitch[0])) + 0.06 * (r() - 0.5)
+    let fa = 0
+    let fb = 0
+    // Per-period jitter (pitch) and shimmer (loudness): a perfect pulse train is what sounds robotic.
+    let jitter = 1
+    let shimmer = 1
+    let tilt = 0
     for (let i = 0; i < n; i++) {
       const t = i / o.sampleRate
       if (i % CONTROL === 0) {
         const [a, b] = o.shape.vowel(t, state)
-        f1.set(a * (0.92 + 0.16 * pan), 90, o.sampleRate)
-        f2.set(b * (0.92 + 0.16 * pan), 130, o.sampleRate)
+        // (The formants glide from vowel to vowel instead of jumping.)
+        if (fa === 0) {
+          fa = a
+          fb = b
+        } else {
+          fa += (a - fa) * 0.18
+          fb += (b - fb) * 0.18
+        }
+        f1.set(fa * tract, 110, o.sampleRate)
+        f2.set(fb * tract, 170, o.sampleRate)
         lvlTarget = o.shape.level(t, r, state) * loud
-        pitchNow = o.shape.pitch(f0, t) * (1 + vibDepth * Math.sin(2 * Math.PI * vibRate * t + v))
+        pitchNow = o.shape.pitch(f0, t, state) * (1 + vibDepth * Math.sin(2 * Math.PI * vibRate * t + v))
       }
       // (Smoothed, so syllables start and end without clicks.)
       lvl += (lvlTarget - lvl) * 0.004
-      phase += pitchNow / o.sampleRate
+      phase += (pitchNow * jitter) / o.sampleRate
       // The glottal pulse's slope (a pulse then its undershoot): no DC, little rumble.
       let src = -pulse
       pulse = 0
       if (phase >= 1) {
         phase -= 1
-        src += 1
-        pulse = 1
+        src += shimmer
+        pulse = shimmer
+        jitter = 1 + (r() - 0.5) * 0.045
+        shimmer = 0.8 + r() * 0.4
       }
-      src += (r() * 2 - 1) * noiseAmp
+      // (A softer source: the buzz's top end rolled off, as in a real voice.)
+      tilt += (src - tilt) * 0.55
+      src = tilt * voicing + (r() * 2 - 1) * noiseAmp
       const raw = (f1.step(src) + f2.step(src) * 0.7) * lvl
       // (A gentle high-pass around 120 Hz takes the boom out.)
       hp = 0.97 * (hp + raw - hpIn)
@@ -164,7 +190,11 @@ export function loopable(ch: Float32Array, sampleRate: number, fade = 0.4): Floa
 
 /** Talking: syllables in phrases, each syllable a vowel. */
 const talk: VoiceShape = {
-  pitch: (f0, t) => f0 * (1 + 0.06 * Math.sin(t * 1.3 + f0)),
+  // Intonation: each syllable at its own height, falling a little as it is spoken.
+  pitch: (f0, t, s) => {
+    const p = Math.min(1, Math.max(0, (t - s.syllableStart) / s.syllableLength))
+    return f0 * s.inflection * (1.04 - 0.08 * p) * (1 + 0.04 * Math.sin(t * 0.7 + f0))
+  },
   vowel: (_t, s) => VOWELS[s.vowel]!,
   level: (t, r, s) => {
     if (t >= s.nextChange) {
@@ -174,9 +204,10 @@ const talk: VoiceShape = {
       } else {
         s.talking = true
         s.syllableStart = t
-        s.syllableLength = 0.1 + r() * 0.2
-        s.nextChange = t + s.syllableLength + r() * 0.05
+        s.syllableLength = 0.08 + r() * r() * 0.35
+        s.nextChange = t + s.syllableLength + r() * 0.08
         s.vowel = Math.floor(r() * VOWELS.length)
+        s.inflection = 0.88 + r() * 0.24
       }
     }
     if (!s.talking) return 0
@@ -185,17 +216,43 @@ const talk: VoiceShape = {
   },
 }
 
+/**
+ * A distant hall's walla under the voices: noise through two broad voice-band resonances, swelling and
+ * ebbing slowly, so no single voice stands out.
+ */
+function addWalla(l: Float32Array, r: Float32Array, sampleRate: number, gain: number, seed: number): void {
+  const rnd = rng(seed)
+  for (const ch of [l, r]) {
+    const a = new Resonator()
+    const b = new Resonator()
+    a.set(520, 500, sampleRate)
+    b.set(1400, 900, sampleRate)
+    const ph = rnd() * 6.28
+    for (let i = 0; i < ch.length; i++) {
+      const t = i / sampleRate
+      const x = rnd() * 2 - 1
+      const swell = 0.75 + 0.15 * Math.sin(t * 0.9 + ph) + 0.1 * Math.sin(t * 2.3 + ph * 2)
+      ch[i]! += (a.step(x) + 0.6 * b.step(x)) * gain * swell
+    }
+  }
+}
+
 /** The hall's murmur: a loop of many people talking. */
 export function renderMurmur(sampleRate: number): [Float32Array, Float32Array] {
+  // Heard from across a hall, talk is mostly its syllables' rhythm and vowel colour: the voices are
+  // mostly breath (a clear pitched buzz is what sounds synthetic), many of them, in a long loop.
   const [l, r] = renderVoices({
-    seconds: 8.4,
+    seconds: 11,
     sampleRate,
-    voices: 34,
+    voices: 72,
     pitch: [95, 240],
     seed: 11,
     shape: talk,
-    breath: 0.25,
+    breath: 1.4,
+    voicing: 0.35,
   })
+  addWalla(l, r, sampleRate, 0.2, 13)
+  normalise(l, r)
   return [loopable(l, sampleRate), loopable(r, sampleRate)]
 }
 

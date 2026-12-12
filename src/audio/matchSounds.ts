@@ -312,20 +312,22 @@ export function playEventSounds(events: readonly MatchEvent[], crowd: boolean): 
 type CrowdClip = 'murmur' | 'cheer' | 'ooh'
 /** The crowd's clips rendered at this rate (voices have little above 4 kHz; the browser resamples). */
 const CROWD_RATE = 24000
+const MURMUR_RATE = 16000
 let crowdClips: Record<CrowdClip, AudioBuffer> | null = null
 let hall: { input: GainNode } | null = null
 
 /** The crowd's clips, rendered on first use (about 0.2 s, at the start of a match). */
 function clips(ac: AudioContext): Record<CrowdClip, AudioBuffer> {
   if (crowdClips) return crowdClips
-  const buffer = ([l, r]: [Float32Array, Float32Array]) => {
-    const b = ac.createBuffer(2, l.length, CROWD_RATE)
+  const buffer = ([l, r]: [Float32Array, Float32Array], rate = CROWD_RATE) => {
+    const b = ac.createBuffer(2, l.length, rate)
     b.copyToChannel(l as Float32Array<ArrayBuffer>, 0)
     b.copyToChannel(r as Float32Array<ArrayBuffer>, 1)
     return b
   }
   crowdClips = {
-    murmur: buffer(renderMurmur(CROWD_RATE)),
+    // (The murmur is heard through the hall's 2.6 kHz low-pass: 16 kHz is plenty.)
+    murmur: buffer(renderMurmur(MURMUR_RATE), MURMUR_RATE),
     cheer: buffer(renderCheer(CROWD_RATE)),
     ooh: buffer(renderOoh(CROWD_RATE)),
   }
@@ -397,7 +399,7 @@ export function setCrowd(level: number): void {
   const l = clamp01(level)
   if (Math.abs(l - murmur.level) < 0.02) return
   murmur.level = l
-  murmur.gain.gain.setTargetAtTime(0.16 * l, ac.currentTime, 0.4)
+  murmur.gain.gain.setTargetAtTime(0.11 * l, ac.currentTime, 0.4)
 }
 export function stopCrowd(): void {
   if (!murmur) return

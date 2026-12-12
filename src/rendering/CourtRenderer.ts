@@ -12,14 +12,21 @@ import {
 } from 'three'
 import { SeededRandom } from '../core/random/SeededRandom'
 import { ARENA, COURT } from '../simulation/SimulationConfig'
+import { ARENAS, type ArenaStyle } from './arenas'
+import { Crowd, type Spectator } from './Crowd'
 import { createAdTexture, createMarkingsTexture, createParquetTexture } from './textures'
 
 /**
- * Finnish Classic Hall (first arena): honey parquet court, blue surround, advertising boards,
- * small stands with instanced spectators and team benches. Decorative objects sit well outside the
- * playing area and never affect the simulation.
+ * The hall (see arenas.ts; the first one: Finnish Classic Hall with honey parquet, blue surround,
+ * advertising boards, small stands with instanced spectators and team benches). Decorative objects sit
+ * well outside the playing area and never affect the simulation. The spectators (if any) are in
+ * `userData.crowd`.
  */
-export function createCourt(renderer: WebGLRenderer, crowdDensity = 1): Group {
+export function createCourt(
+  renderer: WebGLRenderer,
+  crowdDensity = 1,
+  style: ArenaStyle = ARENAS.classic,
+): Group {
   const root = new Group()
   root.name = 'arena'
   const aniso = renderer.capabilities.getMaxAnisotropy()
@@ -27,20 +34,26 @@ export function createCourt(renderer: WebGLRenderer, crowdDensity = 1): Group {
   // Surrounding floor (run-off) in blue.
   const surround = new Mesh(
     new PlaneGeometry(COURT.width + 9, COURT.length + 10),
-    new MeshStandardMaterial({ color: 0x2c5d8f, roughness: 0.75 }),
+    new MeshStandardMaterial({ color: style.surround, roughness: 0.75 }),
   )
   surround.rotation.x = -Math.PI / 2
   surround.position.y = -0.002
   surround.receiveShadow = true
   root.add(surround)
 
-  // Parquet court.
-  const parquet = createParquetTexture()
-  parquet.anisotropy = aniso
-  const court = new Mesh(
-    new PlaneGeometry(COURT.width, COURT.length),
-    new MeshStandardMaterial({ map: parquet, roughness: 0.48, metalness: 0.0 }),
-  )
+  // Parquet (tinted) or a synthetic sports floor.
+  let floorMat: MeshStandardMaterial
+  if (style.floor.kind === 'parquet') {
+    const parquet = createParquetTexture()
+    parquet.anisotropy = aniso
+    floorMat = new MeshStandardMaterial({
+      map: parquet,
+      color: style.floor.tint,
+      roughness: 0.48,
+      metalness: 0.0,
+    })
+  } else floorMat = new MeshStandardMaterial({ color: style.floor.color, roughness: 0.62, metalness: 0.0 })
+  const court = new Mesh(new PlaneGeometry(COURT.width, COURT.length), floorMat)
   court.rotation.x = -Math.PI / 2
   court.receiveShadow = true
   root.add(court)
@@ -60,26 +73,24 @@ export function createCourt(renderer: WebGLRenderer, crowdDensity = 1): Group {
   // Outer hall floor (beyond the surround).
   const hallFloor = new Mesh(
     new PlaneGeometry(90, 90),
-    new MeshStandardMaterial({ color: 0x1a2531, roughness: 0.9 }),
+    new MeshStandardMaterial({ color: style.hallFloor, roughness: 0.9 }),
   )
   hallFloor.rotation.x = -Math.PI / 2
   hallFloor.position.y = -0.01
   root.add(hallFloor)
 
-  addBoards(root)
-  addStands(root, crowdDensity)
+  addBoards(root, style)
+  const crowd = addStands(root, crowdDensity * style.crowd, style)
+  if (crowd) root.userData.crowd = crowd
   addBenches(root)
   return root
 }
 
-function addBoards(root: Group): void {
+function addBoards(root: Group, style: ArenaStyle): void {
   const boardH = 0.85
-  const ends = createAdTexture(['FUTSAL TACTICS WORLD', 'INDOOR LEAGUE', 'PLAY FAIR'], '#101923', '#e9bb48')
-  const sides = createAdTexture(
-    ['#FUTSAL', 'FUTSAL TACTICS WORLD', 'PARQUET', 'RESPECT'],
-    '#1c2938',
-    '#f2f5f8',
-  )
+  const b = style.boards
+  const ends = createAdTexture(['FUTSAL TACTICS WORLD', 'INDOOR LEAGUE', 'PLAY FAIR'], b.endBg, b.endFg)
+  const sides = createAdTexture(['#FUTSAL', 'FUTSAL TACTICS WORLD', 'PARQUET', 'RESPECT'], b.sideBg, b.sideFg)
   ends.repeat.set(1, 1)
   sides.repeat.set(2, 1)
   const endMat = new MeshStandardMaterial({
@@ -109,16 +120,16 @@ function addBoards(root: Group): void {
   }
 }
 
-function addStands(root: Group, density: number): void {
+function addStands(root: Group, density: number, style: ArenaStyle): Crowd | null {
   const rng = new SeededRandom(77)
-  const tierMat = new MeshStandardMaterial({ color: 0x4a5462, roughness: 0.85 })
+  const tierMat = new MeshStandardMaterial({ color: style.tier, roughness: 0.85 })
   const stairMat = new MeshStandardMaterial({ color: 0x7c8794, roughness: 0.8 })
   const railMat = new MeshStandardMaterial({ color: 0xc9d1da, roughness: 0.35, metalness: 0.6 })
-  const homeSeat = new MeshStandardMaterial({ color: 0x1f4f99, roughness: 0.6 })
-  const awaySeat = new MeshStandardMaterial({ color: 0x9b2c25, roughness: 0.6 })
+  const homeSeat = new MeshStandardMaterial({ color: style.seats[0], roughness: 0.6 })
+  const awaySeat = new MeshStandardMaterial({ color: style.seats[1], roughness: 0.6 })
   const tierDepth = 0.9
   const tierRise = 0.45
-  const people: Matrix4[] = []
+  const people: Spectator[] = []
   const colors: Color[] = []
   const palette = [0x1f5fbf, 0xd23a2f, 0xf2f5f8, 0x2b2b2b, 0xe9bb48, 0x6d7f91, 0x3a6b4f, 0x8a4f7d]
   /** Aisles every few metres: stairs, no spectators. */
@@ -154,15 +165,21 @@ function addStands(root: Group, density: number): void {
         root.add(seat)
       }
       for (let u = -length / 2 + 0.4; u < length / 2 - 0.3; u += 0.55) {
-        if (isAisle(u) || !rng.chance(0.62 * density)) continue
-        const m = new Matrix4()
+        if (isAisle(u) || !rng.chance(Math.min(0.95, 0.62 * density))) continue
         const k = rng.range(0.9, 1.05)
-        m.makeScale(1, k, 1)
         const a = off + rng.range(-0.1, 0.1)
         const b = u + rng.range(-0.08, 0.08)
-        if (axis === 'x') m.setPosition(a, h + 0.42 * k, b)
-        else m.setPosition(b, h + 0.42 * k, a)
-        people.push(m)
+        // (The home fans sit on the home seats, the half of the stand nearer one end.)
+        const team = axis === 'x' ? (u < 0 ? 0 : 1) : side < 0 ? 0 : 1
+        const y = h + 0.42 * k
+        people.push({
+          x: axis === 'x' ? a : b,
+          y,
+          z: axis === 'x' ? b : a,
+          k,
+          team,
+          phase: rng.range(0, 6.28),
+        })
         colors.push(new Color(rng.pick(palette)))
       }
     }
@@ -195,37 +212,42 @@ function addStands(root: Group, density: number): void {
   }
 
   const sideStart = COURT.halfWidth + 5
-  const sideTiers = 5
+  const sideTiers = style.sideTiers
   const endStart = COURT.halfLength + 4.6
-  const endTiers = 3
+  const endTiers = style.endTiers
   for (const s of [-1, 1] as const) {
-    stand(s, 'x', sideStart, COURT.length + 4, sideTiers)
-    stand(s, 'z', endStart, COURT.width + 4, endTiers)
+    if (sideTiers > 0 && (!style.oneSide || s > 0)) stand(s, 'x', sideStart, COURT.length + 4, sideTiers)
+    if (endTiers > 0) stand(s, 'z', endStart, COURT.width + 4, endTiers)
   }
 
   // Back walls behind the stands.
-  const wallMat = new MeshStandardMaterial({ color: 0x24303d, roughness: 0.9 })
+  const wallMat = new MeshStandardMaterial({ color: style.wall, roughness: 0.9 })
   for (const s of [-1, 1]) {
     const wall = new Mesh(new BoxGeometry(0.3, 8, 70), wallMat)
-    wall.position.set(s * (sideStart + sideTiers * tierDepth + 1), 4, 0)
+    const tiers = style.oneSide && s < 0 ? 0 : sideTiers
+    wall.position.set(s * (sideStart + tiers * tierDepth + 1), 4, 0)
     root.add(wall)
     const endWall = new Mesh(new BoxGeometry(60, 8, 0.3), wallMat)
     endWall.position.set(0, 4, s * (endStart + endTiers * tierDepth + 0.8))
     root.add(endWall)
   }
-  if (people.length === 0) return
+  if (people.length === 0) return null
   const crowd = new InstancedMesh(
     new CapsuleGeometry(0.17, 0.45, 2, 6),
     new MeshStandardMaterial({ roughness: 0.8 }),
     people.length,
   )
-  people.forEach((m, i) => {
+  const m = new Matrix4()
+  people.forEach((p, i) => {
+    m.makeScale(1, p.k, 1)
+    m.setPosition(p.x, p.y, p.z)
     crowd.setMatrixAt(i, m)
     crowd.setColorAt(i, colors[i]!)
   })
   crowd.instanceMatrix.needsUpdate = true
   crowd.name = 'crowd'
   root.add(crowd)
+  return new Crowd(crowd, people)
 }
 
 function addBenches(root: Group): void {

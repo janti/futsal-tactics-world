@@ -8,6 +8,11 @@
 - The keeper comes out at an attacker through on goal also with a chaser on his back or out wide, rushes a ball knocked too far ahead, and goes for a ball off his own side rolling over the goal line to keep it in (no corner).
 - The computer's passes played behind or across his body are less accurate (up to 4 x the angle error); its lofted free-kick routine ball stays on the floor in a 5 v 4.
 
+### Halls and a living crowd
+
+- The crowd's murmur during play no longer sounds robotic: many mostly breathy voices with natural pitch wobble, intonation and gliding vowels in a longer loop, over a soft walla of the hall.
+- Quick Match has a hall to pick: the town hall, a league arena (blue sports floor, tall full stands) or a school gym (bleachers on one side). The spectators sway, get restless as the ball nears a goal and the scoring team's fans jump up after a goal.
+
 ### Match analysis
 
 - The Analysis tab fits the screen without a scroll bar (titles and legends on one line, possession as a compact strip).
