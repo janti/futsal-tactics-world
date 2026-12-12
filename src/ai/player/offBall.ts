@@ -1,7 +1,7 @@
 import { DUTY_SHIFT, PRESSING, type Duty, type OutfieldRole } from '../../simulation/Tactics'
 /** Off-ball decisions: press, chase, cover, support or attacking runs. */
 import { clamp } from '../../core/math/scalar'
-import { addScaled, dist, len, normalize, sub, type Vec2 } from '../../core/math/vec2'
+import { addScaled, closestOnSegment, dist, len, normalize, sub, type Vec2 } from '../../core/math/vec2'
 import type { MatchState, PlayerState } from '../../simulation/MatchState'
 import { COURT, HUMAN_PRESS, humanSurfing } from '../../simulation/SimulationConfig'
 import { estimateTimeToReach } from '../../physics/PlayerPhysics'
@@ -226,6 +226,15 @@ export function offBallDecision(
       p.aiTarget = fly
       return
     }
+    // The human pressing our carrier in our half: the nearest man comes to an open spot close to him,
+    // away from the presser, for the easy ball out (the user, 2026-12-12).
+    const outlet = pressOutlet(state, p)
+    if (outlet) {
+      p.aiState = 'support'
+      p.aiRunTimer = 0
+      p.aiTarget = outlet
+      return
+    }
     // The pohjakasi leaves one man in the middle behind the attack.
     const rest = restSpot(state, p)
     if (rest) {
@@ -378,6 +387,54 @@ export function humanPress(state: MatchState, owner: PlayerState): HumanPress | 
   const oppDir = state.teams[owner.team].attackDir
   if (owner.pos.y * oppDir > 0 && carrierBackToGoal(state, owner)) return 'back'
   return null
+}
+
+/**
+ * The human pressing our carrier (within `pressFrom` m) in our half (up to `upTo` m past the half-way
+ * line): the carrier's nearest teammate goes to a spot `radius` m from him whose lane stays `clear` m
+ * from the presser, with `free` m to the nearest other opponent; never towards the presser; a spot
+ * further up scores `forward` a metre more.
+ */
+export const OUTLET = { pressFrom: 2.5, upTo: 4, radius: 7, clear: 2.2, free: 2.5, forward: 0.25 } as const
+
+function pressOutlet(state: MatchState, p: PlayerState): Vec2 | null {
+  if (state.drill || state.phase !== 'play' || state.controlledId === null) return null
+  const owner = state.ball.ownerId !== null ? state.players[state.ball.ownerId]! : null
+  if (!owner || owner.team !== p.team || owner.role === 'GK' || owner.id === p.id || p.role === 'GK')
+    return null
+  const human = state.players[state.controlledId]!
+  if (human.team === p.team || dist(human.pos, owner.pos) > OUTLET.pressFrom) return null
+  const dir = state.teams[p.team].attackDir
+  if (owner.pos.y * dir > OUTLET.upTo) return null
+  let helper: PlayerState | null = null
+  for (const q of state.players)
+    if (q.team === p.team && q.role !== 'GK' && q.id !== owner.id && !q.offCourt)
+      if (!helper || dist(q.pos, owner.pos) < dist(helper.pos, owner.pos)) helper = q
+  if (helper?.id !== p.id) return null
+  const toHuman = normalize(sub(human.pos, owner.pos))
+  let best: Vec2 | null = null
+  let bestScore = -Infinity
+  for (let k = 0; k < 12; k++) {
+    const a = (k * Math.PI) / 6
+    const u = { x: Math.cos(a), y: Math.sin(a) }
+    if (u.x * toHuman.x + u.y * toHuman.y > 0.3) continue
+    const c = addScaled(owner.pos, u, OUTLET.radius)
+    if (Math.abs(c.x) > COURT.halfWidth - 0.8 || Math.abs(c.y) > COURT.halfLength - 1.5) continue
+    const seg = closestOnSegment(human.pos, owner.pos, c).point
+    const clear = dist(seg, human.pos)
+    if (clear < OUTLET.clear) continue
+    let free = Infinity
+    for (const o of state.players)
+      if (o.team !== p.team && o.id !== human.id) free = Math.min(free, dist(o.pos, c))
+    if (free < OUTLET.free) continue
+    const up = (c.y - owner.pos.y) * dir
+    const score = Math.min(clear, 4) + Math.min(free, 5) + up * OUTLET.forward - dist(p.pos, c) * 0.1
+    if (score > bestScore) {
+      bestScore = score
+      best = c
+    }
+  }
+  return best
 }
 
 /**

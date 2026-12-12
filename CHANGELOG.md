@@ -3,6 +3,7 @@
 ## Unreleased
 
 - In its own half the computer takes the human on 1 v 1 half as often (he won most of those in front of its goal).
+- The human pressing the computer's carrier in its half: his nearest teammate comes to an open spot close by, away from the presser, for the easy ball out (fewer balls lost, fewer goals let in against the test bot).
 
 - Time-outs removed from the game (no T / R3, no HUD button, the computer coach takes none).
 - The post rings when the ball is seen reaching it (not a little before) and more quietly.

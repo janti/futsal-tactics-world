@@ -395,7 +395,11 @@ AI vs AI is out of date, see the balance above.
   6 min, 8 of them 1 v 1s against the bot in Sweden's half. `CHALLENGE_VS_HUMAN_DEEP` 0.5: lost
   19.5 -> 18 (within noise). Brazil and Spain lose as many against the bot (16-22), so it is not the
   ratings: AI v AI Sweden beat Finland W 6-4, lost to Spain W 4-11, 47-50 % possession (gaps fine).
-  Open: the computer against a human who chases the ball everywhere (support near the carrier).
+  Then `OUTLET` (offBall.ts `pressOutlet`): the carrier's nearest teammate comes to an open spot
+  7 m off, away from the human presser. 6 x 6 min against the bot, before -> after: Sweden lost
+  17.2 -> 15.8, goals against 14 -> 4; Spain 18.8 -> 18.8, 10 -> 9; Brazil 20.5 -> 15.8, 7 -> 6.
+  Entries and shots mixed (within noise). Losses are still 16-19 per 6 min: the bot chasing the ball
+  everywhere stays hard for the computer.
 - (2026-12-12) A pass into the human team's pivot: the defender on his back follows him in and presses
   him (`ON_HIS_BACK`, `onPivotsBack`, `tests/tactical/pivotFollow.test.ts`): 2.4 m -> about 1.2 m off when
   he has turned. Human team only (AI v AI tests are chaotic to it). Open: the pivot showing up the wing
