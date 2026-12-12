@@ -52,8 +52,8 @@ const NATION_TACTICS: Record<string, Partial<TeamTactics>> = {
 export const NATIONAL_TEAM_COUNT = 30
 /** Team quality of rank 1 and rank 30 (all are top futsal nations, so the spread stays modest). */
 export const NATIONAL_QUALITY = {
-  men: { best: 82, last: 71 },
-  women: { best: 80, last: 69 },
+  men: { best: 82, last: 72 },
+  women: { best: 80, last: 70 },
 } as const
 
 /** Quality from a ranking place: linear from the best to the 30th. */

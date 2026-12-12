@@ -7,7 +7,7 @@ import type { MatchState, TeamId } from '../../simulation/MatchState'
  * team's: evenly matched teams (clubs among themselves, nations a few places apart) are unchanged, while a clearly
  * weaker team stands further off its men, sags more and leaves space (the user, 2026-12-12).
  */
-export const MARKING_GAP = { deadZone: 6, scale: 30, max: 0.5, extraGap: 1.2, extraSag: 0.3 } as const
+export const MARKING_GAP = { deadZone: 8, scale: 40, max: 0.25, extraGap: 0.8, extraSag: 0.15 } as const
 
 function readingOfTheGame(state: MatchState, team: TeamId): number {
   let sum = 0

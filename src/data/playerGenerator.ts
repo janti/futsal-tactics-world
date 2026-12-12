@@ -152,7 +152,7 @@ const NATIONAL_SKILL_KEYS = new Set<keyof PlayerAttributes>([
   'interception',
 ])
 export const NATIONAL_SKILL_CENTER = 76
-export const NATIONAL_SKILL_GAIN = 1
+export const NATIONAL_SKILL_GAIN = 0.8
 
 export function generateAttributes(
   rng: SeededRandom,

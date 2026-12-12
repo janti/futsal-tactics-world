@@ -367,6 +367,9 @@ AI vs AI is out of date, see the balance above.
   spread 8-14 tested). Weaker teams defend worse: they mark further off and leave space
   (`src/ai/team/markingQuality.ts`, only when the teams clearly differ). Real names only in the
   git-ignored `src/data/local/rosters.json`.
+  Narrowed (the user, 2026-12-12: Sweden defended far too badly against the human's Finland): quality
+  82-72 men, 80-70 women, `NATIONAL_SKILL_GAIN` 0.8, `MARKING_GAP` at most 0.25. AI v AI 20 x 8 min:
+  Brazil v Panama 10-7-3, Finland W v Sweden W 9-6-5, Brazil W v Sweden W 16-4-0.
 - (2026-12-12) Outnumbered near our goal, the last man covers the middle, not a far touch-line man
   (`LAST_MAN_COVER`, `tests/tactical/lastMan.test.ts`). The computer's misplaced passes
   (`LIVELY_BALL.misplace*`) apply only against a human team: AI v AI completion tests stay as they were.

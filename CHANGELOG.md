@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- National teams closer together: quality 82-72 (men), 80-70 (women), a smaller passing and finishing edge, and a weaker team marks only a little looser (at most half as much as before). AI v AI: Brazil v Panama 10-7-3, Brazil v Sweden (women) 16-4-0.
 - In its own half the computer takes the human on 1 v 1 half as often (he won most of those in front of its goal).
 - The human pressing the computer's carrier in its half: his nearest teammate comes to an open spot close by, away from the presser, for the easy ball out (fewer balls lost, fewer goals let in against the test bot).
 
