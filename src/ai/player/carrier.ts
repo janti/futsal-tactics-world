@@ -84,7 +84,7 @@ export function carrierBehaviour(
     decide &&
     !drillThrough &&
     p.aiSetPieceTimer > 0 &&
-    (firstTimeDist < firstRange || (firstFree && firstTimeDist < 12)) &&
+    (firstTimeDist < firstRange || (firstFree && firstTimeDist < SHOOTING.firstTimeFreeMax)) &&
     firstLane > 0.5
   ) {
     const angleOk = Math.abs(p.pos.x) < Math.abs(p.pos.y - goal.y) * 1.6 + 1
@@ -93,7 +93,8 @@ export function carrierBehaviour(
       p.aiDecision = 'setPiece'
       // A tap-in (back post, square ball) goes into the side the keeper is not covering.
       const aim = firstTimeDist < 6 ? { x: 0, y: dir } : sub(goal, p.pos)
-      actions.shoot(p, aim, firstTimeDist < 8.5 ? 0.3 : 0.5)
+      // (From range struck firmly, 0.6, was 0.5: a softer ball was simply held, the user 2026-12-12.)
+      actions.shoot(p, aim, firstTimeDist < 8.5 ? 0.3 : 0.6)
       return
     }
   }
@@ -194,9 +195,11 @@ export function carrierBehaviour(
       // (Lab drill: no snap shot from the angle — he goes on and finishes like a breakaway.)
       if (decide && !state.drill && p.aiHoldTimer > 0.25) {
         const toGoalNow = dist(p.pos, goal)
-        if (toGoalNow < 9 && shootingLane(state, p, goal.y) > 0.3) {
+        // (Within 8 m, was 9, and firmer from 7.5 m: a soft ball from 8-9 m after a dribble was simply
+        // gathered by the keeper, the user 2026-12-12.)
+        if (toGoalNow < SHOOTING.challengeShot && shootingLane(state, p, goal.y) > 0.3) {
           p.aiDecision = 'challengeShot'
-          actions.shoot(p, sub(goal, p.pos), toGoalNow < 7.5 ? 0.3 : 0.45)
+          actions.shoot(p, sub(goal, p.pos), toGoalNow < 7.5 ? 0.3 : 0.55)
           p.aiChallengeTimer = 0
         }
       }
@@ -255,13 +258,20 @@ export function carrierBehaviour(
   } else {
     // Blocked: do not run into the defender; protect the ball and look for the circulation pass. With
     // the presser right on him he turns away from him (sideways / back) instead of into him.
-    const escape =
+    let escape =
       nearest && nd < shieldAt + 0.2
         ? normalize({
             x: (p.pos.x - nearest.pos.x) * 1.0 + heading.x * 0.3,
             y: (p.pos.y - nearest.pos.y) * 1.0 + heading.y * 0.3,
           })
         : heading
+    // Not straight back towards his own goal with a presser in front (the user, 2026-12-12: the
+    // computer kept backing off): he shields it sideways, at most half of the way back.
+    const back = escape.y * state.teams[p.team].attackDir
+    if (!state.drill && back < -0.5) {
+      const sx = Math.abs(escape.x) > 0.15 ? Math.sign(escape.x) : p.pos.x > 0 ? -1 : 1
+      escape = normalize({ x: sx, y: -0.5 * state.teams[p.team].attackDir })
+    }
     heading = keepInCourt(p.pos, escape)
     // Pinned against a line he works his way back in firmly (a presser leaning on him would
     // otherwise push him and the ball over it).
@@ -659,7 +669,8 @@ export function carrierOptions(
     const chance = clamp(0.35 + (shootRange - c.toGoal) / shootRange + attr(a.decisions, 0, 0.2), 0, 0.95)
     if (rng.chance(chance)) {
       // Close in: a quick low placed shot into the corner; further out: a firmer, slightly higher shot.
-      const power = c.toGoal < 8.5 ? 0.3 : clamp(0.42 + (c.toGoal - 8.5) / 25, 0.42, 0.62)
+      // (From 8.5 m at least 0.5, was 0.42: the keeper simply held it, the user 2026-12-12.)
+      const power = c.toGoal < 8.5 ? 0.3 : clamp(0.5 + (c.toGoal - 8.5) / 25, 0.5, 0.65)
       // From the side with a teammate at the back post: low and across to the far post — in, or
       // turned in by him.
       const mate = Math.abs(p.pos.x) > 2.5 ? farPostMate(state, p) : null
@@ -1073,7 +1084,8 @@ function pinnedPass(
     if (t.id === state.ball.keeperRetouchId || (t.role === 'GK' && !allowKeeper)) continue
     const to = sub(t.pos, p.pos)
     const d = Math.hypot(to.x, to.y)
-    if (d < 2 || d > 18) continue
+    // (At least 3 m, was 2: a one-metre ball to a man beside him, the user 2026-12-12.)
+    if (d < 3 || d > 18) continue
     // Away from him: the human player, glued on and quick to turn, needs it clearly behind him.
     const minAway = presser.id === state.controlledId ? 0.75 : 0.3
     if ((to.x * away.x + to.y * away.y) / d < minAway || (presser.id === state.controlledId && d > 13))

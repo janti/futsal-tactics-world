@@ -299,6 +299,16 @@ Later (split into tasks like these when the milestone starts):
       tactics low block mid - 1.4 (was 1.5).
 - [x] M8e Spectator mode (2026-12-12): Quick Match option, the computer plays both teams (the home team
       with the player's tactics), match speed 1x / 2x / 4x in the HUD (`watchSpeed`, not saved).
+- [x] Realism 2 (the user, 2026-12-12): computer carrier's ball closer (`CONTROL.sprintKnock`, human and
+      drill keep `drillSprintKnock`; `frontAngle` 1, `touchLoseDistance` 1.3, `touchSteerReach` 0.9); wing-to-wing
+      balls only with the lane wide open (`CROSS_COURT`, `crossCourtRisky`); escape pass >= 3 m; a pressed
+      carrier shields sideways, not straight back; `SHOOTING.challengeShot` 8, firmer shots from 8.5 m.
+      Measured (AI vs AI 3 x 6 min unless noted): owned ball > 0.75 m 1.7 -> 0.9 % of the time, > 70 deg
+      round 3.7 -> 0.4 %; wing-to-wing balls 34 -> 13 (vs the test bot 46 -> 30); carrier moving back vs
+      the bot 29 -> 25 % of samples; shots from 8 m+ 25 -> 15 per 6 x 6 min, held by the keeper 6 -> 4.
+      Not reproduced: a forward pass on while backing off (only 1-2 % of back-off samples had one).
+      Limits loosened: tacticalLab 2 v 0 squared and goals >= 17 (were 18). livelyBall 'never behind the human' now
+      counts open play only (a lost ball ran out and he stood behind it for the kick-in).
 - [ ] M8 rest: coach / training modes
 - [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances
 - [ ] M10 performance, compatibility, accessibility, localisation review, offline, deployment

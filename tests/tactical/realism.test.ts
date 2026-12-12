@@ -5,6 +5,7 @@ import { SeededRandom } from '../../src/core/random/SeededRandom'
 import { MatchSimulation } from '../../src/simulation/MatchSimulation'
 import { CONTROL } from '../../src/simulation/SimulationConfig'
 import type { PlayerState } from '../../src/simulation/MatchState'
+import { crossCourtRisky } from '../../src/ai/passing'
 
 /** Open play with nobody near: everybody but the keepers far up the court (y = 8). */
 function open(seed: number) {
@@ -50,17 +51,45 @@ describe('realism fixes (the user, 2026-12-11)', () => {
     const s = sim.state
     let far = 0
     let fast = 0
+    let owned = 0
+    let loose = 0
+    let beside = 0
     for (let i = 0; i < 60 * 150; i++) {
       sim.step()
       const b = s.ball
       if (b.ownerId === null || s.phase !== 'play') continue
       const o = sim.player(b.ownerId)
-      far = Math.max(far, Math.hypot(b.pos.x - o.pos.x, b.pos.y - o.pos.y))
+      const d = Math.hypot(b.pos.x - o.pos.x, b.pos.y - o.pos.y)
+      far = Math.max(far, d)
+      if (o.role !== 'GK') {
+        owned++
+        if (d > 0.75) loose++
+        const off = Math.atan2(b.pos.y - o.pos.y, b.pos.x - o.pos.x) - o.facing
+        if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > 1.2) beside++
+      }
       fast = Math.max(fast, Math.hypot(b.vel.x - o.vel.x, b.vel.y - o.vel.y))
     }
     // (Before: up to 2.3 m, and a ball swung round him left at 47 m/s.)
     expect(far).toBeLessThan(CONTROL.touchLoseDistance)
     expect(fast).toBeLessThan(12)
+    // At his feet, in front of him (the user, 2026-12-12; before: 1.7 % of the time further than 0.75 m
+    // and 3.7 % more than 70 degrees round at his side).
+    expect(loose / owned).toBeLessThan(0.012)
+    expect(beside / owned).toBeLessThan(0.01)
+  })
+
+  it('a ball from wing to wing is played only with the lane wide open', () => {
+    const { s } = open(1)
+    const team = 1
+    const from = { x: -7, y: 0 }
+    const to = { x: 7, y: 2 }
+    for (const p of s.players) if (p.team !== team && p.role !== 'GK') p.pos = { x: p.id * 0.5 - 8, y: 15 }
+    expect(crossCourtRisky(s, team, from, to)).toBe(false)
+    // One of them near the middle of the line.
+    s.players.find((p) => p.team !== team && p.role !== 'GK')!.pos = { x: 0.5, y: 2.6 }
+    expect(crossCourtRisky(s, team, from, to)).toBe(true)
+    // Not a wing-to-wing ball: no extra check.
+    expect(crossCourtRisky(s, team, { x: -1, y: 0 }, to)).toBe(false)
   })
 
   it("a teammate's firm pass is cushioned by the first touch", () => {

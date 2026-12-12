@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### The computer's dribbling, passing and shooting
+
+- A computer carrier keeps the ball closer: a shorter sprint touch, the ball lost beyond 1.3 m (was 1.6) and never more than about 57 degrees round from where he faces (was 80).
+- Fewer risky balls from wing to wing (only with the lane wide open), no escape pass shorter than 3 m, and a pressed carrier shields it sideways instead of backing off towards his own goal.
+- Fewer hopeless long shots: a shot after a dribble only within 8 m, and the shots from 8.5 m and the set-piece strikes from range are struck firmer.
+
 - Spectator mode: in Quick Match the computer can play both teams (your tactics for the home team);
   the match runs at 1x, 2x or 4x speed from the HUD.
 

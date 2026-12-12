@@ -417,6 +417,11 @@ export const CONTROL = {
   blockControlSpeed: 6,
   /** Next touch only when the ball is back within this distance in front of the feet. */
   touchReach: 0.5,
+  /** A computer carrier's sprint touch runs this much faster than he does (m/s, dribbling worst..best;
+   * was 1.7..1.1: the ball ran too far ahead, the user 2026-12-12). */
+  sprintKnock: [1.2, 0.7] as const,
+  /** ...the human's (x 0.6, see the dribble) and in a Lab drill as before (the drills are timed on it). */
+  drillSprintKnock: [1.7, 1.1] as const,
   /** Minimum time between sprint touches (s). */
   touchInterval: 0.24,
   /**
@@ -429,12 +434,12 @@ export const CONTROL = {
   sprintGatherAhead: 0.4,
   /** Between touches the ball rolls at this fraction of the runner's speed, so he catches it up. */
   touchRollRatio: 0.93,
-  /** A knocked-ahead ball is lost beyond this distance (was 2.3: a ball a few metres ahead still
-   * "travelled with" its carrier, the user 2026-12-11). */
-  touchLoseDistance: 1.6,
+  /** A knocked-ahead ball is lost beyond this distance (was 2.3, then 1.6: a ball a few metres ahead
+   * still "travelled with" its carrier, the user 2026-12-11 and 12-12). */
+  touchLoseDistance: 1.3,
   /** Between touches the ball is steered (drifts into his line, keeps his pace) only this close (m);
    * further out it just rolls. */
-  touchSteerReach: 1.1,
+  touchSteerReach: 0.9,
   /** A received ball (outfield, on the floor) is cushioned: at most this fast (m/s) relative to the
    * receiver after the first touch, else a firm pass rolled on metres ahead while counted as his. */
   receiveCushion: 1.8,
@@ -454,8 +459,9 @@ export const CONTROL = {
    * Not while he turns with a sole feint (slower, but the ball stays away from the man).
    */
   exposedTurn: { reach: 1.05, rateFactor: 4 },
-  /** The carrier's ball is never further round than this from where he faces (rad; at his side). */
-  frontAngle: 1.4,
+  /** The carrier's ball is never further round than this from where he faces (rad; at his side).
+   * (Was 1.4: the ball was off at his side, the user 2026-12-12.) */
+  frontAngle: 1,
   /** A computer carrier kicks the ball (a pass, a shot) only with it this close to him (m). */
   kickReach: 0.8,
 } as const
@@ -522,12 +528,17 @@ export const SHOOTING = {
   range: [7.5, 9.5] as const,
   takeInPressure: 0.4,
   takeInTo: 6.5,
-  /** A first-time strike from up to this far (m); up to 12 m only free (nobody within `firstTimeFreeGap`). */
+  /** A first-time strike from up to this far (m); further out only free (nobody within `firstTimeFreeGap`). */
   firstTime: 9.5,
   /** ...through on goal (nobody in the way) only from this close: else he takes it in. */
   firstTimeThrough: 7,
   firstTimeFreeGap: 2.5,
   firstTimeFreeLane: 1,
+  /** ...the free first-time strike from at most this far (m; was 12: long shots the keeper simply
+   * gathered, the user 2026-12-12). */
+  firstTimeFreeMax: 12,
+  /** A shot after a dribble past his man only from this close (m; was 9). */
+  challengeShot: 8,
 } as const
 
 export const PASS = {

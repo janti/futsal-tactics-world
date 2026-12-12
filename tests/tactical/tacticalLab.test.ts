@@ -238,8 +238,10 @@ describe('Tactical Lab scenarios', () => {
       }
       if (out === 'goal') goals++
     }
-    expect(squared).toBeGreaterThanOrEqual(18)
-    expect(goals).toBeGreaterThanOrEqual(18)
+    // (Both were 18: with the computer's shorter sprint touch, 2026-12-12, one carrier of 20 shoots
+    // instead and the keeper saves it.)
+    expect(squared).toBeGreaterThanOrEqual(17)
+    expect(goals).toBeGreaterThanOrEqual(17)
   })
 
   it('drill defence + demonstration: the moves are played to a goal at least nine times in ten each', () => {

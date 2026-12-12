@@ -143,6 +143,7 @@ export function progressivePass(state: MatchState, p: PlayerState, careful = fal
     for (const o of state.players) if (o.team !== p.team) space = Math.min(space, dist(o.pos, t.pos))
     if (space < (careful ? 2 : 1.3)) continue
     if (passInterceptable(state, p.team, p.pos, t.pos, careful ? 0.15 : FORWARD_PASS_READ)) continue
+    if (crossCourtRisky(state, p.team, p.pos, t.pos)) continue
     const score =
       progress * 0.16 +
       scoringValue(state, p.team, t.pos) * 1.5 +
@@ -304,6 +305,20 @@ export function passInterceptable(
   return false
 }
 
+/**
+ * A ball from one wing across the court to the other (the user, 2026-12-12: such balls were played
+ * often and were easy to cut out): only with the lane wide open (`CROSS_COURT.lane` m) and nobody able
+ * to get to it even reacting at once. Otherwise it counts as risky.
+ */
+export const CROSS_COURT = { dx: 10, fromWing: 3, lane: 2.2 } as const
+
+export function crossCourtRisky(state: MatchState, team: TeamId, from: Vec2, to: Vec2): boolean {
+  if (state.drill) return false
+  if (Math.abs(to.x - from.x) < CROSS_COURT.dx || Math.abs(from.x) < CROSS_COURT.fromWing) return false
+  if (Math.sign(to.x) === Math.sign(from.x)) return false
+  return laneOpenness(state, team, from, to) < CROSS_COURT.lane || passInterceptable(state, team, from, to, 0)
+}
+
 /** A teammate near the touch line running hard towards it: a ball to him is likely to go out. */
 function runningOut(t: PlayerState): boolean {
   const near = COURT.halfWidth - Math.abs(t.pos.x) < 2.2
@@ -363,6 +378,7 @@ export function safePassOption(
     for (const o of state.players) if (o.team !== p.team) space = Math.min(space, dist(o.pos, t.pos))
     if (space < 1.5) continue
     if (passInterceptable(state, p.team, p.pos, t.pos)) continue
+    if (crossCourtRisky(state, p.team, p.pos, t.pos)) continue
     if (runningOut(t)) continue
     const progress = ((t.pos.y - p.pos.y) * dir) / 10
     const score =
@@ -407,7 +423,12 @@ export function bestPassOption(
     // A tightly marked receiver is a bad option even with an open lane.
     const marked = space < 1.3 ? -1.5 : 0
     // A pass an opponent can cut out is a last resort; so is one to a man running out of the court.
-    const risky = passInterceptable(state, p.team, p.pos, t.pos) ? -2.5 : runningOut(t) ? -1.5 : 0
+    const risky =
+      passInterceptable(state, p.team, p.pos, t.pos) || crossCourtRisky(state, p.team, p.pos, t.pos)
+        ? -2.5
+        : runningOut(t)
+          ? -1.5
+          : 0
     const score =
       open * 0.9 +
       progress * 1.1 +

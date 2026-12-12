@@ -26,7 +26,7 @@ import { shotValueAt } from './rotationValue'
 import { estimateTimeToReach } from '../../physics/PlayerPhysics'
 import type { MatchEvent } from '../../simulation/Events'
 import type { MatchState, PlayerState, TeamId } from '../../simulation/MatchState'
-import { passInterceptable } from '../passing'
+import { crossCourtRisky, passInterceptable } from '../passing'
 import {
   FAMILIES,
   KIND_FAMILY,
@@ -1291,7 +1291,13 @@ export function switchPlayTarget(state: MatchState, p: PlayerState): PlayerState
   if (!far) return null
   const f = state.players[far.id]!
   const via = r.moves.find((m) => m.job === 'switch')
-  if (!via && dist(f.pos, p.pos) < 18 && !passInterceptable(state, p.team, p.pos, f.pos)) return f
+  if (
+    !via &&
+    dist(f.pos, p.pos) < 18 &&
+    !passInterceptable(state, p.team, p.pos, f.pos) &&
+    !crossCourtRisky(state, p.team, p.pos, f.pos)
+  )
+    return f
   if (via) {
     const d = state.players[via.id]!
     if (!passInterceptable(state, p.team, p.pos, d.pos)) return d

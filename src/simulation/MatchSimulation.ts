@@ -1155,7 +1155,9 @@ export class MatchSimulation implements AIActions {
         // short one that keeps the ball at his feet — it only turns the ball, it does not push it on.
         const knock = jog
           ? attr(a.dribbling, LIVELY_BALL.jogExtra[0], LIVELY_BALL.jogExtra[1])
-          : attr(a.dribbling, 1.7, 1.1)
+          : s.drill || human
+            ? attr(a.dribbling, CONTROL.drillSprintKnock[0], CONTROL.drillSprintKnock[1])
+            : attr(a.dribbling, CONTROL.sprintKnock[0], CONTROL.sprintKnock[1])
         // (The human's shorter knock is for the sprint: at a jog the knock is short already.)
         let extra = redirect ? 0 : knock * (human && !jog ? 0.6 : 1)
         const along = redirect ? speed * 0.85 : speed

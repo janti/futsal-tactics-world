@@ -182,7 +182,9 @@ describe('the ball at the carrier', () => {
       for (const [x, y, sprint] of legs)
         for (let i = 0; i < 45; i++) {
           sim.step([{ type: 'Move', dir: { x, y }, sprint, sole: false }])
-          if (s.ball.ownerId === 1 && s.ball.mode === 'controlled')
+          // (Open play only: a ball that got away and ran out is placed for the kick-in, where he stands
+          // behind it; the rule is for open play, 2026-12-12.)
+          if (s.ball.ownerId === 1 && s.ball.mode === 'controlled' && s.phase === 'play')
             worst = Math.min(worst, frontOf(sim.player(1), s.ball.pos))
         }
     }
