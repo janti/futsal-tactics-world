@@ -1642,6 +1642,23 @@ export class MatchSimulation implements AIActions {
         this.deflect(p, b, n.x, n.y)
         return true
       }
+      // Playing it anyway (the human's keeper, or the keeper meeting a team-mate's ball played to him)
+      // is an offence: indirect free kick to the opponents (Law 12). An involuntary rebound off the
+      // body is not (the ball goes on past him, below).
+      if (
+        retouchBanned &&
+        !s.drill &&
+        s.phase === 'play' &&
+        b.lastTouchTeam === p.team &&
+        b.lastTouchId !== p.id &&
+        (p.id === s.controlledId || b.intendedReceiverId === p.id) &&
+        d < pickupR &&
+        b.z < PLAYER.ballContactHeight
+      ) {
+        this.emit({ type: 'KeeperBackPass', tick: s.tick, playerId: p.id })
+        this.beginRestart('freeKick', p.team === 0 ? 1 : 0, this.freeKickSpot(p.team, b.pos))
+        return true
+      }
       if (!retouchBanned && !keeperFacingShot && d < pickupR && b.z < PLAYER.ballContactHeight) {
         const a = p.profile.attributes
         // A teammate's pass is expected and taken cleanly even when firm; an opponent stepping into a

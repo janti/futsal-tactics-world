@@ -265,14 +265,72 @@ describe('back pass: the keeper plays like an outfield player (with the keeper r
       sim.step()
       expect(s.ball.ownerId).not.toBe(0)
     }
-    // Assisted passing does not offer the banned keeper as a receiver either.
+    // Assisted passing still offers him (the user, 2026-12-12: a pass to the own keeper is always
+    // possible; whether it is wise is the human's call, an illegal one costs an indirect free kick).
     const fixo = sim.player(1)
     fixo.pos = { x: 0, y: -10 }
-    expect(chooseReceiver(s, fixo, { x: gk.pos.x - fixo.pos.x, y: gk.pos.y - fixo.pos.y })?.id).not.toBe(0)
+    expect(chooseReceiver(s, fixo, { x: gk.pos.x - fixo.pos.x, y: gk.pos.y - fixo.pos.y })?.id).toBe(0)
     // Once an opponent has touched the ball the keeper may play it again.
     const opp = sim.player(9)
     sim.state.ball.keeperRetouchId = 0
     ;(sim as unknown as { updateKeeperRetouch(p: unknown): void }).updateKeeperRetouch(opp)
     expect(s.ball.keeperRetouchId).toBeNull()
+  })
+
+  /** Team 0's fixo on the ball at `fixoPos`, the keeper (id 0) at `gkPos`, released in the own half. */
+  function passBackToKeeper(
+    seed: number,
+    gkPos: { x: number; y: number },
+    fixoPos: { x: number; y: number },
+  ) {
+    const { sim, s, gk } = openPlay(seed, 0)
+    gk.pos = { ...gkPos }
+    gk.vel = { x: 0, y: 0 }
+    gk.touchCooldown = 0
+    const fixo = sim.player(1)
+    fixo.pos = { ...fixoPos }
+    fixo.vel = { x: 0, y: 0 }
+    s.controlledId = 1
+    s.ball.ownerId = 1
+    s.ball.mode = 'controlled'
+    s.ball.inHands = false
+    s.ball.pos = { x: fixoPos.x, y: fixoPos.y - 0.4 }
+    s.ball.vel = { x: 0, y: 0 }
+    s.ball.lastTouchTeam = 0
+    s.ball.lastTouchId = 1
+    // The keeper has just played it out (in his own half): the second-possession ban is on.
+    s.ball.keeperRetouchId = 0
+    s.possessionTeam = 0
+    const to = { x: gk.pos.x - fixo.pos.x, y: gk.pos.y - fixo.pos.y }
+    const receiver = chooseReceiver(s, fixo, to)
+    expect(receiver?.id).toBe(0)
+    sim.pass(fixo, to, false, receiver)
+    expect(s.ball.intendedReceiverId).toBe(0)
+    return { sim, s, gk }
+  }
+
+  it('the human can pass to his keeper up in the opponents’ half, and the keeper takes it', () => {
+    // Team 0 attacks +y: the keeper at y = +6 is in the opponents' half, where the ban does not apply.
+    const { sim, s } = passBackToKeeper(11, { x: 2, y: 6 }, { x: -2, y: -4 })
+    let foul = false
+    for (let i = 0; i < TICK_RATE * 3 && s.ball.ownerId !== 0 && !foul; i++) {
+      sim.step()
+      foul = sim.drainEvents().some((e) => e.type === 'KeeperBackPass')
+    }
+    expect(foul).toBe(false)
+    expect(s.ball.ownerId).toBe(0)
+  })
+
+  it('an illegal back pass in the own half: the keeper takes it, indirect free kick to the opponents', () => {
+    const { sim, s } = passBackToKeeper(12, { x: 0, y: -17 }, { x: 1, y: -8 })
+    let foul = false
+    for (let i = 0; i < TICK_RATE * 3 && !foul; i++) {
+      sim.step()
+      foul = sim.drainEvents().some((e) => e.type === 'KeeperBackPass')
+    }
+    expect(foul).toBe(true)
+    expect(s.restart?.type).toBe('freeKick')
+    expect(s.restart?.team).toBe(1)
+    expect(s.restart?.direct ?? false).toBe(false) // indirect
   })
 })

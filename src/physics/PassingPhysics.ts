@@ -44,6 +44,14 @@ export function laneOpenness(state: MatchState, team: number, from: Vec2, to: Ve
 /** Assisted-pass preference for a teammate on a called run (about a 35-degree lead in the cone). */
 const CALLED_RUN_PREF = 1.5
 
+/**
+ * The second-possession rule (Law 12): the keeper who released the ball in his own half may not play
+ * it again there before an opponent has touched it. In the opponents' half he may.
+ */
+export function keeperRetouchBanned(state: MatchState, t: PlayerState): boolean {
+  return t.id === state.ball.keeperRetouchId && state.teams[t.team].attackDir * t.pos.y <= 0
+}
+
 export function chooseReceiver(
   state: MatchState,
   passer: PlayerState,
@@ -55,8 +63,9 @@ export function chooseReceiver(
   let best: PlayerState | null = null
   let bestScore = -Infinity
   for (const t of state.players) {
+    // (The own keeper is always a possible receiver: an illegal back pass is the human's call and
+    // costs an indirect free kick, see MatchSimulation.)
     if (t.team !== passer.team || t.id === passer.id || t.offCourt) continue
-    if (t.id === state.ball.keeperRetouchId) continue
     const to = sub(t.pos, passer.pos)
     const d = len(to)
     if (d < 1.5 || d > 30) continue
@@ -106,8 +115,7 @@ export function receiverOnLine(
   let best: PlayerState | null = null
   let bestOff = 2.5
   for (const t of state.players) {
-    if (t.team !== passer.team || t.id === passer.id || t.id === state.ball.keeperRetouchId || t.offCourt)
-      continue
+    if (t.team !== passer.team || t.id === passer.id || t.offCourt) continue
     const to = sub(t.pos, passer.pos)
     const along = dot(to, aim)
     if (along < 1.5 || along > reach + 4) continue

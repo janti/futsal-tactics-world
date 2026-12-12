@@ -309,6 +309,14 @@ Later (split into tasks like these when the milestone starts):
       Not reproduced: a forward pass on while backing off (only 1-2 % of back-off samples had one).
       Limits loosened: tacticalLab 2 v 0 squared and goals >= 17 (were 18). livelyBall 'never behind the human' now
       counts open play only (a lost ball ran out and he stood behind it for the kick-in).
+- [x] Keeper kits and back passes (the user, 2026-12-12): keeper kits picked per match (`keeperKits.ts`,
+      CIE76 ΔE >= 40 from both outfield kits and the other keeper; worst team pair 40.6). A pass to the own
+      keeper is always possible (assisted and manual targeting no longer skip him) and he meets a ball played
+      to him, from the opponents' half too; the second-possession ban counts only in his own half
+      (`keeperRetouchBanned`); taking it anyway (the human's keeper, or meeting a team-mate's pass) is an
+      indirect free kick to the opponents (`KeeperBackPass`). The computer's passers still avoid an illegal one.
+      To check in play: the e2e quick-match tests failed against another session's reused dev server
+      ("onPivotsBack is not defined", committed code, not this change); rerun on a fresh server.
 - [ ] M8 rest: coach / training modes
 - [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances
 - [ ] M10 performance, compatibility, accessibility, localisation review, offline, deployment

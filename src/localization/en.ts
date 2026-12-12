@@ -283,6 +283,7 @@ export const en = {
   'hud.restartTimeout': 'Too slow! Restart to the opponents',
   'hud.keeperThrow': 'Throw: aim with direction, hold Z for power',
   'hud.keeperHoldTimeout': 'Four seconds! Indirect free kick to the opponents',
+  'hud.keeperBackPass': 'Back pass! The keeper played it again: indirect free kick to the opponents',
   'hud.freeKick': 'Indirect free kick',
   'hud.directFreeKick': 'Direct free kick',
   'hud.foul': 'Foul!',

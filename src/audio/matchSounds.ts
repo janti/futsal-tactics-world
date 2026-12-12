@@ -66,6 +66,7 @@ export function cuesFor(e: MatchEvent, crowd: boolean): Cue[] {
       ]
     case 'Foul':
     case 'KeeperHoldTimeout':
+    case 'KeeperBackPass':
     case 'RestartTimeout':
     case 'ClearanceRetaken':
       return [{ sound: 'whistle', gain: 0.8 }]

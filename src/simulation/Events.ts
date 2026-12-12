@@ -63,6 +63,8 @@ export type MatchEvent =
   | { type: 'KeeperThrow'; tick: number; playerId: number; power: number; receiverId: number | null }
   /** The human keeper held the ball too long; the AI distributes it instead. */
   | { type: 'KeeperHoldTimeout'; tick: number; playerId: number }
+  /** The keeper played the ball again in his half after a team-mate's pass (second possession). */
+  | { type: 'KeeperBackPass'; tick: number; playerId: number }
   /** A kick-in or corner was not taken within four seconds; the restart goes to the opponents. */
   | { type: 'RestartTimeout'; tick: number; restart: RestartType; team: TeamId }
   /** Goal clearance retaken: the ball was touched before it had left the penalty area. */

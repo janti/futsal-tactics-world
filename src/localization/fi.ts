@@ -286,6 +286,8 @@ export const fi: Record<keyof typeof en, string> = {
   'hud.restartTimeout': 'Liian hidas! Tilanne vastustajalle',
   'hud.keeperThrow': 'Heitto: tähtää suunnalla, pidä Z pohjassa = voima',
   'hud.keeperHoldTimeout': 'Neljä sekuntia! Epäsuora vapaapotku vastustajalle',
+  'hud.keeperBackPass':
+    'Takaisinsyöttö! Maalivahti pelasi pallon uudelleen: epäsuora vapaapotku vastustajalle',
   'hud.freeKick': 'Epäsuora vapaapotku',
   'hud.directFreeKick': 'Suora vapaapotku',
   'hud.foul': 'Rike!',

@@ -16,6 +16,7 @@ import { lerp, lerpAngle } from '../core/math/scalar'
 import type { MatchSnapshot } from '../simulation/MatchSnapshot'
 import type { MatchState, PlayerState } from '../simulation/MatchState'
 import { PLAYER_VISUAL_SCALE, PlayerModel, type KitMaterials } from './PlayerModel'
+import { chooseKeeperKits } from './keeperKits'
 
 export { PLAYER_VISUAL_SCALE }
 
@@ -24,11 +25,6 @@ export const CONTROLLED_COLOR = 0x00c23c
 
 /** Player size options offered in the settings (1 = true size). */
 export const PLAYER_SCALE_OPTIONS = [1, 1.06, 1.12, 1.2, 1.3] as const
-
-const GK_KITS = [
-  { shirt: 0xe9bb48, shorts: 0x1a1a1a, socks: 0xe9bb48 },
-  { shirt: 0x2fbf71, shorts: 0x1a1a1a, socks: 0x2fbf71 },
-]
 
 function hex(n: number): string {
   return `#${n.toString(16).padStart(6, '0')}`
@@ -64,7 +60,9 @@ export class PlayerRenderer {
       socks: mat(t.primaryColor, 0.8),
       shoes,
     }))
-    const gkKits: KitMaterials[] = GK_KITS.map((k) => ({
+    // (Each keeper clearly apart from both outfield kits and from the other keeper: keeperKits.ts.)
+    const gkColors = chooseKeeperKits(state.teams)
+    const gkKits: KitMaterials[] = gkColors.map((k) => ({
       shirt: mat(k.shirt, 0.7),
       shorts: mat(k.shorts),
       socks: mat(k.socks, 0.8),
@@ -91,7 +89,7 @@ export class PlayerRenderer {
         hairStyle: prof.hairStyle,
         kit: gk ? gkKits[p.team]! : teamKits[p.team]!,
         number: prof.shirtNumber,
-        numberColor: gk ? '#101923' : hex(team.numberColor),
+        numberColor: gk ? gkColors[p.team]!.number : hex(team.numberColor),
         goalkeeper: gk,
       })
     }

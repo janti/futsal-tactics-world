@@ -3,7 +3,12 @@ import { attr, clamp } from '../../core/math/scalar'
 import type { SeededRandom } from '../../core/random/SeededRandom'
 import { addScaled, closestOnSegment, dist, len, normalize, sub, type Vec2 } from '../../core/math/vec2'
 import { estimateTimeToReach } from '../../physics/PlayerPhysics'
-import { laneOpenness, predictPassTarget, pressureOn } from '../../physics/PassingPhysics'
+import {
+  keeperRetouchBanned,
+  laneOpenness,
+  predictPassTarget,
+  pressureOn,
+} from '../../physics/PassingPhysics'
 import { rollingLaunchSpeed } from '../../physics/BallPhysics'
 import type { MatchState, PlayerState } from '../../simulation/MatchState'
 import { BALL, COURT, PASS, PLAYER, POST_X, SCREEN, THROW } from '../../simulation/SimulationConfig'
@@ -183,11 +188,15 @@ export function goalkeeperBehaviour(
 
   // A teammate's pass to the keeper: come to meet it like an outfield player instead of waiting on
   // the line. Sprint when an opponent could get there first, otherwise move up at running pace.
-  if (ball.mode === 'free' && ball.intendedReceiverId === p.id && ball.keeperRetouchId !== p.id) {
+  // Always, anywhere on the court: a ball played to him is met even when taking it is an illegal
+  // second possession (the simulation then gives the opponents an indirect free kick).
+  if (ball.mode === 'free' && ball.intendedReceiverId === p.id && ball.lastTouchTeam === p.team) {
     p.aiState = 'receive'
     let meet = interceptPoint(state, p)
-    // Never further than the halfway line (a flying keeper goes anywhere).
-    if (dir * meet.y > -0.5 && !isFlyingKeeper(state, p)) meet = { x: meet.x, y: -dir * 0.5 }
+    // From his own half not beyond the halfway line (a flying keeper, or one already up in the
+    // opponents' half, goes anywhere).
+    if (dir * meet.y > -0.5 && dir * p.pos.y <= 0 && !isFlyingKeeper(state, p))
+      meet = { x: meet.x, y: -dir * 0.5 }
     const myT = estimateTimeToReach(p, meet)
     let oppT = Infinity
     for (const o of state.players) if (o.team !== p.team) oppT = Math.min(oppT, estimateTimeToReach(o, meet))
@@ -233,7 +242,7 @@ export function goalkeeperBehaviour(
   }
 
   // A ball off our side rolling over the goal line (a corner) or into the goal: go and keep it in.
-  if (!practice && ball.mode === 'free' && ball.lastTouchTeam === p.team && ball.keeperRetouchId !== p.id) {
+  if (!practice && ball.mode === 'free' && ball.lastTouchTeam === p.team && !keeperRetouchBanned(state, p)) {
     const keep = keepInPoint(state, p, goalLineY)
     if (keep) {
       p.aiState = 'claim'
@@ -249,7 +258,7 @@ export function goalkeeperBehaviour(
   if (
     ball.mode === 'free' &&
     !(practice && ball.lastTouchTeam !== p.team) &&
-    ball.keeperRetouchId !== p.id &&
+    !keeperRetouchBanned(state, p) &&
     dist(ball.pos, goal) < COURT.penaltyAreaRadius + 0.5
   ) {
     const myT = estimateTimeToReach(p, ball.pos)

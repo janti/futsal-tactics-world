@@ -5,7 +5,7 @@ import { attr, clamp } from '../core/math/scalar'
 import type { SeededRandom } from '../core/random/SeededRandom'
 import { addScaled, dist, len, normalize, sub, type Vec2 } from '../core/math/vec2'
 import { estimateTimeToReach } from '../physics/PlayerPhysics'
-import { laneOpenness, pressureOn } from '../physics/PassingPhysics'
+import { keeperRetouchBanned, laneOpenness, pressureOn } from '../physics/PassingPhysics'
 import { rollingLaunchSpeed } from '../physics/BallPhysics'
 import type { MatchState, PlayerState, TeamId } from '../simulation/MatchState'
 import { BALL, COURT, PASS, RECEIVE } from '../simulation/SimulationConfig'
@@ -411,7 +411,7 @@ export function bestPassOption(
   for (const t of state.players) {
     if (t.team !== p.team || t.id === p.id || t.offCourt) continue
     if (Math.abs(t.pos.x) < 4 && coveredBaseRunner(state, t)) continue
-    if (t.id === state.ball.keeperRetouchId) continue
+    if (keeperRetouchBanned(state, t)) continue
     const d = dist(t.pos, p.pos)
     if (d < (state.drill ? 2 : MIN_PASS - 0.5) || d > 22) continue
     const open = clamp(laneOpenness(state, p.team, p.pos, t.pos), -1, 3)

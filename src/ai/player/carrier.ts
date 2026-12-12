@@ -5,7 +5,7 @@ import { attackShape } from '../team/roles'
 import { attr, clamp } from '../../core/math/scalar'
 import type { SeededRandom } from '../../core/random/SeededRandom'
 import { addScaled, closestOnSegment, dist, normalize, sub, type Vec2 } from '../../core/math/vec2'
-import { laneOpenness, pressureOn } from '../../physics/PassingPhysics'
+import { keeperRetouchBanned, laneOpenness, pressureOn } from '../../physics/PassingPhysics'
 import { estimateTimeToReach } from '../../physics/PlayerPhysics'
 import type { MatchState, PlayerState, TeamId } from '../../simulation/MatchState'
 import { CONTROL, COURT, POST_X, SHOOTING } from '../../simulation/SimulationConfig'
@@ -1081,7 +1081,7 @@ function pinnedPass(
   for (const t of state.players) {
     if (t.team !== p.team || t.id === p.id || t.offCourt) continue
     // Not to a keeper who may not touch it again (he has just played it in his half): it rolls past him.
-    if (t.id === state.ball.keeperRetouchId || (t.role === 'GK' && !allowKeeper)) continue
+    if (keeperRetouchBanned(state, t) || (t.role === 'GK' && !allowKeeper)) continue
     const to = sub(t.pos, p.pos)
     const d = Math.hypot(to.x, to.y)
     // (At least 3 m, was 2: a one-metre ball to a man beside him, the user 2026-12-12.)

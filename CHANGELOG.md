@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Keeper kits and passes back to the keeper
+
+- Goalkeeper kits are chosen per match so each stands out clearly from both teams' kits and from the other keeper (`keeperKits.ts`).
+- A pass to the own keeper is always possible, and the keeper comes to meet it, also up in the opponents' half; the second-possession ban applies only in his own half.
+- Taking a team-mate's pass again in the own half after releasing it is now an indirect free kick to the opponents ("Back pass!" in the HUD), handled like other free kicks.
+
 ### National teams: the top 30 men and top 30 women
 
 - 60 national teams from the futsal world rankings (late 2025; Russia, suspended, left out), ranked in the Quick Match picker; quality 82-71 (men), 80-69 (women) by rank, fictional players from 23 name pools (some borrowed by neighbours).
