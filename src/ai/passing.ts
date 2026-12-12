@@ -325,8 +325,13 @@ function runningOut(t: PlayerState): boolean {
   return near && t.vel.x * Math.sign(t.pos.x) > 2.5
 }
 
-/** How the AI rates the human-controlled player when judging whether he can cut a pass out. */
-export const HUMAN_READ = { reach: 1.1, sprintReach: 0.35, speedFactor: 0.72, read: 0 } as const
+/**
+ * How the AI rates the human-controlled player when judging whether he can cut a pass out. (Was reach
+ * 1.1, sprint +0.35, speed x0.72: nearly every forward ball looked cuttable, so against the human the
+ * computer only circulated it at the back, 3 entries near goal in 6 min v 18 against itself; the user
+ * 2026-12-12: about one shot a game.)
+ */
+export const HUMAN_READ = { reach: 0.85, sprintReach: 0.2, speedFactor: 0.85, read: 0 } as const
 
 /** The ball into the pivot's feet: lane needed (m clear of the line) and the opponents' read delay. */
 export const PIVOT_PASS_LANE = 1.2

@@ -18,6 +18,9 @@
 - Outnumbered near goal, the last defender covers the middle instead of following a harmless man out at the far touch line (`LAST_MAN_COVER`).
 - A pass into the human team's pivot: the defender on his back follows him in and stays on him instead of dropping off to his zone with his back to the ball (`ON_HIS_BACK`).
 - The computer's passes against the human now and then go astray (off line or badly paced; more often for a weaker passer, under pressure, over distance): completion of its played passes 93 % -> about 88 % against the test bot.
+- Against the human the computer reads him a little less sharply when weighing a pass: more balls forward, more attacks reaching his goal (3.3 -> 5.7 entries near goal in 6 min against the test bot).
+- Against the human the computer's clearance from its own third goes longer and firmer up the wing (it fell short and the chasing human won it in its half): fewer balls lost, more attacks and shots (shots 1.3 -> 3.7 per 6 min against the test bot).
+- Its stray passes toned down (capped chance, smaller angle, mostly underhit): far fewer balls out over the touch line; about 91 % against the bot.
 
 ### The computer's dribbling, passing and shooting
 

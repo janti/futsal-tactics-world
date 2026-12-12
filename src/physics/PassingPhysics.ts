@@ -323,15 +323,19 @@ export function planPass(
   // a weaker passer, under pressure and over a longer distance (`LIVELY_BALL.misplace*`). Only against
   // the human: that is where nearly every pass arrived (computer v computer was already about 91 %).
   if (computer && state.humanTeam !== null && passer.team !== state.humanTeam) {
-    const chance =
+    const chance = Math.min(
+      LIVELY_BALL.misplaceMax,
       attr(a.passing, LIVELY_BALL.misplace[0], LIVELY_BALL.misplace[1]) *
-      (1 + pressure * LIVELY_BALL.misplacePressure) *
-      (1 + d / LIVELY_BALL.misplaceLength) *
-      (1 + offBody)
+        (1 + pressure * LIVELY_BALL.misplacePressure) *
+        (1 + d / LIVELY_BALL.misplaceLength) *
+        (1 + offBody),
+    )
     if (rng.chance(chance)) {
       angle +=
         (rng.chance(0.5) ? 1 : -1) * rng.range(LIVELY_BALL.misplaceAngle[0], LIVELY_BALL.misplaceAngle[1])
-      speed = clamp(speed * (1 + rng.range(-1, 1) * LIVELY_BALL.misplacePace), PASS.minSpeed, PASS.maxSpeed)
+      // (Mostly underhit: a ball played too firm ran out over the touch line, the user 2026-12-12.)
+      const pace = rng.range(LIVELY_BALL.misplacePace[0], LIVELY_BALL.misplacePace[1])
+      speed = clamp(speed * (1 + pace), PASS.minSpeed, PASS.maxSpeed)
     }
   }
   const velocity = fromAngle(angle, speed)

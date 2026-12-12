@@ -357,6 +357,7 @@ AI vs AI is out of date, see the balance above.
 | Original M6 specification  |                                                       | `docs/prompts/M6-rotation-library.md`    |
 
 ## Decisions from the user that are easy to break
+
 - (2026-12-12) National teams: top 30 men and women by ranking (`src/data/teams.ts`, quality from rank,
   spread 8-14 tested). Weaker teams defend worse: they mark further off and leave space
   (`src/ai/team/markingQuality.ts`, only when the teams clearly differ). Real names only in the
@@ -365,6 +366,26 @@ AI vs AI is out of date, see the balance above.
   (`LAST_MAN_COVER`, `tests/tactical/lastMan.test.ts`). The computer's misplaced passes
   (`LIVELY_BALL.misplace*`) apply only against a human team: AI v AI completion tests stay as they were.
   Against the test bot 93 % -> 88.5 % (target 75-85 %; raise `misplace` if the user still finds it too high).
+  Then toned down (the user: too many balls out, about one shot a game): capped at `misplaceMax`, mostly
+  underhit; about 91 %, balls out back to 0-2 per 18 min. Shots against the bot stay low (1-3 per 6 min
+  even without the misplace): chance creation is a separate task. `HUMAN_READ` softened (0.85 / 0.2 /
+  0.85): entries near goal 3.3 -> 5.7 per 6 min against the bot (AI v AI 18), shots 0.7 -> 1.0.
+  Allowing a ball forward past the human presser (`pastPresser` in carrier.ts) changed nothing: it is
+  not the limit. Forward passes per decision are the same against the bot as AI v AI (progressive 71
+  v 68, pivot 59 v 55); the difference is after them: 124 s of possession but 5 entries near goal
+  (AI v AI 71 s, 19). Traced: against the bot the forward balls are received deep (y -4.6 v 0.1 AI v
+  AI) and mostly laid back (`setBack`: a man on his back, no spin in the own half); 3 s later the ball
+  is still in our half. Spinning off the sprinting human in the own half: entries 5.5 -> 6.8 but
+  losses 16.8 -> 17.8 per 6 min, reverted. Real issue: the chasing bot wins the ball in the computer's
+  own half ~9 times per 6 min (bot's team won 9-1 over 36 min): build-up against a chasing human.
+  Losses in our half by kind (36 min): clearance 14, fallback 8, setBack 6, carry 6. `CLEAR_LONG`
+  (0.45 x half length, 11.5 m/s; human opponent only): per 6 min lost 16.8 -> 14.3, in our half 8.7
+  -> 7.3, entries 5.5 -> 8.2, shots 1.3 -> 3.7, goals 1-9 -> 4-3 (36 min). The balls back lost
+  (fallback / setBack): the bot 0.6-1 m behind the passer at 5-6 m/s, the pass away from him. Tried
+  and reverted (no gain, within noise of about +-1 lost per 6 min): +3 m/s on such a pass; a smaller
+  misplace pace error; releasing it early when the human sprints in (pressure up, shorter hold):
+  lost 14.3 -> 19.9 (and 16.6 milder), reverted. The hold before the ball goes is not the problem
+  either; left as it is.
 - (2026-12-12) A pass into the human team's pivot: the defender on his back follows him in and presses
   him (`ON_HIS_BACK`, `onPivotsBack`, `tests/tactical/pivotFollow.test.ts`): 2.4 m -> about 1.2 m off when
   he has turned. Human team only (AI v AI tests are chaotic to it). Open: the pivot showing up the wing

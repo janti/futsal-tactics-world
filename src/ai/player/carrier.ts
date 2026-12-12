@@ -351,6 +351,7 @@ export function carrierBehaviour(
     incoming < 0.5 ? 0.6 : incoming < (last ? 1.0 : 0.8) ? 0.45 : 0,
   )
   if (doubled) pressure = Math.max(pressure, 0.85)
+
   // Lab drill: computer defenders cannot take the ball, so they put no pressure on him (a human
   // defender still does).
   if (state.drill) {
@@ -942,8 +943,10 @@ export function carrierOptions(
     // Either wing, well up the court: the side nobody can cut it out on, else the one further from
     // the human player (who reads a long ball best), else his own side.
     const human = state.controlledId !== null ? state.players[state.controlledId]! : null
+    // (The longer clearance against a human team only: computer v computer stays as it was.)
+    const vsHuman = state.humanTeam !== null && state.humanTeam !== p.team
     const cands = [1, -1].map((side) => {
-      const target = { x: side * 6.5, y: c.goal.y * 0.25 }
+      const target = { x: side * 6.5, y: c.goal.y * (vsHuman ? CLEAR_LONG.depth : 0.25) }
       // Kicked straight into the presser in front of him it is just a block: not that way.
       const along = normalize(sub(target, p.pos))
       const blocked = state.players.some((o) => {
@@ -964,7 +967,8 @@ export function carrierOptions(
       out.push({
         kind: 'clear',
         utility: 0.35,
-        act: (x) => x.pass(p, sub(pick.target, p.pos), true, null, undefined, 9),
+        act: (x) =>
+          x.pass(p, sub(pick.target, p.pos), true, null, undefined, vsHuman ? CLEAR_LONG.arrival : 9),
       })
   }
 
@@ -1104,6 +1108,14 @@ function pinnedPass(
   }
   return best
 }
+
+/**
+ * The clearance from our own third: up a wing to `depth` x half length into their half, arriving at
+ * `arrival` m/s, against a human team (otherwise 0.25 and 9, as it was everywhere: against the human
+ * chasing the ball it fell short in our half and he won it, 14 of the ~52 balls lost there in 36 min;
+ * the user, 2026-12-12).
+ */
+export const CLEAR_LONG = { depth: 0.45, arrival: 11.5 } as const
 
 /** Distance from `t` to the nearest opponent (outfield or keeper). */
 function spaceAround(state: MatchState, t: PlayerState): number {

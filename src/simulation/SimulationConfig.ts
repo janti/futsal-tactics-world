@@ -515,14 +515,17 @@ export const LIVELY_BALL = {
    * The computer's pass completion against the human was nearly 100 % for every player (the user,
    * 2026-12-12; top-level futsal is about 75-85 %): a pass is now and then a poor one, this often
    * (passing worst..best) x (1 + `misplacePressure` x pressure) x (1 + length / `misplaceLength` m)
-   * x 2 played off his body; it goes `misplaceAngle` rad off line and up to `misplacePace` off pace.
-   * Only the computer team playing against a human.
+   * x 2 played off his body, at most `misplaceMax`; it goes `misplaceAngle` rad off line, its pace
+   * scaled by 1 + `misplacePace` (mostly underhit). Only the computer team playing against a human.
+   * (Was [0.12, 0.05], no cap, 0.2-0.4 rad, pace +-30 %: too many balls out over the touch line and
+   * about one shot a game, the user 2026-12-12.)
    */
-  misplace: [0.12, 0.05] as const,
-  misplacePressure: 1.5,
-  misplaceLength: 12,
-  misplaceAngle: [0.2, 0.4] as const,
-  misplacePace: 0.3,
+  misplace: [0.07, 0.025] as const,
+  misplaceMax: 0.14,
+  misplacePressure: 1.2,
+  misplaceLength: 14,
+  misplaceAngle: [0.12, 0.26] as const,
+  misplacePace: [-0.3, 0.08] as const,
   offBodyAngle: 3,
   offBodyPace: 1.5,
   /** An opponent reaching for a pass beyond this fraction of his reach controls it cleanly only below
