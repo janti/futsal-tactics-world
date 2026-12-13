@@ -9,7 +9,7 @@ import { updatePressTriggers } from './team/pressing'
 import type { SeededRandom } from '../core/random/SeededRandom'
 import { dist } from '../core/math/vec2'
 import type { MatchState, PlayerState, TeamId } from '../simulation/MatchState'
-import { CONTROL, COURT } from '../simulation/SimulationConfig'
+import { CONTROL, COURT, TOUCH } from '../simulation/SimulationConfig'
 import { type AIActions, difficultyFor, kickoffAnchor } from './common'
 import { steer, walkTo } from './movement'
 import { pickBallWinner, updateDefensiveTransitions, pickHelper } from './team/defending'
@@ -102,6 +102,9 @@ export function updateAI(state: MatchState, actions: AIActions, rng: SeededRando
       // (Open play: at a restart he stands behind the ball on its spot.)
       const atFeet = state.drill || state.phase !== 'play' || dist(state.ball.pos, p.pos) <= CONTROL.kickReach
       carrierBehaviour(state, p, actions, rng, dt, decide && atFeet)
+      // An opponent (the keeper too) close in front: no sprint, so his touches stay short (X1.2: a long
+      // touch at a man is his ball).
+      if (p.sprint && state.phase === 'play' && opponentInFront(state, p, TOUCH.aiCalm)) p.sprint = false
       // His touch is running ahead or off his line (X1.2, the ball is never steered): he goes to where it
       // is rolling; the touch there sends it on his way again.
       if (state.phase === 'play' && dist(state.ball.pos, p.pos) > CONTROL.kickReach) {
@@ -211,4 +214,18 @@ export function quickestToBall(
 function drillDefender(p: PlayerState): void {
   p.sprint = false
   p.moveIntent = { x: p.moveIntent.x * 0.75, y: p.moveIntent.y * 0.75 }
+}
+
+/** An opponent within `range` m and within 60° of where the carrier is going. */
+function opponentInFront(state: MatchState, p: PlayerState, range: number): boolean {
+  const m = Math.hypot(p.moveIntent.x, p.moveIntent.y)
+  if (m < 0.2) return false
+  for (const o of state.players) {
+    if (o.team === p.team || o.offCourt) continue
+    const dx = o.pos.x - p.pos.x
+    const dy = o.pos.y - p.pos.y
+    const d = Math.hypot(dx, dy)
+    if (d < range && (dx * p.moveIntent.x + dy * p.moveIntent.y) / (d * m) > 0.5) return true
+  }
+  return false
 }

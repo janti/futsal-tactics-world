@@ -427,9 +427,9 @@ export const TOUCH = {
   soleReach: 0.62,
   interval: { close: 0.12, normal: 0.2, sprint: 0.28 },
   extra: {
-    close: [0.7, 0.45] as const,
-    normal: [1.5, 1.1] as const,
-    sprint: [2.6, 2.0] as const,
+    close: [0.5, 0.3] as const,
+    normal: [1.0, 0.7] as const,
+    sprint: [1.7, 1.25] as const,
   },
   spread: [0.12, 0.03] as const,
   turnSpread: 0.25,
@@ -440,6 +440,8 @@ export const TOUCH = {
   trapKeep: 0.3,
   loseDistance: 2.2,
   kickBuffer: 0.5,
+  /** A computer carrier does not sprint with an opponent this close (m) in front of him. */
+  aiCalm: 4,
 } as const
 
 export const CONTROL = {

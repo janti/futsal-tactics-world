@@ -28,6 +28,12 @@ without the user. One task per session:
       results (2 v 0 64 % v >= 82, breakaway 1 v >= 6, Lab drills, challenge, directPlay, keeper long
       shots, recoveryAndShape x2, humanPress sole surfing, sole shielding). Next: shorter AI touches
       near goal / smaller `TOUCH.extra`, then the tests; decide with the user.
+      Session 2 (2026-12-13): `TOUCH.extra` shorter (normal 1.0-0.7, sprint 1.7-1.25 m/s), a computer
+      carrier with an opponent within `TOUCH.aiCalm` 4 m in front does not sprint: 18 fail. Tried and
+      reverted: taking a carrier's skipped decision as soon as the ball is back at his feet (no gain).
+      Open: Lab 2 v 0 squares 0 of 20 (needs >= 17) and match 2 v 0 scores 47 % (>= 82): trace why the
+      `twoOnKeeperPass` decision never comes (not the decision timing); then breakaway, challenge,
+      recoveryAndShape, keeper long shots; then rewrite the 8 glued-ball tests.
 - [ ] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back
 - [ ] X1.4 Analog LT / RT
 - [ ] X1.5 Right-stick touches
