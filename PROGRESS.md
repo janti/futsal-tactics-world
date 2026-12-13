@@ -42,6 +42,14 @@ without the user. One task per session:
       come only on decision ticks with the ball within `kickReach`, so the mate is often not ready yet
       and he shoots; next try a carrier-only `atFeet` edge (decide on the tick the ball comes back)
       without touching `aiDecisionTimer`, or a larger AI `kickReach` near goal.
+      Session 4, both tried and reverted (17 fail stays the state): (1) a carrier-only pending decision
+      taken the tick the ball is back at his feet (`aiDecisionPending`): Lab 2 v 0 8/20, match 55 %, 20
+      fail; (2) short (close) touches in normal mode with an opponent within 4 m in front, human and AI:
+      11/20, 61 %, 19 fail. Finding: earlier decisions make it worse, because `twoOnKeeperBehaviour`
+      (carrier.ts) shoots when the mate is not ready and not `soon`; it was written for a ball that is
+      always at his feet. Neither timing nor touch length is the limit: the 2 v 0 logic itself needs a
+      "carry on while the ball is not at his feet / mate not ready" path. Ask the user before changing
+      carrier.ts (protected passing intelligence) or the 2 v 0 limits.
 - [ ] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back
 - [ ] X1.4 Analog LT / RT
 - [ ] X1.5 Right-stick touches
