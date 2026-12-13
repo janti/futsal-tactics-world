@@ -28,7 +28,38 @@ Not a numbered milestone. All work is on the branch `experiment/advanced-gamepla
 ## 2. Baseline (measured 2026-12-13 in the worktree)
 
 - `npx tsc -b --noEmit`: clean. `npx vitest run`: 551 passed, 1 skipped (552), 103 s.
-- E2E and the full-court solo benchmark: not run yet (X1.1 builds the benchmark).
+- E2E: not run (no UI or input change yet).
+- Solo-run benchmark (`tests/tactical/soloRun.test.ts`, X1.1, on `9a7ea03`): the human's man 8 m inside
+  his own half, the computer in its kick-off shape, 12 s, 6 seeds per pattern. Columns: chance = ball
+  within 8 m of the goal still ours; prog = best metres gained; passed = defenders behind him at the
+  end; sep = mean ball-player distance; exp = share of time the ball is over 1 m from him.
+
+  | profile | pattern      | chance | lost | foul won | out | prog | passed | sep  | exp  |
+  | ------- | ------------ | ------ | ---- | -------- | --- | ---- | ------ | ---- | ---- |
+  | elite   | straight     | 0/6    | 4    | 2        | 0   | 6.4  | 0.0    | 0.65 | 0 %  |
+  | elite   | diagonal     | 0/6    | 0    | 0        | 6   | 9.8  | 0.0    | 1.89 | 36 % |
+  | elite   | zigzag       | 0/6    | 5    | 0        | 1   | 6.2  | 0.0    | 2.66 | 60 % |
+  | elite   | stopGo       | 0/6    | 5    | 1        | 0   | 4.7  | 0.0    | 0.57 | 0 %  |
+  | elite   | closeControl | 0/6    | 3    | 3        | 0   | 1.7  | 0.0    | 0.27 | 0 %  |
+  | elite   | evasive      | 2/6    | 3    | 1        | 0   | 14.1 | 0.7    | 0.56 | 0 %  |
+  | fast    | straight     | 0/6    | 5    | 1        | 0   | 5.8  | 0.0    | 0.68 | 0 %  |
+  | fast    | diagonal     | 0/6    | 2    | 1        | 3   | 12.7 | 0.0    | 2.69 | 46 % |
+  | fast    | zigzag       | 0/6    | 6    | 0        | 0   | 6.1  | 0.0    | 2.51 | 57 % |
+  | fast    | stopGo       | 0/6    | 5    | 1        | 0   | 4.5  | 0.0    | 0.59 | 0 %  |
+  | fast    | closeControl | 0/6    | 3    | 3        | 0   | 1.7  | 0.0    | 0.27 | 0 %  |
+  | fast    | evasive      | 1/6    | 5    | 0        | 0   | 12.4 | 1.3    | 0.58 | 0 %  |
+  | weak    | straight     | 0/6    | 4    | 2        | 0   | 5.6  | 0.0    | 0.68 | 0 %  |
+  | weak    | diagonal     | 0/6    | 5    | 0        | 1   | 9.6  | 0.0    | 1.85 | 40 % |
+  | weak    | zigzag       | 0/6    | 5    | 1        | 0   | 6.0  | 0.0    | 2.69 | 60 % |
+  | weak    | stopGo       | 0/6    | 6    | 0        | 0   | 4.2  | 0.0    | 0.57 | 0 %  |
+  | weak    | closeControl | 0/6    | 4    | 2        | 0   | 1.8  | 0.0    | 0.27 | 0 %  |
+  | weak    | evasive      | 1/6    | 3    | 1        | 1   | 11.8 | 0.3    | 0.56 | 0 %  |
+
+  Read: after the 2026-12-12/13 patches a scripted solo run rarely gets through (4 chances in 108),
+  but the ball is still glued (0.27-0.68 m, never over 1 m out) except when the `SPRINT_TURN` break
+  throws it off on a sprint turn (diagonal, zigzag: 1.9-2.7 m, 36-60 %, many out). The profiles hardly
+  differ: elite, fast and weak lose about equally, so the attributes do little. Bots are not a skilled
+  human: they do not read the defence, so these numbers say more about the model than about difficulty.
 
 ## 3. Where the attached-ball feel comes from (audit, `src/simulation/MatchSimulation.ts`)
 

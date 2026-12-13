@@ -16,7 +16,7 @@ Worktree `C:\koodaus\futsal-advanced-gameplay`, dev port 5174; `main` stays the 
 without the user. One task per session:
 
 - [x] X1.0 Isolation, audit of the glued ball, baseline (tsc clean, 551 passed / 1 skipped)
-- [ ] X1.1 Full-court solo-run benchmark (`tests/tactical/soloRun.test.ts`), baseline numbers
+- [x] X1.1 Full-court solo-run benchmark (`tests/tactical/soloRun.test.ts`), baseline in the X1 doc §2
 - [ ] X1.2 Independent ball: touch impulses replace the dribble spring and `keepBallInFront`
 - [ ] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back
 - [ ] X1.4 Analog LT / RT

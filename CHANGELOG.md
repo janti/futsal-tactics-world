@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Solo-run benchmark (`tests/tactical/soloRun.test.ts`): six input patterns and three player profiles against the computer's shape; baseline recorded in `docs/prompts/X1-advanced-gameplay.md`.
 - Experimental branch `experiment/advanced-gameplay` (own worktree, dev port 5174): audit of the glued ball and the plan to replace it with touches (`docs/prompts/X1-advanced-gameplay.md`).
 - The human's sprint picks up speed and curves a little less quickly (it was too strong with and without the ball).
 - Turning to and fro with the sprint held, the human's ball comes off his feet: the more he turns, the looser it gets, and now and then it gets away (straight on, or without the sprint, as before).
