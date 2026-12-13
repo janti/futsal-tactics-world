@@ -1,0 +1,25 @@
+{
+  "source": "Example only: fictional groupings, not an official draw. Copy to tournaments.json (git-ignored) and edit.",
+  "tournaments": [
+    {
+      "id": "example-euro-women",
+      "competition": "euro-women",
+      "name": "Example Women's Euro draw",
+      "groups": [
+        ["FIN-W", "SVK-W", "ITA-W", "BEL-W"],
+        ["CZE-W", "SWE-W", "NED-W", "CRO-W"]
+      ]
+    },
+    {
+      "id": "example-world-women",
+      "competition": "world-women",
+      "name": "Example Women's World Cup draw",
+      "groups": [
+        ["FIN-W", "CHI-W", "THA-W", "PAN-W"],
+        ["HUN-W", "VIE-W", "COL-W", "NZL-W"],
+        ["SWE-W", "CAN-W", "IRN-W", "URU-W"],
+        ["BEL-W", "PHI-W", "MAR-W", "CRC-W"]
+      ]
+    }
+  ]
+}

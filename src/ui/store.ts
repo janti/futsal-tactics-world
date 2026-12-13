@@ -335,7 +335,7 @@ function labFor(id: ScenarioId, prev?: LabState): LabState {
 }
 
 export interface UiState {
-  screen: 'title' | 'setup' | 'match'
+  screen: 'title' | 'setup' | 'match' | 'tournament'
   lang: Lang
   paused: boolean
   /** A replay on screen (M8b): the match is held while it plays. */

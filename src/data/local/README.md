@@ -23,3 +23,17 @@ can give teams real squads with JSON files in this folder:
   local rosters are loaded.
 
 Do not publish a build made with local rosters: real players' names are not licensed for the game.
+
+# Local tournament draws (not in version control)
+
+The Euro and World Cup modes draw their groups at random from the game's national teams. A local
+`tournaments.json` here (git-ignored, read by the dev server only like the rosters) adds ready draws,
+e.g. a real tournament's participants and groups, to the tournament setup's draw list:
+
+- Format: see `tournaments.example.json` (fictional groupings). `competition` is `euro-men`,
+  `euro-women`, `world-men` or `world-women`; `groups` must have as many groups as that format
+  (2 for the women's Euro, 4 for the men's Euro and the women's World Cup, 6 for the men's World Cup).
+- Team ids as for rosters (`FIN-W`, `ESP-M`...); unknown teams and teams of the wrong category are left out.
+- The groups can still be edited in the setup before the tournament starts.
+
+Do not commit official participant lists or draws.

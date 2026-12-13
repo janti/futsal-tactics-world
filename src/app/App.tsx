@@ -17,6 +17,8 @@ import { Hud, ControlsPanel } from '../ui/hud/Hud'
 import { ReplayOverlay } from '../ui/hud/ReplayOverlay'
 import { HalfTime, MatchEnd } from '../ui/hud/MatchEnd'
 import { QuickMatchSetupScreen } from '../ui/menus/QuickMatchSetup'
+import { TournamentScreen } from '../ui/menus/TournamentScreen'
+import { useTournament } from '../ui/tournamentStore'
 import { MATCH_SEED_BASE, useUi } from '../ui/store'
 import { useT } from '../ui/useT'
 import {
@@ -32,6 +34,7 @@ export function App() {
   useEffect(() => new GamepadMenu().start(), [])
   if (screen === 'title') return <TitleScreen />
   if (screen === 'setup') return <QuickMatchSetupScreen />
+  if (screen === 'tournament') return <TournamentScreen />
   return <MatchScreen />
 }
 
@@ -238,6 +241,7 @@ function TitleScreen() {
   const t = useT()
   const openSetup = useUi((s) => s.openSetup)
   const openLab = useUi((s) => s.openLab)
+  const openTournament = useTournament((s) => s.open)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Enter' && (e.target as HTMLElement | null)?.tagName !== 'BUTTON') openSetup()
@@ -260,6 +264,9 @@ function TitleScreen() {
           <nav className="menu-actions">
             <button className="primary" data-testid="quick-match" autoFocus onClick={openSetup}>
               {t('menu.quickMatch')}
+            </button>
+            <button data-testid="tournament-open" onClick={openTournament}>
+              {t('menu.tournament')}
             </button>
             <button data-testid="tactical-lab-open" onClick={openLab}>
               {t('menu.tacticalLab')}
@@ -317,7 +324,11 @@ function PauseMenu() {
   const setPaused = useUi((s) => s.setPaused)
   const restartMatch = useUi((s) => s.restartMatch)
   const startReplay = useUi((s) => s.startReplay)
-  const quit = useUi((s) => s.quitToTitle)
+  const quitToTitle = useUi((s) => s.quitToTitle)
+  // A tournament match left from the pause menu goes back to the tournament (it can be played again).
+  const inTournament = useTournament((s) => s.playing !== null)
+  const leaveMatch = useTournament((s) => s.leaveMatch)
+  const quit = inTournament ? leaveMatch : quitToTitle
   const labOpen = useUi((s) => s.cameraLabOpen)
   const toggleLab = useUi((s) => s.toggleCameraLab)
   const inTacticalLab = useUi((s) => s.lab !== null)
@@ -356,7 +367,7 @@ function PauseMenu() {
               </button>
             )}
             <button data-testid="quit" onClick={quit}>
-              {t(inTacticalLab ? 'menu.quitLab' : 'menu.quit')}
+              {t(inTacticalLab ? 'menu.quitLab' : inTournament ? 'tournament.leaveMatch' : 'menu.quit')}
             </button>
           </nav>
           <div className="menu-content">

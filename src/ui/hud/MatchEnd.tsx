@@ -5,6 +5,7 @@ import { formatClock } from '../formatClock'
 import { useUi, type MatchResult, type PlayerLine, type RotationSummary } from '../store'
 import { useT } from '../useT'
 import { AnalysisView } from './AnalysisView'
+import { useTournament } from '../tournamentStore'
 
 type Row = [TranslationKey, (s: TeamStats, o: TeamStats) => string]
 
@@ -306,6 +307,8 @@ export function MatchEnd() {
   const restartMatch = useUi((s) => s.restartMatch)
   const openSetup = useUi((s) => s.openSetup)
   const quit = useUi((s) => s.quitToTitle)
+  const inTournament = useTournament((s) => s.playing !== null)
+  const recordMatch = useTournament((s) => s.recordMatch)
   if (!result) return null
   return (
     <EndDialog
@@ -314,13 +317,29 @@ export function MatchEnd() {
       testId="match-end"
       extra={<RotationSummaryView rotations={result.rotations} />}
     >
-      <div className="dialog-actions-group">
-        <button onClick={quit}>{t('menu.quit')}</button>
-        <button onClick={openSetup}>{t('end.newMatch')}</button>
-      </div>
-      <button className="primary" ref={focusInPlace} data-testid="rematch" onClick={restartMatch}>
-        {t('end.rematch')}
-      </button>
+      {inTournament ? (
+        <>
+          <span />
+          <button
+            className="primary"
+            ref={focusInPlace}
+            data-testid="tournament-continue"
+            onClick={() => recordMatch(result)}
+          >
+            {t('tournament.continue')}
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="dialog-actions-group">
+            <button onClick={quit}>{t('menu.quit')}</button>
+            <button onClick={openSetup}>{t('end.newMatch')}</button>
+          </div>
+          <button className="primary" ref={focusInPlace} data-testid="rematch" onClick={restartMatch}>
+            {t('end.rematch')}
+          </button>
+        </>
+      )}
     </EndDialog>
   )
 }

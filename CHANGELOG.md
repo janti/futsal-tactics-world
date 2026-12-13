@@ -13,6 +13,9 @@
 - The human's sprint button tires: ten seconds of the game clock in one go take the shift meter into the red (a little off the overall one); with either meter red it gives no extra pace. Only while the human himself sprints.
 - Against a free shooting chance or a breakaway the keeper comes further out (up to 4 m) to block the shot, less on an angle, only when none of his defenders is in the way or can get there in time.
 - Yesterday's defending changes against the human switched off (the defender following the pivot in, the last man covering the middle, weaker teams marking looser); the defender dropping off a surfing carrier removed.
+- Tournaments from the main menu: men's and women's Euro and World Cup (`src/tournament`). Groups drawn from pots by ranking (or random teams, filled, moved, added, removed), round-robin tables with head-to-head tiebreaks, best third-placed teams, a knockout bracket with a third-place match, top scorers and an award ceremony; saved in localStorage.
+- The human plays (or simulates) his own matches; the rest are simulated from the teams' qualities with the tournament's seed. A knockout draw goes to extra time and penalties in a simulated match, to a simulated shoot-out after a played one.
+- Official participants and draws only from a git-ignored `src/data/local/tournaments.json` (`tournaments.example.json` shows the format with fictional groups).
 
 - National teams closer together: quality 82-72 (men), 80-70 (women), a smaller passing and finishing edge, and a weaker team marks only a little looser (at most half as much as before). AI v AI: Brazil v Panama 10-7-3, Brazil v Sweden (women) 16-4-0.
 - In its own half the computer takes the human on 1 v 1 half as often (he won most of those in front of its goal).

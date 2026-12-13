@@ -2235,3 +2235,173 @@ button.link:focus-visible {
   white-space: nowrap;
   text-align: center;
 }
+
+/* Tournaments (Euro and World Cup): setup, overview, ceremony */
+.tournament-card .sb-chip {
+  width: 8px;
+  height: 14px;
+  vertical-align: middle;
+}
+.tournament-comps {
+  flex-wrap: wrap;
+}
+.tournament-draw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tournament-groups,
+.tournament-tables,
+.tournament-bracket {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+.tournament-tables {
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+}
+.tournament-group h4 {
+  margin: 0 0 4px;
+  color: var(--amber);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.tournament-group ul,
+.tournament-fixtures {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.85rem;
+}
+.tournament-group li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tournament-group .tg-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tournament-group select {
+  font-size: 0.8rem;
+  padding: 1px 4px;
+}
+.tournament-group > select {
+  margin-top: 4px;
+  width: 100%;
+}
+.tg-remove {
+  padding: 0 7px;
+  line-height: 1.4;
+}
+.tournament-group li.mine .tg-name,
+.tournament-fixtures li.mine,
+.tournament-table tr.mine td {
+  color: var(--amber);
+  font-weight: 700;
+}
+.tournament-table tr.through td:first-child {
+  box-shadow: inset 3px 0 0 var(--blue);
+}
+.tournament-table th.label,
+.tournament-table td.label {
+  text-align: left;
+}
+.tournament-fixtures li {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+  align-items: center;
+}
+.tournament-fixtures .tf-team.home {
+  text-align: right;
+}
+.tournament-fixtures .tf-score {
+  font-variant-numeric: tabular-nums;
+  min-width: 3.5em;
+  text-align: center;
+}
+.tournament-fixtures.big {
+  font-size: 1.1rem;
+}
+.tournament-problem {
+  color: var(--amber);
+}
+.tournament-next p {
+  margin: 0;
+}
+.podium {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  align-items: end;
+  gap: 12px;
+  text-align: center;
+}
+.podium-place {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 10px;
+  background: rgba(28, 41, 56, 0.55);
+  border: 1px solid #243446;
+  border-radius: 4px;
+}
+.podium-place.first {
+  padding: 30px 10px;
+  border-color: var(--amber);
+}
+.podium-label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--amber);
+}
+.podium-team {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.podium-place.first .podium-team {
+  font-size: 1.5rem;
+}
+.podium-team.mine {
+  color: var(--amber);
+}
+.ceremony-cheer {
+  text-align: center;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--amber);
+  margin: 0;
+}
+.tournament-table {
+  width: 100%;
+  font-size: 0.8rem;
+  border-collapse: collapse;
+}
+.tournament-table th,
+.tournament-table td,
+.tournament-table td.num,
+.tournament-table td.label {
+  padding: 2px 5px;
+  white-space: nowrap;
+  width: auto;
+}
+.tournament-table td.label:nth-child(2) {
+  width: 100%;
+}
+.tournament-table td.label {
+  color: var(--text);
+}
+.tournament-table td.num {
+  font-weight: 400;
+}
+.tournament-bracket {
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}

@@ -322,6 +322,12 @@ Later (split into tasks like these when the milestone starts):
       lags the sim by 1-2 ticks) and quieter; with their carrier running at our goal a man level with him
       or behind is beaten and control goes to the man nearest his way to goal (`SWITCHING.runAtGoal`):
       before 1.3-1.9 s late or never, now at once (`tests/integration/runAtGoalSwitch.test.ts`).
+- [x] Tournaments (2026-12-12): men's / women's Euro and World Cup from the main menu (`src/tournament`,
+      `src/ui/tournamentStore.ts`, `src/ui/menus/TournamentScreen.tsx`); formats as generic data, official
+      draws only from the git-ignored `src/data/local/tournaments.json`. Simulated scorers are a seeded
+      tournament squad; in played matches the match's own (fictional) names, so a fictional team's scorers
+      can differ between played and simulated matches (local rosters keep them the same). Next candidates:
+      extra time and a played shoot-out in the match engine for knockout draws; computer substitutions.
 - [ ] M8 rest: coach / training modes
 - [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances
 - [ ] M10 performance, compatibility, accessibility, localisation review, offline, deployment

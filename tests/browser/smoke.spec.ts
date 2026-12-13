@@ -744,3 +744,63 @@ test('spectator mode: the computer plays both teams, the match can run faster', 
   // (Real time would be about 120 ticks in 2 s.)
   expect(t1 - t0).toBeGreaterThan(200)
 })
+
+test('tournament: draw, a played match recorded, the rest simulated to the award ceremony', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('ftw.e2e')) {
+      localStorage.removeItem('ftw.tournament')
+      localStorage.setItem('ftw.autoReplay', 'false')
+      sessionStorage.setItem('ftw.e2e', '1')
+    }
+  })
+  await page.goto('/?gfx=low')
+  await page.getByTestId('tournament-open').click()
+  await expect(page.getByTestId('tournament-setup')).toBeVisible()
+  await page.getByTestId('comp-euro-women').click()
+  await expect(page.getByTestId('setup-group-1')).toBeVisible()
+  await expect(page.getByTestId('setup-group-2')).toHaveCount(0)
+  // Removing teams leaves a group too small; random teams fill it again.
+  const group = page.getByTestId('setup-group-0')
+  for (let i = 0; i < 3; i++) await group.locator('.tg-remove:not([disabled])').first().click()
+  await expect(page.getByTestId('tournament-problem')).toBeVisible()
+  await expect(page.getByTestId('tournament-start')).toBeDisabled()
+  await page.getByTestId('fill-random').click()
+  await expect(page.getByTestId('tournament-problem')).toHaveCount(0)
+  await page.getByTestId('tournament-start').click()
+  await expect(page.getByTestId('tournament-hub')).toBeVisible()
+  await expect(page.getByTestId('group-table-0')).toBeVisible()
+
+  // Play the first match: fast-forward to full time, the result goes into the tournament.
+  await page.getByTestId('tournament-play').click()
+  await expect(page.getByTestId('scoreboard')).toBeVisible()
+  await takeKickOff(page)
+  await page.evaluate(() => {
+    const s = window.__FTW__!.getState()
+    s.half = 2
+    s.clock = 0.1
+  })
+  await expect(page.getByTestId('tournament-continue')).toBeVisible({ timeout: 30_000 })
+  await page.getByTestId('tournament-continue').click()
+  await expect(page.getByTestId('tournament-last')).toBeVisible()
+  // Saved: a reload comes back to the same tournament.
+  await page.reload()
+  await page.getByTestId('tournament-open').click()
+  await expect(page.getByTestId('tournament-last')).toBeVisible()
+
+  // Simulate the rest (own matches too) to the ceremony.
+  for (let i = 0; i < 20; i++) {
+    if (await page.getByTestId('tournament-ceremony-screen').isVisible()) break
+    const sim = page.getByTestId('tournament-simulate')
+    if (await sim.isVisible()) await sim.click()
+    else await page.getByTestId('tournament-sim-round').click()
+  }
+  await expect(page.getByTestId('tournament-ceremony-screen')).toBeVisible()
+  await expect(page.getByTestId('podium')).toBeVisible()
+  await expect(page.getByTestId('award-top-scorer')).toBeVisible()
+  await page.getByTestId('ceremony-tables').click()
+  await page.getByTestId('tournament-tab').getByRole('tab').nth(1).click()
+  await expect(page.getByTestId('bracket')).toContainText(/Final|Finaali/)
+})
