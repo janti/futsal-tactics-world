@@ -444,6 +444,14 @@ export const TOUCH = {
   aiCalm: 4,
 } as const
 
+/**
+ * The computer's 2 v 0 (X1.2): with the mate not yet ready and the lane open, the carrier carries on
+ * (rather than shooting) while the keeper is over `carryKeeper` m off and the goal over `carryGoal` m;
+ * the mate need not be a moment away while the goal is still over `waitFrom` m. (Before: keeper 3 m,
+ * goal 4.5 m, the mate always a moment away.)
+ */
+export const TWO_ON_KEEPER = { carryKeeper: 2.2, carryGoal: 3.5, waitFrom: 7 } as const
+
 export const CONTROL = {
   /** Distance from player centre at which a free ball can be controlled. */
   pickupRadius: 0.52,

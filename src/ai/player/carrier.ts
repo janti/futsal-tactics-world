@@ -8,7 +8,7 @@ import { addScaled, closestOnSegment, dist, normalize, sub, type Vec2 } from '..
 import { keeperRetouchBanned, laneOpenness, pressureOn } from '../../physics/PassingPhysics'
 import { estimateTimeToReach } from '../../physics/PlayerPhysics'
 import type { MatchState, PlayerState, TeamId } from '../../simulation/MatchState'
-import { CONTROL, COURT, POST_X, SHOOTING } from '../../simulation/SimulationConfig'
+import { CONTROL, COURT, POST_X, SHOOTING, TWO_ON_KEEPER } from '../../simulation/SimulationConfig'
 import { screenFactor } from '../../simulation/MatchSimulation'
 import { type AIActions, spaceAhead, shootingLane, isLastMan, deepestOutfield } from '../common'
 import { runnerOption } from '../team/attacking'
@@ -1383,7 +1383,10 @@ function twoOnKeeperBehaviour(
   // No standing about for him: carried on only while he is a moment from being ready, with the
   // way to him open. Otherwise the carrier finishes himself.
   const soon = mateToGoal < 7.5 || estimateTimeToReach(mate, twoOnKeeperSpot(state, p, mate)) < 0.6
-  if (!keeperCoversPass && !mateReady && laneOpen && soon && keeperDist > 3 && toGoal > 4.5) return
+  // (X1.2: with the ball only now and then at his feet, a decision often comes early, the mate still on
+  // his way; while there is room in front of the keeper he carries on for him instead of shooting.)
+  const room = keeperDist > TWO_ON_KEEPER.carryKeeper && toGoal > TWO_ON_KEEPER.carryGoal
+  if (!keeperCoversPass && !mateReady && laneOpen && room && (soon || toGoal > TWO_ON_KEEPER.waitFrom)) return
   // Finish himself: placed low into the corner the keeper is not covering.
   const kx = keeper ? keeper.pos.x : 0
   const corner = kx > p.pos.x * 0.3 ? -1 : 1

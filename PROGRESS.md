@@ -50,6 +50,12 @@ without the user. One task per session:
       always at his feet. Neither timing nor touch length is the limit: the 2 v 0 logic itself needs a
       "carry on while the ball is not at his feet / mate not ready" path. Ask the user before changing
       carrier.ts (protected passing intelligence) or the 2 v 0 limits.
+      Session 5 (the user allowed the carrier.ts change): the 2 v 0 carrier carries on for a mate not
+      yet ready while there is room (`TWO_ON_KEEPER` 2.2 m keeper / 3.5 m goal / 7 m wait). Lab 2 v 0
+      tests pass again; match 2 v 0 81 % (needs >= 82, not loosened); 15 fail: 8 glued-ball tests
+      (rewrite), twoOnKeeper 81 %, tacticalLab drill pivotRotation 7/9 (? check), pickedVariations
+      baseEightWing 8/9, challenge 3/6, recoveryAndShape (defender behind a sprinting carrier 4/8),
+      keeper long shot 1 goal (0).
 - [ ] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back
 - [ ] X1.4 Analog LT / RT
 - [ ] X1.5 Right-stick touches
