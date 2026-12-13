@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Experimental branch `experiment/advanced-gameplay` (own worktree, dev port 5174): audit of the glued ball and the plan to replace it with touches (`docs/prompts/X1-advanced-gameplay.md`).
 - The human's sprint picks up speed and curves a little less quickly (it was too strong with and without the ball).
 - Turning to and fro with the sprint held, the human's ball comes off his feet: the more he turns, the looser it gets, and now and then it gets away (straight on, or without the sprint, as before).
 - The human's ball: straight on, one turn or an about-turn he keeps it; turning to and fro or spinning (more so at a sprint) loses it, a defender gets a foot in on a turn, and a long dribble gets easier and easier to win: chances are built with passes.

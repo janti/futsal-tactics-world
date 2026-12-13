@@ -10,6 +10,22 @@ against the computer, 26 movement families (3-1, 4-0, 2-2), Tactical Lab, pressi
 scaled to real time, half-time and full-time screens with scorers, goal celebration.
 Balance, AI vs AI per 36 min: about 40-50 shots and 4-7 goals a side.
 
+## Experimental branch `experiment/advanced-gameplay` (X1, read `docs/prompts/X1-advanced-gameplay.md`)
+
+Worktree `C:\koodaus\futsal-advanced-gameplay`, dev port 5174; `main` stays the stable game. No merge
+without the user. One task per session:
+
+- [x] X1.0 Isolation, audit of the glued ball, baseline (tsc clean, 551 passed / 1 skipped)
+- [ ] X1.1 Full-court solo-run benchmark (`tests/tactical/soloRun.test.ts`), baseline numbers
+- [ ] X1.2 Independent ball: touch impulses replace the dribble spring and `keepBallInFront`
+- [ ] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back
+- [ ] X1.4 Analog LT / RT
+- [ ] X1.5 Right-stick touches
+- [ ] X1.6 Directional first touch
+- [ ] X1.7 Benchmark again, narrow defensive corrections
+- [ ] X1.8 Optional extras (vibration, aftertouch, shot types, directed runs)
+- [ ] X1.9 Handover: playtest guide, merge proposal
+
 ## Next tasks (top first, one per session)
 
 Next: M8, the next part with the user (replays, match analysis, crowd and arenas, modes); M8a sounds, M8b replays, M8c match analysis and M8d crowd and arenas and M8e spectator mode done; left: coach and training modes. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
