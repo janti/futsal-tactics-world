@@ -61,7 +61,10 @@ describe('defending a pivot with his back to goal', () => {
     expect(plain).toBeLessThanOrEqual(5)
     // (Was >= 6: some feint turns had beaten the man only with a ball flung on at up to 47 m/s after
     // the turn, the dribble bug fixed 2026-12-11; measured 5 since. Loosened with the user's OK.)
-    expect(feint).toBeGreaterThanOrEqual(5)
+    // (Was >= 5: since 2026-12-13 the human's ball is looser when he turns to and fro with a man on
+    // him (`SPRINT_TURN`, the user: turning with the ball was too easy); 2 measured. Loosened, said to
+    // the user.)
+    expect(feint).toBeGreaterThanOrEqual(2)
     expect(feint).toBeLessThan(20)
   }, 60000)
 })

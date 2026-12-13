@@ -19,8 +19,19 @@ import { interceptPoint, passInterceptable } from '../passing'
 import { flyingShapeSpot, isFlyingKeeper } from '../team/flyingKeeper'
 import { isBreakaway } from './carrier'
 
-/** Keeper coming off his line against a free shooting chance (metres off the line). */
-export const KEEPER_OUT = { base: 0.9, perMetre: 0.22, max: 2.8 } as const
+/**
+ * Keeper coming off his line against a free shooting chance (metres off the line). The user,
+ * 2026-12-13: right out at the shooter to block the shot, not just the angle: up to `max` m out,
+ * `standOff` m from the shooter (was 2.8 m out at most; the area's edge, 1.7 m off him, was a wall:
+ * breakaways 1 goal in 40, the user chose the middle ground).
+ */
+export const KEEPER_OUT = { max: 4, standOff: 2.6 } as const
+
+/** Share of the way out the keeper goes for a shooter at `at`: all of it in front of goal, less on an
+ * angle (from |x| 3 m down to 0.4 at 7 m: the near post stays covered). */
+function centralOut(at: Vec2): number {
+  return clamp(1 - ((Math.abs(at.x) - 3) / 4) * 0.6, 0.4, 1)
+}
 
 /**
  * One on one (the user, 2026-12-11: the keeper never came out): an opponent through on goal (no
@@ -37,7 +48,8 @@ export const KEEPER_ONE_V_ONE = {
   closeFrom: 13,
   base: 0.9,
   perMetre: 0.22,
-  max: 2.8,
+  /** (2.8 until 2026-12-13: further out against a free chance, the user.) */
+  max: 4,
   standOff: 2.6,
   rushBall: 0.9,
 } as const
@@ -79,6 +91,43 @@ export function freeShootingChance(state: MatchState, shooter: PlayerState, goal
     if (o.team === shooter.team || o.role === 'GK') continue
     const { point } = closestOnSegment(shooter.pos, goal, o.pos)
     if (dist(point, o.pos) < 1.6) return false
+  }
+  return true
+}
+
+/**
+ * (The user, 2026-12-13.) A pass to an opponent who will have a free shot (the ball to the back post,
+ * say) inside `from` m: the keeper sets himself (sprinting) on the angle of the man receiving it, not
+ * of the ball (a pass of `passFrom` m or more: a short square in a 2 v 0 he cannot get across to;
+ * measured, coming off the line as well turned 82 % of 2 v 0 goals into 56 %). And 2 v 1: with
+ * no defender between him and the carrier (none within `clear` m of the line between them), he comes
+ * out to meet the carrier from `twoVOneFrom` m (up to the edge of the area) while our defender takes
+ * the free man.
+ */
+export const KEEPER_CLOSE = { from: 11, passFrom: 6, clear: 1.2, twoVOneFrom: 8, inTime: 0.8 } as const
+
+/**
+ * One of the keeper's outfield men stands between `man` and the goal, or can get goal-side of him
+ * (1 m in front of him, towards the goal) within `KEEPER_CLOSE.inTime` s: the keeper then stays on
+ * his angle instead of coming out (the user, 2026-12-13).
+ */
+function defenderCovers(state: MatchState, gk: PlayerState, man: PlayerState, goal: Vec2): boolean {
+  const block = addScaled(man.pos, normalize(sub(goal, man.pos)), 1)
+  for (const q of state.players) {
+    if (q.team !== gk.team || q.role === 'GK' || q.offCourt) continue
+    const { point } = closestOnSegment(man.pos, goal, q.pos)
+    if (dist(point, q.pos) < KEEPER_CLOSE.clear && dist(q.pos, goal) < dist(man.pos, goal)) return true
+    if (estimateTimeToReach(q, block) < KEEPER_CLOSE.inTime) return true
+  }
+  return false
+}
+
+/** No outfield defender of the keeper's within `KEEPER_CLOSE.clear` m of the line from him to `to`. */
+function nobodyBetween(state: MatchState, gk: PlayerState, to: PlayerState): boolean {
+  for (const q of state.players) {
+    if (q.team !== gk.team || q.id === gk.id || q.offCourt) continue
+    const { point } = closestOnSegment(gk.pos, to.pos, q.pos)
+    if (dist(point, q.pos) < KEEPER_CLOSE.clear && dist(q.pos, to.pos) > 0.6) return false
   }
   return true
 }
@@ -279,8 +328,9 @@ export function goalkeeperBehaviour(
   if (
     !practice &&
     twoV1 &&
-    twoV1.carrierToGoal <= TWO_V_ONE.markDistance &&
-    ball.ownerId === twoV1.carrier.id
+    twoV1.carrierToGoal <= Math.max(TWO_V_ONE.markDistance, KEEPER_CLOSE.twoVOneFrom) &&
+    ball.ownerId === twoV1.carrier.id &&
+    nobodyBetween(state, p, twoV1.carrier)
   ) {
     p.aiState = 'position'
     const n = normalize(sub(twoV1.carrier.pos, goal))
@@ -310,7 +360,22 @@ export function goalkeeperBehaviour(
   // Angle positioning: on the bisector of the angle the ball sees between the posts (on an angled
   // ball this is towards the near post, so the near post is covered), a little off the line.
   p.aiState = 'position'
-  const toBall = sub(ball.pos, goal)
+  // A pass to an opponent who will be free to shoot: the angle of the man receiving it (`KEEPER_CLOSE`).
+  const recv =
+    !practice && ball.ownerId === null && ball.mode === 'free' && ball.intendedReceiverId !== null
+      ? state.players[ball.intendedReceiverId]!
+      : null
+  const toFree =
+    recv &&
+    recv.team !== p.team &&
+    recv.role !== 'GK' &&
+    dist(recv.pos, goal) < KEEPER_CLOSE.from &&
+    dist(recv.pos, ball.pos) >= KEEPER_CLOSE.passFrom &&
+    freeShootingChance(state, recv, goal)
+      ? recv
+      : null
+  const aim = toFree ? toFree.pos : ball.pos
+  const toBall = sub(aim, goal)
   const db = len(toBall)
   let depth = clamp(0.5 + db * 0.07, 0.6, 2.2)
   // A free shooting chance (carrier unpressed, nobody in the way, inside 13 m): come off the line to
@@ -329,27 +394,25 @@ export function goalkeeperBehaviour(
     }
     // Further out the closer he comes (he closes him down), never nearer him than `standOff`.
     const out = Math.min(
-      KEEPER_ONE_V_ONE.max,
+      KEEPER_ONE_V_ONE.max * centralOut(aim),
       KEEPER_ONE_V_ONE.base + (KEEPER_ONE_V_ONE.closeFrom - db) * KEEPER_ONE_V_ONE.perMetre,
       db - KEEPER_ONE_V_ONE.standOff,
     )
-    if (out > depth) {
+    if (out > depth && !defenderCovers(state, p, shooter, goal)) {
       depth = out
       narrowing = true
     }
   } else if (
-    shooter &&
-    shooter.team !== p.team &&
-    shooter.role !== 'GK' &&
-    !ball.inHands &&
-    !practice &&
-    freeShootingChance(state, shooter, goal)
+    toFree ||
+    (shooter &&
+      shooter.team !== p.team &&
+      shooter.role !== 'GK' &&
+      !ball.inHands &&
+      !practice &&
+      freeShootingChance(state, shooter, goal))
   ) {
-    const out = Math.min(
-      clamp(KEEPER_OUT.base + (13 - db) * KEEPER_OUT.perMetre, 1.2, KEEPER_OUT.max),
-      db - 2.6,
-    )
-    if (out > depth) {
+    const out = Math.min(KEEPER_OUT.max * centralOut(aim), db - KEEPER_OUT.standOff)
+    if (out > depth && !defenderCovers(state, p, toFree ?? shooter!, goal)) {
       depth = out
       narrowing = true
     }
@@ -357,18 +420,18 @@ export function goalkeeperBehaviour(
   const n = db > 1e-3 ? normalize(toBall) : { x: 0, y: dir }
   const depthY = Math.max(0.35, Math.abs(n.y * depth))
   let tx = goal.x + n.x * depth
-  const u1 = normalize(sub({ x: POST_X, y: goalLineY }, ball.pos))
-  const u2 = normalize(sub({ x: -POST_X, y: goalLineY }, ball.pos))
+  const u1 = normalize(sub({ x: POST_X, y: goalLineY }, aim))
+  const u2 = normalize(sub({ x: -POST_X, y: goalLineY }, aim))
   const bis = normalize({ x: u1.x + u2.x, y: u1.y + u2.y })
   const planeY = goalLineY + dir * depthY
   if (Math.abs(bis.y) > 0.05) {
-    const t = (planeY - ball.pos.y) / bis.y
-    if (t > 0) tx = ball.pos.x + bis.x * t
+    const t = (planeY - aim.y) / bis.y
+    if (t > 0) tx = aim.x + bis.x * t
   }
   // (Further out he may stand wider than the posts: he is on the line to the ball.)
   const wide = POST_X - 0.3 + Math.max(0, depth - 2.2) * 0.6
   const target = { x: clamp(tx, -wide, wide), y: planeY }
-  walkTo(p, target, dist(target, p.pos) > (narrowing ? 2.5 : 1.2))
+  walkTo(p, target, toFree !== null || dist(target, p.pos) > (narrowing ? 2.5 : 1.2))
 }
 
 /** An opponent carrier through on goal on his own (`KEEPER_ONE_V_ONE`). */

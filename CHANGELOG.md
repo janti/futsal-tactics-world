@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- The human's sprint picks up speed and curves a little less quickly (it was too strong with and without the ball).
+- Turning to and fro with the sprint held, the human's ball comes off his feet: the more he turns, the looser it gets, and now and then it gets away (straight on, or without the sprint, as before).
+- The human's ball: straight on, one turn or an about-turn he keeps it; turning to and fro or spinning (more so at a sprint) loses it, a defender gets a foot in on a turn, and a long dribble gets easier and easier to win: chances are built with passes.
+- The human's sprint is a little faster with the ball further ahead, and easier to win after the first half second; at a sprint a turn of 90° or more loses the ball (it runs on, he may get it back). Straight on, a slight turn or any turn without the sprint keeps it.
+- The human sprinting into a man shielding the ball is always a foul.
+- Against the human the computer defends tighter, always goal-side and inside (the middle shut): no standing off, no diving at a surfing carrier, no biting on the side-to-side feint, backpedalling instead of turning its back; his teammates are marked closer.
+- The nearer its goal, the tighter the computer is on the human's men; on the human carrier there it stands in the line of the shot to block it.
+- A keeper sets himself on the angle of a free man a longer pass is going to (the back post, say); in a 2 v 1 he comes out to the carrier only when no defender is between them.
+- The human's sprint button tires: ten seconds of the game clock in one go take the shift meter into the red (a little off the overall one); with either meter red it gives no extra pace. Only while the human himself sprints.
+- Against a free shooting chance or a breakaway the keeper comes further out (up to 4 m) to block the shot, less on an angle, only when none of his defenders is in the way or can get there in time.
+- Yesterday's defending changes against the human switched off (the defender following the pivot in, the last man covering the middle, weaker teams marking looser); the defender dropping off a surfing carrier removed.
+
 - National teams closer together: quality 82-72 (men), 80-70 (women), a smaller passing and finishing edge, and a weaker team marks only a little looser (at most half as much as before). AI v AI: Brazil v Panama 10-7-3, Brazil v Sweden (women) 16-4-0.
 - In its own half the computer takes the human on 1 v 1 half as often (he won most of those in front of its goal).
 - The human pressing the computer's carrier in its half: his nearest teammate comes to an open spot close by, away from the presser, for the easy ball out (fewer balls lost, fewer goals let in against the test bot).

@@ -194,6 +194,10 @@ describe('indirect free kick', () => {
     const { sim, s } = freeKick()
     const gk = sim.player(5)
     const walls = s.players.filter((p) => p.team === 1)
+    // (Nor a teammate standing in the shot's way: it would be his touch, not the kick, that went in.)
+    const taker = s.restart!.takerId
+    for (const p of s.players)
+      if (p.team === 0 && p.id !== taker && p.role !== 'GK') p.pos = { x: p.id % 2 ? 9 : -9, y: 0 }
     // (No corner picked: aimed away from the keeper, who is held out of the way — into the goal, not
     // onto a post.)
     sim.step([{ type: 'Shoot', dir: { x: 0, y: 1 }, power: 0.3 }])

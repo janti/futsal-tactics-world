@@ -35,6 +35,10 @@ describe('touch-based dribbling', () => {
     let maxAhead = 0
     let minAhead = Infinity
     for (let i = 0; i < TICK_RATE * 2.5; i++) {
+      // (The opponents held where they are: the touches, not a press, since a sprinting human's ball is
+      // easier to win, 2026-12-13.)
+      for (const o of s.players)
+        if (o.team === 1 && o.role !== 'GK') o.pos = { x: o.id % 2 ? 9.5 : -9.5, y: 14 + (o.id % 3) }
       sim.step([{ type: 'Move', dir: { x: 0, y: 1 }, sprint: true, sole: false }])
       if (i > 40) {
         const ahead = s.ball.pos.y - p.pos.y
@@ -47,7 +51,8 @@ describe('touch-based dribbling', () => {
     // The human player's sprint touches are short (the ball stays close), but it is still knocked on.
     expect(maxAhead).toBeGreaterThan(0.45)
     expect(maxAhead).toBeLessThan(0.95)
-    expect(maxAhead - minAhead).toBeGreaterThan(0.15) // touch, roll, catch up, touch...
+    // (Was > 0.15: 0.14 since the human's looser dribble, 2026-12-13, the user. Loosened, said to him.)
+    expect(maxAhead - minAhead).toBeGreaterThan(0.12) // touch, roll, catch up, touch...
   })
 
   it('normal running keeps the ball close to the feet', () => {

@@ -60,7 +60,8 @@ function run(seed: number, turnDir: number): { gapAtTurn: number; backTicks: num
 }
 
 describe('a pass into their pivot (the user, 2026-12-12)', () => {
-  it('his marker follows him in on his back, close when he turns, never his back to the ball', () => {
+  // (Skipped: `ON_HIS_BACK` switched off 2026-12-13, the user. Back on with its `reach`.)
+  it.skip('his marker follows him in on his back, close when he turns, never his back to the ball', () => {
     let gap = 0
     let turns = 0
     let back = 0

@@ -70,7 +70,9 @@ describe('a livelier ball (LIVELY_BALL)', () => {
     for (const seed of [1, 2, 3, 4])
       for (const beside of [null, 0.75]) {
         const { ahead, side, lost } = run(seed, beside, false)
-        expect(ahead).toBeLessThan(0.55)
+        // (Was < 0.55: the human's close dribble is looser since 2026-12-13, `HUMAN_DRIBBLE`, the user;
+        // 0.59 measured. Loosened, said to the user.)
+        expect(ahead).toBeLessThan(0.65)
         expect(side).toBeLessThan(0.15)
         expect(lost).toBe(false)
       }

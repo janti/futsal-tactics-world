@@ -117,19 +117,20 @@ export const PLAYER = {
    * (cosine) towards the man's side; a sideways step along with him is not one.
    */
   pinnedTurnTowards: 0.25,
-  humanAccelBoost: 1.35,
+  humanAccelBoost: 1.2,
   /**
    * The human player's top sprint speed: with his quicker turns and acceleration a full-speed sprint
    * made him too strong in attack and defence (the computer's sprint is unchanged).
    */
-  humanSprintFactor: 0.9,
+  // (0.95 from 0.9, 2026-12-13, the user: a little more pace, now that a turn at a sprint loses the ball.)
+  humanSprintFactor: 0.95,
   /**
    * Human: the running direction itself bends towards the stick (a curve that keeps speed) at up to
    * this rate (rad/s), limited by a realistic sideways acceleration (m/s²): a sprinter curves wide, a
    * jogging player turns tight.
    */
   humanSteerRate: 6,
-  humanLateralAccel: 12,
+  humanLateralAccel: 10,
   /** Human: stopping when the stick is released (m/s²). */
   humanDeceleration: 24,
   soleSpeed: 1.7,
@@ -364,6 +365,32 @@ export const HUMAN_PRESS = {
   sprintAfter: 0.6,
   sprintFoul: 0.3,
   sprintCaution: 0.05,
+} as const
+
+/**
+ * Defending against the human team (the user, 2026-12-13: too much room for the carrier and for the
+ * men off the ball; always between the man and the middle of our goal, the middle shut; no backs
+ * turned, no running sideways, no biting on the side-to-side feint). The presser stands off the human
+ * carrier at most `standOff` m (far from goal too), goal-side and `inside` m towards the middle; a
+ * surfing carrier he contains there (`surfTight` m) instead of going for the ball; close to him he
+ * does not lead the carrier's run and backpedals (at most `backpedal` of his pace) instead of turning
+ * his back. A man of the human team is marked `markTight` x as close, `markInside` m (at most) on his
+ * inside.
+ */
+export const HUMAN_DEFENCE = {
+  standOff: 1.2,
+  inside: 0.3,
+  surfTight: 0.6,
+  backpedal: 0.68,
+  markTight: 0.7,
+  markInside: 1,
+  /** Near our goal tighter still (the user, 2026-12-13: right in front of goal on him): from `nearFrom`
+   * m in, down to x `nearTight` at `nearAt` m (marking and the presser); the presser there `nearPress`
+   * m goal-side, in the line of the shot (no inside step: the shot is to be blocked). */
+  nearFrom: 14,
+  nearAt: 6,
+  nearTight: 0.6,
+  nearPress: 0.45,
 } as const
 
 export const POKE = {
@@ -804,9 +831,30 @@ export function fatigue(stamina: number, shift = 1): number {
   return Math.min(1, stamina / (1 - STAMINA.reserve), shift / SHIFT.free)
 }
 
+/**
+ * The human's sprint button (the user, 2026-12-13: nobody runs flat out for long). Held while he runs
+ * faster than `STAMINA.runSpeed`, it drains his shift stamina by `shift` per second of the shown game
+ * clock (endurance not counted) and his overall stamina a little more than a computer sprint, so `seconds` of it in one go
+ * takes a fresh man's shift meter into the red; shorter bursts cost the same per second, so he has a
+ * few. With either meter red the sprint gives no extra pace (`sprintSpent`); the button still loosens
+ * the ball as before.
+ */
+export const HUMAN_SPRINT_COST = {
+  seconds: 10,
+  shift: (1 - TIRED.shift.red) / 10,
+  /** (Per real second, x the endurance drain; 0.03 by the shown clock drained it far too much, the
+   * user, 2026-12-13: he runs again after a rest on the bench.) */
+  stamina: 0.008,
+} as const
+
 /** Either stamina meter is red (`TIRED`). */
 export function isRed(stamina: number, shift: number): boolean {
   return stamina < TIRED.stamina.red || shift < TIRED.shift.red
+}
+
+/** The human's sprint gives no extra pace: a stamina meter in the red (`HUMAN_SPRINT_COST`). */
+export function sprintSpent(p: { stamina: number; shift: number }): boolean {
+  return isRed(p.stamina, p.shift)
 }
 
 /**
@@ -902,11 +950,99 @@ export function pokeReach(
 }
 
 /** The human carrier surfing: on the sole, or sprinting across with the ball (`HUMAN_PRESS`). */
+/**
+ * The human's turns with the ball holding the sprint button (the user, 2026-12-12: "surfing" side to
+ * side at a sprint was too easy; straight on the ball stays his, and he can still turn). Turning faster
+ * than `rate` rad/s adds the excess turn (a half turn = 1) to a load that ebbs away with `decay` s,
+ * facing either way (up the court or back to the goal). At `full` load the close dribble holds the
+ * ball `ahead` m further out (0: further out, a cut up the court ran past the press more often) with a
+ * `grip` weaker pull, so it lags off his feet in a turn; past
+ * `loseFrom` each sharp turn may let it get away (`losePerSec` per unit of load, at most `loseMax`
+ * per s, while turning). The sprint touch's turn gather goes `touchAhead` m further out at full load,
+ * off line by `angle` rad (sd). Ball control scales it all 1.15 (worst)..0.85. Without the sprint
+ * nothing changes.
+ */
+/**
+ * The human's close dribble (the user, 2026-12-13: the ball stuck to his foot, he surfed the whole
+ * court alone): its pull is x `grip` and it is held `offset` m further out than a computer carrier's.
+ */
+export const HUMAN_DRIBBLE = {
+  grip: 0.85,
+  offset: 0.04,
+  /** With the sprint held (the user, 2026-12-13: the ball further off him, easier to win, harder to
+   * control; turning to and fro at a sprint takes skill): the close dribble's pull x `sprintGrip`,
+   * `sprintOffset` m further out, the sprint touch knocked `sprintKnock` x as far as a computer
+   * carrier's (was 0.6) and the turn touch gathered `sprintGather` m further out; an opponent in
+   * contact wins it x `sprintSteal`. (`sprintGrip` 0.7 let the ball get behind him in a turn.) */
+  sprintGrip: 1,
+  sprintOffset: 0.2,
+  sprintKnock: 1.3,
+  sprintGather: 0.15,
+  sprintSteal: 2.5,
+  sprintStealAfter: 0.5,
+} as const
+
+/**
+ * The human carrying the ball long (the user, 2026-12-13: a long dribble ends in losing it; chances
+ * are built with passes): after `from` s on the ball an opponent in contact wins it `per` x more per
+ * second more, at most x (1 + `max`).
+ */
+export const HUMAN_CARRY = { from: 3, per: 0.35, max: 2 } as const
+
+export const SPRINT_TURN = {
+  /** (The user, later the same day: not so tight without the sprint either, and a press should win a
+   * spinning or surfing ball much sooner.) Without the sprint a turn counts this much... */
+  walk: 0.8,
+  /** ...and with an opponent within `pressFrom` m the looseness and the chance to lose it grow, up to
+   * x (1 + `press`) with him at `pressAt` m. */
+  pressFrom: 1.8,
+  pressAt: 0.8,
+  press: 1,
+  /** An opponent in contact wins it at up to x (1 + `steal`) the rate at full looseness. */
+  steal: 2,
+  /** (2026-12-13, the user: straight on, one turn either way or one about-turn keep the ball; turning
+   * to and fro loses it.) The first `free` of the load (about one about-turn) does nothing. */
+  free: 1.1,
+  /** With the sprint held, a turn of `breakAngle` rad or more from where he was heading (his facing
+   * `breakLag` s ago, roughly) loses the ball: it runs on that way at least `breakSpeed` m/s, and he
+   * cannot touch it for `breakGap` s (the user, 2026-12-13: at a sprint a turn of 90° or more always
+   * loses it; he may get it back). */
+  breakAngle: Math.PI * 0.45,
+  breakLag: 0.8,
+  /** ...only at this pace or more (m/s): from a jog he may turn and go. */
+  breakFrom: 4,
+  breakSpeed: 3,
+  breakGap: 0.25,
+  /** Turning with an opponent within `pressFrom` m: he wins it x (1 + `turnSteal`) (a turn to the side
+   * is where the defender gets a foot in). */
+  turnSteal: 0.6,
+  rate: 1.5,
+  decay: 2.5,
+  full: 2.6,
+  ahead: 0,
+  grip: 0.35,
+  loseFrom: 1.5,
+  losePerSec: 2,
+  loseMax: 2.5,
+  touchAhead: 0.5,
+  angle: 0.2,
+} as const
+
 export function humanSurfing(
   s: {
     controlledId: number | null
     drill?: unknown
-    humanCarry: { id: number | null; sole: number; sprint: number }
+    humanCarry: {
+      id: number | null
+      sole: number
+      sprint: number
+      turns: number
+      facing: number
+      turning: boolean
+      ref: number
+      sprinting: boolean
+      sprintFor: number
+    }
   },
   owner: { id: number },
 ): 'sole' | 'sprint' | null {

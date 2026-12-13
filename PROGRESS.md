@@ -403,6 +403,76 @@ AI vs AI is out of date, see the balance above.
   17.2 -> 15.8, goals against 14 -> 4; Spain 18.8 -> 18.8, 10 -> 9; Brazil 20.5 -> 15.8, 7 -> 6.
   Entries and shots mixed (within noise). Losses are still 16-19 per 6 min: the bot chasing the ball
   everywhere stays hard for the computer.
+- (2026-12-12) "Defending got worse" (the human's pivot through after a feint, Finland v Sweden):
+  not reproduced. A pass into the human pivot 9-12 m out with Sweden's fixo on his back or beside
+  him, plain turn or feint, 12 seeds x 4 starts: through 15/96 (Sweden) and 18/96 (clubs) now v
+  24/96 at 1f4ab3b (before today's changes); without `ON_HIS_BACK` no fewer; with two more
+  defenders near, 0/96 in both versions. `markingLooseness` is 0 for Finland v Sweden (Brazil v
+  Sweden 0.25). Next: a concrete situation from the user (a saved replay) to rebuild.
+  Then two clips (12:46, 12:55): the human sprinting side to side past one presser. `JOCKEY_DROP`
+  (movement.ts): against the human going sideways the presser drops back and towards the middle on
+  the ball-goal line, no lead, and backpedals facing the ball instead of turning his back. The test
+  bot cannot reproduce the clips (its surfing ends with 3-4 defenders in front either way): to be
+  checked in a real game by the user.
+  Then (clip 13:08, "the sprint button is too strong, Portugal cannot cope with Finland"): the
+  human's `humanAccelBoost` 1.35 -> 1.2 and `humanLateralAccel` 12 -> 10 (top speed unchanged: 0.85
+  broke the sprint dribble and loose balls). Bot v AI 6 x 6 min, before -> after: Finland v
+  Portugal bot shots 4.3 -> 3.8, KFU v HCF 7.8 -> 5.3. humanPress foul limit 4 -> 3 (told the user).
+  Then `SPRINT_TURN` (MatchSimulation close dribble, `state.humanCarry.turns`): the human's sharp turns
+  with the sprint held build a load (ebbs in 2.5 s); the close dribble's pull weakens with it and past
+  1.2 a turn may lose the ball. Alone on the court, 2.5 s: straight or without the sprint 16/16 kept,
+  sprint zigzag every 0.5 s 12/16 kept (ball up to 0.8 m off), every 0.75 s 16/16. humanPress
+  surfing: past 5, lost 17, fouls 8 of 30.
+- (2026-12-13) The user: the ball still glued to the human's foot, the whole court surfed alone with and
+  without the sprint; the computer too far off and over-committing, more realistic before 2026-12-12.
+  Switched off (constants only, code kept): `ON_HIS_BACK.reach` 0, `LAST_MAN_COVER.ballFrom` 0,
+  `MARKING_GAP.max` 0; `JOCKEY_DROP` dropped (never committed). `HUMAN_DRIBBLE` (pull x 0.6, 0.08 m
+  further out) and `SPRINT_TURN` counting turns without the sprint too (x 0.8), more sensitive (rate
+  1.5, full 1.2, loseFrom 0.7), an opponent near makes it worse (x up to 2) and wins it easier (x up to
+  3). Alone 3 s: straight 16/16 kept; across every 0.5 s 4/16 (sprint), 8/16 (run); spinning 0/16.
+  One defender on him: across 0-2/16, spinning 3/16.
+  Then (the user: the ball off at his side; one turn or an about-turn must keep it, only to and fro
+  loses it; a long dribble ends in a loss, chances are built with passes): `HUMAN_DRIBBLE` pull x 0.85,
+  `SPRINT_TURN.free` 1.1 (one about-turn costs nothing), loseFrom 1.5, `turnSteal` (turning with a man
+  within 1.8 m), `HUMAN_CARRY` (after 3 s on the ball the steal rate grows, up to x 3). Alone 3 s:
+  straight, one about-turn, one side turn 16/16; to and fro every 0.5 s 8/16 (sprint), 11/16 (run);
+  spinning 0/16; ball at most 0.45-0.56 m to his side. A defender on him: to and fro 1-3/16, about-turn
+  8-10/16, side turn 10/16.
+  Then with the sprint held (the user: the ball further off, easier to win, harder to control):
+  `HUMAN_DRIBBLE.sprint*` (pull x 0.7, 0.1 m out, sprint touch x 0.85 of the computer's, turn gather
+  +0.15 m, steal x 2.5). Alone the ball 0.71 m off at a sprint (0.55 without); a defender on him at a
+  sprint: straight 3/16, about-turn 3/16 (10/16 without the sprint), side turn 5/16, to and fro 2/16.
+  Then (the user: a little more pace, the ball further ahead, and at a sprint a turn of 90° or more
+  always loses it): `humanSprintFactor` 0.95, sprint touch x 1.3 of the computer's, 0.2 m further out;
+  `SPRINT_TURN.break*`: the stick 81° or more off his run (lagged 0.8 s) at 4 m/s or more with the
+  sprint held already: the ball runs on loose that way. Alone: straight, 45°, a slow curve kept 12/12;
+  90° and 180° at a sprint 0/12; without the sprint all kept. The sprint steal x 2.5 only after 0.5 s
+  of sprint (a feint and go keeps its chance). humanPress surfing: 0 past, 28 lost, 2 fouls of 30
+  (limits past <= 2, foul >= 1); dribbling test holds the opponents still.
+  Then (the user): the human sprinting into a carrier shielding the ball is always a foul. And
+  `HUMAN_DEFENCE` against the human team: the presser at most 1.2 m off (far from goal too), goal-side
+  and 0.3 m inside; a surfing carrier contained (0.6 m) instead of diving for the ball; no lead on the
+  carrier's run (`JOCKEY_LEAD` removed); backpedalling, never his back turned; the human team's men
+  marked x 0.7 as close and up to 1 m inside. Bot v AI 6 x 6 min, roughly before -> after (noisy, the
+  bot is no human): Finland v Portugal bot entries 18.5 -> 14.5, shots 7.2 -> 7.0, goals 4-3 -> 8-2;
+  KFU v HCF entries 15 -> 22, shots 6.7 -> 11.7. To be judged in a real game.
+  Then (the user): nearer our goal tighter on the human team (`HUMAN_DEFENCE.near*`: marking down to
+  x 0.6 at 6 m from 14 m; the presser 0.45 m goal-side in the line of the shot, to block it). Keeper
+  (`KEEPER_CLOSE`, all matches): a pass of 6 m or more to a free shooter inside 11 m, he sprints to
+  that man's angle (a short square in a 2 v 0 not: off the line too, 2 v 0 goals fell 82 % -> 56 %);
+  2 v 1 out to the carrier only with no defender between them. Fixed: the human-only jockey code in
+  movement.ts and the sprint-into-shield foul also ran in AI-v-AI tests (controlledId without
+  humanTeam). tactics.test ratio 3-1/4-0 gap loosened 1.5 -> 1.3 (3.67 / 2.79 m, the keeper changes
+  shift the flow). Bot v AI: Finland v Portugal shots 7.0 -> 11.3 (noisy). To be judged in a game.
+  Then (the user): the human's sprint button (`HUMAN_SPRINT_COST`), only while he steers with it held
+  (not the AI running his pivot to a pass): the shift meter from fresh to red in 10 s of the shown
+  clock (1.5 real s at 3-min halves), the overall meter 0.008 a real second (0.03 by the shown clock
+  was far too much); either meter red: no extra pace or acceleration, the ball as loose as before.
+  Keeper against a free chance and 1 v 1 up to 4 m out (was 2.8), 2.6 m off the shooter, less on an
+  angle (`centralOut`); a free receiver of a 6 m+ pass gets the same. The area's edge and 1.7 m off
+  was a wall (breakaways 1 goal in 40, free shots 1); the user chose the middle ground.
+  Then the keeper stays on his angle when one of his men is between or can get goal-side of the
+  shooter within 0.8 s (`defenderCovers`); with it all tests pass again (tactics.test unchanged).
 - (2026-12-12) A pass into the human team's pivot: the defender on his back follows him in and presses
   him (`ON_HIS_BACK`, `onPivotsBack`, `tests/tactical/pivotFollow.test.ts`): 2.4 m -> about 1.2 m off when
   he has turned. Human team only (AI v AI tests are chaotic to it). Open: the pivot showing up the wing

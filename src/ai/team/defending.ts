@@ -3,7 +3,7 @@ import { clamp } from '../../core/math/scalar'
 import { addScaled, closestOnSegment, dist, len, normalize, sub, type Vec2 } from '../../core/math/vec2'
 import { estimateTimeToReach } from '../../physics/PlayerPhysics'
 import type { MatchState, PlayerState, TeamId } from '../../simulation/MatchState'
-import { COURT } from '../../simulation/SimulationConfig'
+import { COURT, HUMAN_DEFENCE } from '../../simulation/SimulationConfig'
 import { diamondAnchor } from '../positioning/Formation'
 import { RECOVER_TIME } from '../common'
 import { blockTopOf } from '../../simulation/Tactics'
@@ -92,7 +92,8 @@ export function pickBallWinner(state: MatchState, team: TeamId): number | null {
  * The defender on a back-to-goal carrier's back (within `reach` m, goal-side) keeps him (`bonus` s);
  * on a pass to the man he is behind, he follows him in `follow` m goal-side of him.
  */
-export const ON_HIS_BACK = { reach: 2.4, bonus: 1, follow: 0.8 } as const
+// (reach 0: switched off 2026-12-13, the user: the defending was more realistic before 2026-12-12.)
+export const ON_HIS_BACK = { reach: 0, bonus: 1, follow: 0.8 } as const
 
 /**
  * `p` is on the back of `a`: a human team's pivot (or the human) with his back to our goal within
@@ -167,16 +168,31 @@ export function markingPosition(state: MatchState, p: PlayerState, pressing: (nu
     opponentPivot(state, p.team, owner)?.id === a.id
   // Tighter the closer he is to goal and to the ball; looser far away (still goal-side). A high press
   // marks tight everywhere.
-  const tight = isPivot
-    ? 1.1
-    : height === 'high'
-      ? clamp(0.8 + (dist(a.pos, ball) - 6) / 30, 0.8, 1.4)
-      : clamp(1 + (dist(a.pos, ownGoal) - 8) / 14 + (dist(a.pos, ball) - 6) / 20, 1, 2.2)
+  const humanMan = a.team === state.humanTeam && !state.drill
+  const tight =
+    (isPivot
+      ? 1.1
+      : height === 'high'
+        ? clamp(0.8 + (dist(a.pos, ball) - 6) / 30, 0.8, 1.4)
+        : clamp(1 + (dist(a.pos, ownGoal) - 8) / 14 + (dist(a.pos, ball) - 6) / 20, 1, 2.2)) *
+    (humanMan
+      ? HUMAN_DEFENCE.markTight *
+        clamp(
+          HUMAN_DEFENCE.nearTight +
+            ((1 - HUMAN_DEFENCE.nearTight) * (dist(a.pos, ownGoal) - HUMAN_DEFENCE.nearAt)) /
+              (HUMAN_DEFENCE.nearFrom - HUMAN_DEFENCE.nearAt),
+          HUMAN_DEFENCE.nearTight,
+          1,
+        )
+      : 1)
   // A clearly weaker team marks from further off and sags more (see markingQuality.ts).
   const loose = markingLooseness(state, p.team)
   const goalSide = addScaled(a.pos, normalize(sub(ownGoal, a.pos)), tight + loose * MARKING_GAP.extraGap)
   // Inside shoulder: cover the middle side of the man (and a touch towards the ball).
-  const inside = { x: -Math.sign(a.pos.x) * Math.min(0.8, Math.abs(a.pos.x) * 0.3), y: 0 }
+  const inside = {
+    x: -Math.sign(a.pos.x) * Math.min(humanMan ? HUMAN_DEFENCE.markInside : 0.8, Math.abs(a.pos.x) * 0.3),
+    y: 0,
+  }
   let mark = addScaled({ x: goalSide.x + inside.x, y: goalSide.y }, normalize(sub(ball, goalSide)), 0.15)
   // Help side: a man far from the ball is marked loosely, sagging towards the middle in front of goal
   // so the defender can cover a carrier who gets through.
@@ -249,6 +265,8 @@ export function markingPosition(state: MatchState, p: PlayerState, pressing: (nu
  * `ballFrom` m of our goal): he covers the middle, `depth` m
  * out on the line from our goal to the ball, at most `maxX` m over to that side.
  */
+// (Against the human team switched off 2026-12-13, the user: the defending was more realistic before
+// 2026-12-12; `lastManCovers`.)
 export const LAST_MAN_COVER = {
   wide: 5.5,
   apart: 8,
@@ -263,7 +281,7 @@ function lastManCovers(state: MatchState, p: PlayerState, a: PlayerState): boole
   const dir = state.teams[p.team].attackDir
   const ownGoal = { x: 0, y: -dir * COURT.halfLength }
   const ball = state.ball.pos
-  if (dist(ball, ownGoal) > LAST_MAN_COVER.ballFrom) return false
+  if (dist(ball, ownGoal) > LAST_MAN_COVER.ballFrom || a.team === state.humanTeam) return false
   if (Math.abs(a.pos.x) < LAST_MAN_COVER.wide || Math.abs(a.pos.x - ball.x) < LAST_MAN_COVER.apart)
     return false
   if (Math.sign(a.pos.x) === Math.sign(ball.x) || dist(a.pos, ownGoal) < LAST_MAN_COVER.near) return false

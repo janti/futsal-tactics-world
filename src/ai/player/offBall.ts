@@ -3,7 +3,7 @@ import { DUTY_SHIFT, PRESSING, type Duty, type OutfieldRole } from '../../simula
 import { clamp } from '../../core/math/scalar'
 import { addScaled, closestOnSegment, dist, len, normalize, sub, type Vec2 } from '../../core/math/vec2'
 import type { MatchState, PlayerState } from '../../simulation/MatchState'
-import { COURT, HUMAN_PRESS, humanSurfing } from '../../simulation/SimulationConfig'
+import { COURT, HUMAN_DEFENCE, HUMAN_PRESS, humanSurfing } from '../../simulation/SimulationConfig'
 import { estimateTimeToReach } from '../../physics/PlayerPhysics'
 import { dynamicAnchor } from '../positioning/Formation'
 import { attackingRole, defensiveRole, attackShape } from '../team/roles'
@@ -115,8 +115,24 @@ export function offBallDecision(
       // The human carrier doing nothing: go for the ball. Turning his back in his attacking half: right
       // on his back, no room to turn (the user, 2026-12-08: he was left to surf and turn in peace).
       const human = humanPress(state, owner)
-      if (human === 'still' || human === 'surf') {
+      // Goal-side of the human carrier and a little inside him: the middle shut (`HUMAN_DEFENCE`).
+      const nearGoal = dist(owner.pos, ownGoal) < HUMAN_DEFENCE.nearFrom
+      const humanSpot = (off: number) => {
+        // Near our goal: tight in the line of the shot, to block it.
+        if (nearGoal) return addScaled(owner.pos, toGoal, Math.min(off, HUMAN_DEFENCE.nearPress))
+        const at = addScaled(owner.pos, toGoal, off)
+        return {
+          x: at.x - Math.sign(owner.pos.x) * Math.min(HUMAN_DEFENCE.inside, Math.abs(owner.pos.x)),
+          y: at.y,
+        }
+      }
+      if (human === 'still') {
         p.aiTarget = { ...ball.pos }
+        return
+      }
+      if (human === 'surf') {
+        // Surfing: contain him goal-side and inside, do not dive for the ball (he bit on the feint).
+        p.aiTarget = humanSpot(HUMAN_DEFENCE.surfTight)
         return
       }
       if (human === 'back') {
@@ -138,6 +154,12 @@ export function offBallDecision(
         // Back-to-goal carrier: the pivot presses on the side he faces, closing the pass back. (Within
         // reach of our goal he stays on his back instead, below: goal-side, blocking the turn.)
         p.aiTarget = addScaled(owner.pos, { x: Math.cos(owner.facing), y: Math.sin(owner.facing) }, 1.1)
+        return
+      }
+      if (owner.team === state.humanTeam && !state.drill) {
+        p.aiTarget = humanSpot(
+          dist(owner.pos, ownGoal) > pressEngageDistance(state, p.team) ? HUMAN_DEFENCE.standOff : 0.7,
+        )
         return
       }
       if (dist(owner.pos, ownGoal) > pressEngageDistance(state, p.team)) {

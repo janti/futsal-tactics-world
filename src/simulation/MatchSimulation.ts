@@ -87,6 +87,10 @@ import {
   FOUL,
   HUMAN_PRESS,
   humanSurfing,
+  SPRINT_TURN,
+  HUMAN_DRIBBLE,
+  HUMAN_CARRY,
+  HUMAN_SPRINT_COST,
   pokeReach,
   PASS,
   CARDS,
@@ -158,6 +162,8 @@ export class MatchSimulation implements AIActions {
   private lastClock: number | null = null
   /** The human's direction keys this tick (null: none held), as given, before anything moves him. */
   private humanDir: Vec2 | null = null
+  /** The human steers with the sprint button held this tick (not the AI running him to a pass). */
+  private humanSprintHeld = false
   /** Physical play: when each pair of opponents (key i * 64 + j) was last in contact (s). */
   private contactSeen = new Map<number, number>()
   /** ...and how long a defender has been holding the carrier (s). */
@@ -221,12 +227,81 @@ export class MatchSimulation implements AIActions {
         const same = s.humanCarry.id === h.id
         const across = h.sprint && len(h.vel) > 3 && Math.abs(h.vel.x) > Math.abs(h.vel.y)
         const sprint = same ? s.humanCarry.sprint : 0
+        // Turning sharply with the sprint held (not on the sole): the excess turn, a half turn = 1.
+        const turnRate = same ? Math.abs(angleDiff(s.humanCarry.facing, h.facing)) / DT : 0
+        const turned =
+          !h.sole && !s.drill
+            ? ((Math.max(0, turnRate - SPRINT_TURN.rate) * DT) / Math.PI) * (h.sprint ? 1 : SPRINT_TURN.walk)
+            : 0
+        const wasSprinting = same && s.humanCarry.sprinting
         s.humanCarry = {
+          sprinting: h.sprint && !h.sole,
+          sprintFor: h.sprint && !h.sole && wasSprinting ? s.humanCarry.sprintFor + DT : 0,
           id: h.id,
           sole: h.sole && same ? s.humanCarry.sole + DT : 0,
           sprint: across ? sprint + DT : Math.max(0, sprint - DT * 0.5),
+          turns: same ? s.humanCarry.turns * Math.exp(-DT / SPRINT_TURN.decay) + turned : 0,
+          facing: h.facing,
+          turning: turned > 0,
+          // Where he is heading at pace: his run, followed with a lag (`SPRINT_TURN.breakLag` s); slower
+          // than `breakFrom` m/s, where he is pushing the stick (a turn from a jog is free).
+          ref:
+            same && !h.sole && len(h.vel) >= SPRINT_TURN.breakFrom
+              ? s.humanCarry.ref +
+                angleDiff(s.humanCarry.ref, angleOf(h.vel)) * (1 - Math.exp(-DT / SPRINT_TURN.breakLag))
+              : len(h.moveIntent) > 0.3
+                ? angleOf(h.moveIntent)
+                : h.facing,
         }
-      } else s.humanCarry = { id: null, sole: 0, sprint: 0 }
+        // With the sprint held a change of direction of `breakAngle` or more loses the ball: it runs on
+        // the way he was going, loose, and he has to get it back (the user, 2026-12-13). (Held already
+        // before the turn: a turn made at a run and then the sprint is a feint and go.)
+        if (
+          same &&
+          h.sprint &&
+          wasSprinting &&
+          !h.sole &&
+          !s.drill &&
+          s.ball.ownerId === h.id &&
+          len(h.moveIntent) > 0.5 &&
+          len(h.vel) >= SPRINT_TURN.breakFrom &&
+          Math.abs(angleDiff(s.humanCarry.ref, angleOf(h.moveIntent))) >= SPRINT_TURN.breakAngle
+        ) {
+          const b = s.ball
+          const way = fromAngle(s.humanCarry.ref)
+          const v = Math.max(len(b.vel), SPRINT_TURN.breakSpeed)
+          b.vel = { x: way.x * v, y: way.y * v }
+          b.ownerId = null
+          b.mode = 'free'
+          b.lastTouchId = h.id
+          b.lastTouchTeam = h.team
+          b.lastKickerId = null
+          b.intendedReceiverId = null
+          h.touchCooldown = SPRINT_TURN.breakGap
+          s.humanCarry = {
+            id: null,
+            sole: 0,
+            sprint: 0,
+            turns: 0,
+            facing: 0,
+            turning: false,
+            ref: 0,
+            sprinting: false,
+            sprintFor: 0,
+          }
+        }
+      } else
+        s.humanCarry = {
+          id: null,
+          sole: 0,
+          sprint: 0,
+          turns: 0,
+          facing: 0,
+          turning: false,
+          ref: 0,
+          sprinting: false,
+          sprintFor: 0,
+        }
       if (s.possessionTeam !== null) s.stats[s.possessionTeam].possessionTicks++
       this.updateShortHanded()
     }
@@ -312,6 +387,7 @@ export class MatchSimulation implements AIActions {
   private applyCommands(commands: readonly Command[]): void {
     const s = this.state
     this.humanDir = null
+    this.humanSprintHeld = false
     if (s.controlledId === null) return
     const p = this.player(s.controlledId)
     // Human intent is rebuilt from this tick's commands only (no stale movement).
@@ -323,6 +399,7 @@ export class MatchSimulation implements AIActions {
       switch (c.type) {
         case 'Move':
           if (len(c.dir) > 0.15) this.humanDir = c.dir
+          if (c.sprint && !c.aimOnly && len(c.dir) > 0.15) this.humanSprintHeld = true
           if (c.aimOnly) {
             // Aiming: stand still and turn towards the stick direction.
             if (len(c.dir) > 0.1) p.faceTarget = addScaled(p.pos, c.dir, 3)
@@ -1025,12 +1102,40 @@ export class MatchSimulation implements AIActions {
         const toBall = sub(b.pos, owner.pos)
         const toOpp = sub(o.pos, owner.pos)
         const ballDist = len(toBall)
+        // The human running into a carrier shielding the ball with the sprint held: always a foul
+        // (the user, 2026-12-13).
+        if (
+          o.id === s.controlledId &&
+          o.team === s.humanTeam &&
+          !s.drill &&
+          o.sprint &&
+          len(o.vel) > CONTROL.chargeSpeed &&
+          ballDist <= CONTROL.touchReach + 0.2 &&
+          toBall.x * toOpp.x + toBall.y * toOpp.y < 0 &&
+          this.tryFoul(o, owner, 1)
+        )
+          return
         if (exposed) rate *= CONTROL.exposedTurn.rateFactor
         else if (ballDist > CONTROL.touchReach + 0.2)
           rate *= CONTROL.looseBallStealFactor // knocked ahead
         else if (toBall.x * toOpp.x + toBall.y * toOpp.y < 0)
           // Shielded: the dribbler's body is between the opponent and the ball.
           rate *= attr(oa.strength, CONTROL.shieldFactor[0], CONTROL.shieldFactor[1])
+        // The human's ball loosened by his turns is easier to take off him (`SPRINT_TURN.steal`).
+        rate *= 1 + SPRINT_TURN.steal * this.sprintTurnLoose(owner)
+        if (owner.id === s.controlledId && !s.drill) {
+          if (
+            s.humanCarry.id === owner.id &&
+            s.humanCarry.turning &&
+            dist(o.pos, owner.pos) < SPRINT_TURN.pressFrom
+          )
+            rate *= 1 + SPRINT_TURN.turnSteal
+          // (Not in the first `sprintStealAfter` s of the sprint: the burst away after a feint.)
+          if (owner.sprint && !owner.sole && s.humanCarry.sprintFor > HUMAN_DRIBBLE.sprintStealAfter)
+            rate *= HUMAN_DRIBBLE.sprintSteal
+          // A long dribble: easier and easier to take off him (`HUMAN_CARRY`).
+          rate *= 1 + clamp((owner.aiHoldTimer - HUMAN_CARRY.from) * HUMAN_CARRY.per, 0, HUMAN_CARRY.max)
+        }
         success = this.rng.chance(rateToChance(rate, DT))
         // A ball won in close contact is now and then a foul instead, mostly from behind.
         if (success) {
@@ -1117,7 +1222,7 @@ export class MatchSimulation implements AIActions {
             ? attr(a.dribbling, CONTROL.drillSprintKnock[0], CONTROL.drillSprintKnock[1])
             : attr(a.dribbling, CONTROL.sprintKnock[0], CONTROL.sprintKnock[1])
         // (The human's shorter knock is for the sprint: at a jog the knock is short already.)
-        let extra = redirect ? 0 : knock * (human && !jog ? 0.6 : 1)
+        let extra = redirect ? 0 : knock * (human && !jog ? (s.drill ? 0.6 : HUMAN_DRIBBLE.sprintKnock) : 1)
         const along = redirect ? speed * 0.85 : speed
         // A human player curving into a new direction turns his body faster than his run bends: the
         // ball goes between where he faces and where he is running, so it stays in front of him.
@@ -1134,11 +1239,22 @@ export class MatchSimulation implements AIActions {
         const dir = fromAngle(aim + this.rng.gaussian() * spread)
         b.vel = { x: dir.x * (along + extra), y: dir.y * (along + extra) }
         if (redirect) {
-          // The turn touch brings the ball back in front of his feet, where he will be shortly.
+          // The turn touch brings the ball back in front of his feet, where he will be shortly. At a
+          // sprint (the human, not in a Lab drill) a sharp turn leaves it further off and less true,
+          // and more so the more he has turned to and fro lately (`SPRINT_TURN`, the user 2026-12-12:
+          // surfing side to side at a sprint); now and then it gets away from him.
+          let gatherAhead =
+            CONTROL.sprintGatherAhead + (human && !jog && !s.drill ? HUMAN_DRIBBLE.sprintGather : 0)
+          let off = 0
+          const loose = this.sprintTurnLoose(owner)
+          if (loose > 0) {
+            gatherAhead += SPRINT_TURN.touchAhead * loose
+            off = this.rng.gaussian() * SPRINT_TURN.angle * loose
+          }
           const spot = addScaled(
             addScaled(owner.pos, owner.vel, CONTROL.sprintGather),
-            fwd,
-            CONTROL.sprintGatherAhead,
+            fromAngle(owner.facing + off),
+            gatherAhead,
           )
           b.vel = {
             x: (spot.x - b.pos.x) / CONTROL.sprintGather,
@@ -1187,13 +1303,42 @@ export class MatchSimulation implements AIActions {
     }
 
     // Dribble: a limited spring relationship towards a point in front of the owner (never attached).
+    // The human turning to and fro with the sprint held: further out and a looser pull (`SPRINT_TURN`).
+    const humanLoose = owner.id === s.controlledId && !owner.sole && !s.drill && s.phase === 'play' ? 1 : 0
+    const loose = owner.sole ? 0 : this.sprintTurnLoose(owner)
+    if (loose > 0 && s.humanCarry.turning && s.humanCarry.turns > SPRINT_TURN.loseFrom) {
+      const r = Math.min(
+        SPRINT_TURN.loseMax,
+        (s.humanCarry.turns - SPRINT_TURN.loseFrom) * SPRINT_TURN.losePerSec,
+      )
+      if (this.rng.chance(rateToChance(r * attr(a.ballControl, 1.15, 0.85) * this.turnPressure(owner), DT))) {
+        // It gets away from him: rolls on as it was going, a loose ball.
+        b.ownerId = null
+        b.mode = 'free'
+        b.lastTouchId = owner.id
+        b.lastTouchTeam = owner.team
+        b.lastKickerId = null
+        b.intendedReceiverId = null
+        b.z = 0
+        b.vz = 0
+        owner.touchCooldown = LIVELY_BALL.heavyGap
+        return
+      }
+    }
     const offset = owner.sole
       ? CONTROL.soleOffset
-      : CONTROL.dribbleOffset + speed * CONTROL.dribbleOffsetPerSpeed
+      : CONTROL.dribbleOffset +
+        speed * CONTROL.dribbleOffsetPerSpeed +
+        SPRINT_TURN.ahead * loose +
+        humanLoose * (HUMAN_DRIBBLE.offset + (owner.sprint ? HUMAN_DRIBBLE.sprintOffset : 0))
     const target = addScaled(owner.pos, fromAngle(owner.facing), offset)
     const k = owner.sole ? 16 : 11
     const desired = { x: owner.vel.x + (target.x - b.pos.x) * k, y: owner.vel.y + (target.y - b.pos.y) * k }
-    const rate = (owner.sole ? attr(a.soleControl, 22, 34) : attr(a.ballControl, 12, 24)) * DT
+    const rate =
+      (owner.sole ? attr(a.soleControl, 22, 34) : attr(a.ballControl, 12, 24)) *
+      DT *
+      (1 - SPRINT_TURN.grip * loose) *
+      (humanLoose ? HUMAN_DRIBBLE.grip * (owner.sprint ? HUMAN_DRIBBLE.sprintGrip : 1) : 1)
     const f = 1 - Math.exp(-rate)
     b.vel = { x: b.vel.x + (desired.x - b.vel.x) * f, y: b.vel.y + (desired.y - b.vel.y) * f }
     b.z = 0
@@ -1202,6 +1347,25 @@ export class MatchSimulation implements AIActions {
       b.ownerId = null
       b.mode = 'free'
     } else this.keepBallInFront(owner, b)
+  }
+
+  /** 0..1 (x ball control 1.15..0.85): the human's ball loosened by his sharp turns at a sprint. */
+  private sprintTurnLoose(owner: PlayerState): number {
+    const c = this.state.humanCarry
+    if (this.state.drill || c.id !== owner.id || c.turns <= SPRINT_TURN.free) return 0
+    return (
+      Math.min(
+        1,
+        ((c.turns - SPRINT_TURN.free) / (SPRINT_TURN.full - SPRINT_TURN.free)) * this.turnPressure(owner),
+      ) * attr(owner.profile.attributes.ballControl, 1.15, 0.85)
+    )
+  }
+
+  /** 1..1 + `SPRINT_TURN.press`: an opponent close to the human turning with the ball. */
+  private turnPressure(owner: PlayerState): number {
+    const near = this.nearestOpponentDistance(owner)
+    const T = SPRINT_TURN
+    return 1 + T.press * clamp((T.pressFrom - near) / (T.pressFrom - T.pressAt), 0, 1)
   }
 
   /**
@@ -2056,6 +2220,15 @@ export class MatchSimulation implements AIActions {
       (1 + FOUL.repeated * repeats) *
       attr(o.profile.attributes.tackling, FOUL.skill[0], FOUL.skill[1])
     if (shielded && speed >= 0.8) chance = Math.max(chance, FOUL.sprintIntoShield)
+    // The human at a sprint into a shielding carrier: always (the user, 2026-12-13).
+    if (
+      shielded &&
+      o.id === this.state.controlledId &&
+      o.team === this.state.humanTeam &&
+      o.sprint &&
+      len(o.vel) > CONTROL.chargeSpeed
+    )
+      return 1
     if (shielded && repeats >= 1) chance = Math.max(chance, FOUL.hacking[Math.min(repeats, 2) - 1]!)
     return Math.min(chance, FOUL.max)
   }
@@ -2389,8 +2562,8 @@ export class MatchSimulation implements AIActions {
     for (const p of s.players) {
       if (p.offCourt) continue
       const speed = len(p.vel)
-      let d = STAMINA.recover
-      let ds = SHIFT.recover
+      let d: number = STAMINA.recover
+      let ds: number = SHIFT.recover
       if (live) {
         const endurance = attr(p.profile.attributes.stamina, STAMINA.endurance[0], STAMINA.endurance[1])
         const keeper = p.role === 'GK' ? STAMINA.keeper : 1
@@ -2399,6 +2572,20 @@ export class MatchSimulation implements AIActions {
         else if (speed > STAMINA.runSpeed) d = -STAMINA.run * endurance * keeper
         ds =
           -(sprinting ? SHIFT.sprint : speed > STAMINA.runSpeed ? SHIFT.run : SHIFT.play) * endurance * keeper
+      }
+      // The human's sprint button: the shift meter far dearer, by the shown clock (`HUMAN_SPRINT_COST`).
+      // (Only while he himself steers with it held: not the AI running him to meet a pass.)
+      if (
+        live &&
+        p.id === s.controlledId &&
+        p.team === s.humanTeam &&
+        this.humanSprintHeld &&
+        speed > STAMINA.runSpeed
+      ) {
+        d =
+          -HUMAN_SPRINT_COST.stamina *
+          attr(p.profile.attributes.stamina, STAMINA.endurance[0], STAMINA.endurance[1])
+        ds = -HUMAN_SPRINT_COST.shift
       }
       p.stamina = clamp(p.stamina + d * DT, STAMINA.min, 1)
       p.shift = clamp(p.shift + ds * official * DT, SHIFT.min, 1)
@@ -3545,7 +3732,17 @@ export function createInitialState(setup: MatchSetup): MatchState {
     accumulatedFouls: [0, 0],
     coach: [newCoach(), newCoach()],
     carrierStill: { id: null, t: 0 },
-    humanCarry: { id: null, sole: 0, sprint: 0 },
+    humanCarry: {
+      id: null,
+      sole: 0,
+      sprint: 0,
+      turns: 0,
+      facing: 0,
+      turning: false,
+      ref: 0,
+      sprinting: false,
+      sprintFor: 0,
+    },
     shortHanded: [],
     bench: [createBench(setup, 0), createBench(setup, 1)],
     substitutions: [],

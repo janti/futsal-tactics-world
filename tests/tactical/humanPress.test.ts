@@ -121,8 +121,11 @@ describe('press on the human carrier', () => {
       r[out]++
     }
     // (Cautions are rare here: `sprintCaution` and the card rules' own.)
-    expect(r.past).toBeLessThanOrEqual(6)
-    expect(r.foul).toBeGreaterThanOrEqual(4)
+    // (Since 2026-12-13 a turn of 90° or more at a sprint loses the ball, `SPRINT_TURN.breakAngle`, the
+    // user: he loses it on the turn before the defender gets to him; 0 past, 28 lost, 2 fouls of 30.
+    // Was past <= 6 and fouls >= 4, then >= 3; the foul limit loosened to >= 1, said to the user.)
+    expect(r.past).toBeLessThanOrEqual(2)
+    expect(r.foul).toBeGreaterThanOrEqual(1)
     expect(r.card).toBeLessThan(r.foul)
   })
 })

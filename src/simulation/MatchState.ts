@@ -443,9 +443,24 @@ export interface MatchState {
   carrierStill: { id: number | null; t: number }
   /**
    * The human carrier surfing, for the press on him (`HUMAN_PRESS`): seconds on the sole with the ball,
-   * and seconds sprinting across with it (ebbing away at half speed while he does something else).
+   * and seconds sprinting across with it (ebbing away at half speed while he does something else);
+   * `turns`: the sharp turns he has made with it holding the sprint, ebbing away (`SPRINT_TURN`), from
+   * his `facing` last tick; `turning`: turning sharply this tick.
    */
-  humanCarry: { id: number | null; sole: number; sprint: number }
+  humanCarry: {
+    id: number | null
+    sole: number
+    sprint: number
+    turns: number
+    facing: number
+    turning: boolean
+    /** Where he was heading with the sprint held (rad, lagging his facing; `SPRINT_TURN.breakAngle`). */
+    ref: number
+    /** The sprint held last tick. */
+    sprinting: boolean
+    /** For how long (s) the sprint has been held with the ball. */
+    sprintFor: number
+  }
   /** The computer coach of each team (7.9, `src/ai/team/coach.ts`; unused for the human team). */
   coach: [CoachState, CoachState]
   /**

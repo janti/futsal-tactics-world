@@ -3,7 +3,7 @@ import { attr, clamp } from '../core/math/scalar'
 import { addScaled, closestOnSegment, dist, len, normalize, sub, type Vec2 } from '../core/math/vec2'
 import { routeAroundGoals } from '../physics/PlayerPhysics'
 import type { MatchState, PlayerState } from '../simulation/MatchState'
-import { COURT } from '../simulation/SimulationConfig'
+import { COURT, HUMAN_DEFENCE } from '../simulation/SimulationConfig'
 import { outsideClearanceArea, pressEngageDistance } from './common'
 import { beatenBy, isRunningAtGoal, opponentPivot, recoverSpot, wayToGoalOpen } from './team/defending'
 import { pressTriggerActive } from './team/pressing'
@@ -33,9 +33,6 @@ function marksPivot(state: MatchState, p: PlayerState): boolean {
  * so a turn brings the ball round to him). Was 1.05 m: the pivot turned on him too easily.
  */
 export const BACK_CONTAIN = 0.65
-
-/** How far ahead (s of the carrier's velocity) a jockeying defender reads a carrier on the move. */
-const JOCKEY_LEAD = 0.3
 
 export function steer(state: MatchState, p: PlayerState): void {
   const owner = state.ball.ownerId !== null ? state.players[state.ball.ownerId]! : null
@@ -113,14 +110,25 @@ export function steer(state: MatchState, p: PlayerState): void {
     // past). He stabs from there (poke.ts).
     const carrierSpeed = len(owner.vel)
     // (The human carrier only: the AI-against-AI balance stays as it was.)
-    const human = owner.id === state.controlledId && !state.drill
-    const lead = human && carrierSpeed > 2.5 ? JOCKEY_LEAD : 0
+    const human = owner.id === state.controlledId && owner.team === state.humanTeam && !state.drill
+    // (No lead: reading the human's run he bit on the side-to-side feint, 2026-12-13; `JOCKEY_LEAD`
+    // was for the human only.)
+    const lead = 0
     const ballAt = addScaled(state.ball.pos, owner.vel, lead)
+    // Against the human near our goal: tight in the line of the shot (`HUMAN_DEFENCE.nearPress`).
+    const humanNear = human && dist(owner.pos, ownGoal) < HUMAN_DEFENCE.nearFrom
     const spot = addScaled(
       ballAt,
       normalize(sub(ownGoal, ballAt)),
-      goalSide && gap < 1.3 && (!human || carrierSpeed < 3) ? 0.15 : 0.8,
+      goalSide && gap < 1.3 && (!human || carrierSpeed < 3)
+        ? 0.15
+        : humanNear
+          ? HUMAN_DEFENCE.nearPress
+          : 0.8,
     )
+    // Against the human further out: a little inside him too, the middle shut (`HUMAN_DEFENCE.inside`).
+    if (human && !humanNear)
+      spot.x -= Math.sign(ballAt.x) * Math.min(HUMAN_DEFENCE.inside, Math.abs(ballAt.x))
     const to = sub(spot, p.pos)
     // Jockey (a little slower than full pace) only while the carrier is nearly still; when he drives
     // on, keep pace with him (sprinting if he does or gets away), so he cannot just run past.
@@ -131,6 +139,15 @@ export function steer(state: MatchState, p: PlayerState): void {
     p.moveIntent = len(to) > 0.05 ? { x: normalize(to).x * k, y: normalize(to).y * k } : { x: 0, y: 0 }
     p.sprint = owner.sprint
     p.faceTarget = state.ball.pos
+    // Against the human he never turns his back on him: going away from the ball he backpedals.
+    const toBall = sub(state.ball.pos, p.pos)
+    if (human && p.moveIntent.x * toBall.x + p.moveIntent.y * toBall.y < 0) {
+      const l = len(p.moveIntent)
+      if (l > HUMAN_DEFENCE.backpedal) {
+        const f = HUMAN_DEFENCE.backpedal / l
+        p.moveIntent = { x: p.moveIntent.x * f, y: p.moveIntent.y * f }
+      }
+    }
     return
   }
   const d = dist(p.aiTarget, p.pos)

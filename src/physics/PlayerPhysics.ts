@@ -1,7 +1,7 @@
 import { angleDiff, attr, clamp, turnTowards } from '../core/math/scalar'
 import { angleOf, clampLen, dot, len, sub, type Vec2 } from '../core/math/vec2'
 import type { PlayerState } from '../simulation/MatchState'
-import { COURT, PLAYER, POST_X, POST_Y, RECEIVE, fatigue } from '../simulation/SimulationConfig'
+import { COURT, PLAYER, POST_X, POST_Y, RECEIVE, fatigue, sprintSpent } from '../simulation/SimulationConfig'
 
 /** Maximum speed the player is currently allowed, from attributes, sprint, ball and fatigue. */
 export function maxSpeedFor(p: PlayerState, hasBall: boolean, human = false): number {
@@ -9,13 +9,15 @@ export function maxSpeedFor(p: PlayerState, hasBall: boolean, human = false): nu
   if (p.sole) return PLAYER.soleSpeed
   // (Tired: up to about 18 % slower.)
   const tired = 0.82 + 0.18 * fatigue(p.stamina, p.shift)
-  const base = p.sprint
+  // (The human's sprint with a meter in the red: no extra pace, `HUMAN_SPRINT_COST`.)
+  const fast = p.sprint && !(human && sprintSpent(p))
+  const base = fast
     ? attr(a.sprintSpeed, PLAYER.sprintSpeed[0], PLAYER.sprintSpeed[1])
     : attr(a.sprintSpeed, PLAYER.runSpeed[0], PLAYER.runSpeed[1])
-  const factor = p.sprint ? PLAYER.withBallSprintFactor : PLAYER.withBallSpeedFactor
+  const factor = fast ? PLAYER.withBallSprintFactor : PLAYER.withBallSpeedFactor
   const withBall = hasBall ? factor + 0.06 * (a.dribbling / 100) : 1
   const tackleBurst = p.action === 'tackle' ? 1.25 : 1
-  const sprintCap = human && p.sprint ? PLAYER.humanSprintFactor : 1
+  const sprintCap = human && fast ? PLAYER.humanSprintFactor : 1
   const v = base * withBall * tired * tackleBurst * sprintCap
   // (The cap is for guarding the goal: to a celebration and back he runs like anybody.)
   const running = p.aiState === 'celebrate' || p.aiState === 'return'
@@ -99,7 +101,7 @@ export function updatePlayerMovement(
       : PLAYER.deceleration
     : attr(a.acceleration, PLAYER.acceleration[0], PLAYER.acceleration[1]) *
       (0.75 + 0.25 * fatigue(p.stamina, p.shift)) *
-      (human
+      (human && !(p.sprint && sprintSpent(p))
         ? hasBall
           ? PLAYER.humanAccelBoostOnBall
           : PLAYER.humanAccelBoost
