@@ -34,6 +34,14 @@ without the user. One task per session:
       Open: Lab 2 v 0 squares 0 of 20 (needs >= 17) and match 2 v 0 scores 47 % (>= 82): trace why the
       `twoOnKeeperPass` decision never comes (not the decision timing); then breakaway, challenge,
       recoveryAndShape, keeper long shots; then rewrite the 8 glued-ball tests.
+      Session 3: traced the Lab 2 v 0 (`zz_` trace, deleted): the carrier's sprint touch rolled ~6 m/s,
+      he stopped sprinting 10 m out (`toGoal > 10`) and jogged after it for 2 s, never at his feet. Fix:
+      chasing his own touch he sprints (`BasicAI.ts`). Lab 2 v 0 squared 0 -> 12 of 20 (>= 17), match
+      2 v 0 47 -> 61 % (>= 82), breakaway passes; 17 fail. Retried the deferred decision once more:
+      worse (20 fail, Lab 6), reverted: the decision timer has side effects. Left in 2 v 0: decisions
+      come only on decision ticks with the ball within `kickReach`, so the mate is often not ready yet
+      and he shoots; next try a carrier-only `atFeet` edge (decide on the tick the ball comes back)
+      without touching `aiDecisionTimer`, or a larger AI `kickReach` near goal.
 - [ ] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back
 - [ ] X1.4 Analog LT / RT
 - [ ] X1.5 Right-stick touches

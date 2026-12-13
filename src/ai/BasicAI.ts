@@ -112,6 +112,9 @@ export function updateAI(state: MatchState, actions: AIActions, rng: SeededRando
         const to = { x: b.pos.x + b.vel.x * 0.2 - p.pos.x, y: b.pos.y + b.vel.y * 0.2 - p.pos.y }
         const m = Math.hypot(to.x, to.y)
         if (m > 0.01) p.moveIntent = { x: to.x / m, y: to.y / m }
+        // (At full pace: a sprint touch is rolling faster than he jogs. Out here no touch is made, so it
+        // does not lengthen the next one; at the ball his own choice of pace holds again.)
+        p.sprint = true
       }
       continue
     }
