@@ -18,6 +18,16 @@ without the user. One task per session:
 - [x] X1.0 Isolation, audit of the glued ball, baseline (tsc clean, 551 passed / 1 skipped)
 - [x] X1.1 Full-court solo-run benchmark (`tests/tactical/soloRun.test.ts`), baseline in the X1 doc §2
 - [ ] X1.2 Independent ball: touch impulses replace the dribble spring and `keepBallInFront`
+      (in progress, WIP commit). Done: `TOUCH` in `SimulationConfig.ts`, one touch rule for human and
+      AI (direction = move intent), no spring / `keepBallInFront` / redirect / steering / sprint-turn
+      break, human-only steal multipliers removed (they never fired in the benchmark), an exposed ball
+      goes to the nearer opponent, the human's pass / shot waits for the ball at his feet
+      (`TOUCH.kickBuffer`), the computer carrier runs to his own touch (`BasicAI.ts`). Benchmark: 1
+      chance in 108 (was 4), separation 0.5-3 m, nearly every run lost. 21 tests fail: 8 assert the glued
+      ball (livelyBall x5, realism carried ball, dribbling x2: rewrite for the touch model) and 13 are AI
+      results (2 v 0 64 % v >= 82, breakaway 1 v >= 6, Lab drills, challenge, directPlay, keeper long
+      shots, recoveryAndShape x2, humanPress sole surfing, sole shielding). Next: shorter AI touches
+      near goal / smaller `TOUCH.extra`, then the tests; decide with the user.
 - [ ] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back
 - [ ] X1.4 Analog LT / RT
 - [ ] X1.5 Right-stick touches

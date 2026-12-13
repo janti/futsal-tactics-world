@@ -102,6 +102,14 @@ export function updateAI(state: MatchState, actions: AIActions, rng: SeededRando
       // (Open play: at a restart he stands behind the ball on its spot.)
       const atFeet = state.drill || state.phase !== 'play' || dist(state.ball.pos, p.pos) <= CONTROL.kickReach
       carrierBehaviour(state, p, actions, rng, dt, decide && atFeet)
+      // His touch is running ahead or off his line (X1.2, the ball is never steered): he goes to where it
+      // is rolling; the touch there sends it on his way again.
+      if (state.phase === 'play' && dist(state.ball.pos, p.pos) > CONTROL.kickReach) {
+        const b = state.ball
+        const to = { x: b.pos.x + b.vel.x * 0.2 - p.pos.x, y: b.pos.y + b.vel.y * 0.2 - p.pos.y }
+        const m = Math.hypot(to.x, to.y)
+        if (m > 0.01) p.moveIntent = { x: to.x / m, y: to.y / m }
+      }
       continue
     }
     // At the opponents' carrier: stab the ball away now and then (the steering below goes on).

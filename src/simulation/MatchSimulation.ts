@@ -88,8 +88,7 @@ import {
   HUMAN_PRESS,
   humanSurfing,
   SPRINT_TURN,
-  HUMAN_DRIBBLE,
-  HUMAN_CARRY,
+  TOUCH,
   HUMAN_SPRINT_COST,
   pokeReach,
   PASS,
@@ -253,43 +252,6 @@ export class MatchSimulation implements AIActions {
                 ? angleOf(h.moveIntent)
                 : h.facing,
         }
-        // With the sprint held a change of direction of `breakAngle` or more loses the ball: it runs on
-        // the way he was going, loose, and he has to get it back (the user, 2026-12-13). (Held already
-        // before the turn: a turn made at a run and then the sprint is a feint and go.)
-        if (
-          same &&
-          h.sprint &&
-          wasSprinting &&
-          !h.sole &&
-          !s.drill &&
-          s.ball.ownerId === h.id &&
-          len(h.moveIntent) > 0.5 &&
-          len(h.vel) >= SPRINT_TURN.breakFrom &&
-          Math.abs(angleDiff(s.humanCarry.ref, angleOf(h.moveIntent))) >= SPRINT_TURN.breakAngle
-        ) {
-          const b = s.ball
-          const way = fromAngle(s.humanCarry.ref)
-          const v = Math.max(len(b.vel), SPRINT_TURN.breakSpeed)
-          b.vel = { x: way.x * v, y: way.y * v }
-          b.ownerId = null
-          b.mode = 'free'
-          b.lastTouchId = h.id
-          b.lastTouchTeam = h.team
-          b.lastKickerId = null
-          b.intendedReceiverId = null
-          h.touchCooldown = SPRINT_TURN.breakGap
-          s.humanCarry = {
-            id: null,
-            sole: 0,
-            sprint: 0,
-            turns: 0,
-            facing: 0,
-            turning: false,
-            ref: 0,
-            sprinting: false,
-            sprintFor: 0,
-          }
-        }
       } else
         s.humanCarry = {
           id: null,
@@ -419,7 +381,8 @@ export class MatchSimulation implements AIActions {
           else if (s.ball.ownerId === p.id) this.pass(p, this.keeperSafeAim(p, c.dir), false, null)
           break
         case 'Pass':
-          if (s.ball.ownerId === p.id) {
+          if (s.ball.ownerId === p.id && !this.atFeet(p)) p.buffered = this.kickBuffer(c, 'pass')
+          else if (s.ball.ownerId === p.id) {
             const dir = this.keeperSafeAim(p, c.dir)
             if (c.chip) this.chip(p, dir, c.power ?? 0)
             else this.pass(p, dir, c.through, null, c.power)
@@ -437,7 +400,8 @@ export class MatchSimulation implements AIActions {
           else this.tackle(p)
           break
         case 'Shoot':
-          if (s.ball.ownerId === p.id) this.shoot(p, this.keeperSafeAim(p, c.dir), c.power)
+          if (s.ball.ownerId === p.id && !this.atFeet(p)) p.buffered = this.kickBuffer(c, 'shot')
+          else if (s.ball.ownerId === p.id) this.shoot(p, this.keeperSafeAim(p, c.dir), c.power)
           else if (this.shouldBuffer(p))
             p.buffered = { kind: 'shot', power: c.power, dir: c.dir, ttl: CONTROL.inputBufferTime }
           break
@@ -488,6 +452,27 @@ export class MatchSimulation implements AIActions {
     r.aiTarget = pick.target
     s.calledRun = { id: r.id, until: s.time + CALLED_RUN.time }
     this.emit({ type: 'RunCalled', tick: s.tick, playerId: r.id })
+  }
+
+  /** His own ball within kicking reach (open play; at a restart it is at his feet by placement). */
+  private atFeet(p: PlayerState): boolean {
+    const s = this.state
+    return s.phase !== 'play' || s.drill || dist(s.ball.pos, p.pos) <= CONTROL.kickReach
+  }
+
+  /** A pass or shot pressed while his touch is still running ahead: kept `TOUCH.kickBuffer` s. */
+  private kickBuffer(c: Command, kind: 'pass' | 'shot'): PlayerState['buffered'] {
+    if (c.type === 'Shoot') return { kind: 'shot', power: c.power, dir: c.dir, ttl: TOUCH.kickBuffer }
+    if (c.type !== 'Pass' || kind !== 'pass') return null
+    return {
+      kind: 'pass',
+      through: c.through,
+      dir: c.dir,
+      ttl: TOUCH.kickBuffer,
+      ...(c.power !== undefined ? { power: c.power } : {}),
+      ...(c.chip ? { chip: true } : {}),
+      ...(c.run ? { run: true } : {}),
+    }
   }
 
   /** Buffer an action (one-touch play) when the ball is arriving or loose nearby. */
@@ -1121,24 +1106,12 @@ export class MatchSimulation implements AIActions {
         else if (toBall.x * toOpp.x + toBall.y * toOpp.y < 0)
           // Shielded: the dribbler's body is between the opponent and the ball.
           rate *= attr(oa.strength, CONTROL.shieldFactor[0], CONTROL.shieldFactor[1])
-        // The human's ball loosened by his turns is easier to take off him (`SPRINT_TURN.steal`).
-        rate *= 1 + SPRINT_TURN.steal * this.sprintTurnLoose(owner)
-        if (owner.id === s.controlledId && !s.drill) {
-          if (
-            s.humanCarry.id === owner.id &&
-            s.humanCarry.turning &&
-            dist(o.pos, owner.pos) < SPRINT_TURN.pressFrom
-          )
-            rate *= 1 + SPRINT_TURN.turnSteal
-          // (Not in the first `sprintStealAfter` s of the sprint: the burst away after a feint.)
-          if (owner.sprint && !owner.sole && s.humanCarry.sprintFor > HUMAN_DRIBBLE.sprintStealAfter)
-            rate *= HUMAN_DRIBBLE.sprintSteal
-          // A long dribble: easier and easier to take off him (`HUMAN_CARRY`).
-          rate *= 1 + clamp((owner.aiHoldTimer - HUMAN_CARRY.from) * HUMAN_CARRY.per, 0, HUMAN_CARRY.max)
-        }
-        success = this.rng.chance(rateToChance(rate, DT))
+        // An exposed ball (out of the carrier's reach, nearer this man): he simply plays it (X1.2).
+        const ownerReach = owner.sole ? TOUCH.soleReach : attr(oa.ballControl, TOUCH.reach[0], TOUCH.reach[1])
+        const loose = !s.drill && ballDist > ownerReach && d < ballDist
+        success = loose || this.rng.chance(rateToChance(rate, DT))
         // A ball won in close contact is now and then a foul instead, mostly from behind.
-        if (success) {
+        if (success && !loose) {
           const risk =
             FOUL.contactSteal *
             // (Not "from behind" when he turned the ball into the man on his back.)
@@ -1173,221 +1146,81 @@ export class MatchSimulation implements AIActions {
     }
 
     const a = owner.profile.attributes
-    const speed = len(owner.vel)
     owner.dribbleTouchTimer = Math.max(0, owner.dribbleTouchTimer - DT)
-    // Jogging with the ball, facing where he runs: touches too, a shorter knock (`LIVELY_BALL`).
-    const lively = !s.drill && owner.role !== 'GK' && s.phase === 'play'
-    // Not the human's man (the user, 2026-12-09: touches at a jog made his ball loose and let it get
-    // to his side): he keeps the close dribble below a sprint. Nor with the ball beside or behind him:
-    // the close dribble gathers it in front of his feet first.
-    const jogFwd = fromAngle(owner.facing)
-    const jogRel = sub(b.pos, owner.pos)
-    const jogAhead = jogRel.x * jogFwd.x + jogRel.y * jogFwd.y
-    const jogSide = Math.abs(jogRel.x * -jogFwd.y + jogRel.y * jogFwd.x)
-    const jog =
-      lively &&
-      owner.id !== s.controlledId &&
-      !owner.sprint &&
-      speed > LIVELY_BALL.jogSpeed &&
-      Math.abs(angleDiff(owner.facing, angleOf(owner.vel))) < LIVELY_BALL.jogAlign &&
-      jogAhead > LIVELY_BALL.jogMinAhead &&
-      jogSide < LIVELY_BALL.jogMaxSide
-    if (!owner.sole && ((owner.sprint && speed > CONTROL.touchDribbleSpeed) || jog)) {
-      // Sprint dribble, touch-based: the ball is knocked ahead, rolls a little slower than the
-      // runner and is touched again when he has caught it up. Worse dribblers knock it further and
-      // less straight; a ball away from the feet is easier to win (see the steal rate above).
-      const fwd = fromAngle(owner.facing)
-      const rel = sub(b.pos, owner.pos)
-      const ahead = rel.x * fwd.x + rel.y * fwd.y
-      // The human player changing direction takes the ball with him at once (a touch into the new
-      // direction while it is still at his feet) instead of running away from it.
-      const human = owner.id === s.controlledId
-      const ballOff = len(b.vel) > 0.5 ? Math.abs(angleDiff(angleOf(b.vel), owner.facing)) : 0
-      // (Also when the ball is out to his side after a turn, still within his reach: it was left rolling
-      // beside him, the user saw it at his side and behind, 2026-12-09.)
-      const posOff = Math.abs(angleDiff(angleOf(rel), owner.facing))
-      const redirect =
-        human &&
-        ((ballOff > 0.45 && dist(b.pos, owner.pos) < CONTROL.touchReach * 1.4) ||
-          (posOff > CONTROL.sprintSideAngle && dist(b.pos, owner.pos) < CONTROL.kickReach))
-      if (
-        (owner.dribbleTouchTimer <= 0 && ahead < (jog ? LIVELY_BALL.jogReach : CONTROL.touchReach)) ||
-        redirect
-      ) {
-        // The knock ahead: a little faster than he runs. A touch to change direction (human) is a
-        // short one that keeps the ball at his feet — it only turns the ball, it does not push it on.
-        const knock = jog
-          ? attr(a.dribbling, LIVELY_BALL.jogExtra[0], LIVELY_BALL.jogExtra[1])
-          : s.drill || human
-            ? attr(a.dribbling, CONTROL.drillSprintKnock[0], CONTROL.drillSprintKnock[1])
-            : attr(a.dribbling, CONTROL.sprintKnock[0], CONTROL.sprintKnock[1])
-        // (The human's shorter knock is for the sprint: at a jog the knock is short already.)
-        let extra = redirect ? 0 : knock * (human && !jog ? (s.drill ? 0.6 : HUMAN_DRIBBLE.sprintKnock) : 1)
-        const along = redirect ? speed * 0.85 : speed
-        // A human player curving into a new direction turns his body faster than his run bends: the
-        // ball goes between where he faces and where he is running, so it stays in front of him.
-        let aim = owner.facing
-        if (human && speed > 2) aim = owner.facing + angleDiff(owner.facing, angleOf(owner.vel)) * 0.5
-        let spread = attr(a.ballControl, 0.1, 0.03)
-        owner.dribbleTouchTimer = CONTROL.touchInterval
-        // With an opponent close by, a touch is now and then a heavy one: it runs away from him.
-        const heavy = !redirect && lively && this.heavyDribbleTouch(owner)
-        if (heavy) {
-          extra += this.rng.range(LIVELY_BALL.heavyExtra[0], LIVELY_BALL.heavyExtra[1])
-          spread += LIVELY_BALL.heavyAngle
-        }
-        const dir = fromAngle(aim + this.rng.gaussian() * spread)
-        b.vel = { x: dir.x * (along + extra), y: dir.y * (along + extra) }
-        if (redirect) {
-          // The turn touch brings the ball back in front of his feet, where he will be shortly. At a
-          // sprint (the human, not in a Lab drill) a sharp turn leaves it further off and less true,
-          // and more so the more he has turned to and fro lately (`SPRINT_TURN`, the user 2026-12-12:
-          // surfing side to side at a sprint); now and then it gets away from him.
-          let gatherAhead =
-            CONTROL.sprintGatherAhead + (human && !jog && !s.drill ? HUMAN_DRIBBLE.sprintGather : 0)
-          let off = 0
-          const loose = this.sprintTurnLoose(owner)
-          if (loose > 0) {
-            gatherAhead += SPRINT_TURN.touchAhead * loose
-            off = this.rng.gaussian() * SPRINT_TURN.angle * loose
-          }
-          const spot = addScaled(
-            addScaled(owner.pos, owner.vel, CONTROL.sprintGather),
-            fromAngle(owner.facing + off),
-            gatherAhead,
-          )
-          b.vel = {
-            x: (spot.x - b.pos.x) / CONTROL.sprintGather,
-            y: (spot.y - b.pos.y) / CONTROL.sprintGather,
-          }
-        }
-        if (heavy) {
-          // Away from his feet: a loose ball he has to chase (the opponents' `poorTouch` trigger).
-          b.ownerId = null
-          b.mode = 'free'
-          b.lastTouchId = owner.id
-          b.lastTouchTeam = owner.team
-          b.lastKickerId = null
-          b.intendedReceiverId = null
-          b.z = 0
-          b.vz = 0
-          owner.touchCooldown = LIVELY_BALL.heavyGap
-          this.emit({ type: 'BallKicked', tick: s.tick, playerId: owner.id, speed: along + extra })
-          return
-        }
-      } else if (dist(b.pos, owner.pos) <= CONTROL.touchSteerReach) {
-        // Between touches: the ball rolls on (slower than the runner) and drifts into his line.
-        const along = b.vel.x * fwd.x + b.vel.y * fwd.y
-        const lat = { x: b.vel.x - fwd.x * along, y: b.vel.y - fwd.y * along }
-        const ownerAlong = owner.vel.x * fwd.x + owner.vel.y * fwd.y
-        const ownerLat = { x: owner.vel.x - fwd.x * ownerAlong, y: owner.vel.y - fwd.y * ownerAlong }
-        const fa = 1 - Math.exp(-3 * DT)
-        const fl = 1 - Math.exp(-6 * DT)
-        const newAlong = along + (ownerAlong * CONTROL.touchRollRatio - along) * fa
-        // Sideways offset of the ball from his line (left positive): steer it back in.
-        const latOff = rel.x * -fwd.y + rel.y * fwd.x
-        const pull = -latOff * 8 * DT
-        const newLat = {
-          x: lat.x + (ownerLat.x - lat.x) * fl - fwd.y * pull,
-          y: lat.y + (ownerLat.y - lat.y) * fl + fwd.x * pull,
-        }
-        b.vel = { x: fwd.x * newAlong + newLat.x, y: fwd.y * newAlong + newLat.y }
-      }
-      b.z = 0
-      b.vz = 0
-      if (dist(b.pos, owner.pos) > CONTROL.touchLoseDistance) {
-        b.ownerId = null
-        b.mode = 'free'
-      } else this.keepBallInFront(owner, b)
-      return
-    }
-
-    // Dribble: a limited spring relationship towards a point in front of the owner (never attached).
-    // The human turning to and fro with the sprint held: further out and a looser pull (`SPRINT_TURN`).
-    const humanLoose = owner.id === s.controlledId && !owner.sole && !s.drill && s.phase === 'play' ? 1 : 0
-    const loose = owner.sole ? 0 : this.sprintTurnLoose(owner)
-    if (loose > 0 && s.humanCarry.turning && s.humanCarry.turns > SPRINT_TURN.loseFrom) {
-      const r = Math.min(
-        SPRINT_TURN.loseMax,
-        (s.humanCarry.turns - SPRINT_TURN.loseFrom) * SPRINT_TURN.losePerSec,
-      )
-      if (this.rng.chance(rateToChance(r * attr(a.ballControl, 1.15, 0.85) * this.turnPressure(owner), DT))) {
-        // It gets away from him: rolls on as it was going, a loose ball.
-        b.ownerId = null
-        b.mode = 'free'
-        b.lastTouchId = owner.id
-        b.lastTouchTeam = owner.team
-        b.lastKickerId = null
-        b.intendedReceiverId = null
-        b.z = 0
-        b.vz = 0
-        owner.touchCooldown = LIVELY_BALL.heavyGap
-        return
-      }
-    }
-    const offset = owner.sole
-      ? CONTROL.soleOffset
-      : CONTROL.dribbleOffset +
-        speed * CONTROL.dribbleOffsetPerSpeed +
-        SPRINT_TURN.ahead * loose +
-        humanLoose * (HUMAN_DRIBBLE.offset + (owner.sprint ? HUMAN_DRIBBLE.sprintOffset : 0))
-    const target = addScaled(owner.pos, fromAngle(owner.facing), offset)
-    const k = owner.sole ? 16 : 11
-    const desired = { x: owner.vel.x + (target.x - b.pos.x) * k, y: owner.vel.y + (target.y - b.pos.y) * k }
-    const rate =
-      (owner.sole ? attr(a.soleControl, 22, 34) : attr(a.ballControl, 12, 24)) *
-      DT *
-      (1 - SPRINT_TURN.grip * loose) *
-      (humanLoose ? HUMAN_DRIBBLE.grip * (owner.sprint ? HUMAN_DRIBBLE.sprintGrip : 1) : 1)
-    const f = 1 - Math.exp(-rate)
-    b.vel = { x: b.vel.x + (desired.x - b.vel.x) * f, y: b.vel.y + (desired.y - b.vel.y) * f }
     b.z = 0
     b.vz = 0
-    if (dist(b.pos, owner.pos) > CONTROL.loseDistance) {
+    if (s.phase !== 'play') {
+      // A restart being taken: the ball is placed at the taker's feet (restart placement, not a dribble).
+      b.vel = { x: owner.vel.x, y: owner.vel.y }
+      b.pos = addScaled(owner.pos, fromAngle(owner.facing), CONTROL.dribbleOffset)
+      return
+    }
+    // Independent ball (X1.2): between touches it only rolls (`stepBall`); a touch is one impulse when it
+    // is within his reach. Nothing pulls it to his feet or turns it with him.
+    const rel = sub(b.pos, owner.pos)
+    const d = len(rel)
+    if (d > TOUCH.loseDistance) {
       b.ownerId = null
       b.mode = 'free'
-    } else this.keepBallInFront(owner, b)
-  }
-
-  /** 0..1 (x ball control 1.15..0.85): the human's ball loosened by his sharp turns at a sprint. */
-  private sprintTurnLoose(owner: PlayerState): number {
-    const c = this.state.humanCarry
-    if (this.state.drill || c.id !== owner.id || c.turns <= SPRINT_TURN.free) return 0
-    return (
-      Math.min(
-        1,
-        ((c.turns - SPRINT_TURN.free) / (SPRINT_TURN.full - SPRINT_TURN.free)) * this.turnPressure(owner),
-      ) * attr(owner.profile.attributes.ballControl, 1.15, 0.85)
-    )
-  }
-
-  /** 1..1 + `SPRINT_TURN.press`: an opponent close to the human turning with the ball. */
-  private turnPressure(owner: PlayerState): number {
-    const near = this.nearestOpponentDistance(owner)
-    const T = SPRINT_TURN
-    return 1 + T.press * clamp((T.pressFrom - near) / (T.pressFrom - T.pressAt), 0, 1)
-  }
-
-  /**
-   * The carrier's ball is never behind him (the user, 2026-12-09): turning, it goes round with him at
-   * his side, at most `CONTROL.frontAngle` from where he faces; it moves on with him from there.
-   */
-  private keepBallInFront(owner: PlayerState, b: BallState): void {
-    // (Open play only: at a restart the ball is being placed on its spot. Not in a Lab drill.)
-    if (this.state.phase !== 'play' || this.state.drill) return
-    // (Where it will be after this tick's move: the ball is moved after the players.)
-    const next = { x: b.pos.x + b.vel.x * DT, y: b.pos.y + b.vel.y * DT }
-    const ownerNext = { x: owner.pos.x + owner.vel.x * DT, y: owner.pos.y + owner.vel.y * DT }
-    const rel = sub(next, ownerNext)
-    const off = angleDiff(owner.facing, angleOf(rel))
-    if (Math.abs(off) <= CONTROL.frontAngle && len(rel) > 0.05) return
-    // (Brought round close to his feet: a ball swung round him at arm's length looked glued on.)
-    const r = clamp(len(rel), playerRadius(owner) + BALL.radius, CONTROL.touchSteerReach)
-    const at = addScaled(ownerNext, fromAngle(owner.facing + Math.sign(off || 1) * CONTROL.frontAngle), r)
-    // (Placed there, moving with him: a swing velocity of (at - pos) / DT left on the ball sent it
-    // tens of m/s ahead on the next ticks while it still counted as his, the user 2026-12-11.)
-    b.vel = { x: owner.vel.x, y: owner.vel.y }
-    b.pos = { x: at.x - b.vel.x * DT, y: at.y - b.vel.y * DT }
+      return
+    }
+    // A pass or shot pressed while the touch is still running ahead: played when it is back at his feet.
+    if (owner.buffered && d <= CONTROL.kickReach) {
+      this.runBuffered(owner)
+      return
+    }
+    const speed = len(owner.vel)
+    const mode = owner.sole ? 'close' : owner.sprint ? 'sprint' : 'normal'
+    const reach = owner.sole ? TOUCH.soleReach : attr(a.ballControl, TOUCH.reach[0], TOUCH.reach[1])
+    if (owner.dribbleTouchTimer > 0 || d > reach) return
+    // Where he wants the ball: where he is asked to go (the stick, or the computer's move).
+    const stick = owner.moveIntent
+    const still = len(stick) < TOUCH.still
+    if (still) {
+      // No direction: he stops it (on the sole dead, otherwise most of its pace off).
+      const keep = mode === 'close' ? 0 : TOUCH.trapKeep
+      b.vel = {
+        x: owner.vel.x + (b.vel.x - owner.vel.x) * keep,
+        y: owner.vel.y + (b.vel.y - owner.vel.y) * keep,
+      }
+      owner.dribbleTouchTimer = TOUCH.interval.close
+      return
+    }
+    const want = angleOf(stick)
+    const dir = fromAngle(want)
+    const ahead = rel.x * dir.x + rel.y * dir.y
+    const ballAlong = b.vel.x * dir.x + b.vel.y * dir.y
+    const ballOff = len(b.vel) > 0.5 ? Math.abs(angleDiff(angleOf(b.vel), want)) : Math.PI
+    const pace = Math.max(0, owner.vel.x * dir.x + owner.vel.y * dir.y)
+    // Already rolling his way ahead of him: let it run.
+    if (ballOff < TOUCH.onLine && ahead > TOUCH.ahead && ballAlong >= pace * 0.9) return
+    const extra = attr(a.dribbling, TOUCH.extra[mode][0], TOUCH.extra[mode][1])
+    // How sharply the touch turns the ball, at what pace: the sharper and faster, the less true.
+    const turn = Math.min(Math.PI, ballOff) * clamp(speed / PLAYER.sprintSpeed[1], 0, 1)
+    let spread =
+      attr(a.ballControl, TOUCH.spread[0], TOUCH.spread[1]) +
+      TOUCH.turnSpread * turn * attr(a.agility, 1.15, 0.85) +
+      (ahead < -0.1 ? TOUCH.behindSpread : 0)
+    let push = pace + extra
+    const heavy = this.heavyDribbleTouch(owner)
+    if (heavy) {
+      push += this.rng.range(LIVELY_BALL.heavyExtra[0], LIVELY_BALL.heavyExtra[1])
+      spread += LIVELY_BALL.heavyAngle
+    }
+    const aim = fromAngle(want + this.rng.gaussian() * spread)
+    b.vel = { x: aim.x * push, y: aim.y * push }
+    owner.dribbleTouchTimer = TOUCH.interval[mode]
+    if (heavy) {
+      // Away from his feet: a loose ball he has to chase (the opponents' `poorTouch` trigger).
+      b.ownerId = null
+      b.mode = 'free'
+      b.lastTouchId = owner.id
+      b.lastTouchTeam = owner.team
+      b.lastKickerId = null
+      b.intendedReceiverId = null
+      owner.touchCooldown = LIVELY_BALL.heavyGap
+      this.emit({ type: 'BallKicked', tick: s.tick, playerId: owner.id, speed: push })
+    }
   }
 
   /**
@@ -1511,15 +1344,19 @@ export class MatchSimulation implements AIActions {
       this.autoSwitchDefender()
 
     // Execute a buffered one-touch action.
+    this.runBuffered(p)
+  }
+
+  /** A buffered pass or shot (one-touch play, or pressed while his touch was running ahead). */
+  private runBuffered(p: PlayerState): void {
     const buf = p.buffered
-    if (buf) {
-      p.buffered = null
-      const dir = this.keeperSafeAim(p, buf.dir)
-      if (buf.kind === 'pass' && buf.chip) this.chip(p, dir, buf.power ?? 0)
-      else if (buf.kind === 'pass') this.pass(p, dir, buf.through, null, buf.power)
-      else this.shoot(p, dir, buf.power)
-      if (buf.kind === 'pass' && buf.run) this.passAndRun(p)
-    }
+    if (!buf) return
+    p.buffered = null
+    const dir = this.keeperSafeAim(p, buf.dir)
+    if (buf.kind === 'pass' && buf.chip) this.chip(p, dir, buf.power ?? 0)
+    else if (buf.kind === 'pass') this.pass(p, dir, buf.through, null, buf.power)
+    else this.shoot(p, dir, buf.power)
+    if (buf.kind === 'pass' && buf.run) this.passAndRun(p)
   }
 
   /** Distance from the player's own goal line (metres). */

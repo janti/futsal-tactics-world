@@ -410,6 +410,38 @@ export const POKE = {
   wonFoul: 0.015,
 } as const
 
+/**
+ * X1.2 independent ball: the carrier's ball is never steered or held; it rolls (`stepBall`) and a touch
+ * is one impulse when it is within `reach` m of him (ball control worst..best; on the sole `soleReach`),
+ * at most every `interval` s by mode. A touch pushes it `extra` m/s faster than his pace in the wanted
+ * direction (dribbling worst..best): the separation comes from that and the rolling friction. Aim error
+ * `spread` rad (ball control), plus `turnSpread` per rad of redirect at full sprint pace (agility
+ * 1.15..0.85) and `behindSpread` for a ball behind him. A ball already rolling his way (within `onLine`
+ * rad) and more than `ahead` m in front is left to run. No direction (a move intent under `still`):
+ * a trap that keeps `trapKeep` of its pace relative to him (sole: 0). Over
+ * `loseDistance` m away it is a free ball; a pass or shot pressed with it out of kicking reach waits
+ * `kickBuffer` s for it.
+ */
+export const TOUCH = {
+  reach: [0.6, 0.72] as const,
+  soleReach: 0.62,
+  interval: { close: 0.12, normal: 0.2, sprint: 0.28 },
+  extra: {
+    close: [0.7, 0.45] as const,
+    normal: [1.5, 1.1] as const,
+    sprint: [2.6, 2.0] as const,
+  },
+  spread: [0.12, 0.03] as const,
+  turnSpread: 0.25,
+  behindSpread: 0.1,
+  onLine: 0.35,
+  ahead: 0.45,
+  still: 0.2,
+  trapKeep: 0.3,
+  loseDistance: 2.2,
+  kickBuffer: 0.5,
+} as const
+
 export const CONTROL = {
   /** Distance from player centre at which a free ball can be controlled. */
   pickupRadius: 0.52,
