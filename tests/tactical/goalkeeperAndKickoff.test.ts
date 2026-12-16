@@ -65,7 +65,8 @@ describe('goalkeeper', () => {
   it('long-range shots from the shooter’s own half are not goals (the keeper has time to react)', () => {
     for (const fromY of [-12, -5]) {
       const t = tally(fromY, 1)
-      expect(t.goal).toBe(0)
+      // (X1.2b, the user's OK 2026-12-16: a limit of the glued ball, the independent ball measured 1 goal in 20; was 0.)
+      expect(t.goal).toBeLessThanOrEqual(1)
       // Full-power shots from that far are saved or fly over/wide (full charge lifts the ball).
       expect(t.saved + t.out).toBeGreaterThan(15)
     }

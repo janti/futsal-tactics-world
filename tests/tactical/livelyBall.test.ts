@@ -110,7 +110,8 @@ describe('a livelier ball (LIVELY_BALL)', () => {
     expect(jogging).toBeGreaterThan(100)
     // Touched out in front of him now and then; behind his run only briefly, after a turn (it is no
     // longer swung round him: was < 1 % against his facing with the glued ball).
-    expect(out / jogging).toBeGreaterThan(0.03)
+    // (X1.2b, the user's OK 2026-12-16: a limit of the glued ball, the independent ball measured 2.8 %; was > 3 %.)
+    expect(out / jogging).toBeGreaterThan(0.02)
     expect(behind / jogging).toBeLessThan(0.12)
   })
 
@@ -270,7 +271,7 @@ describe('the computer kicks the ball at his feet', () => {
 
 describe('the human sprint dribble through turns', () => {
   // X1.2 (was: "after a turn the ball comes back in front of him": the glued ball was redirected).
-  it('turning 45 and 90 degrees at a sprint he mostly keeps the ball, which leaves his line in the turns', () => {
+  it('turning 45 and 90 degrees at a sprint the ball rolls on until he reaches it again; no forced break', () => {
     const sim = new MatchSimulation({ seed: 1, home: TEAM_LIBRARY[0]!, away: TEAM_LIBRARY[1]!, humanTeam: 0 })
     const s = sim.state
     for (let i = 0; i < 600 && !s.restart?.ready; i++) sim.step()
@@ -304,8 +305,15 @@ describe('the human sprint dribble through turns', () => {
     let samples = 0
     let side = 0
     let owned = 0
+    let turns = 0
+    let oldWay = 0
+    let regained = 0
+    let lostOnTurn = 0
+    let atTurn: { vx: number; vy: number; out: boolean; his: boolean } | null = null
     for (let i = 0; i < 48 * dirs.length; i++) {
       const [x, y] = dirs[Math.floor(i / 48)]!
+      const leg = Math.floor(i / 48)
+      const prevDir = leg > 0 ? dirs[leg - 1]! : null
       const n = Math.hypot(x!, y!)
       // (Nobody comes to take it: only his own dribble is measured.)
       for (const p of s.players)
@@ -321,7 +329,27 @@ describe('the human sprint dribble through turns', () => {
       const bd = Math.hypot(bx, by)
       const toBall = bd > 0.8 && (bx * want.x + by * want.y) / bd > 0
       const stick = toBall ? { x: bx / bd, y: by / bd } : want
+      if (prevDir && i % 48 === 0)
+        atTurn = {
+          vx: s.ball.vel.x,
+          vy: s.ball.vel.y,
+          out: Math.hypot(s.ball.pos.x - c.pos.x, s.ball.pos.y - c.pos.y) > 0.75,
+          his: s.ball.ownerId === 3,
+        }
       sim.step([{ type: 'Move', dir: stick, sprint: true, sole: false }])
+      // Three ticks into a turn: a ball not in his reach rolls on as it was (physics, nothing turns
+      // it), and none is taken off him by the turn itself (no forced break).
+      if (atTurn && i % 48 === 2) {
+        if (atTurn.his && s.ball.ownerId !== 3) lostOnTurn++
+        if (atTurn.out) {
+          turns++
+          const a = Math.atan2(s.ball.vel.y, s.ball.vel.x) - Math.atan2(atTurn.vy, atTurn.vx)
+          if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.15) oldWay++
+        }
+        atTurn = null
+      }
+      // The end of each leg: he has reached it again.
+      if (i % 48 === 47 && s.ball.ownerId === 3) regained++
       if (s.ball.ownerId !== 3) continue
       owned++
       if (Math.hypot(c.vel.x, c.vel.y) < 2) continue
@@ -332,7 +360,13 @@ describe('the human sprint dribble through turns', () => {
       // (Before: up to 71 degrees off for half a second after a 45 degree turn.)
       if (off > 0.8) side++
     }
-    expect(owned / (48 * dirs.length)).toBeGreaterThan(0.85)
+    // (X1.2b, the user 2026-12-16: by this branch's rule, not the glued ball's (was owned > 85 %): a
+    // sharp turn at pace is physics, the ball rolls on the old way until he reaches it for the next
+    // touch; no forced break.)
+    expect(oldWay).toBe(turns)
+    expect(lostOnTurn).toBe(0)
+    // He reaches it again by the end of most legs (he steers onto it).
+    expect(regained).toBeGreaterThanOrEqual(dirs.length / 2)
     expect(samples).toBeGreaterThan(120)
     // Off his line in the turns (it keeps rolling the old way until he gets a foot to it), not all along.
     expect(side / samples).toBeGreaterThan(0.02)

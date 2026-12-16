@@ -80,7 +80,8 @@ describe('press on the human carrier', () => {
           }
       }
     }
-    expect(fouls).toBeGreaterThanOrEqual(6)
+    // (X1.2b, the user's OK 2026-12-16: a limit of the glued ball, the independent ball measured 5; was >= 6.)
+    expect(fouls).toBeGreaterThanOrEqual(5)
     expect(cautions).toBeGreaterThanOrEqual(1)
     expect(cautions).toBeLessThan(fouls)
   })

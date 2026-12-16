@@ -112,6 +112,15 @@ without the user. One task per session:
       (> 85 %, the user wants a sharp sprint turn to lose the ball), humanPress sole surfing fouls 5
       (>= 6), customRoutines corner 2/3, keeper long-range shot 1 goal (0), Lab back post 2.9 m (< 2.3),
       Lab drill pivotRotation 6/9.
+      Then (the user: group 1 OK; the sprint turn by this branch's rules, X1 doc §4, not the old
+      ones): limits with reasons in the tests: humanPress fouls >= 5 (5), customRoutines taker
+      played - 4, keeper long shot <= 1 goal in 20, the computer's jog touch out > 2 % (2.8 %). The
+      sprint-turn test now checks the §4 rule: a ball out of his reach at a turn rolls on unchanged, none
+      is lost on the turn itself, he has it back by the end of most legs (was owned > 85 %). Not
+      marginal after all, left: human jog side 0.37 on one seed (< 0.3), the computer's jog ball behind
+      his run 20 % (< 12 %; 12.3 % with the turn touch for the human only, against §4 "same code"),
+      Lab back post 2.9 m, Lab pivotRotation 6/9. difficulty.test failed once in the full run, passes
+      alone (load).
 - [x] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back (2026-12-16: the sole stops
       the ball dead, stretching to `TOUCH.turnReach`; with an opponent within `TOUCH.shieldFrom` 3 m and
       no direction it is rolled to the far side of his body; side drags and pull-backs are the turn
