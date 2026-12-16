@@ -1,3 +1,4 @@
+import { playRumble, rumbleFor } from '../input/Vibration'
 import { CAMERA_PRESET_ORDER, type CameraPresetId } from '../camera/CameraSettings'
 import { TEAM_LIBRARY } from '../data/teams'
 import { InputManager } from '../input/InputManager'
@@ -686,6 +687,10 @@ export class GameSession {
     const ui = useUi.getState()
     for (const e of events) {
       this.debug.eventCounts[e.type] = (this.debug.eventCounts[e.type] ?? 0) + 1
+      if (ui.vibration) {
+        const r = rumbleFor(e, this.sim.state.humanTeam, this.sim.state.controlledId)
+        if (r) playRumble(r)
+      }
       if (e.type === 'GoalScored') {
         const scorer = e.scorerId !== null ? this.sim.player(e.scorerId).profile : null
         ui.showFlash(

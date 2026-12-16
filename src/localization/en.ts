@@ -84,6 +84,7 @@ export const en = {
   'settings.display': 'Display',
   'settings.camera': 'Camera',
   'settings.radar': 'Show radar (minimap)',
+  'settings.vibration': 'Controller vibration',
   'settings.graphics': 'Graphics quality',
   'settings.graphics.low': 'Low (fastest)',
   'settings.graphics.medium': 'Medium',

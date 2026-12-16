@@ -206,6 +206,10 @@ without the user. One task per session:
       (pickedVariations and rotationLibrary flipped with the AI poke, pass without it). e2e 15/16, the
       "AI opponents participate" smoke again timed out once and passed on rerun.
 - [ ] X1.8 Optional extras (vibration, aftertouch, shot types, directed runs)
+      Vibration done (2026-12-16): `src/input/Vibration.ts` (`rumbleFor` per match event: his own
+      man's pass, shot by power, interception, tackle, being fouled, save; post; goal for / against),
+      the `EXPERIMENT.vibration` flag in SimulationConfig, setting "Controller vibration" (persisted
+      `ftw.vibration`, default on). Next: aftertouch, shot types, directed runs.
 - [ ] X1.9 Handover: playtest guide, merge proposal
 
 ## Next tasks (top first, one per session)

@@ -86,6 +86,7 @@ export const fi: Record<keyof typeof en, string> = {
   'settings.display': 'Näkymä',
   'settings.camera': 'Kamera',
   'settings.radar': 'Näytä tutka (minikartta)',
+  'settings.vibration': 'Ohjaimen värinä',
   'settings.graphics': 'Grafiikan laatu',
   'settings.graphics.low': 'Matala (nopein)',
   'settings.graphics.medium': 'Keskitaso',

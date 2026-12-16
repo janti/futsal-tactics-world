@@ -1184,3 +1184,9 @@ export function humanSurfing(
   if (s.humanCarry.sole > HUMAN_PRESS.surfAfter) return 'sole'
   return s.humanCarry.sprint > HUMAN_PRESS.sprintAfter ? 'sprint' : null
 }
+
+/**
+ * Experimental-branch switches (X1 doc §7): only what is cheap to switch off. The ball model itself is
+ * not flagged (the stable worktree is the comparison).
+ */
+export const EXPERIMENT = { vibration: true } as const

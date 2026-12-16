@@ -1,3 +1,4 @@
+import { EXPERIMENT } from '../simulation/SimulationConfig'
 import { defaultLineup, sanitizeLineup, type Lineup } from '../ai/team/lineups'
 import type { ReplaySpeed, ReplayView } from '../app/Replay'
 import type { MatchAnalysis } from '../app/matchAnalysis'
@@ -365,6 +366,8 @@ export interface UiState {
   cameraLabOpen: boolean
   /** Radar / minimap on screen (persisted). */
   showRadar: boolean
+  /** Controller vibration on (persisted; X1.8). */
+  vibration: boolean
   /** Graphics quality (persisted; applied when a match starts). */
   graphics: GraphicsPreset
   /** Result of the finished match (end screen), or null. */
@@ -415,6 +418,7 @@ export interface UiState {
   setCustomCamera(c: Partial<CameraSettings>): void
   toggleCameraLab(): void
   setShowRadar(v: boolean): void
+  setVibration(v: boolean): void
   setGraphics(g: GraphicsPreset): void
   setKeyBinding(action: InputAction, code: string): void
   resetKeyBindings(): void
@@ -468,6 +472,7 @@ const VOLUME_KEY = 'ftw.volume'
 const KEYS_KEY = 'ftw.keys'
 const CUSTOM_CAMERA_KEY = 'ftw.customCamera'
 const RADAR_KEY = 'ftw.radar'
+const VIBRATION_KEY = 'ftw.vibration'
 const GRAPHICS_KEY = 'ftw.graphics'
 
 function loadCustomCamera(): CameraSettings {
@@ -478,6 +483,14 @@ function loadCustomCamera(): CameraSettings {
     /* storage unavailable or invalid JSON */
   }
   return sanitizeCustomCamera(null)
+}
+
+function loadVibration(): boolean {
+  try {
+    return EXPERIMENT.vibration && localStorage.getItem(VIBRATION_KEY) !== 'false'
+  } catch {
+    return EXPERIMENT.vibration
+  }
 }
 
 function loadRadar(): boolean {
@@ -789,6 +802,7 @@ export const useUi = create<UiState>((set, get) => ({
   customCamera: loadCustomCamera(),
   cameraLabOpen: false,
   showRadar: loadRadar(),
+  vibration: loadVibration(),
   graphics: loadGraphics(),
   result: null,
   halftime: null,
@@ -965,6 +979,10 @@ export const useUi = create<UiState>((set, get) => ({
   setShowRadar: (showRadar) => {
     save(RADAR_KEY, String(showRadar))
     set({ showRadar })
+  },
+  setVibration: (vibration) => {
+    save(VIBRATION_KEY, String(vibration))
+    set({ vibration })
   },
   setGraphics: (graphics) => {
     save(GRAPHICS_KEY, graphics)

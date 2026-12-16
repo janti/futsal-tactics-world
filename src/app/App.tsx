@@ -1,3 +1,4 @@
+import { EXPERIMENT } from '../simulation/SimulationConfig'
 import { useEffect, useRef, useState } from 'react'
 import { GameSession } from './GameSession'
 import { GamepadMenu } from '../input/GamepadMenu'
@@ -66,6 +67,8 @@ function SettingsPanel() {
   const setCamera = useUi((s) => s.setCameraPreset)
   const showRadar = useUi((s) => s.showRadar)
   const setShowRadar = useUi((s) => s.setShowRadar)
+  const vibration = useUi((s) => s.vibration)
+  const setVibration = useUi((s) => s.setVibration)
   const graphics = useUi((s) => s.graphics)
   const setGraphics = useUi((s) => s.setGraphics)
   const volume = useUi((s) => s.volume)
@@ -180,6 +183,17 @@ function SettingsPanel() {
           />
           <span>{t('settings.radar')}</span>
         </label>
+        {EXPERIMENT.vibration && (
+          <label className="setup-check">
+            <input
+              type="checkbox"
+              data-testid="setting-vibration"
+              checked={vibration}
+              onChange={(e) => setVibration(e.target.checked)}
+            />
+            <span>{t('settings.vibration')}</span>
+          </label>
+        )}
         <label className="setting-row">
           <span>{t('settings.graphics')}</span>
           <select
