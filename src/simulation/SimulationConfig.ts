@@ -1036,6 +1036,8 @@ export const SWITCHING = {
   keeperAngle: 0.45,
   keeperRange: 25,
   keeperLane: 1.5,
+  /** On their loose ball the keeper is given to the player only with all of theirs this much (s) later to it. */
+  keeperSafe: 1,
   /** Nearest-player mode: another player must be this much closer to the ball before control moves. */
   // (Was 1.0 m, 0.4 s and 1.5 s, sharing the button's cooldown: control came late or not at all.)
   nearestHysteresis: 0.6,

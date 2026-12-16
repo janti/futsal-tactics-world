@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Experimental branch: a loose ball with an opponent through stays the computer keeper's to claim or save; he is no longer handed to you.
 - Experimental branch: directed runs: hold RB and push the right stick to send the called runner that way.
 - Experimental branch: shot types: LT + shoot chips the keeper, RB + shoot curls a finesse shot round him.
 - Experimental branch: aftertouch: just after your shot, the stick across its flight curls it, pulled back keeps a lifted shot down.

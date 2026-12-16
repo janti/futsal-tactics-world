@@ -512,9 +512,7 @@ export class MatchSimulation implements AIActions {
     // (Pointing a run already called re-aims that runner.)
     const on = s.calledRun ? this.player(s.calledRun.id) : null
     const pick =
-      dir && on && calledRunActive(s, on)
-        ? { player: on, target: on.aiRunTarget }
-        : pickCalledRunner(s, p)
+      dir && on && calledRunActive(s, on) ? { player: on, target: on.aiRunTarget } : pickCalledRunner(s, p)
     if (!pick) return
     const r = pick.player
     // A directed run (X1.8): `DIRECTED_RUN.length` m the way the right stick pointed, kept on the court.
@@ -3585,7 +3583,23 @@ export class MatchSimulation implements AIActions {
     if (!this.looseForSwitch()) return
     const ours = s.players.filter((p) => p.team === team && !p.offCourt && !p.sentOff)
     const current = this.player(s.controlledId)
-    const keeper = ours.find((p) => p.role === 'GK')
+    // The keeper is given to the player only on a ball that is safe for him to play: last touched by
+    // one of ours, or theirs with none of them near getting to it (the user, 2026-12-16: a deflection
+    // with their man through stays the computer keeper's, to claim it or save).
+    const gk = ours.find((p) => p.role === 'GK')
+    const theirT = Math.min(
+      Infinity,
+      ...s.players
+        .filter((p) => p.team !== team && p.role !== 'GK' && !p.offCourt && !p.sentOff)
+        .map((p) => meetBall(s, p).time),
+    )
+    const keeper =
+      gk &&
+      (b.lastTouchTeam === team
+        ? theirT > meetBall(s, gk).time
+        : theirT > meetBall(s, gk).time + SWITCHING.keeperSafe)
+        ? gk
+        : undefined
     const speed = len(b.vel)
     if (keeper && speed > SWITCHING.keeperBallSpeed) {
       const to = sub(keeper.pos, b.pos)
@@ -3614,11 +3628,12 @@ export class MatchSimulation implements AIActions {
     // The man of ours who gets to it first, the keeper too (the user, 2026-12-16: a stray pass, a
     // clearance or a ball got away, nearest to the keeper, is the keeper's). Nobody before it stops:
     // the nearest to it.
-    const far = ours.every((p) => meetBall(s, p).time === Infinity)
+    const far = ours.every((p) => (p.role === 'GK' && p !== keeper) || meetBall(s, p).time === Infinity)
     const when = (p: PlayerState) => (far ? dist(p.pos, b.pos) / 6 : meetBall(s, p).time)
     let best: PlayerState | null = null
     let bestT = Infinity
     for (const p of ours) {
+      if (p.role === 'GK' && p !== keeper) continue
       const t = when(p)
       if (t < bestT || (t === bestT && best !== null && p.id < best.id)) {
         bestT = t
@@ -3629,7 +3644,8 @@ export class MatchSimulation implements AIActions {
     // Their pass: only one of ours can get to before the man it was meant for.
     const meant = b.intendedReceiverId !== null ? this.player(b.intendedReceiverId) : null
     if (meant && meant.team !== team && meetBall(s, meant).time <= bestT) return
-    const now = when(current)
+    // (Our keeper in the player's hands on a ball not safe for him: back to the computer at once.)
+    const now = current.role === 'GK' && current !== keeper ? Infinity : when(current)
     if (now - bestT <= SWITCHING.looseMargin) return
     this.setControlled(best.id)
     s.autoSwitchCooldown = SWITCHING.autoCooldown

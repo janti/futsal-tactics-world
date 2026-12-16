@@ -140,6 +140,11 @@ without the user. One task per session:
       to it first" race (was left out unless the ball rolled straight at him); their stray passes and
       released goal clearances are raced for too (one of ours must get there before the man it was
       meant for). Tests in looseBallSwitch.test.ts.
+      Fix (the user, 2026-12-16): the keeper is given to the player on a loose ball only when it is
+      safe: last touched by ours with none of theirs to it before him, or theirs with all of theirs
+      `SWITCHING.keeperSafe` 1 s later; else the computer keeper claims or saves, and a keeper in the
+      player's hands on such a ball goes back to the computer at once (a deflection with their man
+      through had made the keeper the player's). Our pass to the keeper (`KEEPER_HANDOVER`) unchanged.
 - [x] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back (2026-12-16: the sole stops
       the ball dead, stretching to `TOUCH.turnReach`; with an opponent within `TOUCH.shieldFrom` 3 m and
       no direction it is rolled to the far side of his body; side drags and pull-backs are the turn

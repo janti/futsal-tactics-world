@@ -11,6 +11,7 @@ function loose(
   ours: Record<number, { x: number; y: number }>,
   controlled: number,
   ballExtra: Record<string, unknown> = {},
+  theirs: Record<number, { x: number; y: number }> = {},
 ) {
   const sim = new MatchSimulation({
     seed: 3,
@@ -32,6 +33,7 @@ function loose(
     if (p.team === 1 && p.role !== 'GK') p.pos = at({ x: (p.id % 2 ? 1 : -1) * 9, y: 30 + (p.id % 3) })
   }
   for (const [id, pos] of Object.entries(ours)) sim.player(Number(id)).pos = at(pos)
+  for (const [id, pos] of Object.entries(theirs)) sim.player(Number(id)).pos = at(pos)
   Object.assign(s.ball, {
     ownerId: null,
     mode: 'free',
@@ -66,6 +68,27 @@ describe('switching on a loose ball (nearest and assisted)', () => {
       for (const [extra, what] of cases)
         // Rolling across the area, not at him.
         expect(loose(mode, { x: -3, y: 4 }, { x: 3, y: 0 }, ours, 3, extra), `${mode} ${what}`).toBe(0)
+  })
+
+  it("a ball off their man with one of theirs through stays the computer keeper's", () => {
+    // (The user, 2026-12-16: a pass of theirs bounced loose, their man ran on to it, and the keeper
+    // was suddenly the player's instead of the computer's coming out to save.)
+    const ours = { 0: { x: 0, y: 0.8 }, 1: { x: -6, y: 14 }, 2: { x: 7, y: 15 }, 3: { x: 2, y: 18 } }
+    for (const mode of ['nearest', 'assisted'] as const)
+      for (const [extra, what] of [
+        [{}, 'deflected'],
+        [{ lastKickerId: 7, intendedReceiverId: 8 }, 'their pass'],
+      ] as [Record<string, unknown>, string][]) {
+        // Rolling into our area, their 7 two metres behind it.
+        const theirs = { 7: { x: -1, y: 9 } }
+        const id = loose(mode, { x: -1, y: 7 }, { x: 0.5, y: -3 }, ours, 3, extra, theirs)
+        expect(id, `${mode} ${what}`).not.toBe(0)
+        // The keeper already in his hands is given back to the computer.
+        expect(
+          loose(mode, { x: -1, y: 7 }, { x: 0.5, y: -3 }, ours, 0, extra, theirs),
+          `${mode} ${what} back`,
+        ).not.toBe(0)
+      }
   })
 
   it('their pass one of theirs gets to first is left alone', () => {
