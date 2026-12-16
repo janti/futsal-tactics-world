@@ -285,6 +285,7 @@ export class MatchSimulation implements AIActions {
 
     this.applyCommands(commands)
     this.updatePhase()
+    this.switchToLooseBall()
     this.updateNearestDefenderSwitch()
     this.updateLooseBall()
     this.switchToBallContest()
@@ -3275,6 +3276,7 @@ export class MatchSimulation implements AIActions {
     const mode = s.control.defensiveSwitch
     if (mode === 'manual' || s.controlledId === null) return
     if (s.autoSwitchCooldown > 0 || s.autoSwitchHold > 0 || !this.humanDefending()) return
+    if (s.phase === 'play' && !s.drill && this.looseForSwitch()) return
     const current = this.player(s.controlledId)
     if (current.action === 'tackle') return
     // A pass of theirs on its way: where it goes (the receiver); otherwise where the ball is going.
@@ -3365,6 +3367,72 @@ export class MatchSimulation implements AIActions {
     if (dist(current.pos, b.pos) < dist(fighter.pos, b.pos) + 0.3 && !b.duel) return
     this.setControlled(fighter.id)
     s.autoSwitchCooldown = SWITCHING.autoCooldown
+  }
+
+  /**
+   * Nearest and assisted, a loose ball (`SWITCHING.looseMargin`): the man of ours who gets to it first
+   * is controlled; a ball rolling to our keeper with none of ours in its way gives the keeper.
+   */
+  private switchToLooseBall(): void {
+    const s = this.state
+    const b = s.ball
+    const team = s.humanTeam
+    if (s.control.defensiveSwitch === 'manual' || s.controlledId === null || team === null) return
+    if (s.phase !== 'play' || s.drill || s.autoSwitchHold > 0 || s.autoSwitchCooldown > 0) return
+    if (!this.looseForSwitch()) return
+    const ours = s.players.filter((p) => p.team === team && !p.offCourt && !p.sentOff)
+    const current = this.player(s.controlledId)
+    const keeper = ours.find((p) => p.role === 'GK')
+    const speed = len(b.vel)
+    if (keeper && speed > SWITCHING.keeperBallSpeed) {
+      const to = sub(keeper.pos, b.pos)
+      const d = len(to)
+      const off = Math.abs(angleDiff(angleOf(b.vel), angleOf(to)))
+      const inWay = (p: PlayerState) => {
+        const a = (p.pos.x - b.pos.x) * (to.x / d) + (p.pos.y - b.pos.y) * (to.y / d)
+        const lat = Math.abs((p.pos.x - b.pos.x) * (to.y / d) - (p.pos.y - b.pos.y) * (to.x / d))
+        return a > 0 && a < d && lat < SWITCHING.keeperLane
+      }
+      // (Rolling on far enough to get to him: about 2 m/s² of slowing.)
+      const reaches = (speed * speed) / 4 > d - 3
+      if (
+        d < SWITCHING.keeperRange &&
+        off < SWITCHING.keeperAngle &&
+        reaches &&
+        !ours.some((p) => p !== keeper && inWay(p))
+      ) {
+        if (current.id !== keeper.id) {
+          this.setControlled(keeper.id)
+          s.autoSwitchCooldown = SWITCHING.autoCooldown
+        }
+        return
+      }
+    }
+    let best: PlayerState | null = null
+    let bestT = Infinity
+    for (const p of ours) {
+      if (p.role === 'GK') continue
+      const t = meetBall(s, p).time
+      if (t < bestT || (t === bestT && best !== null && p.id < best.id)) {
+        bestT = t
+        best = p
+      }
+    }
+    if (!best || best.id === current.id) return
+    const now = current.role === 'GK' ? Infinity : meetBall(s, current).time
+    if (now - bestT <= SWITCHING.looseMargin) return
+    this.setControlled(best.id)
+    s.autoSwitchCooldown = SWITCHING.autoCooldown
+  }
+
+  /** A ball nobody has and nobody was passed (`switchToLooseBall`; the defending switch leaves it). */
+  private looseForSwitch(): boolean {
+    const s = this.state
+    const b = s.ball
+    if (b.ownerId !== null || b.inHands || b.isShot || s.clearance || (b.z > 1 && b.landing === null))
+      return false
+    // (A pass on its way is the receiver's, ours or theirs: those have their own switching.)
+    return !(b.intendedReceiverId !== null && b.lastKickerId !== null)
   }
 
   /** After losing the ball, hand control to a defender who can actually influence play. */

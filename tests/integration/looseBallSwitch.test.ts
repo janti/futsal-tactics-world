@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest'
+import { TEAM_LIBRARY } from '../../src/data/teams'
+import { MatchSimulation } from '../../src/simulation/MatchSimulation'
+import { COURT } from '../../src/simulation/SimulationConfig'
+
+/** Open play, a loose ball at `ball` rolling with `vel`; our players (team 0) and theirs placed far off. */
+function loose(
+  mode: 'nearest' | 'assisted' | 'manual',
+  ball: { x: number; y: number },
+  vel: { x: number; y: number },
+  ours: Record<number, { x: number; y: number }>,
+  controlled: number,
+) {
+  const sim = new MatchSimulation({
+    seed: 3,
+    home: TEAM_LIBRARY[0]!,
+    away: TEAM_LIBRARY[1]!,
+    humanTeam: 0,
+    control: { defensiveSwitch: mode },
+  })
+  const s = sim.state
+  sim.step()
+  s.phase = 'play'
+  s.restart = null
+  // Our goal at y = gy; `d` m up the court from it.
+  const gy = -s.teams[0].attackDir * COURT.halfLength
+  const up = -Math.sign(gy)
+  const at = (p: { x: number; y: number }) => ({ x: p.x, y: gy + up * p.y })
+  for (const p of s.players) {
+    p.vel = { x: 0, y: 0 }
+    if (p.team === 1 && p.role !== 'GK') p.pos = at({ x: (p.id % 2 ? 1 : -1) * 9, y: 30 + (p.id % 3) })
+  }
+  for (const [id, pos] of Object.entries(ours)) sim.player(Number(id)).pos = at(pos)
+  Object.assign(s.ball, {
+    ownerId: null,
+    mode: 'free',
+    pos: at(ball),
+    vel: { x: vel.x, y: vel.y * up },
+    z: 0,
+    lastTouchTeam: 1,
+    lastTouchId: 7,
+    lastKickerId: null,
+    intendedReceiverId: null,
+    isShot: false,
+  })
+  s.possessionTeam = 1
+  s.controlledId = controlled
+  s.autoSwitchHold = 0
+  s.autoSwitchCooldown = 0
+  sim.step()
+  return s.controlledId
+}
+
+describe('switching on a loose ball (nearest and assisted)', () => {
+  it('of two of ours near a loose ball, the nearer one gets it', () => {
+    for (const mode of ['nearest', 'assisted'] as const) {
+      const ours = {
+        0: { x: 0, y: 0.5 },
+        1: { x: 1, y: 9 },
+        2: { x: 4, y: 14 },
+        3: { x: -8, y: 20 },
+        4: { x: 9, y: 25 },
+      }
+      expect(loose(mode, { x: 1.5, y: 11 }, { x: 0, y: 0.5 }, ours, 2)).toBe(1)
+    }
+  })
+
+  it('a ball rolling to our keeper with none of ours in its way gives him; one of ours in its way keeps him', () => {
+    const ours = {
+      0: { x: 0, y: 0.5 },
+      1: { x: 6, y: 8 },
+      2: { x: -6, y: 12 },
+      3: { x: 8, y: 20 },
+      4: { x: -9, y: 25 },
+    }
+    for (const mode of ['nearest', 'assisted'] as const)
+      expect(loose(mode, { x: 0, y: 10 }, { x: 0, y: -6 }, ours, 2)).toBe(0)
+    const blocked = { ...ours, 1: { x: 0.4, y: 5 } }
+    expect(loose('assisted', { x: 0, y: 10 }, { x: 0, y: -6 }, blocked, 2)).toBe(1)
+  })
+
+  it('the manual setting does not switch on a loose ball', () => {
+    const ours = {
+      0: { x: 0, y: 0.5 },
+      1: { x: 6, y: 8 },
+      2: { x: -6, y: 12 },
+      3: { x: 8, y: 20 },
+      4: { x: -9, y: 25 },
+    }
+    expect(loose('manual', { x: 0, y: 10 }, { x: 0, y: -6 }, ours, 2)).toBe(2)
+  })
+})

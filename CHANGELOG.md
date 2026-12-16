@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Experimental branch: nearest and assisted switching give a loose ball to whoever of ours gets there first, and a ball rolling to our keeper with nobody of ours in its way to the keeper.
 - Experimental branch: the gamepad's RT and LT are analog: pressed part way, the pace, touch length and sprint cost fall between the run and the sprint (RT) or the run and the sole (LT); the keyboard stays full.
 - Experimental branch: the human's sprint button drains the meters about a third slower (still clearly).
 - Experimental branch: the ball is its own object; a touch is one impulse when it is in reach and nothing pulls it to his feet or turns it with him; an exposed ball goes to whoever is nearer; a pass or shot waits for the ball to be back at his feet.

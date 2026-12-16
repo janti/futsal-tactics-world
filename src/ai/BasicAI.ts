@@ -172,11 +172,22 @@ export function assistControlledPlayer(state: MatchState, p: PlayerState): void 
     Math.hypot(p.moveIntent.x, p.moveIntent.y) < 0.1 &&
     p.role !== 'GK' &&
     quickestToBall(state, p.team)?.id === p.id
-  if (!toHim && !loose) return
+  // Our keeper, given to the human for a ball rolling to him (X1 branch): he goes for it too until the
+  // player steers him.
+  const keeper =
+    p.role === 'GK' &&
+    ball.intendedReceiverId === null &&
+    ball.z < 1 &&
+    Math.hypot(p.moveIntent.x, p.moveIntent.y) < 0.1
+  if (!toHim && !loose && !keeper) return
   const meet = toHim ? receivePoint(state, p) : interceptPoint(state, p)
   // (Beating his marker to it, a man close by, or a ball not quite to him: at full speed.)
   const hurry =
-    ball.duel?.receiverWins || loose || missesHim(state, p) || (toHim && passContested(state, p, meet))
+    ball.duel?.receiverWins ||
+    loose ||
+    keeper ||
+    missesHim(state, p) ||
+    (toHim && passContested(state, p, meet))
   walkTo(p, meet, dist(meet, p.pos) > (hurry ? 0.6 : 2.5))
   p.faceTarget = ball.pos
 }

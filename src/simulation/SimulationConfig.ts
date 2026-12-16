@@ -971,6 +971,18 @@ export const BREAK = {
 } as const
 
 export const SWITCHING = {
+  /**
+   * Nearest and assisted, a loose ball nobody of either side has (the user, 2026-12-16, X1 branch):
+   * control goes to the man of ours who gets to it first, once he is `looseMargin` s quicker than the
+   * one controlled. A ball rolling (over `keeperBallSpeed` m/s, within `keeperAngle` rad of him, at
+   * most `keeperRange` m off, and rolling far enough to get within 3 m of him) to our keeper with no man of ours within `keeperLane` m of its way to
+   * him gives the keeper (not shots: the save stays his own).
+   */
+  looseMargin: 0.15,
+  keeperBallSpeed: 1.5,
+  keeperAngle: 0.45,
+  keeperRange: 14,
+  keeperLane: 1.5,
   /** Nearest-player mode: another player must be this much closer to the ball before control moves. */
   // (Was 1.0 m, 0.4 s and 1.5 s, sharing the button's cooldown: control came late or not at all.)
   nearestHysteresis: 0.6,

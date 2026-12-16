@@ -108,6 +108,13 @@ without the user. One task per session:
       the ball dead, stretching to `TOUCH.turnReach`; with an opponent within `TOUCH.shieldFrom` 3 m and
       no direction it is rolled to the far side of his body; side drags and pull-backs are the turn
       touch; tests in `tests/unit/dribbling.test.ts`)
+- [x] X1.S Switching on a loose ball (the user, 2026-12-16; nearest and assisted, not manual): a ball
+      nobody has and nobody was passed goes to the man of ours who meets it first once he is
+      `SWITCHING.looseMargin` 0.15 s quicker (the defending switch leaves such balls); a ball rolling to
+      our keeper with none of ours within `keeperLane` 1.5 m of its way (14 m, not shots) gives the
+      keeper, who goes for it himself until the player steers him (`assistControlledPlayer`). This
+      supersedes "keepers stay AI-controlled" for that ball only (passes to him still keep him AI).
+      Tests: tests/integration/looseBallSwitch.test.ts; the same 11 fail as before (X1.2b).
 - [x] X1.4 Analog LT / RT (2026-12-16): the pad's trigger travel (past 0.05, at least `TRIGGER_MIN`
       0.15) goes in the Move command as `sprintAmount` / `soleAmount` (unset = 1: keyboard, AI); RT
       sets the pace between run and sprint, the touch length and interval between normal and sprint,
