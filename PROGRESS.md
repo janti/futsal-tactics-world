@@ -108,6 +108,14 @@ without the user. One task per session:
       the ball dead, stretching to `TOUCH.turnReach`; with an opponent within `TOUCH.shieldFrom` 3 m and
       no direction it is rolled to the far side of his body; side drags and pull-backs are the turn
       touch; tests in `tests/unit/dribbling.test.ts`)
+- [x] X1.K Keeper (the user, 2026-12-16): a ball an opponent carrier lets run away from him (over
+      `KEEPER_CLAIM.beyondReach` 0.8 m past his touch reach; 0.2 took a 2 v 0's sprint touches: 80 %
+      goals) is claimed when the keeper meets it in his area 0.2 s before anybody, won cleanly; a loose
+      ball rolling over 2 m/s is judged where he meets it (passes as before, where the ball is); a ball
+      that is no shot and his first comes before waiting on the line to save it; shots never claimed.
+      A ball across in front of goal (6 m or more to an opponent inside 11 m, marked or not, or a loose
+      one going across) has him sprint onto the angle of where it is going. Tests:
+      tests/tactical/keeperClaim.test.ts (the old keeper failed both); 10 fail, all already in X1.2b.
 - [x] X1.S Switching on a loose ball (the user, 2026-12-16; nearest and assisted, not manual): a ball
       nobody has and nobody was passed goes to the man of ours who meets it first once he is
       `SWITCHING.looseMargin` 0.15 s quicker (the defending switch leaves such balls); a ball rolling to

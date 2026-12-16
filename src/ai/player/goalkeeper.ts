@@ -11,7 +11,7 @@ import {
 } from '../../physics/PassingPhysics'
 import { rollingLaunchSpeed } from '../../physics/BallPhysics'
 import type { MatchState, PlayerState } from '../../simulation/MatchState'
-import { BALL, COURT, PASS, PLAYER, POST_X, SCREEN, THROW } from '../../simulation/SimulationConfig'
+import { BALL, COURT, PASS, PLAYER, POST_X, SCREEN, THROW, TOUCH } from '../../simulation/SimulationConfig'
 import type { AIActions } from '../common'
 import { walkTo } from '../movement'
 import { TWO_V_ONE, twoVersusOne } from '../team/defending'
@@ -104,6 +104,18 @@ export function freeShootingChance(state: MatchState, shooter: PlayerState, goal
  * out to meet the carrier from `twoVOneFrom` m (up to the edge of the area) while our defender takes
  * the free man.
  */
+/**
+ * (The user, 2026-12-16, X1 branch.) A ball an opponent carrier has let run more than `beyondReach` m (0.2 took his own sprint touches in a
+ * 2 v 0: 80 % goals instead of 82+)
+ * past his touch reach, or a loose ball rolling faster than `rolling` m/s, is claimed by the keeper
+ * when he meets it in his area and gets to where he meets it
+ * `margin` s before anybody else (won cleanly, not poked loose). A ball played across in front of goal
+ * (`crossFrom` m or more, as `KEEPER_CLOSE.passFrom`: a short square in a 2 v 0 stays a goal, to an opponent inside `KEEPER_CLOSE.from` m, or a loose one going across
+ * within `KEEPER_CLOSE.from` m) has the keeper sprint onto the angle of where it is going, not stay
+ * on the angle of where it was played from (`lead` s ahead for a loose one).
+ */
+export const KEEPER_CLAIM = { beyondReach: 0.8, margin: 0.2, crossFrom: 6, lead: 0.35, rolling: 2 } as const
+
 export const KEEPER_CLOSE = { from: 11, passFrom: 6, clear: 1.2, twoVOneFrom: 8, inTime: 0.8 } as const
 
 /**
@@ -284,6 +296,14 @@ export function goalkeeperBehaviour(
     p.moveIntent = { x: 0, y: 0 }
     return
   }
+  // (A ball that is no shot and that he gets to first he comes out and takes, rather than wait for it.)
+  const early = threat && !ball.isShot ? claimPoint(state, p, goal, practice) : null
+  if (early) {
+    p.aiState = 'claim'
+    walkTo(p, early, true)
+    p.faceTarget = null
+    return
+  }
   if (threat) {
     p.aiState = 'save'
     walkTo(p, threat, true)
@@ -304,22 +324,12 @@ export function goalkeeperBehaviour(
   // Claim loose balls in the penalty area when the keeper gets there first (unless the
   // second-possession rule forbids him to play it again).
   // (The practice keeper leaves the attackers' passes alone.)
-  if (
-    ball.mode === 'free' &&
-    !(practice && ball.lastTouchTeam !== p.team) &&
-    !keeperRetouchBanned(state, p) &&
-    dist(ball.pos, goal) < COURT.penaltyAreaRadius + 0.5
-  ) {
-    const myT = estimateTimeToReach(p, ball.pos)
-    let oppT = Infinity
-    for (const o of state.players)
-      if (o.team !== p.team) oppT = Math.min(oppT, estimateTimeToReach(o, ball.pos))
-    if (myT < oppT - 0.1) {
-      p.aiState = 'claim'
-      walkTo(p, interceptPoint(state, p), true)
-      p.faceTarget = null
-      return
-    }
+  const claim = claimPoint(state, p, goal, practice)
+  if (claim) {
+    p.aiState = 'claim'
+    walkTo(p, claim, true)
+    p.faceTarget = null
+    return
   }
 
   // 2 v 1 at the arc: our defender takes the second attacker, so the keeper comes out (up to the
@@ -374,7 +384,29 @@ export function goalkeeperBehaviour(
     freeShootingChance(state, recv, goal)
       ? recv
       : null
-  const aim = toFree ? toFree.pos : ball.pos
+  // A ball across in front of goal (`KEEPER_CLAIM`): onto the angle of where it is going, at a sprint,
+  // also when the man it goes to is marked (only a free man draws him off his line, above).
+  const crossTo =
+    recv &&
+    recv.team !== p.team &&
+    recv.role !== 'GK' &&
+    dist(recv.pos, goal) < KEEPER_CLOSE.from &&
+    dist(recv.pos, ball.pos) >= KEEPER_CLAIM.crossFrom
+      ? recv.pos
+      : null
+  const looseAcross =
+    !practice &&
+    !crossTo &&
+    ball.ownerId === null &&
+    ball.mode === 'free' &&
+    !ball.isShot &&
+    ball.lastTouchTeam !== p.team &&
+    len(ball.vel) > 3 &&
+    dist(ball.pos, goal) < KEEPER_CLOSE.from
+      ? addScaled(ball.pos, ball.vel, KEEPER_CLAIM.lead)
+      : null
+  const across = crossTo ?? looseAcross
+  const aim = toFree ? toFree.pos : (across ?? ball.pos)
   const toBall = sub(aim, goal)
   const db = len(toBall)
   let depth = clamp(0.5 + db * 0.07, 0.6, 2.2)
@@ -431,7 +463,44 @@ export function goalkeeperBehaviour(
   // (Further out he may stand wider than the posts: he is on the line to the ball.)
   const wide = POST_X - 0.3 + Math.max(0, depth - 2.2) * 0.6
   const target = { x: clamp(tx, -wide, wide), y: planeY }
-  walkTo(p, target, toFree !== null || dist(target, p.pos) > (narrowing ? 2.5 : 1.2))
+  walkTo(p, target, toFree !== null || across !== null || dist(target, p.pos) > (narrowing ? 2.5 : 1.2))
+}
+
+/**
+ * Claim loose balls in the penalty area when the keeper gets there first (unless the second-possession
+ * rule forbids him to play it again): where he goes for it, or null.
+ */
+function claimPoint(state: MatchState, p: PlayerState, goal: Vec2, practice: boolean): Vec2 | null {
+  const ball = state.ball
+  // (A shot is saved, not claimed: he must not set off out to it before he has read it.)
+  if (ball.isShot) return null
+  // Also a ball an opponent has let run away from him (out of his reach) into the area: the keeper takes
+  // it if he gets to where he meets it first (`KEEPER_CLAIM`; the user, 2026-12-16, X1 branch).
+  const carrier = ball.ownerId !== null ? state.players[ball.ownerId]! : null
+  const runaway =
+    !practice &&
+    carrier !== null &&
+    carrier.team !== p.team &&
+    !ball.inHands &&
+    dist(carrier.pos, ball.pos) > TOUCH.reach[1] + KEEPER_CLAIM.beyondReach
+  // (A rolling ball is judged where he meets it, not where it is now: an attacker beside a ball rolling
+  // on into the area is not first to it.)
+  // (A pass is judged as before, where the ball is: a square in a 2 v 0 is not cut out.)
+  const rollingLoose = ball.intendedReceiverId === null && len(ball.vel) > KEEPER_CLAIM.rolling
+  const meetAt = runaway || rollingLoose ? interceptPoint(state, p) : ball.pos
+  if (
+    (ball.mode === 'free' || runaway) &&
+    !(practice && ball.lastTouchTeam !== p.team) &&
+    !keeperRetouchBanned(state, p) &&
+    dist(meetAt, goal) < COURT.penaltyAreaRadius + 0.5
+  ) {
+    const myT = estimateTimeToReach(p, meetAt)
+    let oppT = Infinity
+    for (const o of state.players)
+      if (o.team !== p.team) oppT = Math.min(oppT, estimateTimeToReach(o, meetAt))
+    if (myT < oppT - (runaway ? KEEPER_CLAIM.margin : 0.1)) return interceptPoint(state, p)
+  }
+  return null
 }
 
 /** An opponent carrier through on goal on his own (`KEEPER_ONE_V_ONE`). */

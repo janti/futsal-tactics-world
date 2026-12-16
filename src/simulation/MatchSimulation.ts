@@ -1143,7 +1143,9 @@ export class MatchSimulation implements AIActions {
       }
       if (success) {
         owner.touchCooldown = 0.45
-        if (this.rng.chance(0.4)) {
+        // (A keeper taking a ball the carrier let run away wins it cleanly.)
+        const runaway = o.role === 'GK' && !tackling && dist(owner.pos, b.pos) > TOUCH.reach[1]
+        if (!runaway && this.rng.chance(0.4)) {
           // Poked loose rather than cleanly won.
           const away = normalize(sub(b.pos, owner.pos))
           b.ownerId = null
