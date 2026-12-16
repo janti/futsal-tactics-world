@@ -165,6 +165,10 @@ export class MatchSimulation implements AIActions {
   private humanDir: Vec2 | null = null
   /** The human steers with the sprint button held this tick (not the AI running him to a pass). */
   private humanSprintHeld = false
+  /** The human's own touch asked for (X1.5, `Touch`), waiting for the ball to be in reach. */
+  private flick: { dir: Vec2; ttl: number } | null = null
+  /** After his own touch the automatic touches wait this long (s, `TOUCH.flickHold`). */
+  private flickHold = 0
   /** Physical play: when each pair of opponents (key i * 64 + j) was last in contact (s). */
   private contactSeen = new Map<number, number>()
   /** ...and how long a defender has been holding the carrier (s). */
@@ -353,6 +357,8 @@ export class MatchSimulation implements AIActions {
     const s = this.state
     this.humanDir = null
     this.humanSprintHeld = false
+    this.flickHold = Math.max(0, this.flickHold - DT)
+    if (this.flick && (this.flick.ttl -= DT) <= 0) this.flick = null
     if (s.controlledId === null) return
     const p = this.player(s.controlledId)
     // Human intent is rebuilt from this tick's commands only (no stale movement).
@@ -415,6 +421,10 @@ export class MatchSimulation implements AIActions {
           break
         case 'SwitchPlayer':
           this.manualSwitch(c.dir)
+          break
+        case 'Touch':
+          if (s.ball.ownerId === p.id && s.phase === 'play' && !s.ball.inHands)
+            this.flick = { dir: c.dir, ttl: TOUCH.flickBuffer }
           break
         case 'CallRun':
           if (s.ball.ownerId === p.id && s.phase === 'play') this.callRun(p)
@@ -1178,9 +1188,28 @@ export class MatchSimulation implements AIActions {
       this.runBuffered(owner)
       return
     }
-    const speed = len(owner.vel)
     // (A human sprint with the meter in the red gives no pace, so no sprint touch either.)
     const human = owner.id === s.controlledId && owner.team === s.humanTeam
+    // His own touch (X1.5): the right stick pushes it that way, L3 / R3 stops it dead.
+    if (human && this.flick && d <= TOUCH.turnReach) {
+      const f = this.flick.dir
+      this.flick = null
+      this.flickHold = TOUCH.flickHold
+      owner.dribbleTouchTimer = TOUCH.interval.normal
+      if (len(f) < 0.1) {
+        b.vel = { x: 0, y: 0 }
+        return
+      }
+      // (Pushed off his own pace: about `flickLength` m away from him that way, as it rolls out.)
+      const err =
+        this.rng.gaussian() * attr(a.ballControl, TOUCH.spread[0], TOUCH.spread[1]) * TOUCH.turnError
+      const push = fromAngle(angleOf(f) + err)
+      const sp = Math.sqrt(2 * TOUCH.flickSlowing * TOUCH.flickLength)
+      b.vel = { x: owner.vel.x + push.x * sp, y: owner.vel.y + push.y * sp }
+      return
+    }
+    if (human && this.flickHold > 0) return
+    const speed = len(owner.vel)
     const sprinting = owner.sprint && !(human && sprintSpent(owner))
     const mode = owner.sole ? 'close' : sprinting ? 'sprint' : 'normal'
     const reach = owner.sole ? TOUCH.soleReach : attr(a.ballControl, TOUCH.reach[0], TOUCH.reach[1])

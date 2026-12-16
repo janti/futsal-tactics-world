@@ -35,6 +35,11 @@ export type Command =
   | { type: 'Shoot'; dir: Vec2; power: number }
   | { type: 'Tackle' }
   | { type: 'SwitchPlayer'; dir: Vec2 }
+  /**
+   * A touch of his own on the ball (X1.5, the right stick flicked): pushed `dir` (forward, aside, back
+   * past him); `dir` zero (L3 / R3) stops it dead.
+   */
+  | { type: 'Touch'; dir: Vec2 }
   /** The human on the ball calls the best-placed teammate into a run in behind (see calledRun.ts). */
   | { type: 'CallRun' }
   | { type: 'SetControlOptions'; options: Partial<ControlOptions> }

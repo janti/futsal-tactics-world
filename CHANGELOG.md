@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Experimental branch: a flick of the right stick plays a touch of his own (aside, ahead or dragged back) and L3 / R3 stop the ball dead.
 - Experimental branch: a pass back to our keeper hands him to the player as it is played, so he can be brought out to meet it.
 - Experimental branch: nearest and assisted switching give a loose ball to whoever of ours gets there first, and a ball rolling to our keeper with nobody of ours in its way to the keeper.
 - Experimental branch: the gamepad's RT and LT are analog: pressed part way, the pace, touch length and sprint cost fall between the run and the sprint (RT) or the run and the sole (LT); the keyboard stays full.

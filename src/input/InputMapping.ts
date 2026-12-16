@@ -57,6 +57,11 @@ export const DEFAULT_GAMEPAD: Partial<Record<InputAction, number[]>> = {
 export const GAMEPAD_DEADZONE = 0.2
 /** A pressed analog trigger counts as at least this much of its full effect (X1.4). */
 export const TRIGGER_MIN = 0.15
+/**
+ * The right stick's own touch (X1.5): pushed out past `out` from inside `back` is one flick; L3 and R3
+ * (`stopButtons`) stop the ball.
+ */
+export const FLICK = { out: 0.75, back: 0.4, stopButtons: [10, 11] } as const
 
 export type KeyBindings = Record<InputAction, string[]>
 

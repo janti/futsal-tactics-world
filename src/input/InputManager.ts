@@ -8,6 +8,7 @@ import {
   DEFAULT_KEYBOARD,
   GAMEPAD_DEADZONE,
   TRIGGER_MIN,
+  FLICK,
   type InputAction,
   type KeyBindings,
 } from './InputMapping'
@@ -37,6 +38,11 @@ export class InputManager {
   private readonly codeToAction = new Map<string, InputAction>()
   private held = new Set<InputAction>()
   private prevHeld = new Set<InputAction>()
+  /** The right stick last tick out past `FLICK.out` (re-armed below `FLICK.back`), L3 / R3 held. */
+  private flickOut = false
+  private stopHeld = false
+  /** This tick's own touch from the pad (X1.5): a screen direction, or zero for a stop. */
+  private flickNow: Vec2 | null = null
   /**
    * Actions whose key went down since the last sample. A quick tap can go down and up between two
    * samples (low frame rates, fast fingers); latching keeps such taps from being lost.
@@ -161,6 +167,12 @@ export class InputManager {
     if (this.throwMode) return this.sampleThrow(dir)
 
     const commands: Command[] = [{ type: 'Move', dir, ...this.moveFlags() }]
+    // His own touch (X1.5): the right stick flicked out pushes the ball that way, L3 / R3 stops it.
+    if (this.flickNow) {
+      const f = this.flickNow
+      commands.push({ type: 'Touch', dir: len(f) > 0 ? screenToSimDirection(f, basis) : { x: 0, y: 0 } })
+      this.flickNow = null
+    }
     if (this.passCharge) this.sampleChargedPass(dir, commands)
     else {
       // Without the ball: the pass key tackles (or plays a one-touch pass) at once.
@@ -318,6 +330,7 @@ export class InputManager {
   private pollGamepad(held: Set<InputAction>): Vec2 {
     const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : []
     this.triggers = { sprint: null, sole: null }
+    this.flickNow = null
     for (const pad of pads) {
       if (!pad) continue
       // The analog triggers: their travel past a small dead zone, at least `TRIGGER_MIN` once pressed.
@@ -329,6 +342,15 @@ export class InputManager {
       for (const [action, buttons] of Object.entries(DEFAULT_GAMEPAD) as [InputAction, number[]][]) {
         if (buttons.some((b) => pad.buttons[b]?.pressed)) held.add(action)
       }
+      // The right stick flicked out (from near the middle) and L3 / R3 (X1.5).
+      const rx = pad.axes[2] ?? 0
+      const ry = -(pad.axes[3] ?? 0)
+      const rm = Math.hypot(rx, ry)
+      if (!this.flickOut && rm > FLICK.out) this.flickNow = { x: rx / rm, y: ry / rm }
+      this.flickOut = rm > FLICK.back && (this.flickOut || rm > FLICK.out)
+      const stop = FLICK.stopButtons.some((b) => pad.buttons[b]?.pressed)
+      if (stop && !this.stopHeld) this.flickNow = { x: 0, y: 0 }
+      this.stopHeld = stop
       const x = pad.axes[0] ?? 0
       const y = -(pad.axes[1] ?? 0)
       const m = Math.hypot(x, y)

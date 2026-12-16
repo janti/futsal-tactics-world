@@ -458,6 +458,16 @@ export const TOUCH = {
   shieldFrom: 3,
   shieldRoll: 1.6,
   shieldBehind: 0.32,
+  /**
+   * A touch of his own (X1.5, the right stick): the ball is pushed off his own pace to roll about
+   * `flickLength` m from him that way (`flickSlowing` m/s² as it rolls; aim error `turnError` x
+   * `spread`); asked while out of reach it waits
+   * `flickBuffer` s; after it the automatic touches leave the ball alone for `flickHold` s.
+   */
+  flickLength: 1.3,
+  flickSlowing: 1.9,
+  flickBuffer: 0.3,
+  flickHold: 0.4,
   /** A ball less than this far (m) in front of his run is touched on at once, touch interval or not. */
   overrun: 0.15,
   /** A touch on a ball behind him gets it level with him in about this many seconds. */

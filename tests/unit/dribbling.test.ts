@@ -253,3 +253,53 @@ describe('analog triggers (X1.4)', () => {
     expect(halfSole).toBeLessThan(run - 0.3)
   })
 })
+
+describe('right stick touches (X1.5)', () => {
+  /** Running up the court, then his own touch `dir` (sim space), opponents held off. */
+  function flick(dir: { x: number; y: number }) {
+    const { sim, s, p } = openPlay()
+    const hold = () => {
+      for (const o of s.players)
+        if (o.team === 1 && o.role !== 'GK') o.pos = { x: o.id % 2 ? 9.5 : -9.5, y: 14 + (o.id % 3) }
+    }
+    for (let i = 0; i < 40; i++) {
+      hold()
+      sim.step([{ type: 'Move', dir: { x: 0, y: 1 }, sprint: false, sole: false }])
+    }
+    let played = -1
+    for (let i = 0; i < 30 && played < 0; i++) {
+      hold()
+      const v = { ...s.ball.vel }
+      sim.step([
+        { type: 'Move', dir: { x: 0, y: 1 }, sprint: false, sole: false },
+        ...(i === 0 ? [{ type: 'Touch' as const, dir }] : []),
+      ])
+      if (
+        Math.hypot(s.ball.vel.x - v.x, s.ball.vel.y - v.y) > 0.8 ||
+        (dir.x === 0 && dir.y === 0 && Math.hypot(s.ball.vel.x, s.ball.vel.y) < 0.01)
+      )
+        played = i
+    }
+    const rel = { x: s.ball.vel.x - p.vel.x, y: s.ball.vel.y - p.vel.y }
+    return { played, rel, ball: s.ball, owned: s.ball.ownerId === 2 }
+  }
+
+  it('a flick aside pushes the ball off to that side, still his', () => {
+    for (const side of [1, -1]) {
+      const r = flick({ x: side, y: 0 })
+      expect(r.played).toBeGreaterThanOrEqual(0)
+      expect(r.owned).toBe(true)
+      expect(r.rel.x * side).toBeGreaterThan(1.5)
+      expect(Math.abs(r.rel.y)).toBeLessThan(1)
+    }
+  })
+
+  it('a flick back drags the ball back past him; a stop leaves it dead', () => {
+    const back = flick({ x: 0, y: -1 })
+    expect(back.played).toBeGreaterThanOrEqual(0)
+    expect(back.rel.y).toBeLessThan(-1.5)
+    const stop = flick({ x: 0, y: 0 })
+    expect(stop.played).toBeGreaterThanOrEqual(0)
+    expect(Math.hypot(stop.ball.vel.x, stop.ball.vel.y)).toBeLessThan(0.01)
+  })
+})

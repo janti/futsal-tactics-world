@@ -127,7 +127,14 @@ without the user. One task per session:
       half RT. Below half RT a turn is still the non-sprint turn touch. Tests in input.test.ts and
       dribbling.test.ts; the same 11 fail as before (X1.2b). e2e 15/16, the "AI opponents participate"
       smoke test timed out once and passed on its rerun.
-- [ ] X1.5 Right-stick touches
+- [x] X1.5 Right-stick touches (2026-12-16): a `Touch` command; the right stick pushed out past
+      `FLICK.out` 0.75 (re-armed inside 0.4) is one touch that way, L3 / R3 a stop (`dir` zero). In the
+      dribble, with the ball within `TOUCH.turnReach` (waiting `flickBuffer` 0.3 s if not), the ball is
+      pushed off his own pace to roll about `flickLength` 1.3 m from him that way (aside, forward, or
+      dragged back past him), or stopped dead; the automatic touches then wait `flickHold` 0.4 s. The
+      pad only (no keyboard key yet). Tests in input.test.ts and dribbling.test.ts; the same 11 fail
+      (X1.2b); e2e 15/16, the "AI opponents participate" smoke timed out again and passed on rerun
+      (twice now on this branch: worth a look in X1.2b).
 - [ ] X1.6 Directional first touch
 - [ ] X1.7 Benchmark again, narrow defensive corrections
 - [ ] X1.8 Optional extras (vibration, aftertouch, shot types, directed runs)

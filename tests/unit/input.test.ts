@@ -198,3 +198,36 @@ describe('input manager: analog triggers (X1.4)', () => {
     expect([b.sprint, b.sole]).toEqual([true, false])
   })
 })
+
+describe('input manager: right stick touches (X1.5)', () => {
+  const basis = basisForOrientation(1)
+  function pad(rx: number, ry: number, l3 = false) {
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }))
+    buttons[10] = { pressed: l3, value: l3 ? 1 : 0 }
+    vi.stubGlobal('navigator', { getGamepads: () => [{ buttons, axes: [0, 0, rx, ry] }] })
+  }
+  const touches = (input: InputManager) =>
+    input.sample(basis).filter((c) => c.type === 'Touch') as Extract<Command, { type: 'Touch' }>[]
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('one flick out is one touch, again only after the stick comes back; L3 is a stop', () => {
+    const input = new InputManager(new EventTarget() as unknown as Window)
+    pad(0, 0)
+    expect(touches(input)).toHaveLength(0)
+    pad(0, -1)
+    const t = touches(input)
+    expect(t).toHaveLength(1)
+    expect(Math.hypot(t[0]!.dir.x, t[0]!.dir.y)).toBeCloseTo(1)
+    pad(0, -0.9)
+    expect(touches(input)).toHaveLength(0)
+    pad(0.1, 0)
+    expect(touches(input)).toHaveLength(0)
+    pad(1, 0)
+    expect(touches(input)).toHaveLength(1)
+    pad(0, 0, true)
+    const stop = touches(input)
+    expect(stop).toHaveLength(1)
+    expect(stop[0]!.dir).toEqual({ x: 0, y: 0 })
+    expect(touches(input)).toHaveLength(0)
+  })
+})
