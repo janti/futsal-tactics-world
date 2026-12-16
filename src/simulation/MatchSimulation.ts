@@ -47,6 +47,7 @@ import {
   updatePlayerMovement,
   pinnedTurnFactor,
   turningAgainst,
+  maxSpeedFor,
 } from '../physics/PlayerPhysics'
 import { planShot } from '../physics/ShootingPhysics'
 import { generatePlayer } from '../data/playerGenerator'
@@ -89,6 +90,7 @@ import {
   humanSurfing,
   SPRINT_TURN,
   TOUCH,
+  sprintSpent,
   HUMAN_SPRINT_COST,
   pokeReach,
   PASS,
@@ -1170,7 +1172,10 @@ export class MatchSimulation implements AIActions {
       return
     }
     const speed = len(owner.vel)
-    const mode = owner.sole ? 'close' : owner.sprint ? 'sprint' : 'normal'
+    // (A human sprint with the meter in the red gives no pace, so no sprint touch either.)
+    const human = owner.id === s.controlledId && owner.team === s.humanTeam
+    const sprinting = owner.sprint && !(human && sprintSpent(owner))
+    const mode = owner.sole ? 'close' : sprinting ? 'sprint' : 'normal'
     const reach = owner.sole ? TOUCH.soleReach : attr(a.ballControl, TOUCH.reach[0], TOUCH.reach[1])
     // Where he wants the ball: where he is asked to go (the stick, or the computer's move).
     const stick = owner.moveIntent
@@ -1188,7 +1193,8 @@ export class MatchSimulation implements AIActions {
       if (off > TOUCH.turnFrom || (ready && offPos > TOUCH.turnFrom && d > reach * 0.6)) {
         const T = TOUCH.turnGather
         const spot = addScaled(addScaled(owner.pos, owner.vel, T), fromAngle(want), TOUCH.turnAhead)
-        const err = this.rng.gaussian() * attr(a.ballControl, TOUCH.spread[0], TOUCH.spread[1]) * 2
+        const err =
+          this.rng.gaussian() * attr(a.ballControl, TOUCH.spread[0], TOUCH.spread[1]) * TOUCH.turnError
         const v = { x: (spot.x - b.pos.x) / T, y: (spot.y - b.pos.y) / T }
         const aim = angleOf(v) + err
         const sp = len(v)
@@ -1233,7 +1239,8 @@ export class MatchSimulation implements AIActions {
     const ahead = rel.x * dir.x + rel.y * dir.y
     const ballAlong = b.vel.x * dir.x + b.vel.y * dir.y
     const ballOff = len(b.vel) > 0.5 ? Math.abs(angleDiff(angleOf(b.vel), want)) : Math.PI
-    const pace = Math.max(0, owner.vel.x * dir.x + owner.vel.y * dir.y)
+    // (Played at the pace he can hold, not one he is losing: a tiring sprint left it running away.)
+    const pace = clamp(owner.vel.x * dir.x + owner.vel.y * dir.y, 0, maxSpeedFor(owner, true, human))
     // Already rolling his way ahead of him: let it run.
     if (ballOff < TOUCH.onLine && ahead > TOUCH.ahead && ballAlong >= pace * 0.9) return
     const extra = attr(a.dribbling, TOUCH.extra[mode][0], TOUCH.extra[mode][1])
@@ -1251,7 +1258,11 @@ export class MatchSimulation implements AIActions {
       push += this.rng.range(LIVELY_BALL.heavyExtra[0], LIVELY_BALL.heavyExtra[1])
       spread += LIVELY_BALL.heavyAngle
     }
-    const aim = fromAngle(want + this.rng.gaussian() * spread)
+    // A ball off his line is played back towards it a little (else the aim errors add up into a ball
+    // drifting off to his side), at most `TOUCH.lineMax` rad.
+    const lat = rel.x * -dir.y + rel.y * dir.x
+    const back = ahead > 0 ? clamp(-lat * TOUCH.lineBack, -TOUCH.lineMax, TOUCH.lineMax) : 0
+    const aim = fromAngle(want + back + this.rng.gaussian() * spread)
     b.vel = { x: aim.x * push, y: aim.y * push }
     owner.dribbleTouchTimer = TOUCH.interval[mode]
     if (heavy) {

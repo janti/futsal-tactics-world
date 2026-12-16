@@ -429,7 +429,7 @@ export const TOUCH = {
   extra: {
     close: [0.5, 0.3] as const,
     normal: [1.0, 0.7] as const,
-    sprint: [1.2, 0.85] as const,
+    sprint: [1.0, 0.7] as const,
   },
   spread: [0.12, 0.03] as const,
   turnSpread: 0.25,
@@ -439,13 +439,18 @@ export const TOUCH = {
   /**
    * Without the sprint, a ball within `turnReach` m moving (or lying) more than `turnFrom` rad off his
    * new direction is touched onto his new line, to `turnAhead` m ahead of where he will be in
-   * `turnGather` s (aim error twice the normal `spread`): at once when its run is off his way,
+   * `turnGather` s (aim error `turnError` x the normal `spread`): at once when its run is off his way,
    * after the touch interval when it only lies off his line; then the close touch interval.
    */
   turnReach: 1.05,
   turnFrom: 0.5,
-  turnGather: 0.25,
-  turnAhead: 0.35,
+  turnGather: 0.28,
+  turnAhead: 0.5,
+  /** The turn touch's aim error: x the normal `spread` (2 felt a little glued, the user 2026-12-16). */
+  turnError: 3,
+  /** A touch on a ball `lat` m off his line is aimed back by `lineBack` rad per m, at most `lineMax`. */
+  lineBack: 0.6,
+  lineMax: 0.25,
   /**
    * On the sole with no direction and an opponent within `shieldFrom` m, the ball is rolled (at most
    * `shieldRoll` m/s) to `shieldBehind` m on the far side of his body from the opponent (X1.3).

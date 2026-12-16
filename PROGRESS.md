@@ -90,6 +90,15 @@ without the user. One task per session:
       him", 2026-12-09), no jog touches for the human (2026-12-09), the `SPRINT_TURN` break and turn
       load, `HUMAN_DRIBBLE` and `HUMAN_CARRY` steal multipliers (2026-12-13); the constants still sit in
       `SimulationConfig.ts`, unused by the ball, until X1.2b decides.
+      2026-12-16 (the user: non-sprint 90° turns a little glued; at a sprint the ball ran too far in a
+      straight run): turn touch looser (`turnAhead` 0.5, `turnGather` 0.28, aim error x `turnError` 3);
+      a touch is played at the pace he can hold (`maxSpeedFor`), a red-meter sprint is no sprint touch;
+      touches aim a ball off his line back by `lineBack` 0.6 rad/m (at most 0.25); sprint `extra`
+      1.0-0.7. Traced: the straight-run runaway came from the human's shift meter going red right
+      after a touch (6.3 -> 3.6 m/s). Now 10 fail; sprint turns, challenge and Lab 2 v 0 pass; new fails:
+      the computer's jog touch over 0.55 m ahead only 0.6 % (> 3 %), about-turn momentum 57 % (> 60),
+      jog drift 0.303 (0.3), low block depth, plus keeper long shot, humanPress surfing, customRoutines,
+      recoveryAndShape, Lab back post, Lab pivotRotation 6/9.
 - [x] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back (2026-12-16: the sole stops
       the ball dead, stretching to `TOUCH.turnReach`; with an opponent within `TOUCH.shieldFrom` 3 m and
       no direction it is rolled to the far side of his body; side drags and pull-backs are the turn
