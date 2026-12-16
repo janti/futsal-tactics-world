@@ -411,3 +411,101 @@ describe('switching on a loose ball (nearest and assisted)', () => {
     expect(s.ball.ownerId).toBe(0)
   })
 })
+
+/**
+ * Our outfield man (id 1) at `from` with the ball and our keeper (id 0) on his line, everyone else
+ * far off; `ban` puts the keeper under the second-possession rule (he released it in his half and no
+ * opponent has touched it since). Plays a hard assisted pass at him and steps on.
+ */
+function passBack(ban: boolean, from: { x: number; y: number }, stick: 'none' | 'pass') {
+  const sim = new MatchSimulation({ seed: 3, home: TEAM_LIBRARY[0]!, away: TEAM_LIBRARY[1]!, humanTeam: 0 })
+  const s = sim.state
+  sim.step()
+  s.phase = 'play'
+  s.restart = null
+  const gy = -s.teams[0].attackDir * COURT.halfLength
+  const up = -Math.sign(gy)
+  const at = (x: number, d: number) => ({ x, y: gy + up * d })
+  for (const p of s.players) {
+    p.vel = { x: 0, y: 0 }
+    if (p.team === 1 && p.role !== 'GK') p.pos = at((p.id % 2 ? 1 : -1) * 9, 30 + (p.id % 3))
+  }
+  sim.player(0).pos = at(0, 1.2)
+  sim.player(1).pos = at(from.x, from.y)
+  sim.player(2).pos = at(9, 26)
+  sim.player(3).pos = at(-9, 26)
+  sim.player(4).pos = at(6, 26)
+  const l = Math.hypot(from.x, from.y)
+  const dir = { x: -from.x / l, y: (-up * from.y) / l }
+  Object.assign(s.ball, {
+    ownerId: 1,
+    mode: 'controlled',
+    pos: { x: sim.player(1).pos.x + dir.x * 0.4, y: sim.player(1).pos.y + dir.y * 0.4 },
+    vel: { x: 0, y: 0 },
+    z: 0,
+    lastTouchTeam: 0,
+    lastTouchId: 1,
+    keeperRetouchId: ban ? 0 : null,
+  })
+  s.possessionTeam = 0
+  s.controlledId = 1
+  sim.drainEvents()
+  for (let i = 0; i < 4 && s.ball.ownerId !== null; i++)
+    sim.step([{ type: 'Pass', dir, through: false, power: 1 }])
+  const events: string[] = []
+  for (let i = 0; i < 150 && s.phase === 'play' && s.ball.ownerId !== 0; i++) {
+    sim.step(stick === 'pass' ? [{ type: 'Move', dir, sprint: false, sole: false }] : [])
+    for (const e of sim.drainEvents()) events.push(e.type)
+  }
+  return { sim, s, events }
+}
+
+describe('the second-possession rule on a pass back (Law 12; the player has to know it)', () => {
+  it('a keeper under the rule who plays our pass back gives them an indirect free kick, never a goal', () => {
+    for (const from of [
+      { x: 0, y: 12 },
+      { x: -6, y: 12 },
+      { x: -4, y: 10 },
+    ])
+      for (const stick of ['none', 'pass'] as const) {
+        const { s, events } = passBack(true, from, stick)
+        const what = `from ${from.x},${from.y}, stick ${stick}`
+        expect(events, what).toContain('KeeperBackPass')
+        expect(s.score, what).toEqual([0, 0])
+        const r = s.restart as { type: string; team: number; direct?: boolean } | null
+        expect(r?.type, what).toBe('freeKick')
+        expect(r?.team, what).toBe(1)
+        expect(r?.direct ?? false, what).toBe(false)
+      }
+  })
+
+  it('without the rule (an opponent touched it, or he has not played it) the same pass is simply his', () => {
+    for (const from of [
+      { x: 0, y: 12 },
+      { x: -6, y: 12 },
+    ]) {
+      const { s, events } = passBack(false, from, 'none')
+      expect(events).not.toContain('KeeperBackPass')
+      expect(s.ball.ownerId).toBe(0)
+      expect(s.phase).toBe('play')
+    }
+  })
+
+  it('his own release in his half sets the rule; an opponent touching the ball lifts it', () => {
+    const { sim, s } = passBack(false, { x: 0, y: 12 }, 'none')
+    expect(s.ball.ownerId).toBe(0)
+    // He passes it out in his half: the rule is on.
+    sim.pass(sim.player(0), { x: 1, y: 0 }, false, sim.player(1))
+    expect(s.ball.keeperRetouchId).toBe(0)
+    // One of theirs touches it: off again.
+    for (let i = 0; i < 60 && s.ball.ownerId === null; i++) sim.step()
+    const them = s.players.find((p) => p.team === 1 && p.role !== 'GK')!
+    them.pos = { ...s.ball.pos }
+    s.ball.vel = { x: 0, y: 0 }
+    s.ball.ownerId = null
+    s.ball.mode = 'free'
+    for (let i = 0; i < 30 && s.ball.lastTouchTeam !== 1; i++) sim.step()
+    expect(s.ball.lastTouchTeam).toBe(1)
+    expect(s.ball.keeperRetouchId).toBe(null)
+  })
+})

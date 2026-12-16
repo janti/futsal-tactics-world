@@ -174,6 +174,9 @@ without the user. One task per session:
       running game: the keeper's first touch did not cushion a team-mate's ball (`p.role !== 'GK'` in
       the receive cushion), so with the X1 free ball it rolled on 12-15 m/s "his" into the net. Now
       cushioned like an outfielder's (about 1.8 m/s); test added.
+      Second-possession rule checked (the user: the player has to know it): a keeper under it who
+      plays our pass back gives an indirect free kick (HUD message), also with the stick held; set by
+      his release in his half, lifted by an opponent's touch; tests added.
 - [x] X1.C Contested loose balls (the user, 2026-12-16: "sometimes nobody takes it, it just rolls"):
       the contest was drawn at 1.4 m and kept the loser off it for 0.6 s while the winner was still a
       metre short, so it ran past both (3 such balls free over 1 s in 6 two-minute matches, the nearer
