@@ -127,6 +127,11 @@ without the user. One task per session:
       the human only failed 7 AI tests, so (the user, 2026-12-16) it stays for both, and the computer's
       "ball behind his run" limit is 22 % (was 12 %, a glued-ball measure; the ball is behind his run
       mostly in his own turns). Left: Lab pivotRotation 6/9 and recoveryAndShape 0.54 (> 0.55, flips).
+      pivotRotation cause: in the 4 failed attempts the computer's carrier (ALA_L) dribbles the ball
+      over the left touchline in 2 s, no kick (the glued ball stopped at the line). A line guard (a
+      computer carrier's ball heading out within `lineLook` s is touched along the line) gave 10/10, but
+      every gap tried (0, 0.4, 0.8 m) flipped 2-4 other AI tests (matchFlow ball-chasing, challenge,
+      difficulty, instructions, rotationLibrary). Not kept; open, needs a decision.
 - [x] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back (2026-12-16: the sole stops
       the ball dead, stretching to `TOUCH.turnReach`; with an opponent within `TOUCH.shieldFrom` 3 m and
       no direction it is rolled to the far side of his body; side drags and pull-backs are the turn
