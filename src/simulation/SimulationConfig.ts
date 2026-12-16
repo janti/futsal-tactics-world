@@ -946,6 +946,13 @@ export const HUMAN_SPRINT_COST = {
  */
 export const BREAKAWAY = { goalSide: 0.5 } as const
 
+/**
+ * A pass to the human team's keeper (the user, 2026-12-16, X1 branch): control goes to him once the
+ * ball is `before` s from him and at least `after` s after the kick (given at the kick, the stick still
+ * held from the pass walked him off his line into own goals; until it arrived was too late).
+ */
+export const KEEPER_HANDOVER = { after: 0.35, before: 0.6 } as const
+
 /** The human's sprint gives no pace: a meter red and not on a breakaway (`BREAKAWAY`). */
 export function sprintPaceGone(p: { stamina: number; shift: number; sprintKept?: boolean }): boolean {
   return !p.sprintKept && sprintSpent(p)

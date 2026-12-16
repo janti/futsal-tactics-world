@@ -92,6 +92,7 @@ import {
   TOUCH,
   sprintPaceGone,
   BREAKAWAY,
+  KEEPER_HANDOVER,
   HUMAN_SPRINT_COST,
   pokeReach,
   PASS,
@@ -170,6 +171,8 @@ export class MatchSimulation implements AIActions {
   private flick: { dir: Vec2; ttl: number } | null = null
   /** After his own touch the automatic touches wait this long (s, `TOUCH.flickHold`). */
   private flickHold = 0
+  /** A pass to our keeper: control goes to him shortly before the ball does (`KEEPER_HANDOVER`). */
+  private keeperHandover: { id: number; since: number } | null = null
   /** Physical play: when each pair of opponents (key i * 64 + j) was last in contact (s). */
   private contactSeen = new Map<number, number>()
   /** ...and how long a defender has been holding the carrier (s). */
@@ -291,6 +294,7 @@ export class MatchSimulation implements AIActions {
     this.applyCommands(commands)
     this.updatePhase()
     this.updateBreakaway()
+    this.updateKeeperHandover()
     this.switchToLooseBall()
     this.updateNearestDefenderSwitch()
     this.updateLooseBall()
@@ -525,11 +529,15 @@ export class MatchSimulation implements AIActions {
     s.ball.intendedReceiverId = plan.receiverId
     s.ball.isShot = false
     this.emit({ type: 'PassStarted', tick: s.tick, playerId: p.id, receiverId: plan.receiverId, through })
-    // Assisted switching: control follows the pass on the human team. A pass to our keeper gives him
-    // at once, also a computer team-mate's: he gets the ball anyway, and the player can bring him out
-    // to it (the user, 2026-12-16, X1 branch; before, keepers stayed AI-controlled until it came).
+    // Assisted switching: control follows the pass on the human team. A pass to our keeper, also a
+    // computer team-mate's, gives him shortly before it gets there (`KEEPER_HANDOVER`): he gets the
+    // ball anyway and the player can bring him out to it (the user, 2026-12-16, X1 branch; before,
+    // keepers stayed AI-controlled until it came; given at the kick, the stick still held from the pass
+    // walked him off his line into an own goal).
     const toKeeper = plan.receiverId !== null && this.player(plan.receiverId).role === 'GK'
-    if (plan.receiverId !== null && p.team === s.humanTeam && (p.id === s.controlledId || toKeeper)) {
+    if (toKeeper && p.team === s.humanTeam) {
+      this.keeperHandover = { id: plan.receiverId!, since: s.time }
+    } else if (plan.receiverId !== null && p.team === s.humanTeam && p.id === s.controlledId) {
       this.setControlled(plan.receiverId)
     } else if (s.humanTeam !== null && p.team !== s.humanTeam && s.control.defensiveSwitch === 'assisted') {
       this.assistDefensiveSwitch(plan.target)
@@ -671,9 +679,10 @@ export class MatchSimulation implements AIActions {
       receiverId: receiver?.id ?? null,
       through: true,
     })
-    // (A lofted ball to our keeper gives him at once too, as a pass along the floor.)
-    if (receiver && p.team === s.humanTeam && (human || receiver.role === 'GK'))
-      this.setControlled(receiver.id)
+    // (A lofted ball to our keeper gives him shortly before it comes, as a pass along the floor.)
+    if (receiver && p.team === s.humanTeam && receiver.role === 'GK')
+      this.keeperHandover = { id: receiver.id, since: s.time }
+    else if (receiver && human) this.setControlled(receiver.id)
   }
 
   /**
@@ -3525,6 +3534,25 @@ export class MatchSimulation implements AIActions {
       return false
     // (A pass on its way is the receiver's, ours or theirs: those have their own switching.)
     return !(b.intendedReceiverId !== null && b.lastKickerId !== null)
+  }
+
+  /** Our keeper is given to the player once the pass to him is about to arrive (`KEEPER_HANDOVER`). */
+  private updateKeeperHandover(): void {
+    const s = this.state
+    const h = this.keeperHandover
+    if (!h) return
+    const b = s.ball
+    if (s.phase !== 'play' || b.ownerId !== null || b.intendedReceiverId !== h.id) {
+      this.keeperHandover = null
+      return
+    }
+    const k = this.player(h.id)
+    const speed = len(b.vel)
+    const eta = speed > 0.3 ? dist(b.pos, k.pos) / speed : Infinity
+    if (s.time - h.since >= KEEPER_HANDOVER.after && eta <= KEEPER_HANDOVER.before) {
+      this.setControlled(h.id)
+      this.keeperHandover = null
+    }
   }
 
   /** The human through on goal with the sprint held keeps its pace to the end of the move (`BREAKAWAY`). */

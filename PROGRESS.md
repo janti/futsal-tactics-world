@@ -134,6 +134,10 @@ without the user. One task per session:
       keeper, the human's or a computer team-mate's, along the floor or lofted, gives him at the kick
       (supersedes "keepers stay AI-controlled" on this branch); with the stick idle he meets it himself.
       A loose ball to him counts from `keeperRange` 25 m. Shots still leave the keeper to the AI.
+      Then (the user: given at the kick, the stick still held from the pass walked him into own goals;
+      later, not as late as before): `KEEPER_HANDOVER`, control goes to him once the ball is 0.6 s from
+      him and at least 0.35 s after the kick. Test: with the stick held at our own goal all the way he
+      is given with the ball over 1.5 m off and still takes it; 9 fail (X1.2b).
 - [x] X1.4 Analog LT / RT (2026-12-16): the pad's trigger travel (past 0.05, at least `TRIGGER_MIN`
       0.15) goes in the Move command as `sprintAmount` / `soleAmount` (unset = 1: keyboard, AI); RT
       sets the pace between run and sprint, the touch length and interval between normal and sprint,

@@ -90,7 +90,7 @@ describe('switching on a loose ball (nearest and assisted)', () => {
     expect(loose('manual', { x: 0, y: 10 }, { x: 0, y: -6 }, ours, 2)).toBe(2)
   })
 
-  it('a pass back to our keeper gives him at once, long before the ball is there', () => {
+  it('a pass back to our keeper gives him shortly before the ball is there, not at the kick', () => {
     const sim = new MatchSimulation({ seed: 3, home: TEAM_LIBRARY[0]!, away: TEAM_LIBRARY[1]!, humanTeam: 0 })
     const s = sim.state
     sim.step()
@@ -120,7 +120,16 @@ describe('switching on a loose ball (nearest and assisted)', () => {
     for (let i = 0; i < 3 && s.ball.ownerId !== null; i++)
       sim.step([{ type: 'Pass', dir: { x: 0, y: -up }, through: false }])
     expect(s.ball.intendedReceiverId).toBe(0)
-    expect(s.controlledId).toBe(0)
-    expect(Math.abs(s.ball.pos.y - sim.player(0).pos.y)).toBeGreaterThan(8)
+    // (Not at the kick: the stick still held from the pass would walk him off his line.)
+    expect(s.controlledId).toBe(1)
+    let gap = -1
+    for (let i = 0; i < 120 && s.ball.ownerId === null; i++) {
+      sim.step([{ type: 'Move', dir: { x: 0, y: -up }, sprint: false, sole: false }])
+      if (gap < 0 && s.controlledId === 0)
+        gap = Math.hypot(s.ball.pos.x - sim.player(0).pos.x, s.ball.pos.y - sim.player(0).pos.y)
+    }
+    // Given before it gets to him, with time to step to it (and not so early he walks off his line).
+    expect(gap).toBeGreaterThan(1.5)
+    expect(s.ball.ownerId).toBe(0)
   })
 })
