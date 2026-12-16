@@ -66,6 +66,12 @@ without the user. One task per session:
       and with 45 / 90° sprint turns he keeps the ball only 48 % of the time even steering onto it (85 %
       wanted); plus challenge 4/6, keeper long shot, recoveryAndShape x2, flyingKeeper keeper build-up
       4/5, Lab back post, Lab drill pivotRotation 7/9.
+      Session 7 (the user: shorter sprint touches): `TOUCH.extra.sprint` 1.7-1.25 -> 1.2-0.85 m/s. Alone it
+      made sprint turns worse (kept 48 % -> 21 %): he ran past his short touch while the touch interval
+      ran, and the drag-through then sent it off at 8+ m/s. Fix: a ball less than `TOUCH.overrun` 0.15 m
+      in front of his run is touched at once, interval or not: turns kept 52 %. 10 fail (behind the
+      computer's run 14-15 % v < 12, jog drift 0.36, sprint turns 52 % v 85, Lab drill pivotRotation 6/9,
+      wallPass 7/7.2, back post, recoveryAndShape, keeper long shot, humanPress sole surfing).
 - [ ] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back
 - [ ] X1.4 Analog LT / RT
 - [ ] X1.5 Right-stick touches

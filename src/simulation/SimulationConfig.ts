@@ -429,13 +429,15 @@ export const TOUCH = {
   extra: {
     close: [0.5, 0.3] as const,
     normal: [1.0, 0.7] as const,
-    sprint: [1.7, 1.25] as const,
+    sprint: [1.2, 0.85] as const,
   },
   spread: [0.12, 0.03] as const,
   turnSpread: 0.25,
   behindSpread: 0.1,
   onLine: 0.35,
   ahead: 0.45,
+  /** A ball less than this far (m) in front of his run is touched on at once, touch interval or not. */
+  overrun: 0.15,
   /** A touch on a ball behind him gets it level with him in about this many seconds. */
   catchUp: 0.15,
   still: 0.2,

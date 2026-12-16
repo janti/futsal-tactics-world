@@ -1172,10 +1172,13 @@ export class MatchSimulation implements AIActions {
     const speed = len(owner.vel)
     const mode = owner.sole ? 'close' : owner.sprint ? 'sprint' : 'normal'
     const reach = owner.sole ? TOUCH.soleReach : attr(a.ballControl, TOUCH.reach[0], TOUCH.reach[1])
-    if (owner.dribbleTouchTimer > 0 || d > reach) return
+    if (d > reach) return
     // Where he wants the ball: where he is asked to go (the stick, or the computer's move).
     const stick = owner.moveIntent
     const still = len(stick) < TOUCH.still
+    // (Between touches he waits, unless he is about to run past it: then he plays it on at once.)
+    const runningOver = !still && rel.x * owner.vel.x + rel.y * owner.vel.y < TOUCH.overrun * speed
+    if (owner.dribbleTouchTimer > 0 && !runningOver) return
     if (still) {
       // No direction: he stops it (on the sole dead, otherwise most of its pace off).
       const keep = mode === 'close' ? 0 : TOUCH.trapKeep
