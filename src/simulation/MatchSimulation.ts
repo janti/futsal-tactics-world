@@ -513,10 +513,12 @@ export class MatchSimulation implements AIActions {
     s.ball.intendedReceiverId = plan.receiverId
     s.ball.isShot = false
     this.emit({ type: 'PassStarted', tick: s.tick, playerId: p.id, receiverId: plan.receiverId, through })
-    // Assisted switching: control follows the pass on the human team (keepers stay AI-controlled).
-    if (plan.receiverId !== null && p.team === s.humanTeam && p.id === s.controlledId) {
-      const r = this.player(plan.receiverId)
-      if (r.role !== 'GK') this.setControlled(r.id)
+    // Assisted switching: control follows the pass on the human team. A pass to our keeper gives him
+    // at once, also a computer team-mate's: he gets the ball anyway, and the player can bring him out
+    // to it (the user, 2026-12-16, X1 branch; before, keepers stayed AI-controlled until it came).
+    const toKeeper = plan.receiverId !== null && this.player(plan.receiverId).role === 'GK'
+    if (plan.receiverId !== null && p.team === s.humanTeam && (p.id === s.controlledId || toKeeper)) {
+      this.setControlled(plan.receiverId)
     } else if (s.humanTeam !== null && p.team !== s.humanTeam && s.control.defensiveSwitch === 'assisted') {
       this.assistDefensiveSwitch(plan.target)
     }
@@ -657,7 +659,9 @@ export class MatchSimulation implements AIActions {
       receiverId: receiver?.id ?? null,
       through: true,
     })
-    if (receiver && human && receiver.role !== 'GK') this.setControlled(receiver.id)
+    // (A lofted ball to our keeper gives him at once too, as a pass along the floor.)
+    if (receiver && p.team === s.humanTeam && (human || receiver.role === 'GK'))
+      this.setControlled(receiver.id)
   }
 
   /**

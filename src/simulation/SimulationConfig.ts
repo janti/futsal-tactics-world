@@ -981,7 +981,7 @@ export const SWITCHING = {
   looseMargin: 0.15,
   keeperBallSpeed: 1.5,
   keeperAngle: 0.45,
-  keeperRange: 14,
+  keeperRange: 25,
   keeperLane: 1.5,
   /** Nearest-player mode: another player must be this much closer to the ball before control moves. */
   // (Was 1.0 m, 0.4 s and 1.5 s, sharing the button's cooldown: control came late or not at all.)

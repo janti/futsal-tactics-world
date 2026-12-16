@@ -115,6 +115,10 @@ without the user. One task per session:
       keeper, who goes for it himself until the player steers him (`assistControlledPlayer`). This
       supersedes "keepers stay AI-controlled" for that ball only (passes to him still keep him AI).
       Tests: tests/integration/looseBallSwitch.test.ts; the same 11 fail as before (X1.2b).
+      Then (the user: control should go to the keeper long before the ball is his): a pass to our
+      keeper, the human's or a computer team-mate's, along the floor or lofted, gives him at the kick
+      (supersedes "keepers stay AI-controlled" on this branch); with the stick idle he meets it himself.
+      A loose ball to him counts from `keeperRange` 25 m. Shots still leave the keeper to the AI.
 - [x] X1.4 Analog LT / RT (2026-12-16): the pad's trigger travel (past 0.05, at least `TRIGGER_MIN`
       0.15) goes in the Move command as `sprintAmount` / `soleAmount` (unset = 1: keyboard, AI); RT
       sets the pace between run and sprint, the touch length and interval between normal and sprint,

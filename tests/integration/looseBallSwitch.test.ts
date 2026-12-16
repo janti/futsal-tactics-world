@@ -89,4 +89,38 @@ describe('switching on a loose ball (nearest and assisted)', () => {
     }
     expect(loose('manual', { x: 0, y: 10 }, { x: 0, y: -6 }, ours, 2)).toBe(2)
   })
+
+  it('a pass back to our keeper gives him at once, long before the ball is there', () => {
+    const sim = new MatchSimulation({ seed: 3, home: TEAM_LIBRARY[0]!, away: TEAM_LIBRARY[1]!, humanTeam: 0 })
+    const s = sim.state
+    sim.step()
+    s.phase = 'play'
+    s.restart = null
+    const gy = -s.teams[0].attackDir * COURT.halfLength
+    const up = -Math.sign(gy)
+    const at = (x: number, d: number) => ({ x, y: gy + up * d })
+    for (const p of s.players) {
+      p.vel = { x: 0, y: 0 }
+      if (p.team === 1 && p.role !== 'GK') p.pos = at((p.id % 2 ? 1 : -1) * 9, 30 + (p.id % 3))
+    }
+    sim.player(0).pos = at(0, 1)
+    const c = sim.player(1)
+    c.pos = at(0, 14)
+    for (const [id, x] of [
+      [2, 9],
+      [3, -9],
+      [4, 6],
+    ] as const)
+      sim.player(id).pos = at(x, 26)
+    Object.assign(s.ball, { ownerId: 1, mode: 'controlled', pos: at(0, 13.6), vel: { x: 0, y: 0 }, z: 0 })
+    s.ball.lastTouchTeam = 0
+    s.possessionTeam = 0
+    s.controlledId = 1
+    sim.step([{ type: 'Pass', dir: { x: 0, y: -up }, through: false }])
+    for (let i = 0; i < 3 && s.ball.ownerId !== null; i++)
+      sim.step([{ type: 'Pass', dir: { x: 0, y: -up }, through: false }])
+    expect(s.ball.intendedReceiverId).toBe(0)
+    expect(s.controlledId).toBe(0)
+    expect(Math.abs(s.ball.pos.y - sim.player(0).pos.y)).toBeGreaterThan(8)
+  })
 })

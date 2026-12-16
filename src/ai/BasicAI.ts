@@ -163,7 +163,10 @@ function markedPassDuel(state: MatchState, p: PlayerState): void {
 export function assistControlledPlayer(state: MatchState, p: PlayerState): void {
   const ball = state.ball
   if (ball.mode !== 'free' || ball.isShot || state.phase !== 'play') return
-  const toHim = ball.intendedReceiverId === p.id && (ball.z < 1.2 || ball.landing !== null)
+  // (The keeper given to the player for a ball to him: brought out to it by the stick, else he meets it.)
+  const idle = Math.hypot(p.moveIntent.x, p.moveIntent.y) < 0.1
+  const toHim =
+    ball.intendedReceiverId === p.id && (ball.z < 1.2 || ball.landing !== null) && (p.role !== 'GK' || idle)
   // A loose ball nobody of ours gets to sooner: he goes for it unless the player steers him himself.
   const loose =
     ball.intendedReceiverId === null &&
