@@ -303,3 +303,45 @@ describe('right stick touches (X1.5)', () => {
     expect(Math.hypot(stop.ball.vel.x, stop.ball.vel.y)).toBeLessThan(0.01)
   })
 })
+
+describe('the human first touch (X1.6)', () => {
+  /** A pass rolling up the court to the human's man 2 at 8 m/s; he holds the stick `dir`. */
+  function receive(dir: { x: number; y: number }, sprint: boolean, seed = 1) {
+    const { sim, s, p } = openPlay(seed)
+    p.vel = { x: 0, y: 0 }
+    Object.assign(s.ball, {
+      ownerId: null,
+      mode: 'free',
+      pos: { x: p.pos.x, y: p.pos.y - 5 },
+      vel: { x: 0, y: 8 },
+      z: 0,
+      lastTouchTeam: 0,
+      lastTouchId: 3,
+      lastKickerId: 3,
+      intendedReceiverId: 2,
+      isShot: false,
+    })
+    for (let i = 0; i < 60 && s.ball.ownerId !== 2; i++) {
+      for (const o of s.players)
+        if (o.team === 1 && o.role !== 'GK') o.pos = { x: o.id % 2 ? 9.5 : -9.5, y: 14 + (o.id % 3) }
+      sim.step([{ type: 'Move', dir, sprint, sole: false }])
+    }
+    expect(s.ball.ownerId).toBe(2)
+    return { x: s.ball.vel.x - p.vel.x, y: s.ball.vel.y - p.vel.y }
+  }
+
+  it('the stick aside takes the ball that way; with the sprint it goes further; no stick cushions it', () => {
+    let side = 0
+    let longer = 0
+    for (let seed = 1; seed <= 6; seed++) {
+      const n = receive({ x: 1, y: 0 }, false, seed)
+      const l = receive({ x: 1, y: 0 }, true, seed)
+      if (n.x > 1 && Math.abs(n.y) < n.x) side++
+      if (Math.hypot(l.x, l.y) > Math.hypot(n.x, n.y) + 0.8) longer++
+    }
+    expect(side).toBeGreaterThanOrEqual(5)
+    expect(longer).toBeGreaterThanOrEqual(5)
+    const still = receive({ x: 0, y: 0 }, false)
+    expect(Math.hypot(still.x, still.y)).toBeLessThan(2)
+  })
+})

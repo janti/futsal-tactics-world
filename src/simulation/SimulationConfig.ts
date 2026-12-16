@@ -465,6 +465,13 @@ export const TOUCH = {
    * `flickBuffer` s; after it the automatic touches leave the ball alone for `flickHold` s.
    */
   flickLength: 1.3,
+  /**
+   * The human's first touch with the stick held (X1.6): taken `normal` m his way off his pace,
+   * `sprint` m with RT held (by how far it is pressed), dead with the sole; aim error `spread` rad
+   * (first touch worst..best), x (1 + the ball's pace / `paceFor` m/s), x (1 + `turnFactor` x the
+   * share of a half turn it is taken round by).
+   */
+  first: { normal: 0.6, sprint: 1.8, spread: [0.3, 0.06], paceFor: 12, turnFactor: 1 },
   flickSlowing: 1.9,
   flickBuffer: 0.3,
   flickHold: 0.4,

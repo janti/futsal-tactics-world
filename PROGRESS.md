@@ -150,7 +150,12 @@ without the user. One task per session:
       pad only (no keyboard key yet). Tests in input.test.ts and dribbling.test.ts; the same 11 fail
       (X1.2b); e2e 15/16, the "AI opponents participate" smoke timed out again and passed on rerun
       (twice now on this branch: worth a look in X1.2b).
-- [ ] X1.6 Directional first touch
+- [x] X1.6 Directional first touch (2026-12-16). Before: every first touch only cushioned the ball to
+      `CONTROL.receiveCushion` relative pace (plus the heavy first touch). Now the human's man receiving
+      with the stick held takes it off his own pace the stick's way, `TOUCH.first.normal` 0.6 m, with
+      the sprint button `sprint` 1.8 m (by how far RT is pressed), dead with the sole; the aim error
+      grows with a poorer first touch, a firmer ball and a bigger turn. No stick: the cushion as
+      before; the computer's receivers unchanged. Tests in dribbling.test.ts; the same 10 fail (X1.2b).
 - [ ] X1.7 Benchmark again, narrow defensive corrections
 - [ ] X1.8 Optional extras (vibration, aftertouch, shot types, directed runs)
 - [ ] X1.9 Handover: playtest guide, merge proposal

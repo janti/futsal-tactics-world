@@ -1422,6 +1422,15 @@ export class MatchSimulation implements AIActions {
       b.vel = { x: p.vel.x, y: p.vel.y }
       b.z = HANDS.height
       b.vz = 0
+    } else if (
+      p.role !== 'GK' &&
+      b.z < PLAYER.ballContactHeight &&
+      p.id === s.controlledId &&
+      p.team === s.humanTeam &&
+      this.humanDir !== null &&
+      s.phase === 'play'
+    ) {
+      this.directedFirstTouch(p, this.humanDir)
     } else if (p.role !== 'GK' && b.z < PLAYER.ballContactHeight) {
       // The first touch takes the pace off the ball: it stays at his feet instead of rolling on.
       const rv = sub(b.vel, p.vel)
@@ -1889,6 +1898,33 @@ export class MatchSimulation implements AIActions {
       attr(loser.profile.attributes.tackling, FOUL.skill[0], FOUL.skill[1])
     if (this.tryFoul(loser, winner, risk)) return
     b.contest = { loserId: loser.id, until: s.time + LOOSE_BALL.lostFor }
+  }
+
+  /**
+   * The human's first touch with the stick held (X1.6): the ball is taken off his own pace the way the
+   * stick points, a short way (`TOUCH.first`), a long one with the sprint (by how far RT is pressed),
+   * dead with the sole. Its aim error grows with a poorer first touch, a firmer ball and a ball
+   * turned further from the way it came.
+   */
+  private directedFirstTouch(p: PlayerState, dir: Vec2): void {
+    const b = this.state.ball
+    const F = TOUCH.first
+    const rv = sub(b.vel, p.vel)
+    if (p.sole) {
+      b.vel = { x: p.vel.x, y: p.vel.y }
+      return
+    }
+    // (The button itself: meeting the pass, the assist may have set his own sprint.)
+    const length = this.humanSprintHeld ? F.normal + (F.sprint - F.normal) * (p.sprintAmount ?? 1) : F.normal
+    const turn = len(rv) > 0.5 ? Math.abs(angleDiff(angleOf(rv), angleOf(dir))) / Math.PI : 0
+    const spread =
+      attr(p.profile.attributes.firstTouch, F.spread[0], F.spread[1]) *
+      (1 + len(rv) / F.paceFor) *
+      (1 + turn * F.turnFactor)
+    const push = fromAngle(angleOf(dir) + this.rng.gaussian() * spread)
+    const sp = Math.sqrt(2 * TOUCH.flickSlowing * length)
+    b.vel = { x: p.vel.x + push.x * sp, y: p.vel.y + push.y * sp }
+    p.dribbleTouchTimer = TOUCH.interval.normal
   }
 
   /** Heavy first touch: the ball is touched but runs on, slowed, in roughly its own direction. */
