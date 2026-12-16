@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Experimental branch: the ball is its own object; a touch is one impulse when it is in reach and nothing pulls it to his feet or turns it with him; an exposed ball goes to whoever is nearer; a pass or shot waits for the ball to be back at his feet.
+- Experimental branch: without the sprint a turn of up to 90° keeps the ball at his feet; with the sprint a sharp turn leaves it rolling on; the computer's carrier runs after his own touch and squares the 2 v 0 for a mate on his way.
+- Experimental branch: on the sole the ball stops dead, rolls to the side away from a close opponent, and is dragged sideways or pulled back with the stick.
 - Solo-run benchmark (`tests/tactical/soloRun.test.ts`): six input patterns and three player profiles against the computer's shape; baseline recorded in `docs/prompts/X1-advanced-gameplay.md`.
 - Experimental branch `experiment/advanced-gameplay` (own worktree, dev port 5174): audit of the glued ball and the plan to replace it with touches (`docs/prompts/X1-advanced-gameplay.md`).
 - The human's sprint picks up speed and curves a little less quickly (it was too strong with and without the ball).

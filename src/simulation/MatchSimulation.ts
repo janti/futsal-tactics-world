@@ -1197,12 +1197,29 @@ export class MatchSimulation implements AIActions {
         return
       }
     }
-    if (d > reach) return
+    // (On the sole he stretches to stop it: as far as a turn touch reaches.)
+    if (d > (still && mode === 'close' ? TOUCH.turnReach : reach)) return
     // (Between touches he waits, unless he is about to run past it: then he plays it on at once.)
     const runningOver = !still && rel.x * owner.vel.x + rel.y * owner.vel.y < TOUCH.overrun * speed
     if (owner.dribbleTouchTimer > 0 && !runningOver) return
+    if (still && mode === 'close') {
+      // On the sole with no direction (X1.3): an opponent within `TOUCH.shieldFrom` m and he rolls it
+      // under his sole to the far side of his body from him (a slow roll, `shieldRoll` m/s at most);
+      // nobody near: he stops it dead where it is.
+      const opp = this.nearestOpponent(owner, TOUCH.shieldFrom)
+      if (opp) {
+        const away = normalize(sub(owner.pos, opp.pos))
+        const spot = addScaled(owner.pos, away, TOUCH.shieldBehind)
+        const to = sub(spot, b.pos)
+        const sp = Math.min(TOUCH.shieldRoll, len(to) / TOUCH.turnGather)
+        const n = normalize(to)
+        b.vel = { x: owner.vel.x + n.x * sp, y: owner.vel.y + n.y * sp }
+      } else b.vel = { x: owner.vel.x, y: owner.vel.y }
+      owner.dribbleTouchTimer = TOUCH.interval.close
+      return
+    }
     if (still) {
-      // No direction: he stops it (on the sole dead, otherwise most of its pace off).
+      // No direction: he stops most of its pace (on the sole it is stopped dead, above).
       const keep = mode === 'close' ? 0 : TOUCH.trapKeep
       b.vel = {
         x: owner.vel.x + (b.vel.x - owner.vel.x) * keep,
@@ -1296,6 +1313,21 @@ export class MatchSimulation implements AIActions {
   }
 
   /** Facing that turns the back to the nearest opponent within 3 m (shielding), else no change. */
+  /** The nearest opponent within `range` m, or null. */
+  private nearestOpponent(p: PlayerState, range: number): PlayerState | null {
+    let near: PlayerState | null = null
+    let nd = range
+    for (const o of this.state.players) {
+      if (o.team === p.team || o.offCourt) continue
+      const d = dist(o.pos, p.pos)
+      if (d < nd) {
+        nd = d
+        near = o
+      }
+    }
+    return near
+  }
+
   private shieldFacing(p: PlayerState): Vec2 | null {
     let near: PlayerState | null = null
     let nd = 3

@@ -106,10 +106,72 @@ describe('shielding', () => {
       sim.step([{ type: 'Move', dir: { x: 0, y: 0 }, sprint: false, sole: true }])
     }
     expect(Math.sin(p.facing)).toBeLessThan(-0.8) // now facing away (down, sim -y)
-    // X1.2: the ball is stopped dead under his sole where it was; it is no longer swung round to his far
-    // side by itself (dragging it there is a sole touch, X1.3).
-    expect(Math.hypot(s.ball.vel.x - p.vel.x, s.ball.vel.y - p.vel.y)).toBeLessThan(0.5)
-    expect(Math.hypot(s.ball.pos.x - p.pos.x, s.ball.pos.y - p.pos.y)).toBeLessThan(0.8)
+    // X1.3: rolled under his sole to the far side from the opponent (a touch, not swung round with him).
+    expect(s.ball.pos.y).toBeLessThan(p.pos.y)
+    expect(Math.hypot(s.ball.pos.x - p.pos.x, s.ball.pos.y - p.pos.y)).toBeLessThan(0.6)
+  })
+})
+
+describe('on the sole (X1.3)', () => {
+  /** He runs up the court for `run` ticks, then plays the given sole moves; opponents held far off. */
+  function sole(moves: { dir: { x: number; y: number }; ticks: number; sole: boolean }[], run = 40) {
+    const { sim, s, p } = openPlay()
+    const all = [{ dir: { x: 0, y: 1 }, ticks: run, sole: false }, ...moves]
+    const trace: {
+      ball: { x: number; y: number }
+      abs: { x: number; y: number }
+      vel: { x: number; y: number }
+      owned: boolean
+    }[] = []
+    for (const m of all)
+      for (let i = 0; i < m.ticks; i++) {
+        for (const o of s.players)
+          if (o.team === 1 && o.role !== 'GK') o.pos = { x: o.id % 2 ? 9.5 : -9.5, y: 14 + (o.id % 3) }
+        sim.step([{ type: 'Move', dir: m.dir, sprint: false, sole: m.sole }])
+        trace.push({
+          ball: { x: s.ball.pos.x - p.pos.x, y: s.ball.pos.y - p.pos.y },
+          abs: { ...s.ball.pos },
+          vel: { x: s.ball.vel.x - p.vel.x, y: s.ball.vel.y - p.vel.y },
+          owned: s.ball.ownerId === 2,
+        })
+      }
+    return trace
+  }
+
+  it('releasing the stick on the sole stops the ball dead at his feet', () => {
+    const t = sole([{ dir: { x: 0, y: 0 }, ticks: 40, sole: true }])
+    const end = t[t.length - 1]!
+    expect(end.owned).toBe(true)
+    expect(Math.hypot(end.vel.x, end.vel.y)).toBeLessThan(0.3)
+    expect(Math.hypot(end.ball.x, end.ball.y)).toBeLessThan(0.8)
+  })
+
+  it('on the sole he drags it from side to side, keeping it', () => {
+    const t = sole(
+      [
+        { dir: { x: 0, y: 0 }, ticks: 20, sole: true },
+        { dir: { x: -1, y: 0 }, ticks: 25, sole: true },
+        { dir: { x: 1, y: 0 }, ticks: 25, sole: true },
+      ],
+      30,
+    )
+    const stopped = t[30 + 19]!
+    const left = t[30 + 20 + 24]!
+    const right = t[t.length - 1]!
+    expect(t.slice(30).every((x) => x.owned)).toBe(true)
+    // Rolled to the left, then back across to the right, staying within his reach.
+    expect(left.abs.x).toBeLessThan(stopped.abs.x - 0.3)
+    expect(right.abs.x).toBeGreaterThan(left.abs.x + 0.3)
+    expect(Math.hypot(right.ball.x, right.ball.y)).toBeLessThan(0.8)
+  })
+
+  it('running up, the stick back on the sole pulls the ball back with him', () => {
+    const t = sole([{ dir: { x: 0, y: -1 }, ticks: 20, sole: true }])
+    const end = t[t.length - 1]!
+    expect(end.owned).toBe(true)
+    // Within a third of a second the ball is going back down the court with him.
+    expect(t[40 + 19]!.abs.y).toBeLessThan(t[40 + 5]!.abs.y)
+    expect(Math.hypot(end.ball.x, end.ball.y)).toBeLessThan(0.8)
   })
 })
 

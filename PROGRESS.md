@@ -17,7 +17,8 @@ without the user. One task per session:
 
 - [x] X1.0 Isolation, audit of the glued ball, baseline (tsc clean, 551 passed / 1 skipped)
 - [x] X1.1 Full-court solo-run benchmark (`tests/tactical/soloRun.test.ts`), baseline in the X1 doc §2
-- [ ] X1.2 Independent ball: touch impulses replace the dribble spring and `keepBallInFront`
+- [x] X1.2 Independent ball: touch impulses replace the dribble spring and `keepBallInFront`
+      (the user, 2026-12-16: the turns play well; closed with the failing tests moved to X1.2b)
       (in progress, WIP commit). Done: `TOUCH` in `SimulationConfig.ts`, one touch rule for human and
       AI (direction = move intent), no spring / `keepBallInFront` / redirect / steering / sprint-turn
       break, human-only steal multipliers removed (they never fired in the benchmark), an exposed ball
@@ -80,7 +81,19 @@ without the user. One task per session:
       10 fail (sprint turns 52 %, jog drift 0.35, Lab pivotRotation 5/9, wallPass, 2 v 0 Lab, challenge,
       keeper long shot, humanPress sole surfing, customRoutines corner 2/3, instructions stay back,
       playerStats clock 1188 s v 1200).
-- [ ] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back
+- [ ] X1.2b The 11 tests still failing after X1.2 / X1.3 (all others pass): sprint 45/90° turns keep the
+      ball 52 % (85 wanted), the human's jog drifts 0.35 m to the side (0.3), Lab drill pivotRotation 5/9
+      and wallPass 7/7.2, Lab 2 v 0 / rotation scenarios, challenge 1v1 5/6, keeper long shot 1 goal (0),
+      humanPress sole surfing fouls, customRoutines corner 2/3, instructions stay back, playerStats clock
+      1188 s v 1200, recoveryAndShape (flips between runs). Several flip with small trajectory changes.
+      Removed glued-ball decisions (superseded on this branch only): `keepBallInFront` ("never behind
+      him", 2026-12-09), no jog touches for the human (2026-12-09), the `SPRINT_TURN` break and turn
+      load, `HUMAN_DRIBBLE` and `HUMAN_CARRY` steal multipliers (2026-12-13); the constants still sit in
+      `SimulationConfig.ts`, unused by the ball, until X1.2b decides.
+- [x] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back (2026-12-16: the sole stops
+      the ball dead, stretching to `TOUCH.turnReach`; with an opponent within `TOUCH.shieldFrom` 3 m and
+      no direction it is rolled to the far side of his body; side drags and pull-backs are the turn
+      touch; tests in `tests/unit/dribbling.test.ts`)
 - [ ] X1.4 Analog LT / RT
 - [ ] X1.5 Right-stick touches
 - [ ] X1.6 Directional first touch

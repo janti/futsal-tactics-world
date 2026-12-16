@@ -446,6 +446,13 @@ export const TOUCH = {
   turnFrom: 0.5,
   turnGather: 0.25,
   turnAhead: 0.35,
+  /**
+   * On the sole with no direction and an opponent within `shieldFrom` m, the ball is rolled (at most
+   * `shieldRoll` m/s) to `shieldBehind` m on the far side of his body from the opponent (X1.3).
+   */
+  shieldFrom: 3,
+  shieldRoll: 1.6,
+  shieldBehind: 0.32,
   /** A ball less than this far (m) in front of his run is touched on at once, touch interval or not. */
   overrun: 0.15,
   /** A touch on a ball behind him gets it level with him in about this many seconds. */
