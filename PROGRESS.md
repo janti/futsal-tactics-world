@@ -99,6 +99,8 @@ without the user. One task per session:
       the computer's jog touch over 0.55 m ahead only 0.6 % (> 3 %), about-turn momentum 57 % (> 60),
       jog drift 0.303 (0.3), low block depth, plus keeper long shot, humanPress surfing, customRoutines,
       recoveryAndShape, Lab back post, Lab pivotRotation 6/9.
+      2026-12-16 (the user: the sprint button emptied the meter too fast): `HUMAN_SPRINT_COST` 10 -> 14
+      shown-clock seconds to the red, overall drain 0.008 -> 0.006 per real second.
 - [x] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back (2026-12-16: the sole stops
       the ball dead, stretching to `TOUCH.turnReach`; with an opponent within `TOUCH.shieldFrom` 3 m and
       no direction it is rolled to the far side of his body; side drags and pull-backs are the turn

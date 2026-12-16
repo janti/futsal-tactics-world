@@ -908,11 +908,12 @@ export function fatigue(stamina: number, shift = 1): number {
  * the ball as before.
  */
 export const HUMAN_SPRINT_COST = {
-  seconds: 10,
-  shift: (1 - TIRED.shift.red) / 10,
+  /** (Was 10: the meter ran out too soon with the sprint held, the user 2026-12-16, X1 branch.) */
+  seconds: 14,
+  shift: (1 - TIRED.shift.red) / 14,
   /** (Per real second, x the endurance drain; 0.03 by the shown clock drained it far too much, the
-   * user, 2026-12-13: he runs again after a rest on the bench.) */
-  stamina: 0.008,
+   * user, 2026-12-13: he runs again after a rest on the bench. 0.008 -> 0.006, 2026-12-16.) */
+  stamina: 0.006,
 } as const
 
 /** Either stamina meter is red (`TIRED`). */
