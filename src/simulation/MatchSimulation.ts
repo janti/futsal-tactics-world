@@ -1201,7 +1201,9 @@ export class MatchSimulation implements AIActions {
       attr(a.ballControl, TOUCH.spread[0], TOUCH.spread[1]) +
       TOUCH.turnSpread * turn * attr(a.agility, 1.15, 0.85) +
       (ahead < -0.1 ? TOUCH.behindSpread : 0)
-    let push = pace + extra
+    // A ball beside or behind him is played through in front of him (a drag through, not a slow roll
+    // past his body that left it behind him for the whole touch).
+    let push = pace + extra + Math.max(0, -ahead) / TOUCH.catchUp
     const heavy = this.heavyDribbleTouch(owner)
     if (heavy) {
       push += this.rng.range(LIVELY_BALL.heavyExtra[0], LIVELY_BALL.heavyExtra[1])

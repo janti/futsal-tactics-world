@@ -4,6 +4,7 @@ import { planPass } from '../../src/physics/PassingPhysics'
 import { SeededRandom } from '../../src/core/random/SeededRandom'
 import { MatchSimulation } from '../../src/simulation/MatchSimulation'
 import type { PlayerState } from '../../src/simulation/MatchState'
+import { TOUCH } from '../../src/simulation/SimulationConfig'
 
 /** Private parts of the simulation the tests drive directly. */
 interface Inner {
@@ -70,10 +71,10 @@ describe('a livelier ball (LIVELY_BALL)', () => {
     for (const seed of [1, 2, 3, 4])
       for (const beside of [null, 0.75]) {
         const { ahead, side, lost } = run(seed, beside, false)
-        // (Was < 0.55: the human's close dribble is looser since 2026-12-13, `HUMAN_DRIBBLE`, the user;
-        // 0.59 measured. Loosened, said to the user.)
-        expect(ahead).toBeLessThan(0.65)
-        expect(side).toBeLessThan(0.15)
+        // X1.2 independent ball: touched on within a stride (the X1 target for normal dribbling is
+        // 0.55-0.95 m; was < 0.65 and < 0.15 to the side with the glued ball).
+        expect(ahead).toBeLessThan(0.95)
+        expect(side).toBeLessThan(0.3)
         expect(lost).toBe(false)
       }
   })
@@ -100,16 +101,17 @@ describe('a livelier ball (LIVELY_BALL)', () => {
       if (!o || o.role === 'GK' || o.sprint || s.phase !== 'play' || s.ball.mode !== 'controlled') continue
       const v = Math.hypot(o.vel.x, o.vel.y)
       if (v < 3.4) continue
-      const f = { x: Math.cos(o.facing), y: Math.sin(o.facing) }
-      const ahead = (s.ball.pos.x - o.pos.x) * f.x + (s.ball.pos.y - o.pos.y) * f.y
+      // (X1.2: along his run; he may face elsewhere, at the man he is about to pass to.)
+      const ahead = ((s.ball.pos.x - o.pos.x) * o.vel.x + (s.ball.pos.y - o.pos.y) * o.vel.y) / v
       jogging++
       if (ahead > 0.55) out++
       if (ahead < 0) behind++
     }
     expect(jogging).toBeGreaterThan(100)
-    // Out in front of him now and then (the close dribble: about 0.45 m at most), never behind him.
+    // Touched out in front of him now and then; behind his run only briefly, after a turn (it is no
+    // longer swung round him: was < 1 % against his facing with the glued ball).
     expect(out / jogging).toBeGreaterThan(0.03)
-    expect(behind / jogging).toBeLessThan(0.01)
+    expect(behind / jogging).toBeLessThan(0.12)
   })
 
   it('a sprint touch with an opponent at his side now and then gets away from the human', () => {
@@ -163,12 +165,10 @@ describe('a livelier ball (LIVELY_BALL)', () => {
 })
 
 describe('the ball at the carrier', () => {
-  /** How far behind his front (m) the ball got: < 0 is behind him. */
-  const frontOf = (o: PlayerState, b: { x: number; y: number }) =>
-    (b.x - o.pos.x) * Math.cos(o.facing) + (b.y - o.pos.y) * Math.sin(o.facing)
-
-  it('never gets behind the human dribbling, turning back or sprinting from side to side', () => {
-    let worst = Infinity
+  // X1.2 independent ball (was: "never gets behind the human ..."; the glued ball was swung round him).
+  it('turning back, the human does not turn the ball with him: it rolls on until his next touch', () => {
+    let oldWay = 0
+    let checked = 0
     for (const seed of [1, 2, 3]) {
       const { sim, s, dir } = open(seed)
       const legs: [number, number, boolean][] = [
@@ -181,19 +181,27 @@ describe('the ball at the carrier', () => {
         [1, dir, false],
         [-1, -dir, true],
       ]
-      for (const [x, y, sprint] of legs)
+      for (let leg = 0; leg < legs.length; leg++) {
+        const [x, y, sprint] = legs[leg]!
+        const prev = leg > 0 ? legs[leg - 1]! : null
+        const reversal = prev !== null && prev[0] === -x && prev[1] === -y
         for (let i = 0; i < 45; i++) {
           sim.step([{ type: 'Move', dir: { x, y }, sprint, sole: false }])
-          // (Open play only: a ball that got away and ran out is placed for the kick-in, where he stands
-          // behind it; the rule is for open play, 2026-12-12.)
-          if (s.ball.ownerId === 1 && s.ball.mode === 'controlled' && s.phase === 'play')
-            worst = Math.min(worst, frontOf(sim.player(1), s.ball.pos))
+          // Two ticks into an about-turn the ball still rolls the way he was going (no touch can be
+          // made through his body that fast; nothing turns it with him).
+          if (reversal && i === 2 && s.ball.ownerId === 1 && s.phase === 'play') {
+            checked++
+            if (s.ball.vel.x * prev[0] + s.ball.vel.y * prev[1] > 0) oldWay++
+          }
         }
+      }
     }
-    expect(worst).toBeGreaterThanOrEqual(0)
+    expect(checked).toBeGreaterThanOrEqual(3)
+    expect(oldWay / checked).toBeGreaterThan(0.6)
   })
 
-  it('never gets behind a computer carrier', () => {
+  // X1.2 (was: "never gets behind a computer carrier", measured against his facing).
+  it('a computer carrier has the ball behind his run only briefly, and never far from him', () => {
     const sim = new MatchSimulation({
       seed: 4,
       home: TEAM_LIBRARY[0]!,
@@ -201,7 +209,9 @@ describe('the ball at the carrier', () => {
       humanTeam: null,
     })
     const s = sim.state
-    let worst = Infinity
+    let running = 0
+    let behind = 0
+    let far = 0
     let last: number | null = null
     for (let i = 0; i < 60 * 120; i++) {
       sim.step()
@@ -217,9 +227,15 @@ describe('the ball at the carrier', () => {
         s.phase !== 'play'
       )
         continue
-      worst = Math.min(worst, frontOf(o, s.ball.pos))
+      far = Math.max(far, Math.hypot(s.ball.pos.x - o.pos.x, s.ball.pos.y - o.pos.y))
+      const v = Math.hypot(o.vel.x, o.vel.y)
+      if (v < 2) continue
+      running++
+      if ((s.ball.pos.x - o.pos.x) * o.vel.x + (s.ball.pos.y - o.pos.y) * o.vel.y < 0) behind++
     }
-    expect(worst).toBeGreaterThanOrEqual(0)
+    expect(running).toBeGreaterThan(500)
+    expect(behind / running).toBeLessThan(0.12)
+    expect(far).toBeLessThanOrEqual(TOUCH.loseDistance + 0.2)
   })
 })
 
@@ -253,7 +269,8 @@ describe('the computer kicks the ball at his feet', () => {
 })
 
 describe('the human sprint dribble through turns', () => {
-  it('after a turn the ball comes back in front of him instead of rolling on at his side', () => {
+  // X1.2 (was: "after a turn the ball comes back in front of him": the glued ball was redirected).
+  it('turning 45 and 90 degrees at a sprint he mostly keeps the ball, which leaves his line in the turns', () => {
     const sim = new MatchSimulation({ seed: 1, home: TEAM_LIBRARY[0]!, away: TEAM_LIBRARY[1]!, humanTeam: 0 })
     const s = sim.state
     for (let i = 0; i < 600 && !s.restart?.ready; i++) sim.step()
@@ -286,6 +303,7 @@ describe('the human sprint dribble through turns', () => {
     ]
     let samples = 0
     let side = 0
+    let owned = 0
     for (let i = 0; i < 48 * dirs.length; i++) {
       const [x, y] = dirs[Math.floor(i / 48)]!
       const n = Math.hypot(x!, y!)
@@ -295,8 +313,17 @@ describe('the human sprint dribble through turns', () => {
           p.pos = { x: 9.5, y: 16 - p.id }
           p.vel = { x: 0, y: 0 }
         }
-      sim.step([{ type: 'Move', dir: { x: x! / n, y: y! / n }, sprint: true, sole: false }])
-      expect(s.ball.ownerId).toBe(3)
+      // He steers onto his own touch when it has run off his new line (as a player does: nothing moves
+      // the human's man for him) while it is anywhere in front of him.
+      const want = { x: x! / n, y: y! / n }
+      const bx = s.ball.pos.x - c.pos.x
+      const by = s.ball.pos.y - c.pos.y
+      const bd = Math.hypot(bx, by)
+      const toBall = bd > 0.8 && (bx * want.x + by * want.y) / bd > 0
+      const stick = toBall ? { x: bx / bd, y: by / bd } : want
+      sim.step([{ type: 'Move', dir: stick, sprint: true, sole: false }])
+      if (s.ball.ownerId !== 3) continue
+      owned++
       if (Math.hypot(c.vel.x, c.vel.y) < 2) continue
       const rx = s.ball.pos.x - c.pos.x
       const ry = s.ball.pos.y - c.pos.y
@@ -305,7 +332,10 @@ describe('the human sprint dribble through turns', () => {
       // (Before: up to 71 degrees off for half a second after a 45 degree turn.)
       if (off > 0.8) side++
     }
-    expect(samples).toBeGreaterThan(150)
-    expect(side / samples).toBeLessThan(0.03)
+    expect(owned / (48 * dirs.length)).toBeGreaterThan(0.85)
+    expect(samples).toBeGreaterThan(120)
+    // Off his line in the turns (it keeps rolling the old way until he gets a foot to it), not all along.
+    expect(side / samples).toBeGreaterThan(0.02)
+    expect(side / samples).toBeLessThan(0.4)
   })
 })

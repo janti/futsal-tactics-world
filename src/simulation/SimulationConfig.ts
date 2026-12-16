@@ -436,6 +436,8 @@ export const TOUCH = {
   behindSpread: 0.1,
   onLine: 0.35,
   ahead: 0.45,
+  /** A touch on a ball behind him gets it level with him in about this many seconds. */
+  catchUp: 0.15,
   still: 0.2,
   trapKeep: 0.3,
   loseDistance: 2.2,

@@ -47,12 +47,11 @@ describe('touch-based dribbling', () => {
       }
     }
     expect(s.ball.ownerId).toBe(2)
-    // Close to the feet even at a sprint (well under a metre), but visibly touched ahead and caught up.
-    // The human player's sprint touches are short (the ball stays close), but it is still knocked on.
-    expect(maxAhead).toBeGreaterThan(0.45)
-    expect(maxAhead).toBeLessThan(0.95)
-    // (Was > 0.15: 0.14 since the human's looser dribble, 2026-12-13, the user. Loosened, said to him.)
-    expect(maxAhead - minAhead).toBeGreaterThan(0.12) // touch, roll, catch up, touch...
+    // X1.2 independent ball: a sprint touch runs well ahead (the X1 target 1-2 m), is caught up and
+    // touched again. (Before, with the glued ball: 0.45-0.95 m.)
+    expect(maxAhead).toBeGreaterThan(0.8)
+    expect(maxAhead).toBeLessThan(2)
+    expect(maxAhead - minAhead).toBeGreaterThan(0.3) // touch, roll, catch up, touch...
   })
 
   it('normal running keeps the ball close to the feet', () => {
@@ -63,7 +62,10 @@ describe('touch-based dribbling', () => {
       if (i > 30) maxAhead = Math.max(maxAhead, Math.hypot(s.ball.pos.x - p.pos.x, s.ball.pos.y - p.pos.y))
     }
     expect(s.ball.ownerId).toBe(2)
-    expect(maxAhead).toBeLessThan(0.65)
+    // X1.2: touched on, visibly off his feet but within a stride (the X1 target 0.55-0.95 m; was < 0.65
+    // with the glued ball).
+    expect(maxAhead).toBeGreaterThan(0.45)
+    expect(maxAhead).toBeLessThan(0.95)
   })
 })
 
@@ -78,7 +80,10 @@ describe('shielding', () => {
       sim.step([{ type: 'Move', dir: { x: 0, y: 0 }, sprint: false, sole: true }])
     }
     expect(Math.sin(p.facing)).toBeLessThan(-0.8) // now facing away (down, sim -y)
-    expect(s.ball.pos.y).toBeLessThan(p.pos.y) // ball on the far side from the opponent
+    // X1.2: the ball is stopped dead under his sole where it was; it is no longer swung round to his far
+    // side by itself (dragging it there is a sole touch, X1.3).
+    expect(Math.hypot(s.ball.vel.x - p.vel.x, s.ball.vel.y - p.vel.y)).toBeLessThan(0.5)
+    expect(Math.hypot(s.ball.pos.x - p.pos.x, s.ball.pos.y - p.pos.y)).toBeLessThan(0.8)
   })
 })
 

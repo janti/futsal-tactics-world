@@ -56,6 +56,16 @@ without the user. One task per session:
       (rewrite), twoOnKeeper 81 %, tacticalLab drill pivotRotation 7/9 (? check), pickedVariations
       baseEightWing 8/9, challenge 3/6, recoveryAndShape (defender behind a sprinting carrier 4/8),
       keeper long shot 1 goal (0).
+      Session 6: the computer carrier had the ball behind his run 15-18 % of the time (a touch on a ball
+      behind him rolled it slowly through him): such a touch now gets it level in `TOUCH.catchUp` 0.15 s;
+      behind 4.5-9 %, over 1.5 m away ~4 %. Rewrote the 8 glued-ball tests for the touch model (sprint
+      touch 0.8-2 m ahead, normal 0.45-0.95, sole stop instead of the ball swung behind him, the ball keeps
+      rolling the old way through an about-turn, behind the computer's run < 12 %, over 1.5 m < 7 %).
+      Tried and reverted: aiming touches back onto his running line (computer worse). 9 fail: two of the
+      new tests show design questions for the user: the human's jog drifts 0.36 m to the side (limit 0.3),
+      and with 45 / 90° sprint turns he keeps the ball only 48 % of the time even steering onto it (85 %
+      wanted); plus challenge 4/6, keeper long shot, recoveryAndShape x2, flyingKeeper keeper build-up
+      4/5, Lab back post, Lab drill pivotRotation 7/9.
 - [ ] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back
 - [ ] X1.4 Analog LT / RT
 - [ ] X1.5 Right-stick touches

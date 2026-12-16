@@ -3,7 +3,7 @@ import { TEAM_LIBRARY } from '../../src/data/teams'
 import { planPass } from '../../src/physics/PassingPhysics'
 import { SeededRandom } from '../../src/core/random/SeededRandom'
 import { MatchSimulation } from '../../src/simulation/MatchSimulation'
-import { CONTROL } from '../../src/simulation/SimulationConfig'
+import { TOUCH } from '../../src/simulation/SimulationConfig'
 import type { PlayerState } from '../../src/simulation/MatchState'
 import { crossCourtRisky } from '../../src/ai/passing'
 
@@ -41,7 +41,7 @@ function giveBall(sim: MatchSimulation, p: PlayerState, at: { x: number; y: numb
 }
 
 describe('realism fixes (the user, 2026-12-11)', () => {
-  it('a carried ball stays within touch distance, never carried metres ahead', () => {
+  it('a carried ball stays within touching distance, never carried metres ahead', () => {
     const sim = new MatchSimulation({
       seed: 2,
       home: TEAM_LIBRARY[0]!,
@@ -63,19 +63,21 @@ describe('realism fixes (the user, 2026-12-11)', () => {
       far = Math.max(far, d)
       if (o.role !== 'GK') {
         owned++
-        if (d > 0.75) loose++
-        const off = Math.atan2(b.pos.y - o.pos.y, b.pos.x - o.pos.x) - o.facing
-        if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > 1.2) beside++
+        if (d > 1.5) loose++
+        // (X1.2: against his run, not his facing; the ball is not swung round with him any more.)
+        const v = Math.hypot(o.vel.x, o.vel.y)
+        if (v > 2 && ((b.pos.x - o.pos.x) * o.vel.x + (b.pos.y - o.pos.y) * o.vel.y) / (d * v) < -0.3)
+          beside++
       }
       fast = Math.max(fast, Math.hypot(b.vel.x - o.vel.x, b.vel.y - o.vel.y))
     }
     // (Before: up to 2.3 m, and a ball swung round him left at 47 m/s.)
-    expect(far).toBeLessThan(CONTROL.touchLoseDistance)
+    expect(far).toBeLessThan(TOUCH.loseDistance + 0.2)
     expect(fast).toBeLessThan(12)
-    // At his feet, in front of him (the user, 2026-12-12; before: 1.7 % of the time further than 0.75 m
-    // and 3.7 % more than 70 degrees round at his side).
-    expect(loose / owned).toBeLessThan(0.012)
-    expect(beside / owned).toBeLessThan(0.01)
+    // X1.2 independent ball: off his feet between touches, but rarely over 1.5 m, and rarely well
+    // behind his run (with the glued ball: > 0.75 m under 1.2 % and round at his side under 1 %).
+    expect(loose / owned).toBeLessThan(0.07)
+    expect(beside / owned).toBeLessThan(0.08)
   })
 
   it('a ball from wing to wing is played only with the lane wide open', () => {
