@@ -108,7 +108,14 @@ without the user. One task per session:
       the ball dead, stretching to `TOUCH.turnReach`; with an opponent within `TOUCH.shieldFrom` 3 m and
       no direction it is rolled to the far side of his body; side drags and pull-backs are the turn
       touch; tests in `tests/unit/dribbling.test.ts`)
-- [ ] X1.4 Analog LT / RT
+- [x] X1.4 Analog LT / RT (2026-12-16): the pad's trigger travel (past 0.05, at least `TRIGGER_MIN`
+      0.15) goes in the Move command as `sprintAmount` / `soleAmount` (unset = 1: keyboard, AI); RT
+      sets the pace between run and sprint, the touch length and interval between normal and sprint,
+      and the human sprint's stamina cost in proportion; LT the pace between his run and
+      `PLAYER.soleSpeed` and the touch between normal and close; both pressed, the sole wins below
+      half RT. Below half RT a turn is still the non-sprint turn touch. Tests in input.test.ts and
+      dribbling.test.ts; the same 11 fail as before (X1.2b). e2e 15/16, the "AI opponents participate"
+      smoke test timed out once and passed on its rerun.
 - [ ] X1.5 Right-stick touches
 - [ ] X1.6 Directional first touch
 - [ ] X1.7 Benchmark again, narrow defensive corrections

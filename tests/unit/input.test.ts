@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { Command } from '../../src/simulation/Commands'
 import { InputManager } from '../../src/input/InputManager'
 import { basisForOrientation } from '../../src/camera/ScreenToWorld'
 
@@ -150,5 +151,50 @@ describe('input manager: full-power shot', () => {
     key(target, 'keyup', 'KeyX')
     shots += input.sample(basisForOrientation(1)).filter((c) => c.type === 'Shoot').length
     expect(shots).toBe(1)
+  })
+})
+
+describe('input manager: analog triggers (X1.4)', () => {
+  const basis = basisForOrientation(1)
+  function pad(rt: number, lt: number) {
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }))
+    buttons[7] = { pressed: rt > 0.05, value: rt }
+    buttons[6] = { pressed: lt > 0.05, value: lt }
+    vi.stubGlobal('navigator', { getGamepads: () => [{ buttons, axes: [0, -1, 0, 0] }] })
+  }
+  function move(input: InputManager) {
+    return input.sample(basis).find((c) => c.type === 'Move') as Extract<Command, { type: 'Move' }>
+  }
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('RT and LT give how far they are pressed; the keyboard stays full', () => {
+    const target = new EventTarget()
+    const input = new InputManager(target as unknown as Window)
+    pad(0.5, 0)
+    const half = move(input)
+    expect(half.sprint).toBe(true)
+    expect(half.sprintAmount).toBeGreaterThan(0.4)
+    expect(half.sprintAmount).toBeLessThan(0.6)
+    pad(1, 0)
+    expect(move(input).sprintAmount).toBe(1)
+    pad(0, 0.3)
+    const sole = move(input)
+    expect(sole.sole).toBe(true)
+    expect(sole.soleAmount).toBeLessThan(0.4)
+    pad(0, 0)
+    key(target, 'keydown', 'ShiftLeft')
+    const keys = move(input)
+    expect(keys.sprint).toBe(true)
+    expect(keys.sprintAmount).toBeUndefined()
+  })
+
+  it('both triggers: the sole wins unless RT is pressed at least half way', () => {
+    const input = new InputManager(new EventTarget() as unknown as Window)
+    pad(0.3, 1)
+    const a = move(input)
+    expect([a.sprint, a.sole]).toEqual([false, true])
+    pad(0.9, 1)
+    const b = move(input)
+    expect([b.sprint, b.sole]).toEqual([true, false])
   })
 })

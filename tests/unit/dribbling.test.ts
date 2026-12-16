@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { TEAM_LIBRARY } from '../../src/data/teams'
 import { MatchSimulation } from '../../src/simulation/MatchSimulation'
 import { passInterception } from '../../src/ai/BasicAI'
-import { TICK_RATE } from '../../src/simulation/SimulationConfig'
+import { PLAYER, TICK_RATE } from '../../src/simulation/SimulationConfig'
+import { maxSpeedFor } from '../../src/physics/PlayerPhysics'
 
 /** Human team 0 in open play: player 2 has the ball at (0, -12); everyone else is parked far away. */
 function openPlay(seed = 5) {
@@ -232,5 +233,23 @@ describe('AI pass interception', () => {
     expect(Math.abs(cut!.y)).toBeLessThan(0.2)
     expect(cut!.x).toBeLessThan(5.5)
     expect(passInterception(s, far)).toBeNull()
+  })
+})
+
+describe('analog triggers (X1.4)', () => {
+  it('a half-pressed RT gives a pace between his run and sprint; a half LT between his run and the sole', () => {
+    const { p } = openPlay()
+    const at = (sprint: boolean, sole: boolean, sprintAmount: number, soleAmount: number) =>
+      maxSpeedFor(Object.assign(p, { sprint, sole, sprintAmount, soleAmount }), true, true)
+    const run = at(false, false, 1, 1)
+    const full = at(true, false, 1, 1)
+    const half = at(true, false, 0.5, 1)
+    expect(half).toBeGreaterThan(run + 0.3)
+    expect(half).toBeLessThan(full - 0.3)
+    const sole = at(false, true, 1, 1)
+    const halfSole = at(false, true, 1, 0.5)
+    expect(sole).toBe(PLAYER.soleSpeed)
+    expect(halfSole).toBeGreaterThan(sole + 0.3)
+    expect(halfSole).toBeLessThan(run - 0.3)
   })
 })

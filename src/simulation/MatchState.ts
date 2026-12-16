@@ -105,6 +105,9 @@ export interface PlayerState {
   faceTarget: Vec2 | null
   sprint: boolean
   sole: boolean
+  /** How far the sprint / sole trigger is pressed, 0..1 (X1.4); unset is 1 (keyboard, the AI). */
+  sprintAmount?: number
+  soleAmount?: number
   /** Goalkeeper's current save is a dive (far corner) rather than a standing parry. */
   saveDive: boolean
   /** Goalkeeper: side of the current save in his own frame (+1 = his left, -1 = his right), fixed at the save. */

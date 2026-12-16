@@ -55,6 +55,8 @@ export const DEFAULT_GAMEPAD: Partial<Record<InputAction, number[]>> = {
 }
 
 export const GAMEPAD_DEADZONE = 0.2
+/** A pressed analog trigger counts as at least this much of its full effect (X1.4). */
+export const TRIGGER_MIN = 0.15
 
 export type KeyBindings = Record<InputAction, string[]>
 

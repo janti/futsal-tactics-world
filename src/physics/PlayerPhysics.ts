@@ -5,19 +5,29 @@ import { COURT, PLAYER, POST_X, POST_Y, RECEIVE, fatigue, sprintSpent } from '..
 
 /** Maximum speed the player is currently allowed, from attributes, sprint, ball and fatigue. */
 export function maxSpeedFor(p: PlayerState, hasBall: boolean, human = false): number {
+  const v = freeSpeedFor(p, hasBall, human)
+  // On the sole: the sole speed; with the trigger only partly pressed, between it and his pace (X1.4).
+  if (p.sole) {
+    const s = p.soleAmount ?? 1
+    return PLAYER.soleSpeed + Math.max(0, v - PLAYER.soleSpeed) * (1 - s)
+  }
+  return v
+}
+
+function freeSpeedFor(p: PlayerState, hasBall: boolean, human: boolean): number {
   const a = p.profile.attributes
-  if (p.sole) return PLAYER.soleSpeed
   // (Tired: up to about 18 % slower.)
   const tired = 0.82 + 0.18 * fatigue(p.stamina, p.shift)
   // (The human's sprint with a meter in the red: no extra pace, `HUMAN_SPRINT_COST`.)
   const fast = p.sprint && !(human && sprintSpent(p))
-  const base = fast
-    ? attr(a.sprintSpeed, PLAYER.sprintSpeed[0], PLAYER.sprintSpeed[1])
-    : attr(a.sprintSpeed, PLAYER.runSpeed[0], PLAYER.runSpeed[1])
-  const factor = fast ? PLAYER.withBallSprintFactor : PLAYER.withBallSpeedFactor
+  // (The sprint trigger pressed part way: the pace between his run and his sprint, X1.4.)
+  const k = fast ? (p.sprintAmount ?? 1) : 0
+  const run = attr(a.sprintSpeed, PLAYER.runSpeed[0], PLAYER.runSpeed[1])
+  const base = run + (attr(a.sprintSpeed, PLAYER.sprintSpeed[0], PLAYER.sprintSpeed[1]) - run) * k
+  const factor = PLAYER.withBallSpeedFactor + (PLAYER.withBallSprintFactor - PLAYER.withBallSpeedFactor) * k
   const withBall = hasBall ? factor + 0.06 * (a.dribbling / 100) : 1
   const tackleBurst = p.action === 'tackle' ? 1.25 : 1
-  const sprintCap = human && fast ? PLAYER.humanSprintFactor : 1
+  const sprintCap = human && fast ? 1 + (PLAYER.humanSprintFactor - 1) * k : 1
   const v = base * withBall * tired * tackleBurst * sprintCap
   // (The cap is for guarding the goal: to a celebration and back he runs like anybody.)
   const running = p.aiState === 'celebrate' || p.aiState === 'return'

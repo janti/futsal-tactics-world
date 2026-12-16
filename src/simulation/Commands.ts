@@ -10,7 +10,19 @@ import type { TeamTactics } from './Tactics'
  */
 export type Command =
   /** `aimOnly`: turn to face `dir` without moving (keeper aiming a throw). */
-  | { type: 'Move'; dir: Vec2; sprint: boolean; sole: boolean; aimOnly?: boolean }
+  /**
+   * `sprintAmount` / `soleAmount` (X1.4): how far the gamepad's RT / LT is pressed, 0..1; left out
+   * (the keyboard, the AI) it is the full 1.
+   */
+  | {
+      type: 'Move'
+      dir: Vec2
+      sprint: boolean
+      sole: boolean
+      aimOnly?: boolean
+      sprintAmount?: number
+      soleAmount?: number
+    }
   /** Goalkeeper throw from the hands: direction and power (0..1) chosen by the player. */
   | { type: 'Throw'; dir: Vec2; power: number }
   /** `power` (0..1): manual passing only (hold the button for a harder pass). */

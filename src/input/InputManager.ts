@@ -7,6 +7,7 @@ import {
   DEFAULT_GAMEPAD,
   DEFAULT_KEYBOARD,
   GAMEPAD_DEADZONE,
+  TRIGGER_MIN,
   type InputAction,
   type KeyBindings,
 } from './InputMapping'
@@ -159,9 +160,7 @@ export class InputManager {
 
     if (this.throwMode) return this.sampleThrow(dir)
 
-    const commands: Command[] = [
-      { type: 'Move', dir, sprint: this.held.has('sprint'), sole: this.held.has('sole') },
-    ]
+    const commands: Command[] = [{ type: 'Move', dir, ...this.moveFlags() }]
     if (this.passCharge) this.sampleChargedPass(dir, commands)
     else {
       // Without the ball: the pass key tackles (or plays a one-touch pass) at once.
@@ -259,7 +258,15 @@ export class InputManager {
     } else {
       // Not charging: the keeper may walk with the ball in his hands inside his penalty area
       // (after a save and at goal clearances). While charging a throw the keys only aim.
-      commands.push({ type: 'Move', dir, sprint: this.held.has('sprint'), sole: false })
+      commands.push({
+        type: 'Move',
+        dir,
+        sprint: this.held.has('sprint'),
+        sole: false,
+        ...(this.triggers.sprint !== null && !this.keyHeld('sprint')
+          ? { sprintAmount: this.triggers.sprint }
+          : {}),
+      })
       if (this.throwTicks > 0) {
         commands.push({
           type: 'Throw',
@@ -281,10 +288,44 @@ export class InputManager {
     return (this.held.has(a) && !this.prevHeld.has(a)) || this.tapped.has(a)
   }
 
+  /** How far the gamepad's sprint / sole triggers are pressed this tick (X1.4); null: not from a pad. */
+  private triggers: { sprint: number | null; sole: number | null } = { sprint: null, sole: null }
+
+  /** The Move command's sprint and sole, with the analog trigger amounts when they come from a pad. */
+  private moveFlags(): { sprint: boolean; sole: boolean; sprintAmount?: number; soleAmount?: number } {
+    let sprint = this.held.has('sprint')
+    let sole = this.held.has('sole')
+    const r = sprint && !this.keyHeld('sprint') ? this.triggers.sprint : null
+    const l = sole && !this.keyHeld('sole') ? this.triggers.sole : null
+    // Both triggers: the sole wins unless RT is pressed at least half way (X1.4).
+    if (sprint && sole && r !== null && l !== null) {
+      if (r >= 0.5) sole = false
+      else sprint = false
+    }
+    return {
+      sprint,
+      sole,
+      ...(r !== null ? { sprintAmount: r } : {}),
+      ...(l !== null ? { soleAmount: l } : {}),
+    }
+  }
+
+  private keyHeld(a: InputAction): boolean {
+    for (const code of this.keys) if (this.codeToAction.get(code) === a) return true
+    return false
+  }
+
   private pollGamepad(held: Set<InputAction>): Vec2 {
     const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : []
+    this.triggers = { sprint: null, sole: null }
     for (const pad of pads) {
       if (!pad) continue
+      // The analog triggers: their travel past a small dead zone, at least `TRIGGER_MIN` once pressed.
+      for (const action of ['sprint', 'sole'] as const) {
+        const b = DEFAULT_GAMEPAD[action]?.[0]
+        const btn = b === undefined ? undefined : pad.buttons[b]
+        if (btn?.pressed) this.triggers[action] = clamp((btn.value - 0.05) / 0.85, TRIGGER_MIN, 1)
+      }
       for (const [action, buttons] of Object.entries(DEFAULT_GAMEPAD) as [InputAction, number[]][]) {
         if (buttons.some((b) => pad.buttons[b]?.pressed)) held.add(action)
       }

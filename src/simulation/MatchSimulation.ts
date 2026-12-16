@@ -372,6 +372,8 @@ export class MatchSimulation implements AIActions {
           p.moveIntent = this.keeperSafeMove(p, c.dir)
           p.sprint = c.sprint
           p.sole = c.sole
+          p.sprintAmount = c.sprintAmount ?? 1
+          p.soleAmount = c.soleAmount ?? 1
           p.faceTarget = c.sole && s.ball.ownerId !== p.id ? s.ball.pos : null
           // Shielding: holding the ball with the sole and no direction, turn the back to the nearest
           // opponent so the body is between him and the ball.
@@ -1185,7 +1187,7 @@ export class MatchSimulation implements AIActions {
     // onto his new line, a short way ahead of where he will be. With the sprint held a sharp turn
     // still leaves it rolling the old way.
     // (A real turn of its run is played at once; a ball merely lying off his line waits for the interval.)
-    if (mode !== 'sprint' && !still && d <= TOUCH.turnReach) {
+    if ((mode !== 'sprint' || (owner.sprintAmount ?? 1) < 0.5) && !still && d <= TOUCH.turnReach) {
       const want = angleOf(stick)
       const off = len(b.vel) > 0.5 ? Math.abs(angleDiff(angleOf(b.vel), want)) : 0
       const offPos = Math.abs(angleDiff(angleOf(rel), want))
@@ -1243,7 +1245,12 @@ export class MatchSimulation implements AIActions {
     const pace = clamp(owner.vel.x * dir.x + owner.vel.y * dir.y, 0, maxSpeedFor(owner, true, human))
     // Already rolling his way ahead of him: let it run.
     if (ballOff < TOUCH.onLine && ahead > TOUCH.ahead && ballAlong >= pace * 0.9) return
-    const extra = attr(a.dribbling, TOUCH.extra[mode][0], TOUCH.extra[mode][1])
+    // (A half-pressed trigger plays a touch between the normal one and the close or sprint one, X1.4.)
+    const blend =
+      mode === 'close' ? (owner.soleAmount ?? 1) : mode === 'sprint' ? (owner.sprintAmount ?? 1) : 0
+    const extra =
+      attr(a.dribbling, TOUCH.extra.normal[0], TOUCH.extra.normal[1]) * (1 - blend) +
+      attr(a.dribbling, TOUCH.extra[mode][0], TOUCH.extra[mode][1]) * blend
     // How sharply the touch turns the ball, at what pace: the sharper and faster, the less true.
     const turn = Math.min(Math.PI, ballOff) * clamp(speed / PLAYER.sprintSpeed[1], 0, 1)
     let spread =
@@ -1264,7 +1271,7 @@ export class MatchSimulation implements AIActions {
     const back = ahead > 0 ? clamp(-lat * TOUCH.lineBack, -TOUCH.lineMax, TOUCH.lineMax) : 0
     const aim = fromAngle(want + back + this.rng.gaussian() * spread)
     b.vel = { x: aim.x * push, y: aim.y * push }
-    owner.dribbleTouchTimer = TOUCH.interval[mode]
+    owner.dribbleTouchTimer = TOUCH.interval.normal * (1 - blend) + TOUCH.interval[mode] * blend
     if (heavy) {
       // Away from his feet: a loose ball he has to chase (the opponents' `poorTouch` trigger).
       b.ownerId = null
@@ -2489,10 +2496,13 @@ export class MatchSimulation implements AIActions {
         this.humanSprintHeld &&
         speed > STAMINA.runSpeed
       ) {
+        // (A half-pressed trigger costs in proportion, X1.4.)
+        const amount = p.sprintAmount ?? 1
         d =
           -HUMAN_SPRINT_COST.stamina *
+          amount *
           attr(p.profile.attributes.stamina, STAMINA.endurance[0], STAMINA.endurance[1])
-        ds = -HUMAN_SPRINT_COST.shift
+        ds = -HUMAN_SPRINT_COST.shift * amount
       }
       p.stamina = clamp(p.stamina + d * DT, STAMINA.min, 1)
       p.shift = clamp(p.shift + ds * official * DT, SHIFT.min, 1)
