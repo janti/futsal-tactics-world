@@ -60,7 +60,7 @@ import {
   type TeamDefinition,
 } from '../data/teams'
 import { GAME_RULES } from '../rules/RulesEdition'
-import type { Command } from './Commands'
+import type { Command, ShotKind } from './Commands'
 import { DIFFICULTY, type Difficulty } from './Difficulty'
 import type { MatchEvent } from './Events'
 import { onCourt } from './MatchState'
@@ -167,6 +167,8 @@ export class MatchSimulation implements AIActions {
   private lastClock: number | null = null
   /** The human's direction keys this tick (null: none held), as given, before anything moves him. */
   private humanDir: Vec2 | null = null
+  /** The kind of the human's shot asked for, kept until his next shot goes (buffered shots too). */
+  private shotKind: ShotKind | null = null
   /** The human's own shot that the stick can still bend (X1.8 aftertouch), until `until` s. */
   private aftertouch: { playerId: number; until: number } | null = null
   /** The human steers with the sprint button held this tick (not the AI running him to a pass). */
@@ -459,6 +461,7 @@ export class MatchSimulation implements AIActions {
           else this.tackle(p)
           break
         case 'Shoot':
+          this.shotKind = EXPERIMENT.shotTypes ? (c.kind ?? null) : null
           if (s.ball.ownerId === p.id && !this.atFeet(p)) p.buffered = this.kickBuffer(c, 'shot')
           else if (s.ball.ownerId === p.id) this.shoot(p, this.keeperSafeAim(p, c.dir), c.power)
           else if (this.shouldBuffer(p))
@@ -769,7 +772,10 @@ export class MatchSimulation implements AIActions {
         return
       }
     }
-    const plan = planShot(s, p, dir, power, this.rng)
+    const human = p.team === s.humanTeam && p.id === s.controlledId
+    const kind = human && s.phase === 'play' ? this.shotKind : null
+    if (human) this.shotKind = null
+    const plan = planShot(s, p, dir, power, this.rng, kind ?? undefined)
     // Long range / tight angle and screening are judged at the moment of the shot.
     const keeper = s.players.find((q) => q.team !== p.team && q.role === 'GK')
     // (Not a penalty or DFKSAF: from the 10 m mark with nobody in the way it is a real chance.)

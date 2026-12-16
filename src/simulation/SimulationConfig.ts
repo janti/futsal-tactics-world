@@ -1189,7 +1189,24 @@ export function humanSurfing(
  * Experimental-branch switches (X1 doc §7): only what is cheap to switch off. The ball model itself is
  * not flagged (the stable worktree is the comparison).
  */
-export const EXPERIMENT = { vibration: true, aftertouch: true } as const
+export const EXPERIMENT = { vibration: true, aftertouch: true, shotTypes: true } as const
+
+/**
+ * The human's special shots (X1.8). Chip: a lob at `chipSpeed` m/s (by charge) dropping to `chipHeight`
+ * m at the goal line. Finesse: aimed `finesseOut` m outside the post and curled back in, at
+ * `finesseSpeed` of the driven pace, a little truer (`finesseError`).
+ */
+export const SHOT_KINDS = {
+  chipSpeed: [7, 12] as const,
+  chipHeight: 1.5,
+  chipError: 0.9,
+  finesseOut: 0.9,
+  /** (Measured against the plain estimate, decay and drag included.) */
+  finesseCurl: 0.9,
+  finesseSpeed: 0.82,
+  finesseError: 0.75,
+  finesseHeight: 0.5,
+} as const
 
 /**
  * Aftertouch on the human's own shot (X1.8): for `window` s the stick across its flight (beyond

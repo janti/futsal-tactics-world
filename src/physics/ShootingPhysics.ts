@@ -2,7 +2,8 @@ import { attr, clamp, lerp } from '../core/math/scalar'
 import type { SeededRandom } from '../core/random/SeededRandom'
 import { dist, len, normalize, type Vec2 } from '../core/math/vec2'
 import type { MatchState, PlayerState } from '../simulation/MatchState'
-import { BALL, COURT, SHOT } from '../simulation/SimulationConfig'
+import type { ShotKind } from '../simulation/Commands'
+import { BALL, COURT, SHOT, SHOT_KINDS } from '../simulation/SimulationConfig'
 import { pressureOn } from './PassingPhysics'
 
 export interface ShotPlan {
@@ -44,13 +45,14 @@ export function planShot(
   dir: Vec2,
   power: number,
   rng: SeededRandom,
+  kind?: ShotKind,
 ): ShotPlan {
   const attackDir = state.teams[shooter.team].attackDir
   const goalY = attackDir * COURT.halfLength
   const keeper = state.players.find((p) => p.team !== shooter.team && p.role === 'GK')
   const a = shooter.profile.attributes
   const p = clamp(power, 0, 1)
-  const placed = p <= SHOT.placedMaxPower
+  const placed = p <= SHOT.placedMaxPower && kind === undefined
   // (Lab drill: a computer finisher aims a little further inside the post — the practised finish.)
   const drillMargin = state.drill && shooter.id !== state.controlledId ? 0.2 : 0
   const inner = COURT.goalHalfWidth - (placed ? SHOT.placedInsidePost : SHOT.aimInsidePost) - drillMargin
@@ -70,9 +72,19 @@ export function planShot(
   // the computer's shots are unchanged (their balance is tuned on them).
   const byHuman = shooter.id === state.controlledId && shooter.team === state.humanTeam
   const drivenFrom = byHuman ? SHOT.placedSpeed[1] : SHOT.placedSpeed[0]
-  const speed = placed
-    ? attr((a.shotAccuracy + a.finishing) / 2, SHOT.placedSpeed[0], SHOT.placedSpeed[1])
-    : lerp(drivenFrom, maxSpeed, (p - SHOT.placedMaxPower) / (1 - SHOT.placedMaxPower))
+  const driven = lerp(
+    drivenFrom,
+    maxSpeed,
+    clamp((p - SHOT.placedMaxPower) / (1 - SHOT.placedMaxPower), 0, 1),
+  )
+  const speed =
+    kind === 'chip'
+      ? lerp(SHOT_KINDS.chipSpeed[0], SHOT_KINDS.chipSpeed[1], p)
+      : kind === 'finesse'
+        ? Math.max(SHOT.placedSpeed[1], driven * SHOT_KINDS.finesseSpeed)
+        : placed
+          ? attr((a.shotAccuracy + a.finishing) / 2, SHOT.placedSpeed[0], SHOT.placedSpeed[1])
+          : driven
   const d = dist(shooter.pos, { x: aimX, y: goalY })
   // (Lab drill: the computer defenders are cones; only a human defender puts the shooter off.)
   const human = state.controlledId !== null ? state.players[state.controlledId]! : null
@@ -89,19 +101,34 @@ export function planShot(
     (0.35 + d / 14) *
     (placed ? 0.55 : 0.7 + p * 0.6) *
     (0.8 + pressure * 0.5) *
-    attr(a.composure, 1.2, 0.85)
+    attr(a.composure, 1.2, 0.85) *
+    (kind === 'chip' ? SHOT_KINDS.chipError : kind === 'finesse' ? SHOT_KINDS.finesseError : 1)
   // (Lab drill: the computer's practised finish scatters less.)
   const errX = rng.gaussian() * sigma * (drillMargin > 0 ? 0.6 : 1)
   const errZ = rng.gaussian() * sigma * (placed ? 0.12 : 0.4)
   const aim = { x: aimX + errX, y: goalY }
-  const aimZ = clamp(shotHeightForPower(p) + errZ, 0, 3.2)
+  const baseZ =
+    kind === 'chip'
+      ? SHOT_KINDS.chipHeight
+      : kind === 'finesse'
+        ? SHOT_KINDS.finesseHeight
+        : shotHeightForPower(p)
+  const aimZ = clamp(baseZ + errZ * (kind ? 0.5 : 1), 0, 3.2)
 
   // Aimed from where the ball is (it leaves from in front of his foot, not from his centre).
   const from = state.ball.ownerId === shooter.id ? state.ball.pos : shooter.pos
-  const dirV = normalize({ x: aim.x - from.x, y: aim.y - from.y })
+  // A finesse shot starts outside the post and is curled back in (positive spin curls left of travel).
+  const out = kind === 'finesse' ? Math.sign(aimX || 1) * SHOT_KINDS.finesseOut : 0
+  const dirV = normalize({ x: aim.x + out - from.x, y: aim.y - from.y })
   const flight = d / (speed * 0.93)
   // vz so the ball's underside is at aimZ when it reaches the goal (ignoring drag, floor launch).
   const vz = clamp((aimZ + 0.5 * BALL.gravity * flight * flight) / flight, 0, 9)
-  const spin = rng.gaussian() * 0.4 * (placed ? 0.4 : 1 - p * 0.5)
+  let spin = rng.gaussian() * 0.4 * (placed ? 0.4 : 1 - p * 0.5)
+  if (out !== 0) {
+    // Sideways drift 0.5·a·t² with a = magnus·spin·speed (decay ignored), back in by `finesseOut`.
+    const curl =
+      (SHOT_KINDS.finesseCurl * 2 * SHOT_KINDS.finesseOut) / (BALL.magnus * speed * flight * flight)
+    spin = Math.sign(out) * Math.sign(dirV.y) * curl
+  }
   return { velocity: { x: dirV.x * speed, y: dirV.y * speed }, vz, spin, speed, aim, aimZ, placed }
 }

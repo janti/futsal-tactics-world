@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Experimental branch: shot types: LT + shoot chips the keeper, RB + shoot curls a finesse shot round him.
 - Experimental branch: aftertouch: just after your shot, the stick across its flight curls it, pulled back keeps a lifted shot down.
 - Experimental branch: controller vibration for your own man's passes, shots, tackles and saves, posts and goals, with an on/off setting.
 - Experimental branch: on a stray pass, a clearance or a ball got away, the keeper is given to the player when he gets to it first.

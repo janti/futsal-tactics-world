@@ -1,6 +1,6 @@
 import { clamp } from '../core/math/scalar'
 import { clampLen, len, type Vec2 } from '../core/math/vec2'
-import type { Command } from '../simulation/Commands'
+import type { Command, ShotKind } from '../simulation/Commands'
 import { DT, PASS, SHOT, THROW, CHIP } from '../simulation/SimulationConfig'
 import { screenToSimDirection, type ScreenBasis } from '../camera/ScreenToWorld'
 import {
@@ -49,6 +49,8 @@ export class InputManager {
    */
   private tapped = new Set<InputAction>()
   private shootTicks = 0
+  /** A special shot asked for while the shot was charged (X1.8): sole held a chip, RB a finesse. */
+  private shotMod: ShotKind | null = null
   /**
    * Throw mode: the controlled keeper holds the ball in the hands. Pass/shoot/through keys charge the
    * throw (hold for power, release to throw) and the direction keys aim instead of moving.
@@ -135,6 +137,7 @@ export class InputManager {
   /** Clear stale input when play stops or the game pauses. */
   reset(): void {
     this.shootTicks = 0
+    this.shotMod = null
     this.throwTicks = 0
     this.passTicks = 0
     this.runPending = 0
@@ -182,24 +185,34 @@ export class InputManager {
     if (this.pressed('switch')) commands.push({ type: 'SwitchPlayer', dir })
     this.sampleRun(commands)
 
-    // Shooting: hold to charge, release to shoot; full charge fires automatically.
+    // Shooting: hold to charge, release to shoot; full charge fires automatically. The sole (LT) or
+    // RB held at any time during the charge makes it a chip or a finesse shot (X1.8).
+    if (this.held.has('shoot') || this.tapped.has('shoot')) {
+      if (this.held.has('sole')) this.shotMod = 'chip'
+      else if (this.held.has('run') && this.shotMod === null) this.shotMod = 'finesse'
+    }
+    const mod = this.shotMod ? { kind: this.shotMod } : {}
     if (this.held.has('shoot')) {
       // shootTicks < 0: the key is still held after a shot/throw; wait for release.
       if (this.shootTicks >= 0) {
         this.shootTicks++
         if (this.shootTicks * DT >= SHOT.maxChargeTime) {
-          commands.push({ type: 'Shoot', dir, power: 1 })
+          commands.push({ type: 'Shoot', dir, power: 1, ...mod })
           this.shootTicks = -1
+          this.shotMod = null
         }
       }
     } else if (this.shootTicks > 0) {
       const power = shotPowerForHold(this.shootTicks * DT)
-      commands.push({ type: 'Shoot', dir: this.lastMove, power })
+      commands.push({ type: 'Shoot', dir: this.lastMove, power, ...mod })
       this.shootTicks = 0
+      this.shotMod = null
     } else {
       // A tap that was released before any sample saw it held is a quick shot.
-      if (this.shootTicks === 0 && this.tapped.has('shoot')) commands.push({ type: 'Shoot', dir, power: 0.3 })
+      if (this.shootTicks === 0 && this.tapped.has('shoot'))
+        commands.push({ type: 'Shoot', dir, power: 0.3, ...mod })
       this.shootTicks = 0
+      this.shotMod = null
     }
     this.tapped.clear()
     return commands
@@ -240,6 +253,11 @@ export class InputManager {
     const passing = this.held.has('pass') || this.held.has('through')
     const runNow = this.held.has('run') || this.tapped.has('run')
     const pass = commands.find((c): c is Extract<Command, { type: 'Pass' }> => c.type === 'Pass')
+    // (RB with the shot key held is the finesse shot, X1.8, not a called run.)
+    if ((this.held.has('shoot') || this.tapped.has('shoot')) && !pass) {
+      this.runPending = 0
+      return
+    }
     if (this.pressed('run') && !passing && !pass) this.runPending = RUN_WITH_PASS_TICKS
     if (runNow && (passing || pass)) this.runWithPass = true
     if (passing && this.runPending > 0) {

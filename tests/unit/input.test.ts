@@ -59,6 +59,30 @@ describe('input manager', () => {
     expect(input.sample(basis).some((c) => c.type === 'Shoot')).toBe(false)
   })
 
+  it('the sole held while charging makes a chip, RB a finesse shot (no called run); alone a normal shot', () => {
+    const shotWith = (mod: string | null) => {
+      const target = new EventTarget()
+      const input = new InputManager(target as unknown as Window)
+      key(target, 'keydown', 'KeyX')
+      const out: Command[] = []
+      for (let i = 0; i < 10; i++) {
+        if (i === 3 && mod) key(target, 'keydown', mod)
+        out.push(...input.sample(basis))
+      }
+      key(target, 'keyup', 'KeyX')
+      if (mod) key(target, 'keyup', mod)
+      for (let i = 0; i < 40; i++) out.push(...input.sample(basis))
+      const shots = out.filter((c) => c.type === 'Shoot')
+      expect(shots).toHaveLength(1)
+      expect(out.some((c) => c.type === 'CallRun')).toBe(false)
+      const sh = shots[0]!
+      return sh.type === 'Shoot' ? sh.kind : 'none'
+    }
+    expect(shotWith('Space')).toBe('chip')
+    expect(shotWith('KeyB')).toBe('finesse')
+    expect(shotWith(null)).toBeUndefined()
+  })
+
   it('holding shoot charges and releases one shot with more power', () => {
     const target = new EventTarget()
     const input = new InputManager(target as unknown as Window)

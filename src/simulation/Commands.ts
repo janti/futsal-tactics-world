@@ -32,7 +32,8 @@ export type Command =
    */
   /** `run`: the run button was held with it — the passer goes forward after the pass (give-and-go). */
   | { type: 'Pass'; dir: Vec2; through: boolean; power?: number; chip?: boolean; run?: boolean }
-  | { type: 'Shoot'; dir: Vec2; power: number }
+  /** `kind` (X1.8): a chip over the keeper (sole held) or a curled finesse shot (RB held). */
+  | { type: 'Shoot'; dir: Vec2; power: number; kind?: ShotKind }
   | { type: 'Tackle' }
   | { type: 'SwitchPlayer'; dir: Vec2 }
   /**
@@ -47,3 +48,6 @@ export type Command =
   | { type: 'SetTactics'; team: TeamId; tactics: Partial<TeamTactics> }
   /** A flying substitution: court slot `outId` walks off to the zone, bench player `inProfileId` comes on. */
   | { type: 'Substitute'; team: TeamId; outId: number; inProfileId: number }
+
+/** The human's special shots (X1.8); none: the normal tap / driven shot. */
+export type ShotKind = 'chip' | 'finesse'

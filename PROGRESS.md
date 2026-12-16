@@ -213,7 +213,11 @@ without the user. One task per session:
       Aftertouch done (2026-12-16): for `AFTERTOUCH.window` 0.3 s after the human's own open-play
       shot, the left stick across its flight adds side spin (curls about 0.45 m by 9 m), pulled back
       against it keeps a lifted shot down; ends on any touch. `EXPERIMENT.aftertouch` flag. Tests in
-      tests/unit/aftertouch.test.ts. Next: shot types, directed runs.
+      tests/unit/aftertouch.test.ts.
+      Shot types done (2026-12-16): the sole (LT / Space) held while charging the shot makes a chip
+      (`SHOT_KINDS`, up about 2.4 m, under the bar at the line), RB (B / U) a finesse shot launched
+      outside the post and curled back in (5/6 on target in the test); RB with the shot key held calls
+      no run. `EXPERIMENT.shotTypes`. Tests: shotTypes.test.ts, input.test.ts. Next: directed runs.
 - [ ] X1.9 Handover: playtest guide, merge proposal
 
 ## Next tasks (top first, one per session)
