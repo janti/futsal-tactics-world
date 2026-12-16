@@ -121,6 +121,8 @@ import {
   SWITCHING,
   RUN_UP,
   THROW,
+  AFTERTOUCH,
+  EXPERIMENT,
 } from './SimulationConfig'
 import { CALLED_RUN, calledRunTarget, pickCalledRunner } from '../ai/player/calledRun'
 import { DEFAULT_CONTROL_OPTIONS, type ControlOptions } from './ControlOptions'
@@ -165,6 +167,8 @@ export class MatchSimulation implements AIActions {
   private lastClock: number | null = null
   /** The human's direction keys this tick (null: none held), as given, before anything moves him. */
   private humanDir: Vec2 | null = null
+  /** The human's own shot that the stick can still bend (X1.8 aftertouch), until `until` s. */
+  private aftertouch: { playerId: number; until: number } | null = null
   /** The human steers with the sprint button held this tick (not the AI running him to a pass). */
   private humanSprintHeld = false
   /** The human's own touch asked for (X1.5, `Touch`), waiting for the ball to be in reach. */
@@ -292,6 +296,7 @@ export class MatchSimulation implements AIActions {
     s.autoSwitchHold = Math.max(0, s.autoSwitchHold - DT)
 
     this.applyCommands(commands)
+    this.updateAftertouch()
     this.updatePhase()
     this.updateBreakaway()
     this.updateKeeperHandover()
@@ -357,6 +362,43 @@ export class MatchSimulation implements AIActions {
       if (c.type === 'SetTactics') s.teams[c.team].tactics = mergeTactics(s.teams[c.team].tactics, c.tactics)
       if (c.type === 'Substitute') this.orderSubstitution(c.team, c.outId, c.inProfileId)
     }
+  }
+
+  /**
+   * Aftertouch (X1.8): for `AFTERTOUCH.window` s after the human's own shot, the stick across the
+   * ball's flight curls it that way, and pulled back against it keeps a lifted shot down. Ends once
+   * anybody touches it.
+   */
+  private updateAftertouch(): void {
+    const at = this.aftertouch
+    if (!at) return
+    const s = this.state
+    const b = s.ball
+    if (
+      s.time > at.until ||
+      s.phase !== 'play' ||
+      !b.isShot ||
+      b.ownerId !== null ||
+      b.lastTouchId !== at.playerId
+    ) {
+      this.aftertouch = null
+      return
+    }
+    const stick = this.humanDir
+    const speed = len(b.vel)
+    if (!stick || speed < 1) return
+    const n = len(stick)
+    const along = (stick.x * b.vel.x + stick.y * b.vel.y) / (n * speed)
+    // (Positive spin curls it to the left of its travel.)
+    const left = (-b.vel.y * stick.x + b.vel.x * stick.y) / (n * speed)
+    if (Math.abs(left) > AFTERTOUCH.deadZone)
+      b.spin = clamp(
+        b.spin + Math.sign(left) * AFTERTOUCH.curlRate * DT,
+        -AFTERTOUCH.curlMax,
+        AFTERTOUCH.curlMax,
+      )
+    if (along < -AFTERTOUCH.dipFrom && b.z > 0.2 && b.vz > -AFTERTOUCH.dipMax)
+      b.vz = Math.max(-AFTERTOUCH.dipMax, b.vz - AFTERTOUCH.dipRate * DT)
   }
 
   private applyCommands(commands: readonly Command[]): void {
@@ -908,6 +950,16 @@ export class MatchSimulation implements AIActions {
     b.kickTime = this.state.time
     b.shotPlaced = false
     b.lastKickerId = p.id
+    // (Any of the human's own shots in open play can be bent for a moment after, X1.8.)
+    const st = this.state
+    this.aftertouch =
+      EXPERIMENT.aftertouch &&
+      action === 'shot' &&
+      p.team === st.humanTeam &&
+      p.id === st.controlledId &&
+      !st.restart?.kick
+        ? { playerId: p.id, until: st.time + AFTERTOUCH.window }
+        : null
     b.landing = null
     b.duel = null
     b.contest = null

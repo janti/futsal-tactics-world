@@ -209,7 +209,11 @@ without the user. One task per session:
       Vibration done (2026-12-16): `src/input/Vibration.ts` (`rumbleFor` per match event: his own
       man's pass, shot by power, interception, tackle, being fouled, save; post; goal for / against),
       the `EXPERIMENT.vibration` flag in SimulationConfig, setting "Controller vibration" (persisted
-      `ftw.vibration`, default on). Next: aftertouch, shot types, directed runs.
+      `ftw.vibration`, default on).
+      Aftertouch done (2026-12-16): for `AFTERTOUCH.window` 0.3 s after the human's own open-play
+      shot, the left stick across its flight adds side spin (curls about 0.45 m by 9 m), pulled back
+      against it keeps a lifted shot down; ends on any touch. `EXPERIMENT.aftertouch` flag. Tests in
+      tests/unit/aftertouch.test.ts. Next: shot types, directed runs.
 - [ ] X1.9 Handover: playtest guide, merge proposal
 
 ## Next tasks (top first, one per session)

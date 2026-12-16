@@ -1189,4 +1189,19 @@ export function humanSurfing(
  * Experimental-branch switches (X1 doc §7): only what is cheap to switch off. The ball model itself is
  * not flagged (the stable worktree is the comparison).
  */
-export const EXPERIMENT = { vibration: true } as const
+export const EXPERIMENT = { vibration: true, aftertouch: true } as const
+
+/**
+ * Aftertouch on the human's own shot (X1.8): for `window` s the stick across its flight (beyond
+ * `deadZone`) adds side spin at `curlRate` rad/s² up to `curlMax`; pulled back against it (beyond
+ * `dipFrom`) a lifted shot is brought down at `dipRate` m/s² up to `dipMax` m/s downward.
+ */
+export const AFTERTOUCH = {
+  window: 0.3,
+  deadZone: 0.45,
+  curlRate: 40,
+  curlMax: 9,
+  dipFrom: 0.5,
+  dipRate: 12,
+  dipMax: 4,
+} as const
