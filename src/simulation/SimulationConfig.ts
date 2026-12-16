@@ -1189,7 +1189,15 @@ export function humanSurfing(
  * Experimental-branch switches (X1 doc §7): only what is cheap to switch off. The ball model itself is
  * not flagged (the stable worktree is the comparison).
  */
-export const EXPERIMENT = { vibration: true, aftertouch: true, shotTypes: true } as const
+export const EXPERIMENT = {
+  vibration: true,
+  aftertouch: true,
+  shotTypes: true,
+  directedRuns: true,
+} as const
+
+/** A called run the right stick points (X1.8): this long (m), ending this far inside the lines (m). */
+export const DIRECTED_RUN = { length: 9, margin: 1.2 } as const
 
 /**
  * The human's special shots (X1.8). Chip: a lob at `chipSpeed` m/s (by charge) dropping to `chipHeight`

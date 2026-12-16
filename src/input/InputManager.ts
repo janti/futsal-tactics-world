@@ -51,6 +51,8 @@ export class InputManager {
   private shootTicks = 0
   /** A special shot asked for while the shot was charged (X1.8): sole held a chip, RB a finesse. */
   private shotMod: ShotKind | null = null
+  /** RB is held after a directed run was called (X1.8): no plain run on top of it. */
+  private runDirected = false
   /**
    * Throw mode: the controlled keeper holds the ball in the hands. Pass/shoot/through keys charge the
    * throw (hold for power, release to throw) and the direction keys aim instead of moving.
@@ -170,6 +172,14 @@ export class InputManager {
     if (this.throwMode) return this.sampleThrow(dir)
 
     const commands: Command[] = [{ type: 'Move', dir, ...this.moveFlags() }]
+    // RB held and the right stick pushed out: a run that way (X1.8), not a touch; RB released alone
+    // then calls nothing more.
+    if (this.flickNow && len(this.flickNow) > 0 && this.held.has('run')) {
+      commands.push({ type: 'CallRun', dir: screenToSimDirection(this.flickNow, basis) })
+      this.flickNow = null
+      this.runPending = 0
+      this.runDirected = true
+    }
     // His own touch (X1.5): the right stick flicked out pushes the ball that way, L3 / R3 stops it.
     if (this.flickNow) {
       const f = this.flickNow
@@ -258,7 +268,8 @@ export class InputManager {
       this.runPending = 0
       return
     }
-    if (this.pressed('run') && !passing && !pass) this.runPending = RUN_WITH_PASS_TICKS
+    if (!this.held.has('run')) this.runDirected = false
+    if (this.pressed('run') && !passing && !pass && !this.runDirected) this.runPending = RUN_WITH_PASS_TICKS
     if (runNow && (passing || pass)) this.runWithPass = true
     if (passing && this.runPending > 0) {
       this.runWithPass = true

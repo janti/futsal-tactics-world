@@ -97,3 +97,46 @@ describe('calling a teammate into a run', () => {
     expect(targeted).toBe(tried)
   })
 })
+
+describe('directed runs (X1.8)', () => {
+  it('a run called with a direction goes that way: across or back, kept on the court', () => {
+    let tried = 0
+    let ok = 0
+    for (let seed = 1; seed <= 6; seed++)
+      for (const way of [-1, 1]) {
+        const sim = new MatchSimulation({
+          seed,
+          home: TEAM_LIBRARY[0]!,
+          away: TEAM_LIBRARY[1]!,
+          humanTeam: 0,
+        })
+        const s = sim.state
+        for (let i = 0; i < 600 && !s.restart?.ready; i++) sim.step()
+        s.phase = 'play'
+        s.restart = null
+        const dir = s.teams[0].attackDir
+        const carrier = sim.player(1)
+        carrier.pos = { x: 2, y: -dir * 2 }
+        s.ball.ownerId = 1
+        s.ball.mode = 'controlled'
+        s.ball.pos = { x: 2, y: -dir * 1.4 }
+        s.possessionTeam = 0
+        ;(sim as unknown as { setControlled(id: number): void }).setControlled(1)
+        for (let i = 0; i < 20; i++) sim.step()
+        if (s.ball.ownerId !== 1) continue
+        sim.step([{ type: 'CallRun', dir: { x: way, y: 0 } }])
+        const called = sim.drainEvents().find((e) => e.type === 'RunCalled')
+        if (!called || called.type !== 'RunCalled') continue
+        tried++
+        const r = sim.player(called.playerId)
+        const x0 = r.pos.x
+        for (let i = 0; i < 45; i++) sim.step()
+        expect(Math.abs(r.aiRunTarget.x)).toBeLessThan(COURT.halfWidth)
+        // Across the court the way the stick pointed (1.5 s on; measured 2.4-4.7 m, the slower ones
+        // turning round first).
+        if ((r.pos.x - x0) * way > 2) ok++
+      }
+    expect(tried).toBeGreaterThanOrEqual(8)
+    expect(ok).toBeGreaterThanOrEqual(tried - 2)
+  })
+})

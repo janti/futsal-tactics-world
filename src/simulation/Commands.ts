@@ -42,7 +42,8 @@ export type Command =
    */
   | { type: 'Touch'; dir: Vec2 }
   /** The human on the ball calls the best-placed teammate into a run in behind (see calledRun.ts). */
-  | { type: 'CallRun' }
+  /** `dir` (X1.8 directed run, RB + right stick): the runner goes that way instead of in behind. */
+  | { type: 'CallRun'; dir?: Vec2 }
   | { type: 'SetControlOptions'; options: Partial<ControlOptions> }
   /** Change a team's tactics during the match (formation, pressing). */
   | { type: 'SetTactics'; team: TeamId; tactics: Partial<TeamTactics> }

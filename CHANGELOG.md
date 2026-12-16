@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Experimental branch: directed runs: hold RB and push the right stick to send the called runner that way.
 - Experimental branch: shot types: LT + shoot chips the keeper, RB + shoot curls a finesse shot round him.
 - Experimental branch: aftertouch: just after your shot, the stick across its flight curls it, pulled back keeps a lifted shot down.
 - Experimental branch: controller vibration for your own man's passes, shots, tackles and saves, posts and goals, with an on/off setting.

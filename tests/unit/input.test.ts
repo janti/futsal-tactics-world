@@ -225,9 +225,10 @@ describe('input manager: analog triggers (X1.4)', () => {
 
 describe('input manager: right stick touches (X1.5)', () => {
   const basis = basisForOrientation(1)
-  function pad(rx: number, ry: number, l3 = false) {
+  function pad(rx: number, ry: number, l3 = false, rb = false) {
     const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }))
     buttons[10] = { pressed: l3, value: l3 ? 1 : 0 }
+    buttons[5] = { pressed: rb, value: rb ? 1 : 0 }
     vi.stubGlobal('navigator', { getGamepads: () => [{ buttons, axes: [0, 0, rx, ry] }] })
   }
   const touches = (input: InputManager) =>
@@ -253,5 +254,22 @@ describe('input manager: right stick touches (X1.5)', () => {
     expect(stop).toHaveLength(1)
     expect(stop[0]!.dir).toEqual({ x: 0, y: 0 })
     expect(touches(input)).toHaveLength(0)
+  })
+  it('RB held and the right stick pushed out calls a run that way (X1.8), not a touch', () => {
+    const input = new InputManager(new EventTarget() as unknown as Window)
+    pad(0, 0, false, true)
+    const out: Command[] = []
+    for (let i = 0; i < 3; i++) out.push(...input.sample(basis))
+    pad(1, 0, false, true)
+    out.push(...input.sample(basis))
+    pad(0, 0, false, false)
+    for (let i = 0; i < 20; i++) out.push(...input.sample(basis))
+    expect(out.some((c) => c.type === 'Touch')).toBe(false)
+    const calls = out.filter((c) => c.type === 'CallRun') as Extract<Command, { type: 'CallRun' }>[]
+    // (The plain call of the press itself may come first; the pointed one re-aims it.)
+    const pointed = calls.filter((c) => c.dir)
+    expect(pointed).toHaveLength(1)
+    expect(Math.hypot(pointed[0]!.dir!.x, pointed[0]!.dir!.y)).toBeCloseTo(1)
+    expect(calls.length).toBeLessThanOrEqual(2)
   })
 })

@@ -205,7 +205,7 @@ without the user. One task per session:
       Measured twice (9 chances, 78 lost after). Tests in dribbling.test.ts; 9 fail, all in X1.2b
       (pickedVariations and rotationLibrary flipped with the AI poke, pass without it). e2e 15/16, the
       "AI opponents participate" smoke again timed out once and passed on rerun.
-- [ ] X1.8 Optional extras (vibration, aftertouch, shot types, directed runs)
+- [x] X1.8 Optional extras (vibration, aftertouch, shot types, directed runs)
       Vibration done (2026-12-16): `src/input/Vibration.ts` (`rumbleFor` per match event: his own
       man's pass, shot by power, interception, tackle, being fouled, save; post; goal for / against),
       the `EXPERIMENT.vibration` flag in SimulationConfig, setting "Controller vibration" (persisted
@@ -217,7 +217,11 @@ without the user. One task per session:
       Shot types done (2026-12-16): the sole (LT / Space) held while charging the shot makes a chip
       (`SHOT_KINDS`, up about 2.4 m, under the bar at the line), RB (B / U) a finesse shot launched
       outside the post and curled back in (5/6 on target in the test); RB with the shot key held calls
-      no run. `EXPERIMENT.shotTypes`. Tests: shotTypes.test.ts, input.test.ts. Next: directed runs.
+      no run. `EXPERIMENT.shotTypes`. Tests: shotTypes.test.ts, input.test.ts.
+      Directed runs done (2026-12-16): RB held and the right stick pushed out sends a `CallRun` with
+      a direction (no touch); the called runner (or the one already running) runs `DIRECTED_RUN.length`
+      9 m that way, kept 1.2 m inside the lines. RB alone works as before. `EXPERIMENT.directedRuns`.
+      Tests: calledRun.test.ts, input.test.ts. X1.8 complete; next X1.9.
 - [ ] X1.9 Handover: playtest guide, merge proposal
 
 ## Next tasks (top first, one per session)

@@ -122,9 +122,10 @@ import {
   RUN_UP,
   THROW,
   AFTERTOUCH,
+  DIRECTED_RUN,
   EXPERIMENT,
 } from './SimulationConfig'
-import { CALLED_RUN, calledRunTarget, pickCalledRunner } from '../ai/player/calledRun'
+import { CALLED_RUN, calledRunActive, calledRunTarget, pickCalledRunner } from '../ai/player/calledRun'
 import { DEFAULT_CONTROL_OPTIONS, type ControlOptions } from './ControlOptions'
 import { DEFAULT_RULES, OFFICIAL_HALF, emptyStats, type MatchRules } from './MatchRules'
 import {
@@ -478,7 +479,7 @@ export class MatchSimulation implements AIActions {
             this.flick = { dir: c.dir, ttl: TOUCH.flickBuffer }
           break
         case 'CallRun':
-          if (s.ball.ownerId === p.id && s.phase === 'play') this.callRun(p)
+          if (s.ball.ownerId === p.id && s.phase === 'play') this.callRun(p, c.dir)
           break
         case 'SetControlOptions':
         case 'SetTactics':
@@ -506,11 +507,24 @@ export class MatchSimulation implements AIActions {
   }
 
   /** The human on the ball calls the best-placed teammate into a run in behind (calledRun.ts). */
-  private callRun(p: PlayerState): void {
+  private callRun(p: PlayerState, dir?: Vec2): void {
     const s = this.state
-    const pick = pickCalledRunner(s, p)
+    // (Pointing a run already called re-aims that runner.)
+    const on = s.calledRun ? this.player(s.calledRun.id) : null
+    const pick =
+      dir && on && calledRunActive(s, on)
+        ? { player: on, target: on.aiRunTarget }
+        : pickCalledRunner(s, p)
     if (!pick) return
     const r = pick.player
+    // A directed run (X1.8): `DIRECTED_RUN.length` m the way the right stick pointed, kept on the court.
+    if (dir && EXPERIMENT.directedRuns && len(dir) > 0.2) {
+      const to = addScaled(r.pos, normalize(dir), DIRECTED_RUN.length)
+      pick.target = {
+        x: clamp(to.x, -COURT.halfWidth + DIRECTED_RUN.margin, COURT.halfWidth - DIRECTED_RUN.margin),
+        y: clamp(to.y, -COURT.halfLength + DIRECTED_RUN.margin, COURT.halfLength - DIRECTED_RUN.margin),
+      }
+    }
     r.aiState = 'run'
     r.aiRunTarget = pick.target
     r.aiRunTimer = CALLED_RUN.time
