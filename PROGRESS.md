@@ -104,6 +104,14 @@ without the user. One task per session:
       With the sprint lasting longer the sprint-turn test fails again (57 %, 85 wanted): its pass at the
       previous step was only the test player's meter going red (no sprint touches). The sprint touch's
       lower test limit 0.8 -> 0.7 m (the user's shorter touches; 0.77 measured). 11 fail.
+      2026-12-16 session: a real fault fixed: at a sprint the human's man played the ball back through
+      his own body two ticks into an about-turn (`TOUCH.sprintBackFrom` 1.75 rad, over 3 m/s: no touch;
+      the human only, for the computer's carriers too it flipped instructions and recoveryAndShape).
+      "turning back" passes. Left, 8 (two measuring rounds used; asking the user): human jog drift 0.303
+      (< 0.3), the computer's jog touch over 0.55 m ahead 2.8 % (> 3 %), sprint 45/90° turns owned 57 %
+      (> 85 %, the user wants a sharp sprint turn to lose the ball), humanPress sole surfing fouls 5
+      (>= 6), customRoutines corner 2/3, keeper long-range shot 1 goal (0), Lab back post 2.9 m (< 2.3),
+      Lab drill pivotRotation 6/9.
 - [x] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back (2026-12-16: the sole stops
       the ball dead, stretching to `TOUCH.turnReach`; with an opponent within `TOUCH.shieldFrom` 3 m and
       no direction it is rolled to the far side of his body; side drags and pull-backs are the turn

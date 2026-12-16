@@ -466,6 +466,9 @@ export const TOUCH = {
    * `spread`); asked while out of reach it waits
    * `flickBuffer` s; after it the automatic touches leave the ball alone for `flickHold` s.
    */
+  /** At a sprint (over `sprintBackSpeed` m/s) no touch is made more than `sprintBackFrom` rad off his run. */
+  sprintBackFrom: 1.75,
+  sprintBackSpeed: 3,
   flickLength: 1.3,
   /** A carrier's ball out of his own reach: the human's man nearer it pokes it loose from this far (m, X1.7). */
   pokeReach: 0.85,

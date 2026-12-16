@@ -1273,6 +1273,19 @@ export class MatchSimulation implements AIActions {
     }
     // (On the sole he stretches to stop it: as far as a turn touch reaches.)
     if (d > (still && mode === 'close' ? TOUCH.turnReach : reach)) return
+    // At a sprint he cannot play it back through his own body: asked to go more than
+    // `TOUCH.sprintBackFrom` rad off his run while still running, the ball rolls on (the user: with the
+    // sprint a sharp turn is a different matter; it is the non-sprint turn touch that keeps it).
+    // (The human's man: the computer's carriers turn as before.)
+    if (
+      human &&
+      mode === 'sprint' &&
+      (owner.sprintAmount ?? 1) >= 0.5 &&
+      !still &&
+      speed > TOUCH.sprintBackSpeed &&
+      Math.abs(angleDiff(angleOf(owner.vel), angleOf(stick))) > TOUCH.sprintBackFrom
+    )
+      return
     // (Between touches he waits, unless he is about to run past it: then he plays it on at once.)
     const runningOver = !still && rel.x * owner.vel.x + rel.y * owner.vel.y < TOUCH.overrun * speed
     if (owner.dribbleTouchTimer > 0 && !runningOver) return
