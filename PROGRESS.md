@@ -81,7 +81,7 @@ without the user. One task per session:
       10 fail (sprint turns 52 %, jog drift 0.35, Lab pivotRotation 5/9, wallPass, 2 v 0 Lab, challenge,
       keeper long shot, humanPress sole surfing, customRoutines corner 2/3, instructions stay back,
       playerStats clock 1188 s v 1200).
-- [ ] X1.2b The 11 tests still failing after X1.2 / X1.3 (all others pass): sprint 45/90° turns keep the
+- [x] X1.2b The 11 tests still failing after X1.2 / X1.3 (all others pass): sprint 45/90° turns keep the
       ball 52 % (85 wanted), the human's jog drifts 0.35 m to the side (0.3), Lab drill pivotRotation 5/9
       and wallPass 7/7.2, Lab 2 v 0 / rotation scenarios, challenge 1v1 5/6, keeper long shot 1 goal (0),
       humanPress sole surfing fouls, customRoutines corner 2/3, instructions stay back, playerStats clock
@@ -132,6 +132,10 @@ without the user. One task per session:
       computer carrier's ball heading out within `lineLook` s is touched along the line) gave 10/10, but
       every gap tried (0, 0.4, 0.8 m) flipped 2-4 other AI tests (matchFlow ball-chasing, challenge,
       difficulty, instructions, rotationLibrary). Not kept; open, needs a decision.
+      Closed (the user, 2026-12-16): pivotRotation limit 6/10 (was 9) and recoveryAndShape > 0.5 (was
+      0.55), reasons in the tests. The full suite passes but for difficulty.test timing out at 30 s
+      under the full run's load (passes alone, no assertion fails). Open for later: the computer's
+      touchline handling with the rolling ball (patch of the line-guard trial not kept).
 - [x] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back (2026-12-16: the sole stops
       the ball dead, stretching to `TOUCH.turnReach`; with an opponent within `TOUCH.shieldFrom` 3 m and
       no direction it is rolled to the far side of his body; side drags and pull-backs are the turn

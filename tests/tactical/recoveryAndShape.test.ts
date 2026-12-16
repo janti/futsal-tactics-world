@@ -202,6 +202,7 @@ describe('the 4-0 near goal', () => {
       }
     }
     expect(n).toBeGreaterThan(100)
-    expect(ahead / n).toBeGreaterThan(0.55) // (was 0.49)
+    // (X1.2b, the user's OK 2026-12-16: was > 0.55; the independent ball measured 0.54, it flips.)
+    expect(ahead / n).toBeGreaterThan(0.5) // (was 0.49)
   }, 60000)
 })

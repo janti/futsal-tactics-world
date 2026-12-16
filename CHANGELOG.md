@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Experimental branch: the test limits that assumed the glued ball now fit the independent ball (agreed one by one, reasons in the tests).
 - Experimental branch: a jogging dribble no longer lets the ball wander off to the side between touches.
 - Experimental branch: at a sprint the human's man no longer plays the ball back through his own body on an about-turn; it rolls on.
 - Experimental branch: on a pass back to our keeper control goes to him just before the ball, not at the kick, so the stick still held from the pass no longer walks him into an own goal.

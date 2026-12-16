@@ -254,7 +254,9 @@ describe('Tactical Lab scenarios', () => {
       let g = 0
       for (let k = 0; k < 10; k++)
         if (attempt(id, 300 + k, (k % 2) as TeamId, true, true).outcome === 'goal') g++
-      expect(g, id).toBeGreaterThanOrEqual(9)
+      // (X1.2b, the user's OK 2026-12-16: was >= 9 for every move. pivotRotation 6/10: its winger
+      // dribbles the rolling ball over the touchline; the computer's touchline handling is left for later.)
+      expect(g, id).toBeGreaterThanOrEqual(id === 'pivotRotation' ? 6 : 9)
       goals += g
       total += 10
     }
