@@ -134,6 +134,41 @@ function defenderCovers(state: MatchState, gk: PlayerState, man: PlayerState, go
   return false
 }
 
+/**
+ * Narrowing the angle (the user, 2026-12-16: "he stays on his line and they shoot past him; with none
+ * of ours in between he should come out further and cover as much of the goal as he can"): their man on
+ * the ball inside `from` m with no outfield man of the keeper's in the shooting triangle (shooter to
+ * the posts, `margin` m wider) comes out up to `max` m, never nearer him than `standOff` m.
+ */
+export const KEEPER_ANGLE = { from: 13, max: 5, standOff: 2.3, margin: 0.4 } as const
+
+/** None of the keeper's outfield men stands in the triangle from `shooter` to the posts. */
+function shotTriangleOpen(state: MatchState, gk: PlayerState, shooter: PlayerState, goal: Vec2): boolean {
+  const a1 = Math.atan2(goal.y - shooter.pos.y, POST_X - shooter.pos.x)
+  const a2 = Math.atan2(goal.y - shooter.pos.y, -POST_X - shooter.pos.x)
+  const mid = Math.atan2(Math.sin(a1) + Math.sin(a2), Math.cos(a1) + Math.cos(a2))
+  const half = Math.abs(Math.atan2(Math.sin(a1 - a2), Math.cos(a1 - a2))) / 2
+  for (const q of state.players) {
+    if (q.team !== gk.team || q.role === 'GK' || q.offCourt || q.sentOff) continue
+    const d = dist(q.pos, shooter.pos)
+    if (d < 0.3 || dist(q.pos, goal) > dist(shooter.pos, goal)) continue
+    const a = Math.atan2(q.pos.y - shooter.pos.y, q.pos.x - shooter.pos.x)
+    const off = Math.abs(Math.atan2(Math.sin(a - mid), Math.cos(a - mid)))
+    // (Within the triangle, widened by `margin` m at his distance: a leg out blocks it.)
+    if (off < half + Math.atan2(KEEPER_ANGLE.margin, d)) return false
+  }
+  // A second attacker of theirs up with him and unmarked: a square ball would beat a keeper out.
+  for (const o of state.players) {
+    if (o.team !== shooter.team || o.id === shooter.id || o.role === 'GK' || o.offCourt) continue
+    if (dist(o.pos, goal) > dist(shooter.pos, goal) + 2) continue
+    let marked = false
+    for (const q of state.players)
+      if (q.team === gk.team && q.role !== 'GK' && !q.offCourt && dist(q.pos, o.pos) < 1.5) marked = true
+    if (!marked) return false
+  }
+  return true
+}
+
 /** No outfield defender of the keeper's within `KEEPER_CLOSE.clear` m of the line from him to `to`. */
 function nobodyBetween(state: MatchState, gk: PlayerState, to: PlayerState): boolean {
   for (const q of state.players) {
@@ -445,6 +480,22 @@ export function goalkeeperBehaviour(
   ) {
     const out = Math.min(KEEPER_OUT.max * centralOut(aim), db - KEEPER_OUT.standOff)
     if (out > depth && !defenderCovers(state, p, toFree ?? shooter!, goal)) {
+      depth = out
+      narrowing = true
+    }
+  }
+  // Their man on the ball with nobody of ours in the shooting triangle: out to narrow it (`KEEPER_ANGLE`).
+  if (
+    shooter &&
+    shooter.team !== p.team &&
+    shooter.role !== 'GK' &&
+    !ball.inHands &&
+    !practice &&
+    db < KEEPER_ANGLE.from &&
+    shotTriangleOpen(state, p, shooter, goal)
+  ) {
+    const out = Math.min(KEEPER_ANGLE.max * centralOut(aim), db - KEEPER_ANGLE.standOff)
+    if (out > depth) {
       depth = out
       narrowing = true
     }

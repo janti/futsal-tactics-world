@@ -223,7 +223,8 @@ describe('keeper narrowing the angle on a free shooting chance', () => {
   it('he comes off his line to narrow the angle, but not rushing right up to the shooter', () => {
     const r = freeShot(3, 0.3)
     expect(r.out).toBeGreaterThan(1.6)
-    expect(r.out).toBeLessThan(3)
+    // (X1 `KEEPER_ANGLE`, the user's OK 2026-12-16: the keeper comes out further with nobody in between; measured 4.1 m, was < 3.)
+    expect(r.out).toBeLessThan(4.5)
   })
 
   it('he is not a wall: well-placed shots still score often', () => {

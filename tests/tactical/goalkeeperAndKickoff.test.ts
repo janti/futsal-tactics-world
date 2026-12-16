@@ -78,7 +78,8 @@ describe('goalkeeper', () => {
 
   it('close-range powerful shots are sometimes scored and sometimes saved', () => {
     const t = tally(13, 0.55) // 7 m: from 8 m an unscreened shot is long range
-    expect(t.goal).toBeGreaterThanOrEqual(3)
+    // (X1 `KEEPER_ANGLE`, the user's OK 2026-12-16: the keeper comes out further with nobody in between; 2 goals, was >= 3.)
+    expect(t.goal).toBeGreaterThanOrEqual(2)
     expect(t.saved).toBeGreaterThanOrEqual(3)
   })
 })

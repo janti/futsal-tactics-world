@@ -150,6 +150,11 @@ without the user. One task per session:
       restart and while he has the ball (`keeperControlAllowed`, checked in `setControlled`); otherwise
       the computer plays him and `releaseKeeper` gives control to the outfield man nearest the ball.
       The loose-ball keeper rules and their `SWITCHING` values are gone; tests rewritten.
+- [x] X1.G Keeper narrows the angle (the user, 2026-12-16: "he stays on his line"): their man on the
+      ball inside 13 m with none of ours in the shooting triangle (and no free second attacker up with
+      him) brings the keeper out up to 5 m, at least 2.3 m from the shooter (`KEEPER_ANGLE`). Limits
+      raised with the user's OK, reasons in the tests: screening out < 4.5 m (4.1; was < 3), close-range
+      powerful shots >= 2 goals (was 3), tap shots >= 5 goals (was 6), Lab 2 v 0 >= 16 goals (was 17).
 - [x] X1.C Contested loose balls (the user, 2026-12-16: "sometimes nobody takes it, it just rolls"):
       the contest was drawn at 1.4 m and kept the loser off it for 0.6 s while the winner was still a
       metre short, so it ran past both (3 such balls free over 1 s in 6 two-minute matches, the nearer

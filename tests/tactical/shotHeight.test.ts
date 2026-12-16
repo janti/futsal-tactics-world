@@ -83,7 +83,8 @@ describe('shots in play', () => {
       expect(r.peak).toBeLessThan(0.6)
       if (r.outcome === 'goal') goals++
     }
-    expect(goals).toBeGreaterThanOrEqual(6)
+    // (X1 `KEEPER_ANGLE`, the user's OK 2026-12-16: the keeper comes out further with nobody in between; 5 goals, was >= 6.)
+    expect(goals).toBeGreaterThanOrEqual(5)
   })
 })
 
