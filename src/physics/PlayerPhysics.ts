@@ -1,7 +1,15 @@
 import { angleDiff, attr, clamp, turnTowards } from '../core/math/scalar'
 import { angleOf, clampLen, dot, len, sub, type Vec2 } from '../core/math/vec2'
 import type { PlayerState } from '../simulation/MatchState'
-import { COURT, PLAYER, POST_X, POST_Y, RECEIVE, fatigue, sprintSpent } from '../simulation/SimulationConfig'
+import {
+  COURT,
+  PLAYER,
+  POST_X,
+  POST_Y,
+  RECEIVE,
+  paceFatigue,
+  sprintPaceGone,
+} from '../simulation/SimulationConfig'
 
 /** Maximum speed the player is currently allowed, from attributes, sprint, ball and fatigue. */
 export function maxSpeedFor(p: PlayerState, hasBall: boolean, human = false): number {
@@ -17,9 +25,9 @@ export function maxSpeedFor(p: PlayerState, hasBall: boolean, human = false): nu
 function freeSpeedFor(p: PlayerState, hasBall: boolean, human: boolean): number {
   const a = p.profile.attributes
   // (Tired: up to about 18 % slower.)
-  const tired = 0.82 + 0.18 * fatigue(p.stamina, p.shift)
+  const tired = 0.82 + 0.18 * paceFatigue(p)
   // (The human's sprint with a meter in the red: no extra pace, `HUMAN_SPRINT_COST`.)
-  const fast = p.sprint && !(human && sprintSpent(p))
+  const fast = p.sprint && !(human && sprintPaceGone(p))
   // (The sprint trigger pressed part way: the pace between his run and his sprint, X1.4.)
   const k = fast ? (p.sprintAmount ?? 1) : 0
   const run = attr(a.sprintSpeed, PLAYER.runSpeed[0], PLAYER.runSpeed[1])
@@ -110,8 +118,8 @@ export function updatePlayerMovement(
       ? PLAYER.humanDeceleration
       : PLAYER.deceleration
     : attr(a.acceleration, PLAYER.acceleration[0], PLAYER.acceleration[1]) *
-      (0.75 + 0.25 * fatigue(p.stamina, p.shift)) *
-      (human && !(p.sprint && sprintSpent(p))
+      (0.75 + 0.25 * paceFatigue(p)) *
+      (human && !(p.sprint && sprintPaceGone(p))
         ? hasBall
           ? PLAYER.humanAccelBoostOnBall
           : PLAYER.humanAccelBoost

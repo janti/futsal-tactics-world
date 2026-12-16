@@ -926,6 +926,25 @@ export const HUMAN_SPRINT_COST = {
   stamina: 0.006,
 } as const
 
+/**
+ * Breakaway (the user, 2026-12-16, X1 branch): the human's man on the ball in their half with no
+ * outfield opponent nearer their goal than `goalSide` m behind him, the sprint held, keeps his sprint's
+ * full pace until he lets the button go or the move is over (the ball no longer his or his touch's,
+ * or play stops): a red meter does not take the pace away and the shift meter does not slow him. The
+ * meters still drain.
+ */
+export const BREAKAWAY = { goalSide: 0.5 } as const
+
+/** The human's sprint gives no pace: a meter red and not on a breakaway (`BREAKAWAY`). */
+export function sprintPaceGone(p: { stamina: number; shift: number; sprintKept?: boolean }): boolean {
+  return !p.sprintKept && sprintSpent(p)
+}
+
+/** How tired he runs (`fatigue`); on a breakaway his shift meter does not count (`BREAKAWAY`). */
+export function paceFatigue(p: { stamina: number; shift: number; sprintKept?: boolean }): number {
+  return p.sprintKept ? fatigue(p.stamina) : fatigue(p.stamina, p.shift)
+}
+
 /** Either stamina meter is red (`TIRED`). */
 export function isRed(stamina: number, shift: number): boolean {
   return stamina < TIRED.stamina.red || shift < TIRED.shift.red

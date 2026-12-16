@@ -107,6 +107,8 @@ export interface PlayerState {
   sole: boolean
   /** How far the sprint / sole trigger is pressed, 0..1 (X1.4); unset is 1 (keyboard, the AI). */
   sprintAmount?: number
+  /** The human through on goal with the sprint held: its pace kept to the end (`BREAKAWAY`). */
+  sprintKept?: boolean
   soleAmount?: number
   /** Goalkeeper's current save is a dive (far corner) rather than a standing parry. */
   saveDive: boolean

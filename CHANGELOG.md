@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Experimental branch: through on goal with the sprint held, the human's man keeps his full pace to the end of the move even with the meter in the red.
 - Experimental branch: the keeper comes out and takes a ball an attacker has let run away into his area, and goes across with a ball played across in front of goal instead of standing still.
 - Experimental branch: a flick of the right stick plays a touch of his own (aside, ahead or dragged back) and L3 / R3 stop the ball dead.
 - Experimental branch: a pass back to our keeper hands him to the player as it is played, so he can be brought out to meet it.

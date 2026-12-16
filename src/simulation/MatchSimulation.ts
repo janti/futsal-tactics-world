@@ -90,7 +90,8 @@ import {
   humanSurfing,
   SPRINT_TURN,
   TOUCH,
-  sprintSpent,
+  sprintPaceGone,
+  BREAKAWAY,
   HUMAN_SPRINT_COST,
   pokeReach,
   PASS,
@@ -289,6 +290,7 @@ export class MatchSimulation implements AIActions {
 
     this.applyCommands(commands)
     this.updatePhase()
+    this.updateBreakaway()
     this.switchToLooseBall()
     this.updateNearestDefenderSwitch()
     this.updateLooseBall()
@@ -1212,7 +1214,7 @@ export class MatchSimulation implements AIActions {
     }
     if (human && this.flickHold > 0) return
     const speed = len(owner.vel)
-    const sprinting = owner.sprint && !(human && sprintSpent(owner))
+    const sprinting = owner.sprint && !(human && sprintPaceGone(owner))
     const mode = owner.sole ? 'close' : sprinting ? 'sprint' : 'normal'
     const reach = owner.sole ? TOUCH.soleReach : attr(a.ballControl, TOUCH.reach[0], TOUCH.reach[1])
     // Where he wants the ball: where he is asked to go (the stick, or the computer's move).
@@ -3468,6 +3470,29 @@ export class MatchSimulation implements AIActions {
       return false
     // (A pass on its way is the receiver's, ours or theirs: those have their own switching.)
     return !(b.intendedReceiverId !== null && b.lastKickerId !== null)
+  }
+
+  /** The human through on goal with the sprint held keeps its pace to the end of the move (`BREAKAWAY`). */
+  private updateBreakaway(): void {
+    const s = this.state
+    for (const p of s.players) {
+      if (!p.sprintKept) continue
+      const b = s.ball
+      const his = b.ownerId === p.id || (b.ownerId === null && b.lastTouchId === p.id && !b.isShot)
+      if (p.id !== s.controlledId || !p.sprint || s.phase !== 'play' || !his) p.sprintKept = false
+    }
+    if (s.controlledId === null || s.phase !== 'play' || s.drill) return
+    const h = this.player(s.controlledId)
+    if (h.sprintKept || !h.sprint || s.ball.ownerId !== h.id || h.team !== s.humanTeam) return
+    const dir = s.teams[h.team].attackDir
+    if (dir * h.pos.y <= 0) return
+    const goal = { x: 0, y: dir * COURT.halfLength }
+    const mine = dist(h.pos, goal)
+    const covered = s.players.some(
+      (o) =>
+        o.team !== h.team && o.role !== 'GK' && !o.offCourt && dist(o.pos, goal) < mine - BREAKAWAY.goalSide,
+    )
+    if (!covered) h.sprintKept = true
   }
 
   /** After losing the ball, hand control to a defender who can actually influence play. */

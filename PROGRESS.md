@@ -108,6 +108,13 @@ without the user. One task per session:
       the ball dead, stretching to `TOUCH.turnReach`; with an opponent within `TOUCH.shieldFrom` 3 m and
       no direction it is rolled to the far side of his body; side drags and pull-backs are the turn
       touch; tests in `tests/unit/dribbling.test.ts`)
+- [x] X1.B Breakaway (the user, 2026-12-16: the full pace must not die mid-run, through on goal it
+      lasts until the move is over): the human's man on the ball in their half with no outfield
+      opponent goal-side of him (`BREAKAWAY.goalSide` 0.5 m), sprint held, gets `sprintKept`: a red
+      meter no longer takes the sprint's pace and the shift meter does not slow him, until he lets go,
+      control moves, play stops or the ball is no longer his (shot, pass, lost). The meters still
+      drain. Elsewhere a red meter still ends the sprint. Tests: tests/tactical/breakaway.test.ts (the
+      first fails without it); 10 fail, all already in X1.2b.
 - [x] X1.K Keeper (the user, 2026-12-16): a ball an opponent carrier lets run away from him (over
       `KEEPER_CLAIM.beyondReach` 0.8 m past his touch reach; 0.2 took a 2 v 0's sprint touches: 80 %
       goals) is claimed when the keeper meets it in his area 0.2 s before anybody, won cleanly; a loose
