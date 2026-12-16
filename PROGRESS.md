@@ -167,6 +167,10 @@ without the user. One task per session:
       Then (the user's video): with the stick still held from the pass, towards the goal, the
       just-given keeper walked off the ball or dribbled it into his own net. The held direction is now
       ignored until let go or turned 0.8 rad away (`KEEPER_STALE_STICK`); test added.
+      While the pass comes with the stick let go or stale, the given keeper steps onto its way as the
+      computer would. At a goal clearance the keeper walks to the ball on his own; the stick moves him
+      only once it is in his hands (test in goalClearance). Open: the user's second video showed a back
+      pass going past a keeper under the second-possession ban (`keeperRetouchId`): rule choice asked.
 - [x] X1.C Contested loose balls (the user, 2026-12-16: "sometimes nobody takes it, it just rolls"):
       the contest was drawn at 1.4 m and kept the loser off it for 0.6 s while the winner was still a
       metre short, so it ran past both (3 such balls free over 1 s in 6 two-minute matches, the nearer

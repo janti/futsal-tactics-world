@@ -3194,12 +3194,19 @@ export class MatchSimulation implements AIActions {
       taker.moveIntent = { x: 0, y: 0 }
       taker.sprint = false
     }
+    // At a goal clearance the keeper goes to the ball on his own: the player has him once it is in his
+    // hands (the user, 2026-12-16: he could be walked about without it).
+    const keeperWalk = r.type === 'goalClearance' && taker.id === s.controlledId
+    if (keeperWalk) {
+      taker.moveIntent = { x: 0, y: 0 }
+      taker.sprint = false
+    }
     // (A tired team's free-kick taker holds back first: `r.wait`.)
     const holding = r.wait !== undefined && r.timer < r.wait
     if (
       taker.id === s.controlledId &&
       !holding &&
-      (r.type === 'kickoff' || len(taker.moveIntent) < 0.1) &&
+      (r.type === 'kickoff' || keeperWalk || len(taker.moveIntent) < 0.1) &&
       dist(taker.pos, takerSpot) > 0.15
     ) {
       const to = sub(routeAroundGoals(taker.pos, takerSpot), taker.pos)
@@ -3759,6 +3766,18 @@ export class MatchSimulation implements AIActions {
     const eta = speed > 0.3 ? dist(b.pos, k.pos) / speed : Infinity
     // (Kept until the ball is his or goes elsewhere: it is what lets the player have him meanwhile.)
     if (s.time - h.since >= KEEPER_HANDOVER.after && eta <= KEEPER_HANDOVER.before) this.setControlled(h.id)
+    // Given him with the stick let go or still held from the pass: he steps onto the ball's way to take
+    // it, as the computer would (the user's video, 2026-12-16: standing still, it ran past him in).
+    if (s.controlledId === h.id && (this.staleStick || !this.humanDir)) {
+      const { point, time } = meetBall(s, k)
+      if (time === Infinity) return
+      const to = sub(point, k.pos)
+      const d = len(to)
+      const n = d > 1e-6 ? { x: to.x / d, y: to.y / d } : { x: 0, y: 0 }
+      const m = d > 0.1 ? Math.min(1, d / 0.4) : 0
+      k.moveIntent = { x: n.x * m, y: n.y * m }
+      k.sprint = d > 1.5
+    }
   }
 
   /** The human through on goal with the sprint held keeps its pace to the end of the move (`BREAKAWAY`). */

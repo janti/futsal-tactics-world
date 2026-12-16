@@ -21,6 +21,29 @@ function clearance(seed = 3) {
 }
 
 describe('goal clearance', () => {
+  it('the keeper walks to the ball on his own: the stick does not move him before it is in his hands', () => {
+    // (The user, 2026-12-16: he could be walked about without the ball.)
+    const sim = new MatchSimulation({ seed: 3, home: TEAM_LIBRARY[0]!, away: TEAM_LIBRARY[1]!, humanTeam: 0 })
+    const s = sim.state
+    for (let i = 0; i < 600 && !s.restart?.ready; i++) sim.step()
+    sim.step([{ type: 'Pass', dir: { x: 0, y: 1 }, through: false }])
+    for (let i = 0; i < 30; i++) sim.step()
+    const gk = sim.player(0)
+    gk.pos = { x: 4, y: -15 }
+    ;(
+      sim as unknown as { beginRestart(t: string, team: number, spot: { x: number; y: number }): void }
+    ).beginRestart('goalClearance', 0, { x: 0, y: -18.8 })
+    let i = 0
+    let wide = 0
+    for (; i < TICK_RATE * 8 && !(s.phase === 'play' && s.ball.inHands); i++) {
+      sim.step([{ type: 'Move', dir: { x: 1, y: 0 }, sprint: true, sole: false }])
+      wide = Math.max(wide, gk.pos.x)
+    }
+    expect(s.ball.inHands && s.ball.ownerId === 0).toBe(true)
+    expect(i).toBeLessThan(TICK_RATE * 5)
+    expect(wide).toBeLessThan(4.3)
+  })
+
   it('players not under human control stay outside the penalty area', () => {
     const { sim, s } = clearance()
     for (let i = 0; i < 20; i++) sim.step()
