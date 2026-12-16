@@ -469,6 +469,9 @@ export const TOUCH = {
   /** At a sprint (over `sprintBackSpeed` m/s) no touch is made more than `sprintBackFrom` rad off his run. */
   sprintBackFrom: 1.75,
   sprintBackSpeed: 3,
+  /** The "already rolling his way" skip only while it stays within `driftMax` m of his line `driftLook` s on. */
+  driftLook: 0.3,
+  driftMax: 0.2,
   flickLength: 1.3,
   /** A carrier's ball out of his own reach: the human's man nearer it pokes it loose from this far (m, X1.7). */
   pokeReach: 0.85,

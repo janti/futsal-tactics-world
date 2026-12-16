@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Experimental branch: a jogging dribble no longer lets the ball wander off to the side between touches.
 - Experimental branch: at a sprint the human's man no longer plays the ball back through his own body on an about-turn; it rolls on.
 - Experimental branch: on a pass back to our keeper control goes to him just before the ball, not at the kick, so the stick still held from the pass no longer walks him into an own goal.
 - Experimental branch: defending, the human's man pokes away a ball the carrier has let out of his reach, and LT without the ball is a jockey at a defender's shuffle.

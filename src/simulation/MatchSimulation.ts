@@ -1253,6 +1253,8 @@ export class MatchSimulation implements AIActions {
     // onto his new line, a short way ahead of where he will be. With the sprint held a sharp turn
     // still leaves it rolling the old way.
     // (A real turn of its run is played at once; a ball merely lying off his line waits for the interval.)
+    // (Human and computer alike, the user 2026-12-16: for the human only, the computer's turns lost
+    // the ball and seven AI tests failed.)
     if ((mode !== 'sprint' || (owner.sprintAmount ?? 1) < 0.5) && !still && d <= TOUCH.turnReach) {
       const want = angleOf(stick)
       const off = len(b.vel) > 0.5 ? Math.abs(angleDiff(angleOf(b.vel), want)) : 0
@@ -1261,8 +1263,13 @@ export class MatchSimulation implements AIActions {
       if (off > TOUCH.turnFrom || (ready && offPos > TOUCH.turnFrom && d > reach * 0.6)) {
         const T = TOUCH.turnGather
         const spot = addScaled(addScaled(owner.pos, owner.vel, T), fromAngle(want), TOUCH.turnAhead)
+        // (The looser aim is for a real turn; a ball merely off his line on a straight run is set back
+        // with the normal aim, else it wandered 0.37 m to his side at a jog.)
+        const turning = off > TOUCH.turnFrom
         const err =
-          this.rng.gaussian() * attr(a.ballControl, TOUCH.spread[0], TOUCH.spread[1]) * TOUCH.turnError
+          this.rng.gaussian() *
+          attr(a.ballControl, TOUCH.spread[0], TOUCH.spread[1]) *
+          (turning ? TOUCH.turnError : 1)
         const v = { x: (spot.x - b.pos.x) / T, y: (spot.y - b.pos.y) / T }
         const aim = angleOf(v) + err
         const sp = len(v)
@@ -1322,8 +1329,18 @@ export class MatchSimulation implements AIActions {
     const ballOff = len(b.vel) > 0.5 ? Math.abs(angleDiff(angleOf(b.vel), want)) : Math.PI
     // (Played at the pace he can hold, not one he is losing: a tiring sprint left it running away.)
     const pace = clamp(owner.vel.x * dir.x + owner.vel.y * dir.y, 0, maxSpeedFor(owner, true, human))
-    // Already rolling his way ahead of him: let it run.
-    if (ballOff < TOUCH.onLine && ahead > TOUCH.ahead && ballAlong >= pace * 0.9) return
+    // Already rolling his way ahead of him: let it run (unless it is drifting off his line: where it
+    // will be `TOUCH.driftLook` s on more than `driftMax` m to his side, else it wandered 0.37 m off).
+    const drift = Math.abs(
+      rel.x * -dir.y + rel.y * dir.x + (b.vel.x * -dir.y + b.vel.y * dir.x) * TOUCH.driftLook,
+    )
+    if (
+      ballOff < TOUCH.onLine &&
+      ahead > TOUCH.ahead &&
+      ballAlong >= pace * 0.9 &&
+      (!human || drift < TOUCH.driftMax)
+    )
+      return
     // (A half-pressed trigger plays a touch between the normal one and the close or sprint one, X1.4.)
     const blend =
       mode === 'close' ? (owner.soleAmount ?? 1) : mode === 'sprint' ? (owner.sprintAmount ?? 1) : 0

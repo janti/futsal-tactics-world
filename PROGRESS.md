@@ -121,6 +121,12 @@ without the user. One task per session:
       his run 20 % (< 12 %; 12.3 % with the turn touch for the human only, against §4 "same code"),
       Lab back post 2.9 m, Lab pivotRotation 6/9. difficulty.test failed once in the full run, passes
       alone (load).
+      Then: a real fault: the "already rolling his way" skip let a ball drifting sideways go (0.37 m off
+      at a jog); now only while it stays within `TOUCH.driftMax` 0.2 m of his line 0.3 s on (the human
+      only: for the computer it flipped other tests); jog drift now at most 0.26 m. The turn touch for
+      the human only failed 7 AI tests, so (the user, 2026-12-16) it stays for both, and the computer's
+      "ball behind his run" limit is 22 % (was 12 %, a glued-ball measure; the ball is behind his run
+      mostly in his own turns). Left: Lab pivotRotation 6/9 and recoveryAndShape 0.54 (> 0.55, flips).
 - [x] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back (2026-12-16: the sole stops
       the ball dead, stretching to `TOUCH.turnReach`; with an opponent within `TOUCH.shieldFrom` 3 m and
       no direction it is rolled to the far side of his body; side drags and pull-backs are the turn

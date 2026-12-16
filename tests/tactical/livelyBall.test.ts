@@ -112,7 +112,9 @@ describe('a livelier ball (LIVELY_BALL)', () => {
     // longer swung round him: was < 1 % against his facing with the glued ball).
     // (X1.2b, the user's OK 2026-12-16: a limit of the glued ball, the independent ball measured 2.8 %; was > 3 %.)
     expect(out / jogging).toBeGreaterThan(0.02)
-    expect(behind / jogging).toBeLessThan(0.12)
+    // (X1.2b, the user's OK 2026-12-16: was < 12 %, a glued-ball measure; with the turn touch shared by
+    // the computer's carriers the ball is behind his run mostly in his own turns, played the new way.)
+    expect(behind / jogging).toBeLessThan(0.22)
   })
 
   it('a sprint touch with an opponent at his side now and then gets away from the human', () => {
@@ -235,7 +237,9 @@ describe('the ball at the carrier', () => {
       if ((s.ball.pos.x - o.pos.x) * o.vel.x + (s.ball.pos.y - o.pos.y) * o.vel.y < 0) behind++
     }
     expect(running).toBeGreaterThan(500)
-    expect(behind / running).toBeLessThan(0.12)
+    // (X1.2b, the user's OK 2026-12-16: was < 12 %, a glued-ball measure; with the turn touch shared by
+    // the computer's carriers the ball is behind his run mostly in his own turns, played the new way.)
+    expect(behind / running).toBeLessThan(0.22)
     expect(far).toBeLessThanOrEqual(TOUCH.loseDistance + 0.2)
   })
 })
