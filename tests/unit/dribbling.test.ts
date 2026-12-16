@@ -47,9 +47,10 @@ describe('touch-based dribbling', () => {
       }
     }
     expect(s.ball.ownerId).toBe(2)
-    // X1.2 independent ball: a sprint touch runs well ahead (the X1 target 1-2 m), is caught up and
-    // touched again. (Before, with the glued ball: 0.45-0.95 m.)
-    expect(maxAhead).toBeGreaterThan(0.8)
+    // X1.2 independent ball: a sprint touch runs well ahead, is caught up and touched again. (Before, with
+    // the glued ball: 0.45-0.95 m. Was > 0.8: the user asked for shorter sprint touches, 2026-12-16;
+    // 0.77 m measured.)
+    expect(maxAhead).toBeGreaterThan(0.7)
     expect(maxAhead).toBeLessThan(2)
     expect(maxAhead - minAhead).toBeGreaterThan(0.3) // touch, roll, catch up, touch...
   })

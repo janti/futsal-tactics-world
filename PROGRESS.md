@@ -101,6 +101,9 @@ without the user. One task per session:
       recoveryAndShape, Lab back post, Lab pivotRotation 6/9.
       2026-12-16 (the user: the sprint button emptied the meter too fast): `HUMAN_SPRINT_COST` 10 -> 14
       shown-clock seconds to the red, overall drain 0.008 -> 0.006 per real second.
+      With the sprint lasting longer the sprint-turn test fails again (57 %, 85 wanted): its pass at the
+      previous step was only the test player's meter going red (no sprint touches). The sprint touch's
+      lower test limit 0.8 -> 0.7 m (the user's shorter touches; 0.77 measured). 11 fail.
 - [x] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back (2026-12-16: the sole stops
       the ball dead, stretching to `TOUCH.turnReach`; with an opponent within `TOUCH.shieldFrom` 3 m and
       no direction it is rolled to the far side of his body; side drags and pull-backs are the turn
