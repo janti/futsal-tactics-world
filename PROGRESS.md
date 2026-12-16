@@ -72,6 +72,14 @@ without the user. One task per session:
       in front of his run is touched at once, interval or not: turns kept 52 %. 10 fail (behind the
       computer's run 14-15 % v < 12, jog drift 0.36, sprint turns 52 % v 85, Lab drill pivotRotation 6/9,
       wallPass 7/7.2, back post, recoveryAndShape, keeper long shot, humanPress sole surfing).
+      Session 8 (the user: without the sprint a 90° turn lost the ball; with the ball at his feet such
+      turns must keep it; with the sprint held it is different): a turn touch without the sprint
+      (`TOUCH.turnReach` 1.05 m, `turnFrom` 0.5 rad, onto his new line `turnAhead` 0.35 m ahead of
+      where he will be in `turnGather` 0.25 s), at once on a real turn, not held back by the touch
+      interval. New test (dribbling.test.ts): 90° turns either way at a run keep the ball within 0.95 m.
+      10 fail (sprint turns 52 %, jog drift 0.35, Lab pivotRotation 5/9, wallPass, 2 v 0 Lab, challenge,
+      keeper long shot, humanPress sole surfing, customRoutines corner 2/3, instructions stay back,
+      playerStats clock 1188 s v 1200).
 - [ ] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back
 - [ ] X1.4 Analog LT / RT
 - [ ] X1.5 Right-stick touches

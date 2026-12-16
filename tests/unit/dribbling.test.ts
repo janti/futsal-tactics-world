@@ -69,6 +69,32 @@ describe('touch-based dribbling', () => {
   })
 })
 
+describe('turning without the sprint (X1.2, the user 2026-12-16)', () => {
+  it('a 90 degree turn either way at a run keeps the ball at his feet', () => {
+    for (const side of [1, -1]) {
+      const { sim, s, p } = openPlay()
+      let worst = 0
+      const legs = [
+        { x: 0, y: 1 },
+        { x: side, y: 0 },
+        { x: 0, y: 1 },
+        { x: -side, y: 0 },
+        { x: 0, y: 1 },
+      ]
+      for (let i = 0; i < legs.length * 50; i++) {
+        sim.step([{ type: 'Move', dir: legs[Math.floor(i / 50)]!, sprint: false, sole: false }])
+        // (The opponents held where they are: only his turns are measured.)
+        for (const o of s.players)
+          if (o.team === 1 && o.role !== 'GK') o.pos = { x: o.id % 2 ? 9.5 : -9.5, y: 14 + (o.id % 3) }
+        expect(s.ball.ownerId).toBe(2)
+        if (i % 50 > 20) worst = Math.max(worst, Math.hypot(s.ball.pos.x - p.pos.x, s.ball.pos.y - p.pos.y))
+      }
+      // Settled after each turn: within the normal dribble (the X1 target 0.55-0.95 m).
+      expect(worst).toBeLessThan(0.95)
+    }
+  })
+})
+
 describe('shielding', () => {
   it('holding the sole button with no direction turns the back to the nearest opponent', () => {
     const { sim, s, p } = openPlay()

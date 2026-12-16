@@ -436,6 +436,16 @@ export const TOUCH = {
   behindSpread: 0.1,
   onLine: 0.35,
   ahead: 0.45,
+  /**
+   * Without the sprint, a ball within `turnReach` m moving (or lying) more than `turnFrom` rad off his
+   * new direction is touched onto his new line, to `turnAhead` m ahead of where he will be in
+   * `turnGather` s (aim error twice the normal `spread`): at once when its run is off his way,
+   * after the touch interval when it only lies off his line; then the close touch interval.
+   */
+  turnReach: 1.05,
+  turnFrom: 0.5,
+  turnGather: 0.25,
+  turnAhead: 0.35,
   /** A ball less than this far (m) in front of his run is touched on at once, touch interval or not. */
   overrun: 0.15,
   /** A touch on a ball behind him gets it level with him in about this many seconds. */

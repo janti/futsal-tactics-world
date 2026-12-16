@@ -1172,10 +1172,32 @@ export class MatchSimulation implements AIActions {
     const speed = len(owner.vel)
     const mode = owner.sole ? 'close' : owner.sprint ? 'sprint' : 'normal'
     const reach = owner.sole ? TOUCH.soleReach : attr(a.ballControl, TOUCH.reach[0], TOUCH.reach[1])
-    if (d > reach) return
     // Where he wants the ball: where he is asked to go (the stick, or the computer's move).
     const stick = owner.moveIntent
     const still = len(stick) < TOUCH.still
+    // Turning without the sprint (the user, 2026-12-16: a 90° turn at a run must keep the ball at his
+    // feet): a ball within `turnReach` m going another way than he now wants is turned with one touch
+    // onto his new line, a short way ahead of where he will be. With the sprint held a sharp turn
+    // still leaves it rolling the old way.
+    // (A real turn of its run is played at once; a ball merely lying off his line waits for the interval.)
+    if (mode !== 'sprint' && !still && d <= TOUCH.turnReach) {
+      const want = angleOf(stick)
+      const off = len(b.vel) > 0.5 ? Math.abs(angleDiff(angleOf(b.vel), want)) : 0
+      const offPos = Math.abs(angleDiff(angleOf(rel), want))
+      const ready = owner.dribbleTouchTimer <= 0
+      if (off > TOUCH.turnFrom || (ready && offPos > TOUCH.turnFrom && d > reach * 0.6)) {
+        const T = TOUCH.turnGather
+        const spot = addScaled(addScaled(owner.pos, owner.vel, T), fromAngle(want), TOUCH.turnAhead)
+        const err = this.rng.gaussian() * attr(a.ballControl, TOUCH.spread[0], TOUCH.spread[1]) * 2
+        const v = { x: (spot.x - b.pos.x) / T, y: (spot.y - b.pos.y) / T }
+        const aim = angleOf(v) + err
+        const sp = len(v)
+        b.vel = { x: Math.cos(aim) * sp, y: Math.sin(aim) * sp }
+        owner.dribbleTouchTimer = TOUCH.interval.close
+        return
+      }
+    }
+    if (d > reach) return
     // (Between touches he waits, unless he is about to run past it: then he plays it on at once.)
     const runningOver = !still && rel.x * owner.vel.x + rel.y * owner.vel.y < TOUCH.overrun * speed
     if (owner.dribbleTouchTimer > 0 && !runningOver) return
