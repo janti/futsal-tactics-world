@@ -242,6 +242,59 @@ describe('switching on a loose ball (nearest and assisted)', () => {
       }
   })
 
+  it('a hard pass back to our keeper with the stick still held towards the goal is kept, not let in', () => {
+    // (The user's video, 2026-12-16: the stick held from the pass walked the just-given keeper, or the
+    // ball he had just got, into his own net; it is ignored until let go, `KEEPER_STALE_STICK`.)
+    for (const hold of ['pass', 'goal'] as const)
+      for (const [from, x] of [
+        [12, 0],
+        [10, -6],
+        [8, -5],
+      ] as const) {
+        const sim = new MatchSimulation({
+          seed: 3,
+          home: TEAM_LIBRARY[0]!,
+          away: TEAM_LIBRARY[1]!,
+          humanTeam: 0,
+        })
+        const s = sim.state
+        sim.step()
+        s.phase = 'play'
+        s.restart = null
+        const gy = -s.teams[0].attackDir * COURT.halfLength
+        const up = -Math.sign(gy)
+        const at = (x: number, d: number) => ({ x, y: gy + up * d })
+        for (const p of s.players) {
+          p.vel = { x: 0, y: 0 }
+          if (p.team === 1 && p.role !== 'GK') p.pos = at((p.id % 2 ? 1 : -1) * 9, 30 + (p.id % 3))
+        }
+        sim.player(0).pos = at(0, 0.8)
+        sim.player(1).pos = at(x, from)
+        sim.player(2).pos = at(9, 26)
+        sim.player(3).pos = at(-9, 26)
+        sim.player(4).pos = at(6, 26)
+        const l = Math.hypot(x, from)
+        const dir = { x: -x / l, y: (-up * from) / l }
+        Object.assign(s.ball, {
+          ownerId: 1,
+          mode: 'controlled',
+          pos: { x: sim.player(1).pos.x + dir.x * 0.4, y: sim.player(1).pos.y + dir.y * 0.4 },
+          vel: { x: 0, y: 0 },
+          z: 0,
+        })
+        s.ball.lastTouchTeam = 0
+        s.possessionTeam = 0
+        s.controlledId = 1
+        for (let i = 0; i < 4 && s.ball.ownerId !== null; i++)
+          sim.step([{ type: 'Pass', dir, through: false, power: 1 }])
+        const stick = hold === 'pass' ? dir : { x: 0, y: -up }
+        for (let i = 0; i < 150 && s.phase === 'play'; i++)
+          sim.step([{ type: 'Move', dir: stick, sprint: false, sole: false }])
+        expect(s.score, `${hold} from ${from} m, ${x} m wide`).toEqual([0, 0])
+        expect(s.ball.ownerId, `${hold} from ${from} m, ${x} m wide`).toBe(0)
+      }
+  })
+
   it('the manual setting does not switch on a loose ball', () => {
     const ours = {
       0: { x: 0, y: 0.5 },

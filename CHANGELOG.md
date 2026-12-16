@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Experimental branch: when you are given your keeper, the stick still held from your pass is ignored until you let it go, so a hard back pass is no longer walked into your own goal.
 - Experimental branch: a pass back to your keeper always goes along the floor to his feet, so a hard chip or through ball no longer flies past him into the goal.
 - Experimental branch: the keeper comes out of his area to cut out a through ball he gets to first, and you control him for it.
 - Experimental branch: with nobody in between, the keeper comes well off his line to narrow the shooting angle.

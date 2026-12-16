@@ -961,6 +961,9 @@ export const BREAKAWAY = { goalSide: 0.5 } as const
  */
 export const KEEPER_HANDOVER = { after: 0.35, before: 0.6 } as const
 
+/** Our keeper given with the stick held: it is ignored until let go or turned this far (rad) away. */
+export const KEEPER_STALE_STICK = 0.8
+
 /** The human's sprint gives no pace: a meter red and not on a breakaway (`BREAKAWAY`). */
 export function sprintPaceGone(p: { stamina: number; shift: number; sprintKept?: boolean }): boolean {
   return !p.sprintKept && sprintSpent(p)

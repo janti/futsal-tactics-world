@@ -93,6 +93,7 @@ import {
   sprintPaceGone,
   BREAKAWAY,
   KEEPER_HANDOVER,
+  KEEPER_STALE_STICK,
   HUMAN_SPRINT_COST,
   pokeReach,
   PASS,
@@ -181,6 +182,8 @@ export class MatchSimulation implements AIActions {
   private flickHold = 0
   /** A pass to our keeper: control goes to him shortly before the ball does (`KEEPER_HANDOVER`). */
   private keeperHandover: { id: number; since: number } | null = null
+  /** The direction the stick was held in when our keeper was given (ignored until let go, `KEEPER_STALE_STICK`). */
+  private staleStick: Vec2 | null = null
   /** Physical play: when each pair of opponents (key i * 64 + j) was last in contact (s). */
   private contactSeen = new Map<number, number>()
   /** ...and how long a defender has been holding the carrier (s). */
@@ -428,6 +431,19 @@ export class MatchSimulation implements AIActions {
             // Aiming: stand still and turn towards the stick direction.
             if (len(c.dir) > 0.1) p.faceTarget = addScaled(p.pos, c.dir, 3)
             break
+          }
+          // (Our keeper just given: the stick still held from the pass is ignored until it is let go or
+          // turned well away, the user 2026-12-16: held towards the goal it walked him, or dribbled the
+          // ball he had just got, into his own net.)
+          if (this.staleStick && p.role === 'GK') {
+            const held = len(c.dir) > 0.3
+            if (held && Math.abs(angleDiff(angleOf(c.dir), angleOf(this.staleStick))) < KEEPER_STALE_STICK) {
+              p.moveIntent = { x: 0, y: 0 }
+              p.sprint = false
+              p.sole = c.sole
+              break
+            }
+            this.staleStick = null
           }
           p.moveIntent = this.keeperSafeMove(p, c.dir)
           p.sprint = c.sprint
@@ -3468,6 +3484,9 @@ export class MatchSimulation implements AIActions {
       prev.aiState = ''
     }
     s.controlledId = id
+    // (Given our keeper with the stick held: that direction is ignored until let go.)
+    this.staleStick =
+      this.player(id).role === 'GK' && this.humanDir && len(this.humanDir) > 0.3 ? { ...this.humanDir } : null
     this.emit({ type: 'PlayerSwitched', tick: s.tick, playerId: id })
   }
 

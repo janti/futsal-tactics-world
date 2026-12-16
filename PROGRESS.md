@@ -164,6 +164,9 @@ without the user. One task per session:
       chipped ball (up to 2.4 m high from 8 m) flew over him and a through ball was led past him
       towards goal. The human's pass the assist would give our keeper (`passToOwnKeeper`) now always
       goes along the floor to his feet; hard plain ground passes were already held (measured).
+      Then (the user's video): with the stick still held from the pass, towards the goal, the
+      just-given keeper walked off the ball or dribbled it into his own net. The held direction is now
+      ignored until let go or turned 0.8 rad away (`KEEPER_STALE_STICK`); test added.
 - [x] X1.C Contested loose balls (the user, 2026-12-16: "sometimes nobody takes it, it just rolls"):
       the contest was drawn at 1.4 m and kept the loser off it for 0.6 s while the winner was still a
       metre short, so it ran past both (3 such balls free over 1 s in 6 two-minute matches, the nearer
