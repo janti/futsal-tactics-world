@@ -46,21 +46,29 @@ describe('finishing', () => {
     void s
   })
 
-  it('through on goal with the keeper rushing out at him, he dinks it over the keeper', () => {
-    let lobs = 0
-    for (const seed of [1, 2, 3, 4, 5, 6]) {
-      const { sim, s, att, goalY, dir1 } = setup(seed, 1, 10)
-      const gk = sim.player(0)
-      gk.pos = { x: 0.8, y: goalY - dir1 * 7.2 } // well off his line, close to the attacker
-      for (let i = 0; i < TICK_RATE; i++) {
-        sim.step()
-        const ev = sim.drainEvents()
-        if (ev.some((e) => e.type === 'ShotTaken')) {
-          if (att.aiDecision === 'lob' && s.ball.vz > 3) lobs++
-          break
+  // (Was: "with the keeper rushing out at him, he dinks it over the keeper", >= 3 lobs in 6. Changed
+  // with the user, 2026-12-16: no chip in a 1 v 0; he goes round the keeper or carries it across.)
+  it('through on goal against the keeper he never chips: he goes round him or makes him move, and scores', () => {
+    let goals = 0
+    let runs = 0
+    for (const [x, from, gkOut] of [
+      [1, 10, 7.2],
+      [-3, 12, 1],
+      [0, 9, 4],
+    ] as const)
+      for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+        const { sim, s, att, goalY, dir1 } = setup(seed, x, from)
+        sim.player(0).pos = { x: 0, y: goalY - dir1 * gkOut }
+        const score = s.score[1]
+        runs++
+        for (let i = 0; i < TICK_RATE * 5 && s.phase === 'play'; i++) {
+          sim.step()
+          for (const e of sim.drainEvents())
+            if (e.type === 'ShotTaken') expect(att.aiDecision, `seed ${seed} from ${from}`).not.toBe('lob')
         }
+        if (s.score[1] > score) goals++
       }
-    }
-    expect(lobs).toBeGreaterThanOrEqual(3)
+    // (These three set-ups, 20 seeds each: 29 of 60 with these finishes, 35 of 60 with the chip.)
+    expect(goals).toBeGreaterThanOrEqual(Math.round(runs * 0.3))
   })
 })

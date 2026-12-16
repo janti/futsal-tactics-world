@@ -177,6 +177,13 @@ without the user. One task per session:
       Second-possession rule checked (the user: the player has to know it): a keeper under it who
       plays our pass back gives an indirect free kick (HUD message), also with the stick held; set by
       his release in his half, lifted by an opponent's touch; tests added.
+- [x] X1.F 1 v 0 finishing without the chip (the user, 2026-12-16): the computer's man through on the
+      keeper goes round a keeper who comes within 3 m of him, or carries it across a keeper on his line
+      (no chaser within 4 m), and shoots as soon as a low ball to one post passes the keeper by 1.3 m
+      (`BREAKAWAY_FINISH`, `keeperFinish` in carrier.ts). Measured (5 set-ups x 20): 45/100 goals, the
+      chip had 48/100; per set-up 6, 8, 9, 8, 14 against 16, 9, 9, 4, 10. Weakest: a keeper already
+      within 3 m at the start. Four measuring rounds (the user OK'd two more). The finishing test that
+      required the chip now requires no chip and >= 30 % scored.
 - [x] X1.C Contested loose balls (the user, 2026-12-16: "sometimes nobody takes it, it just rolls"):
       the contest was drawn at 1.4 m and kept the loser off it for 0.6 s while the winner was still a
       metre short, so it ran past both (3 such balls free over 1 s in 6 two-minute matches, the nearer

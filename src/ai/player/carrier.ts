@@ -184,6 +184,7 @@ export function carrierBehaviour(
     return
   }
   p.aiBreakawayCorner = 0
+  if (p.aiDecision === 'roundKeeper' || p.aiDecision === 'dragKeeper') p.aiDecision = ''
 
   // A challenge decided but not begun is dropped once he no longer faces up (he turned meanwhile).
   if (p.aiChallengeTimer > 0 && p.aiState !== 'challenge' && facingUp(state, p) < 0.35)
@@ -1435,6 +1436,7 @@ function breakawayBehaviour(
   const dir = state.teams[p.team].attackDir
   // Pick the corner once per breakaway: far corner (across the keeper) or near corner.
   if (p.aiBreakawayCorner === 0) {
+    if (p.aiDecision === 'roundKeeper' || p.aiDecision === 'dragKeeper') p.aiDecision = ''
     const nearSide = Math.abs(p.pos.x) > 0.8 ? Math.sign(p.pos.x) : rng.chance(0.5) ? 1 : -1
     p.aiBreakawayCorner = rng.chance(0.6) ? -nearSide : nearSide
   }
@@ -1457,6 +1459,10 @@ function breakawayBehaviour(
   const toGoal = dist(p.pos, goal)
   p.sprint = toGoal > 11 && chaser < 4
   p.sole = false
+  // 1 v 0 against a keeper who comes out (the user, 2026-12-16): no chip; he goes round him, or
+  // carries it across and makes him move, and finishes into the gap (`BREAKAWAY_FINISH`).
+  const gk = state.players.find((q) => q.team !== p.team && q.role === 'GK' && !q.offCourt)
+  if (gk && !state.drill && keeperFinish(state, p, gk, goal, toGoal, chaser, actions, decide)) return
   if (!decide || p.aiHoldTimer < 0.2) return
   // Take it in close (a 1 v 1 from 8-10 m is a save for a keeper who has narrowed the angle).
   const shootAt = attr(a.composure, 7.5, 6)
@@ -1477,16 +1483,9 @@ function breakawayBehaviour(
       return
     }
   }
-  // The keeper has rushed out at him a few metres off his line: dink it over him.
+  // (The chip over a keeper rushing out is gone, the user 2026-12-16: he goes round him or drags him
+  // across instead, `keeperFinish`; the drill keeps its placed finish.)
   const keeper = state.players.find((q) => q.team !== p.team && q.role === 'GK')
-  const keeperOut = keeper ? Math.abs(keeper.pos.y - goal.y) : 0
-  if (keeper && keeperDist < 4 && keeperOut > 2.3 && toGoal > 5.5 && toGoal < 14) {
-    p.aiDecision = 'lob'
-    const side = clamp(p.aiBreakawayCorner * 0.6, -0.9, 0.9)
-    actions.lobShot(p, { x: side, y: goal.y }, clamp(2.4 + keeperOut * 0.12, 2.6, 3.2))
-    p.aiBreakawayCorner = 0
-    return
-  }
   // Corner choice as lateral input (planShot aims at the corner on that side). Close in a placed
   // side-foot; further out it needs pace to beat the keeper.
   // With a chaser on his shoulder he places it (a firm shot under that pressure goes anywhere).
@@ -1504,6 +1503,85 @@ function breakawayBehaviour(
   p.aiDecision = 'breakawayShot'
   actions.shoot(p, { x: p.aiBreakawayCorner, y: dir * 0.4 }, power)
   p.aiBreakawayCorner = 0
+}
+
+/**
+ * Finishing a 1 v 0 against the keeper (the user, 2026-12-16: the basic futsal ways, no chip):
+ * - he comes to meet him (within `roundFrom` m, more than `outFrom` m off his line): go round him,
+ *   cutting sharply to the side away from where he stands;
+ * - he stays on his line and the carrier is inside `dragFrom` m: carry it across the goal to make him
+ *   move with it.
+ * Either way the shot comes the moment a low ball to one post passes the keeper by `clear` m (out of
+ * his reach), into that side; too close or too wide for it, the normal finish takes over.
+ */
+export const BREAKAWAY_FINISH = {
+  roundFrom: 3,
+  outFrom: 1.6,
+  dragFrom: 8,
+  clear: 1.3,
+  maxX: 5,
+} as const
+
+/** Round the keeper or drag him across (`BREAKAWAY_FINISH`); true while it steers the carrier. */
+function keeperFinish(
+  state: MatchState,
+  p: PlayerState,
+  gk: PlayerState,
+  goal: Vec2,
+  toGoal: number,
+  chaser: number,
+  actions: AIActions,
+  decide: boolean,
+): boolean {
+  const F = BREAKAWAY_FINISH
+  const dir = state.teams[p.team].attackDir
+  const out = Math.abs(gk.pos.y - goal.y)
+  const kd = dist(gk.pos, p.pos)
+  const rounding = p.aiDecision === 'roundKeeper'
+  const dragging = p.aiDecision === 'dragKeeper'
+  // (A chaser right on him, right on the line or out wide past the post: the normal finish.)
+  const deep = Math.abs(p.pos.y - goal.y)
+  if (chaser < 1.2 || deep < 1.2 || (Math.abs(p.pos.x) > POST_X + 2 && deep < 3)) return false
+  if (!rounding && !dragging) {
+    if (kd < F.roundFrom && out > F.outFrom) p.aiDecision = 'roundKeeper'
+    else if (out <= F.outFrom && toGoal < F.dragFrom && toGoal > 3.5 && chaser > 4)
+      p.aiDecision = 'dragKeeper'
+    else return false
+    // Across, away from the side the keeper stands to; level with him, back across from the side he came.
+    const dx = gk.pos.x - p.pos.x
+    p.aiBreakawayCorner =
+      Math.abs(dx) > 0.3 ? -Math.sign(dx) : Math.abs(p.pos.x) > 0.5 ? -Math.sign(p.pos.x) : 1
+  }
+  // The shot, once a low ball to one post goes past him out of his reach.
+  if (decide && p.aiHoldTimer >= 0.2) {
+    let best = 0
+    let bestClear: number = F.clear
+    for (const s of [-1, 1]) {
+      const aim = { x: s * (POST_X - 0.35), y: goal.y }
+      const { point } = closestOnSegment(state.ball.pos, aim, gk.pos)
+      const c = dist(point, gk.pos)
+      if (c > bestClear) {
+        bestClear = c
+        best = s
+      }
+    }
+    if (best !== 0) {
+      p.aiDecision = 'keeperFinish'
+      actions.shoot(p, { x: best, y: dir * 0.4 }, toGoal < 6 ? 0.3 : 0.4)
+      p.aiBreakawayCorner = 0
+      return true
+    }
+  }
+  // Round him: a sharp cut across, still going at goal; drag: across the face of goal.
+  const side = p.aiBreakawayCorner || 1
+  const forward = p.aiDecision === 'roundKeeper' ? 0.7 : 0.35
+  const wantX = clamp(p.pos.x + side * 3, -F.maxX, F.maxX)
+  const lateral = wantX === p.pos.x ? 0 : Math.sign(wantX - p.pos.x)
+  if (lateral === 0) return false
+  const h = normalize({ x: lateral, y: dir * forward })
+  p.moveIntent = { x: h.x, y: h.y }
+  p.sprint = false
+  return true
 }
 
 /** The chance of taking on the human in his own half is scaled by this. */
