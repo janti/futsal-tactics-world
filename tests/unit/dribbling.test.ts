@@ -345,3 +345,60 @@ describe('the human first touch (X1.6)', () => {
     expect(Math.hypot(still.x, still.y)).toBeLessThan(2)
   })
 })
+
+describe('defending (X1.7)', () => {
+  /** The computer's carrier 7 with his ball `ahead` m in front of him; the human's man 2 `gap` m from it. */
+  function poke(ahead: number, gap: number, seed = 1) {
+    const { sim, s } = openPlay(seed)
+    const c = sim.player(7)
+    const h = sim.player(2)
+    for (const o of s.players)
+      if (o.id !== 7 && o.id !== 2 && o.role !== 'GK') o.pos = { x: (o.id % 2 ? 1 : -1) * 9, y: 15 }
+    c.pos = { x: 0, y: 0 }
+    c.vel = { x: 0, y: -2 }
+    c.facing = -Math.PI / 2
+    s.controlledId = 2
+    Object.assign(s.ball, {
+      ownerId: 7,
+      mode: 'controlled',
+      pos: { x: 0, y: -ahead },
+      vel: { x: 0, y: -2 },
+      z: 0,
+    })
+    s.ball.lastTouchTeam = 1
+    s.possessionTeam = 1
+    h.pos = { x: 0, y: -ahead - gap }
+    h.vel = { x: 0, y: 0 }
+    h.touchCooldown = 0
+    sim.step([{ type: 'Move', dir: { x: 0, y: 0 }, sprint: false, sole: false }])
+    return sim.drainEvents().some((e) => e.type === 'BallIntercepted' && e.playerId === 2)
+  }
+
+  it("the human's man pokes away a ball the carrier has let out of his reach, from a stretch", () => {
+    let won = 0
+    for (let seed = 1; seed <= 6; seed++) if (poke(1.1, 0.75, seed)) won++
+    expect(won).toBe(6)
+    // (Within the carrier's reach it is no poke: a close-contact challenge, mostly not won at once.)
+    let close = 0
+    for (let seed = 1; seed <= 6; seed++) if (poke(0.5, 0.75, seed)) close++
+    expect(close).toBe(0)
+  })
+
+  it('without the ball the sole button is a jockey: quicker than the sole dribble, slower than a run', () => {
+    const { sim, s, p } = openPlay()
+    const c = sim.player(7)
+    s.possessionTeam = 1
+    // (Manual switching: he stays the one controlled.)
+    s.control = { ...s.control, defensiveSwitch: 'manual' }
+    let top = 0
+    for (let i = 0; i < 90; i++) {
+      c.pos = { x: 8, y: 10 }
+      c.vel = { x: 0, y: 0 }
+      Object.assign(s.ball, { ownerId: 7, mode: 'controlled', pos: { x: 8, y: 9.6 }, vel: { x: 0, y: 0 } })
+      sim.step([{ type: 'Move', dir: { x: 1, y: 0 }, sprint: false, sole: true }])
+      top = Math.max(top, Math.hypot(p.vel.x, p.vel.y))
+    }
+    expect(top).toBeGreaterThan(PLAYER.soleSpeed + 0.8)
+    expect(top).toBeLessThanOrEqual(PLAYER.jockeySpeed + 0.05)
+  })
+})

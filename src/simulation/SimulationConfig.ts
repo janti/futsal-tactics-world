@@ -134,6 +134,8 @@ export const PLAYER = {
   /** Human: stopping when the stick is released (m/s²). */
   humanDeceleration: 24,
   soleSpeed: 1.7,
+  /** Without the ball, the sole button is a jockey: this pace (m/s), facing the ball (X1.7). */
+  jockeySpeed: 3.2,
   withBallSpeedFactor: 0.9,
   /** Sprinting with the ball is clearly slower than without it (plus up to 0.06 from dribbling). */
   withBallSprintFactor: 0.84,
@@ -465,6 +467,8 @@ export const TOUCH = {
    * `flickBuffer` s; after it the automatic touches leave the ball alone for `flickHold` s.
    */
   flickLength: 1.3,
+  /** A carrier's ball out of his own reach: the human's man nearer it pokes it loose from this far (m, X1.7). */
+  pokeReach: 0.85,
   /**
    * The human's first touch with the stick held (X1.6): taken `normal` m his way off his pace,
    * `sprint` m with RT held (by how far it is pressed), dead with the sole; aim error `spread` rad

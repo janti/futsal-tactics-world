@@ -1087,8 +1087,23 @@ export class MatchSimulation implements AIActions {
       // higher steal rate, no shielding) until he has come round.
       // (A sole feint keeps the ball away from him: the turn is slower, but not exposed.)
       const exposed = !tackling && !s.drill && !owner.sole && turningAgainst(owner, o)
-      const reach = tackling ? 0.8 : exposed ? CONTROL.exposedTurn.reach : CONTROL.pickupRadius
+      // A ball out of the carrier's own reach and nearer this man he can stretch a leg to and poke away
+      // (`TOUCH.pokeReach`, X1.7). The human's man only: for the computer it took 9 of the benchmark's
+      // chances down to 5 and changed its own play.
+      const oa0 = owner.profile.attributes
+      const outOfReach =
+        !s.drill &&
+        o.id === s.controlledId &&
+        o.team === s.humanTeam &&
+        dist(b.pos, owner.pos) >
+          (owner.sole ? TOUCH.soleReach : attr(oa0.ballControl, TOUCH.reach[0], TOUCH.reach[1])) &&
+        d < dist(b.pos, owner.pos)
+      const reach = Math.max(
+        tackling ? 0.8 : exposed ? CONTROL.exposedTurn.reach : CONTROL.pickupRadius,
+        outOfReach ? TOUCH.pokeReach : 0,
+      )
       if (d > reach) continue
+      const poke = d > CONTROL.pickupRadius && !tackling && !exposed
       const ta = o.profile.attributes
       const oa = owner.profile.attributes
       const ratio = (ta.tackling + 20) / (oa.ballControl * 0.6 + oa.strength * 0.2 + oa.balance * 0.2 + 20)
@@ -1147,13 +1162,17 @@ export class MatchSimulation implements AIActions {
         owner.touchCooldown = 0.45
         // (A keeper taking a ball the carrier let run away wins it cleanly.)
         const runaway = o.role === 'GK' && !tackling && dist(owner.pos, b.pos) > TOUCH.reach[1]
-        if (!runaway && this.rng.chance(0.4)) {
+        // (Stretched for beyond his pickup reach: always poked loose, never taken cleanly.)
+        if (!runaway && (poke || this.rng.chance(0.4))) {
           // Poked loose rather than cleanly won.
           const away = normalize(sub(b.pos, owner.pos))
           b.ownerId = null
           b.mode = 'free'
+          // (A stretched poke goes on from the defender's side of the ball, away from the carrier too.)
+          const from = poke ? normalize(sub(b.pos, o.pos)) : away
+          const dirP = poke ? normalize(add(from, away)) : away
           b.vel = add(
-            fromAngle(Math.atan2(away.y, away.x) + this.rng.range(-0.8, 0.8), this.rng.range(2.5, 5)),
+            fromAngle(Math.atan2(dirP.y, dirP.x) + this.rng.range(-0.8, 0.8), this.rng.range(2.5, 5)),
             { x: o.vel.x * 0.3, y: o.vel.y * 0.3 },
           )
           b.lastTouchId = o.id

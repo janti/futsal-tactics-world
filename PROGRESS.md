@@ -156,7 +156,15 @@ without the user. One task per session:
       the sprint button `sprint` 1.8 m (by how far RT is pressed), dead with the sole; the aim error
       grows with a poorer first touch, a firmer ball and a bigger turn. No stick: the cushion as
       before; the computer's receivers unchanged. Tests in dribbling.test.ts; the same 10 fail (X1.2b).
-- [ ] X1.7 Benchmark again, narrow defensive corrections
+- [x] X1.7 Benchmark again, narrow defensive corrections (2026-12-16). Benchmark rerun: 9 chances in
+      108 (baseline 4, after X1.2 1), evasive elite 4/6 v weak 2/6, separation 0.35-1.33 m, exposed
+      0-26 %, losses still most runs (bots do not read the defence). Corrections: a carrier's ball out
+      of his own reach is poked loose by the human's man from `TOUCH.pokeReach` 0.85 m (for the
+      computer's defenders too it took the chances to 5 and flipped two AI tests: human only); without
+      the ball LT is a jockey at `PLAYER.jockeySpeed` 3.2 m/s facing the ball (was the 1.7 sole pace).
+      Measured twice (9 chances, 78 lost after). Tests in dribbling.test.ts; 9 fail, all in X1.2b
+      (pickedVariations and rotationLibrary flipped with the AI poke, pass without it). e2e 15/16, the
+      "AI opponents participate" smoke again timed out once and passed on rerun.
 - [ ] X1.8 Optional extras (vibration, aftertouch, shot types, directed runs)
 - [ ] X1.9 Handover: playtest guide, merge proposal
 

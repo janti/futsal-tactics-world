@@ -15,9 +15,11 @@ import {
 export function maxSpeedFor(p: PlayerState, hasBall: boolean, human = false): number {
   const v = freeSpeedFor(p, hasBall, human)
   // On the sole: the sole speed; with the trigger only partly pressed, between it and his pace (X1.4).
+  // Without the ball the sole button jockeys (X1.7): a defender's shuffle at `jockeySpeed`, facing it.
   if (p.sole) {
     const s = p.soleAmount ?? 1
-    return PLAYER.soleSpeed + Math.max(0, v - PLAYER.soleSpeed) * (1 - s)
+    const cap = hasBall ? PLAYER.soleSpeed : PLAYER.jockeySpeed
+    return cap + Math.max(0, v - cap) * (1 - s)
   }
   return v
 }
