@@ -1,3 +1,7 @@
+import gamepadEn from '../../docs/images/controls-gamepad-en.svg?url'
+import gamepadFi from '../../docs/images/controls-gamepad-fi.svg?url'
+import keyboardEn from '../../docs/images/controls-keyboard-en.svg?url'
+import keyboardFi from '../../docs/images/controls-keyboard-fi.svg?url'
 import { EXPERIMENT } from '../simulation/SimulationConfig'
 import { useEffect, useRef, useState } from 'react'
 import { GameSession } from './GameSession'
@@ -220,7 +224,27 @@ function ControlsTab() {
     <div className="dialog-cols controls-tab">
       <KeyBindingsPanel />
       <ControlsPanel />
+      <ControlsPictures />
     </div>
+  )
+}
+
+const CONTROLS_PICTURES = {
+  en: { gamepad: gamepadEn, keyboard: keyboardEn },
+  fi: { gamepad: gamepadFi, keyboard: keyboardFi },
+} as const
+
+/** The gamepad and keyboard drawn with what every button does (X1.9, `tools/controls_svg.py`). */
+function ControlsPictures() {
+  const t = useT()
+  const lang = useUi((s) => s.lang)
+  const pics = CONTROLS_PICTURES[lang]
+  return (
+    <section className="dialog-section controls-pictures" data-testid="controls-pictures">
+      <h3>{t('controls.pictures')}</h3>
+      <img src={pics.gamepad} alt={t('controls.gamepadAlt')} />
+      <img src={pics.keyboard} alt={t('controls.keyboardAlt')} />
+    </section>
   )
 }
 

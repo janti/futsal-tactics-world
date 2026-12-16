@@ -237,7 +237,9 @@ without the user. One task per session:
 - [ ] X1.9 Handover: playtest guide, merge proposal
       Controls guide done first (the user, 2026-12-16): `docs/X1-controls.md` with pictures of the
       gamepad and the keyboard, English and Finnish (`docs/images/controls-*.svg`, drawn by
-      `tools/controls_svg.py`).
+      `tools/controls_svg.py`). The same pictures in the game's Controls tab (title and pause menus), by
+      language. The e2e "AI opponents participate" step now presses Escape again when the first press
+      only closed a goal replay (it failed twice in a row on that).
 
 ## Next tasks (top first, one per session)
 

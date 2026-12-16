@@ -201,9 +201,13 @@ test('AI opponents participate and the clock runs; the match sounds play', async
   expect(info.playing).toBeGreaterThan(4)
   expect(info.events.PassStarted ?? 0).toBeGreaterThan(0)
   expect(await page.evaluate(() => (window as unknown as { __sounds: number }).__sounds)).toBeGreaterThan(3)
-  // The volume setting is kept.
-  await page.keyboard.press('Escape')
-  await page.getByTestId('pause-tab-settings').click()
+  // The volume setting is kept. (Escape during a goal replay closes the replay first: press again.)
+  const settingsTab = page.getByTestId('pause-tab-settings')
+  for (let i = 0; i < 4 && !(await settingsTab.isVisible()); i++) {
+    await page.keyboard.press('Escape')
+    await settingsTab.waitFor({ state: 'visible', timeout: 1500 }).catch(() => {})
+  }
+  await settingsTab.click()
   await page.getByTestId('setting-volume').fill('0')
   expect(await page.evaluate(() => localStorage.getItem('ftw.volume'))).toBe('0')
 })
