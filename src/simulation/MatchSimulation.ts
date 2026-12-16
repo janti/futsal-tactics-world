@@ -303,6 +303,7 @@ export class MatchSimulation implements AIActions {
     this.updatePhase()
     this.updateBreakaway()
     this.updateKeeperHandover()
+    this.releaseKeeper()
     this.switchToLooseBall()
     this.updateNearestDefenderSwitch()
     this.updateLooseBall()
@@ -3425,6 +3426,8 @@ export class MatchSimulation implements AIActions {
   private setControlled(id: number): void {
     const s = this.state
     if (s.controlledId === id) return
+    // (The keeper only in these cases; otherwise the computer plays him, `keeperControlAllowed`.)
+    if (this.player(id).role === 'GK' && !this.keeperControlAllowed(this.player(id))) return
     if (s.controlledId !== null) {
       const prev = this.player(s.controlledId)
       prev.moveIntent = { x: 0, y: 0 }
@@ -3594,57 +3597,14 @@ export class MatchSimulation implements AIActions {
     if (!this.looseForSwitch()) return
     const ours = s.players.filter((p) => p.team === team && !p.offCourt && !p.sentOff)
     const current = this.player(s.controlledId)
-    // The keeper is given to the player only on a ball that is safe for him to play: last touched by
-    // one of ours, or theirs with none of them near getting to it (the user, 2026-12-16: a deflection
-    // with their man through stays the computer keeper's, to claim it or save).
-    const gk = ours.find((p) => p.role === 'GK')
-    const theirT = Math.min(
-      Infinity,
-      ...s.players
-        .filter((p) => p.team !== team && p.role !== 'GK' && !p.offCourt && !p.sentOff)
-        .map((p) => meetBall(s, p).time),
-    )
-    const keeper =
-      gk &&
-      (b.lastTouchTeam === team
-        ? theirT > meetBall(s, gk).time
-        : theirT > meetBall(s, gk).time + SWITCHING.keeperSafe)
-        ? gk
-        : undefined
-    const speed = len(b.vel)
-    if (keeper && speed > SWITCHING.keeperBallSpeed) {
-      const to = sub(keeper.pos, b.pos)
-      const d = len(to)
-      const off = Math.abs(angleDiff(angleOf(b.vel), angleOf(to)))
-      const inWay = (p: PlayerState) => {
-        const a = (p.pos.x - b.pos.x) * (to.x / d) + (p.pos.y - b.pos.y) * (to.y / d)
-        const lat = Math.abs((p.pos.x - b.pos.x) * (to.y / d) - (p.pos.y - b.pos.y) * (to.x / d))
-        return a > 0 && a < d && lat < SWITCHING.keeperLane
-      }
-      // (Rolling on far enough to get to him: about 2 m/s² of slowing.)
-      const reaches = (speed * speed) / 4 > d - 3
-      if (
-        d < SWITCHING.keeperRange &&
-        off < SWITCHING.keeperAngle &&
-        reaches &&
-        !ours.some((p) => p !== keeper && inWay(p))
-      ) {
-        if (current.id !== keeper.id) {
-          this.setControlled(keeper.id)
-          s.autoSwitchCooldown = SWITCHING.autoCooldown
-        }
-        return
-      }
-    }
-    // The man of ours who gets to it first, the keeper too (the user, 2026-12-16: a stray pass, a
-    // clearance or a ball got away, nearest to the keeper, is the keeper's). Nobody before it stops:
-    // the nearest to it.
-    const far = ours.every((p) => (p.role === 'GK' && p !== keeper) || meetBall(s, p).time === Infinity)
+    // The outfield man of ours who gets to it first; nobody before it stops: the nearest to it. (Never
+    // the keeper: the computer keeps him on a loose ball, the user 2026-12-16, `keeperControlAllowed`.)
+    const far = ours.every((p) => p.role === 'GK' || meetBall(s, p).time === Infinity)
     const when = (p: PlayerState) => (far ? dist(p.pos, b.pos) / 6 : meetBall(s, p).time)
     let best: PlayerState | null = null
     let bestT = Infinity
     for (const p of ours) {
-      if (p.role === 'GK' && p !== keeper) continue
+      if (p.role === 'GK') continue
       const t = when(p)
       if (t < bestT || (t === bestT && best !== null && p.id < best.id)) {
         bestT = t
@@ -3655,8 +3615,7 @@ export class MatchSimulation implements AIActions {
     // Their pass: only one of ours can get to before the man it was meant for.
     const meant = b.intendedReceiverId !== null ? this.player(b.intendedReceiverId) : null
     if (meant && meant.team !== team && meetBall(s, meant).time <= bestT) return
-    // (Our keeper in the player's hands on a ball not safe for him: back to the computer at once.)
-    const now = current.role === 'GK' && current !== keeper ? Infinity : when(current)
+    const now = current.role === 'GK' ? Infinity : when(current)
     if (now - bestT <= SWITCHING.looseMargin) return
     this.setControlled(best.id)
     s.autoSwitchCooldown = SWITCHING.autoCooldown
@@ -3674,6 +3633,40 @@ export class MatchSimulation implements AIActions {
     return this.player(b.intendedReceiverId).team !== s.humanTeam
   }
 
+  /**
+   * The player controls our keeper only (the user, 2026-12-16): when our pass to him is about to arrive
+   * (`keeperHandover`), at his restart (goal clearance and the like) and while he has the ball. Shots,
+   * rebounds, deflections and loose balls are the computer keeper's, to save or claim.
+   */
+  private keeperControlAllowed(k: PlayerState): boolean {
+    const s = this.state
+    if (s.ball.ownerId === k.id) return true
+    if (s.restart?.takerId === k.id) return true
+    if (s.clearance && s.clearance.team === k.team && !s.clearance.released) return true
+    return this.keeperHandover?.id === k.id
+  }
+
+  /** Our keeper in the player's hands when he may not be: control to the outfield man nearest the ball. */
+  private releaseKeeper(): void {
+    const s = this.state
+    if (s.controlledId === null || s.humanTeam === null) return
+    const k = this.player(s.controlledId)
+    if (k.role !== 'GK' || this.keeperControlAllowed(k)) return
+    // (Just played by him: his pass gives its receiver; a moment for that first.)
+    if (s.ball.lastKickerId === k.id && s.time - s.ball.kickTime < 0.1) return
+    let best: PlayerState | null = null
+    let bestT = Infinity
+    for (const p of s.players) {
+      if (p.team !== s.humanTeam || p.role === 'GK' || p.offCourt || p.sentOff) continue
+      const t = Math.min(meetBall(s, p).time, 30 + dist(p.pos, s.ball.pos))
+      if (t < bestT) {
+        bestT = t
+        best = p
+      }
+    }
+    if (best) this.setControlled(best.id)
+  }
+
   /** Our keeper is given to the player once the pass to him is about to arrive (`KEEPER_HANDOVER`). */
   private updateKeeperHandover(): void {
     const s = this.state
@@ -3687,10 +3680,8 @@ export class MatchSimulation implements AIActions {
     const k = this.player(h.id)
     const speed = len(b.vel)
     const eta = speed > 0.3 ? dist(b.pos, k.pos) / speed : Infinity
-    if (s.time - h.since >= KEEPER_HANDOVER.after && eta <= KEEPER_HANDOVER.before) {
-      this.setControlled(h.id)
-      this.keeperHandover = null
-    }
+    // (Kept until the ball is his or goes elsewhere: it is what lets the player have him meanwhile.)
+    if (s.time - h.since >= KEEPER_HANDOVER.after && eta <= KEEPER_HANDOVER.before) this.setControlled(h.id)
   }
 
   /** The human through on goal with the sprint held keeps its pace to the end of the move (`BREAKAWAY`). */

@@ -56,8 +56,10 @@ function loose(
 }
 
 describe('switching on a loose ball (nearest and assisted)', () => {
-  it('the keeper nearest a loose ball gets it: a ball got away, their stray pass, a clearance', () => {
-    // (The user, 2026-12-16: the keeper was never chosen unless the ball rolled straight at him.)
+  it('the keeper is never given on a loose ball: a ball got away, their stray pass, a clearance', () => {
+    // (The user, 2026-12-16: only our pass to him and his restarts give the keeper; before this, the
+    // keeper nearest a loose ball was given, and a deflection with their man through made him the
+    // player's instead of the computer's saving.)
     const ours = { 0: { x: 0, y: 0.8 }, 1: { x: -6, y: 11 }, 2: { x: 7, y: 12 }, 3: { x: 2, y: 16 } }
     const cases: [Record<string, unknown>, string][] = [
       [{}, 'got away'],
@@ -65,9 +67,14 @@ describe('switching on a loose ball (nearest and assisted)', () => {
       [{ lastKickerId: 5, intendedReceiverId: 6 }, 'their keeper clearance'],
     ]
     for (const mode of ['nearest', 'assisted'] as const)
-      for (const [extra, what] of cases)
-        // Rolling across the area, not at him.
-        expect(loose(mode, { x: -3, y: 4 }, { x: 3, y: 0 }, ours, 3, extra), `${mode} ${what}`).toBe(0)
+      for (const [extra, what] of cases) {
+        expect(loose(mode, { x: -3, y: 4 }, { x: 3, y: 0 }, ours, 3, extra), `${mode} ${what}`).not.toBe(0)
+        // Rolling straight at him with none of ours in the way: still the computer's.
+        expect(
+          loose(mode, { x: 0, y: 10 }, { x: 0, y: -6 }, ours, 3, extra),
+          `${mode} ${what} at him`,
+        ).not.toBe(0)
+      }
   })
 
   it("a ball off their man with one of theirs through stays the computer keeper's", () => {
@@ -111,20 +118,6 @@ describe('switching on a loose ball (nearest and assisted)', () => {
       }
       expect(loose(mode, { x: 1.5, y: 11 }, { x: 0, y: 0.5 }, ours, 2)).toBe(1)
     }
-  })
-
-  it('a ball rolling to our keeper with none of ours in its way gives him; one of ours in its way keeps him', () => {
-    const ours = {
-      0: { x: 0, y: 0.5 },
-      1: { x: 6, y: 8 },
-      2: { x: -6, y: 12 },
-      3: { x: 8, y: 20 },
-      4: { x: -9, y: 25 },
-    }
-    for (const mode of ['nearest', 'assisted'] as const)
-      expect(loose(mode, { x: 0, y: 10 }, { x: 0, y: -6 }, ours, 2)).toBe(0)
-    const blocked = { ...ours, 1: { x: 0.4, y: 5 } }
-    expect(loose('assisted', { x: 0, y: 10 }, { x: 0, y: -6 }, blocked, 2)).toBe(1)
   })
 
   it('the manual setting does not switch on a loose ball', () => {

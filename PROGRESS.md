@@ -145,6 +145,11 @@ without the user. One task per session:
       `SWITCHING.keeperSafe` 1 s later; else the computer keeper claims or saves, and a keeper in the
       player's hands on such a ball goes back to the computer at once (a deflection with their man
       through had made the keeper the player's). Our pass to the keeper (`KEEPER_HANDOVER`) unchanged.
+      Then (the user, 2026-12-16, supersedes the keeper part of X1.L): the player controls our keeper
+      only when our pass to him is arriving (`keeperHandover`, kept until the ball is his), at his
+      restart and while he has the ball (`keeperControlAllowed`, checked in `setControlled`); otherwise
+      the computer plays him and `releaseKeeper` gives control to the outfield man nearest the ball.
+      The loose-ball keeper rules and their `SWITCHING` values are gone; tests rewritten.
 - [x] X1.C Contested loose balls (the user, 2026-12-16: "sometimes nobody takes it, it just rolls"):
       the contest was drawn at 1.4 m and kept the loser off it for 0.6 s while the winner was still a
       metre short, so it ran past both (3 such balls free over 1 s in 6 two-minute matches, the nearer
