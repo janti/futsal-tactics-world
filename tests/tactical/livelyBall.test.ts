@@ -80,32 +80,35 @@ describe('a livelier ball (LIVELY_BALL)', () => {
   })
 
   it('a computer carrier jogging plays the ball in touches, never letting it get behind him', () => {
-    const sim = new MatchSimulation({
-      seed: 3,
-      home: TEAM_LIBRARY[0]!,
-      away: TEAM_LIBRARY[1]!,
-      humanTeam: null,
-    })
-    const s = sim.state
     let jogging = 0
     let out = 0
     let behind = 0
-    let prevOwner: number | null = null
-    for (let i = 0; i < 60 * 120; i++) {
-      sim.step()
-      const o = s.ball.ownerId !== null ? s.players[s.ball.ownerId]! : null
-      // (Not the tick he takes it: a loose ball run onto at pace is met beside him, then put in front.)
-      const first = s.ball.ownerId !== prevOwner
-      prevOwner = s.ball.ownerId
-      if (first) continue
-      if (!o || o.role === 'GK' || o.sprint || s.phase !== 'play' || s.ball.mode !== 'controlled') continue
-      const v = Math.hypot(o.vel.x, o.vel.y)
-      if (v < 3.4) continue
-      // (X1.2: along his run; he may face elsewhere, at the man he is about to pass to.)
-      const ahead = ((s.ball.pos.x - o.pos.x) * o.vel.x + (s.ball.pos.y - o.pos.y) * o.vel.y) / v
-      jogging++
-      if (ahead > 0.55) out++
-      if (ahead < 0) behind++
+    // (Four seeds, was seed 3 alone: one 2-minute match swung 0.9-18 % by seed, 2026-12-16.)
+    for (const seed of [1, 2, 3, 4]) {
+      const sim = new MatchSimulation({
+        seed,
+        home: TEAM_LIBRARY[0]!,
+        away: TEAM_LIBRARY[1]!,
+        humanTeam: null,
+      })
+      const s = sim.state
+      let prevOwner: number | null = null
+      for (let i = 0; i < 60 * 120; i++) {
+        sim.step()
+        const o = s.ball.ownerId !== null ? s.players[s.ball.ownerId]! : null
+        // (Not the tick he takes it: a loose ball run onto at pace is met beside him, then put in front.)
+        const first = s.ball.ownerId !== prevOwner
+        prevOwner = s.ball.ownerId
+        if (first) continue
+        if (!o || o.role === 'GK' || o.sprint || s.phase !== 'play' || s.ball.mode !== 'controlled') continue
+        const v = Math.hypot(o.vel.x, o.vel.y)
+        if (v < 3.4) continue
+        // (X1.2: along his run; he may face elsewhere, at the man he is about to pass to.)
+        const ahead = ((s.ball.pos.x - o.pos.x) * o.vel.x + (s.ball.pos.y - o.pos.y) * o.vel.y) / v
+        jogging++
+        if (ahead > 0.55) out++
+        if (ahead < 0) behind++
+      }
     }
     expect(jogging).toBeGreaterThan(100)
     // Touched out in front of him now and then; behind his run only briefly, after a turn (it is no

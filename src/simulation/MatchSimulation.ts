@@ -2025,7 +2025,18 @@ export class MatchSimulation implements AIActions {
       (FOUL.contactSide + (1 - FOUL.contactSide) * this.behindness(loser, winner)) *
       attr(loser.profile.attributes.tackling, FOUL.skill[0], FOUL.skill[1])
     if (this.tryFoul(loser, winner, risk)) return
-    b.contest = { loserId: loser.id, until: s.time + LOOSE_BALL.lostFor }
+    // (Kept off it only until the winner can be there: else it runs on past them both.)
+    // A winner who cannot get to it soon has not won it: no contest, the nearer man plays it.
+    const there = meetBall(s, winner).time
+    if (there > LOOSE_BALL.lostFor) return
+    b.contest = { loserId: loser.id, until: s.time + Math.min(LOOSE_BALL.lostFor, there + 0.1) }
+    // The winner within a stretch of it wins it now: he gets his body in and takes it (the user,
+    // 2026-12-16: the loser nearer to it was kept off it while the winner was still a metre short, and
+    // the ball ran on past both).
+    if (dist(winner.pos, b.pos) <= LOOSE_BALL.contestTake && winner.touchCooldown <= 0) {
+      b.contest = null
+      this.giveBall(winner)
+    }
   }
 
   /**

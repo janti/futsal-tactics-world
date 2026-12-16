@@ -756,6 +756,8 @@ export const LOOSE_BALL = {
   even: 0.2,
   /** The loser cannot play it for this long (s). */
   lostFor: 0.6,
+  /** The winner this near (m) takes it at once (X1). */
+  contestTake: 1.0,
 } as const
 
 /**

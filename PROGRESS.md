@@ -145,6 +145,13 @@ without the user. One task per session:
       `SWITCHING.keeperSafe` 1 s later; else the computer keeper claims or saves, and a keeper in the
       player's hands on such a ball goes back to the computer at once (a deflection with their man
       through had made the keeper the player's). Our pass to the keeper (`KEEPER_HANDOVER`) unchanged.
+- [x] X1.C Contested loose balls (the user, 2026-12-16: "sometimes nobody takes it, it just rolls"):
+      the contest was drawn at 1.4 m and kept the loser off it for 0.6 s while the winner was still a
+      metre short, so it ran past both (3 such balls free over 1 s in 6 two-minute matches, the nearer
+      man 0.4-0.6 m from it). Now the winner within `LOOSE_BALL.contestTake` 1 m takes it at once, a
+      winner who cannot get to it within 0.6 s has not won it (no contest), and the loser is kept off
+      only until the winner can be there. Measured after: 0 such balls. livelyBall's computer jog test
+      now averages seeds 1-4 (was seed 3 alone, which swung 0.9-18 % by seed); limits unchanged.
 - [x] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back (2026-12-16: the sole stops
       the ball dead, stretching to `TOUCH.turnReach`; with an opponent within `TOUCH.shieldFrom` 3 m and
       no direction it is rolled to the far side of his body; side drags and pull-backs are the turn
