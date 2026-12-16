@@ -295,6 +295,68 @@ describe('switching on a loose ball (nearest and assisted)', () => {
       }
   })
 
+  it("our keeper's first touch takes the pace off a hard pass back: it stays at his feet", () => {
+    // (The user, 2026-12-16, seen in the running game: the keeper's feet did not cushion a team-mate's
+    // ball, so with the X1 free ball it rolled on 12-15 m/s "his" past him into the net.)
+    for (const [px, py] of [
+      [-5, -11],
+      [5, -11],
+      [0, -9],
+    ] as const) {
+      const sim = new MatchSimulation({
+        seed: 3,
+        home: TEAM_LIBRARY[0]!,
+        away: TEAM_LIBRARY[1]!,
+        humanTeam: 0,
+      })
+      const s = sim.state
+      for (let i = 0; i < 600 && !s.restart?.ready; i++) sim.step()
+      sim.step([{ type: 'Pass', dir: { x: 1, y: 0 }, through: false }])
+      for (let i = 0; i < 20; i++) sim.step()
+      const gk = s.players.find((p) => p.team === 0 && p.role === 'GK')!
+      const me = s.players.find((p) => p.team === 0 && p.role !== 'GK' && !p.offCourt)!
+      for (const p of s.players) {
+        p.vel = { x: 0, y: 0 }
+        if (p.team === 1 && p.role !== 'GK') p.pos = { x: (p.id % 2 ? 1 : -1) * 8, y: 8 + (p.id % 3) }
+        else if (p.team === 0 && p.role !== 'GK' && p !== me) p.pos = { x: (p.id % 2 ? 1 : -1) * 9, y: 2 }
+      }
+      gk.pos = { x: 0, y: -19 }
+      me.pos = { x: px, y: py }
+      Object.assign(s.ball, {
+        ownerId: me.id,
+        mode: 'controlled',
+        pos: { x: px, y: py - 0.4 },
+        vel: { x: 0, y: 0 },
+        z: 0,
+        lastTouchTeam: 0,
+        lastTouchId: me.id,
+        isShot: false,
+        intendedReceiverId: null,
+        keeperRetouchId: null,
+      })
+      s.possessionTeam = 0
+      s.controlledId = me.id
+      s.restart = null
+      s.phase = 'play'
+      const l = Math.hypot(px, 19 + py)
+      const dir = { x: -px / l, y: (-19 - py) / l }
+      for (let i = 0; i < 4 && s.ball.ownerId === me.id; i++)
+        sim.step([{ type: 'Pass', dir, through: false, power: 1 }])
+      let rel = 0
+      let got = false
+      for (let i = 0; i < 120 && s.phase === 'play'; i++) {
+        sim.step([])
+        if (s.ball.ownerId === gk.id) {
+          got = true
+          rel = Math.max(rel, Math.hypot(s.ball.vel.x - gk.vel.x, s.ball.vel.y - gk.vel.y))
+        }
+      }
+      expect(got, `from ${px},${py}`).toBe(true)
+      expect(rel, `from ${px},${py}`).toBeLessThan(2.5)
+      expect(s.score).toEqual([0, 0])
+    }
+  })
+
   it('the manual setting does not switch on a loose ball', () => {
     const ours = {
       0: { x: 0, y: 0.5 },

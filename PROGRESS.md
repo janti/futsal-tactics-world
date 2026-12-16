@@ -170,7 +170,10 @@ without the user. One task per session:
       While the pass comes with the stick let go or stale, the given keeper steps onto its way as the
       computer would. At a goal clearance the keeper walks to the ball on his own; the stick moves him
       only once it is in his hands (test in goalClearance). Open: the user's second video showed a back
-      pass going past a keeper under the second-possession ban (`keeperRetouchId`): rule choice asked.
+      pass going past the keeper. Not the second-possession rule (the user: a legal pass). Found in the
+      running game: the keeper's first touch did not cushion a team-mate's ball (`p.role !== 'GK'` in
+      the receive cushion), so with the X1 free ball it rolled on 12-15 m/s "his" into the net. Now
+      cushioned like an outfielder's (about 1.8 m/s); test added.
 - [x] X1.C Contested loose balls (the user, 2026-12-16: "sometimes nobody takes it, it just rolls"):
       the contest was drawn at 1.4 m and kept the loser off it for 0.6 s while the winner was still a
       metre short, so it ran past both (3 such balls free over 1 s in 6 two-minute matches, the nearer

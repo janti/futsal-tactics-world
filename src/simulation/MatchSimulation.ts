@@ -1579,8 +1579,10 @@ export class MatchSimulation implements AIActions {
       s.phase === 'play'
     ) {
       this.directedFirstTouch(p, this.humanDir)
-    } else if (p.role !== 'GK' && b.z < PLAYER.ballContactHeight) {
-      // The first touch takes the pace off the ball: it stays at his feet instead of rolling on.
+    } else if (b.z < PLAYER.ballContactHeight) {
+      // The first touch takes the pace off the ball: it stays at his feet instead of rolling on. (The
+      // keeper's feet too: a team-mate's ball he may not handle kept its pace and, with the X1 free
+      // ball, rolled on "his" past him into the net; the user, 2026-12-16, seen in the running game.)
       const rv = sub(b.vel, p.vel)
       const rs = len(rv)
       if (rs > CONTROL.receiveCushion) b.vel = addScaled(p.vel, rv, CONTROL.receiveCushion / rs)

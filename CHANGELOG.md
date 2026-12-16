@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Experimental branch: your keeper's first touch now takes the pace off a hard pass back; it no longer rolls on past him into the goal.
 - Experimental branch: at a goal clearance the keeper walks to the ball himself; you control him once it is in his hands.
 - Experimental branch: when you are given your keeper, the stick still held from your pass is ignored until you let it go, so a hard back pass is no longer walked into your own goal.
 - Experimental branch: a pass back to your keeper always goes along the floor to his feet, so a hard chip or through ball no longer flies past him into the goal.
