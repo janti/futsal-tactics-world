@@ -37,7 +37,7 @@ import { emptyRotationStats, emptyRotationTeam } from '../ai/team/rotations'
 import { coachCommands, newCoach } from '../ai/team/coach'
 import { DEFAULT_TACTICS, mergeTactics, type TeamTactics } from './Tactics'
 import { checkOutOfPlay, isGoal, stepBall } from '../physics/BallPhysics'
-import { lobVelocity, planPass } from '../physics/PassingPhysics'
+import { chooseReceiver, lobVelocity, planPass } from '../physics/PassingPhysics'
 import {
   estimateTimeToReach,
   playerRadius,
@@ -448,7 +448,9 @@ export class MatchSimulation implements AIActions {
           if (s.ball.ownerId === p.id && !this.atFeet(p)) p.buffered = this.kickBuffer(c, 'pass')
           else if (s.ball.ownerId === p.id) {
             const dir = this.keeperSafeAim(p, c.dir)
-            if (c.chip) this.chip(p, dir, c.power ?? 0)
+            const gk = this.passToOwnKeeper(p, dir, c.power)
+            if (gk) this.pass(p, dir, false, gk, c.power)
+            else if (c.chip) this.chip(p, dir, c.power ?? 0)
             else this.pass(p, dir, c.through, null, c.power)
             if (c.run) this.passAndRun(p)
           } else if (this.shouldBuffer(p))
@@ -1607,7 +1609,9 @@ export class MatchSimulation implements AIActions {
     if (!buf) return
     p.buffered = null
     const dir = this.keeperSafeAim(p, buf.dir)
-    if (buf.kind === 'pass' && buf.chip) this.chip(p, dir, buf.power ?? 0)
+    const gk = buf.kind === 'pass' ? this.passToOwnKeeper(p, dir, buf.power) : null
+    if (gk) this.pass(p, dir, false, gk, buf.power)
+    else if (buf.kind === 'pass' && buf.chip) this.chip(p, dir, buf.power ?? 0)
     else if (buf.kind === 'pass') this.pass(p, dir, buf.through, null, buf.power)
     else this.shoot(p, dir, buf.power)
     if (buf.kind === 'pass' && buf.run) this.passAndRun(p)
@@ -1616,6 +1620,33 @@ export class MatchSimulation implements AIActions {
   /** Distance from the player's own goal line (metres). */
   private ownGoalDepth(p: PlayerState): number {
     return COURT.halfLength + this.state.teams[p.team].attackDir * p.pos.y
+  }
+
+  /**
+   * The human's pass aimed at our own keeper (the team-mate nearest its line, within 0.5 rad), or null.
+   * It goes along the floor to his feet whatever button (the user, 2026-12-16: a chipped or through
+   * ball back to him flew over him or past him, led towards the goal, into the net or out).
+   */
+  private passToOwnKeeper(p: PlayerState, dir: Vec2, power?: number): PlayerState | null {
+    const s = this.state
+    if (p.id !== s.controlledId || p.team !== s.humanTeam || p.role === 'GK') return null
+    // (The man the assisted pass would pick; on manual, the team-mate nearest the aim within 0.3 rad.)
+    const assist = s.control.passAssist
+    let to: PlayerState | null = null
+    if (assist !== 'manual')
+      to = chooseReceiver(s, p, dir, assist === 'semi' ? PASS.semiAssistConeCos : PASS.assistConeCos, power)
+    else {
+      let bestOff = 0.3
+      for (const q of s.players) {
+        if (q.team !== p.team || q.id === p.id || q.offCourt || q.sentOff) continue
+        const off = Math.abs(angleDiff(angleOf(dir), angleOf(sub(q.pos, p.pos))))
+        if (off < bestOff) {
+          bestOff = off
+          to = q
+        }
+      }
+    }
+    return to && to.role === 'GK' ? to : null
   }
 
   /** The human keeper on the ball near his goal: an aim back at his own goal is mirrored to the court. */

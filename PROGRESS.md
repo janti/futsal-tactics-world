@@ -160,6 +160,10 @@ without the user. One task per session:
       before any of theirs and before any of ours, brings him out (`KEEPER_SWEEP`, `sweepPoint`); our
       keeper is then given to the player (nearest and assisted; kept while he is first to it). Margin
       0.35 s first cost the 3-1 pivot depth test (3.44 < 3.5); 0.5 s passes, no limit changed.
+- [x] X1.B Back pass to the keeper (the user, 2026-12-16: hard ones went past him into the goal): a
+      chipped ball (up to 2.4 m high from 8 m) flew over him and a through ball was led past him
+      towards goal. The human's pass the assist would give our keeper (`passToOwnKeeper`) now always
+      goes along the floor to his feet; hard plain ground passes were already held (measured).
 - [x] X1.C Contested loose balls (the user, 2026-12-16: "sometimes nobody takes it, it just rolls"):
       the contest was drawn at 1.4 m and kept the loser off it for 0.6 s while the winner was still a
       metre short, so it ran past both (3 such balls free over 1 s in 6 two-minute matches, the nearer

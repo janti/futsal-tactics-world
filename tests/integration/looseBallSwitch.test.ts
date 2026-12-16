@@ -189,6 +189,59 @@ describe('switching on a loose ball (nearest and assisted)', () => {
     expect(Math.abs(s.ball.pos.y - gy)).toBeGreaterThan(COURT.penaltyAreaRadius)
   })
 
+  it('a hard chipped or through ball back to our keeper goes along the floor to his feet', () => {
+    // (The user, 2026-12-16: hard ones flew over him or were led past him towards the goal.)
+    for (const kind of ['chip', 'through', 'plain'] as const)
+      for (const [from, x] of [
+        [8, 0],
+        [8, 3],
+        [14, 3],
+      ] as const) {
+        const sim = new MatchSimulation({
+          seed: 3,
+          home: TEAM_LIBRARY[0]!,
+          away: TEAM_LIBRARY[1]!,
+          humanTeam: 0,
+        })
+        const s = sim.state
+        sim.step()
+        s.phase = 'play'
+        s.restart = null
+        const gy = -s.teams[0].attackDir * COURT.halfLength
+        const up = -Math.sign(gy)
+        const at = (x: number, d: number) => ({ x, y: gy + up * d })
+        for (const p of s.players) {
+          p.vel = { x: 0, y: 0 }
+          if (p.team === 1 && p.role !== 'GK') p.pos = at((p.id % 2 ? 1 : -1) * 9, 30 + (p.id % 3))
+        }
+        sim.player(0).pos = at(0, 1)
+        sim.player(1).pos = at(x, from)
+        sim.player(2).pos = at(9, 26)
+        sim.player(3).pos = at(-9, 26)
+        sim.player(4).pos = at(6, 26)
+        Object.assign(s.ball, {
+          ownerId: 1,
+          mode: 'controlled',
+          pos: at(x, from - 0.4),
+          vel: { x: 0, y: 0 },
+          z: 0,
+        })
+        s.ball.lastTouchTeam = 0
+        s.possessionTeam = 0
+        s.controlledId = 1
+        const dir = { x: -x / from, y: -up }
+        for (let i = 0; i < 4 && s.ball.ownerId !== null; i++)
+          sim.step([{ type: 'Pass', dir, through: kind === 'through', power: 1, chip: kind === 'chip' }])
+        let zMax = 0
+        for (let i = 0; i < 240 && s.ball.ownerId === null && s.phase === 'play'; i++) {
+          sim.step()
+          zMax = Math.max(zMax, s.ball.z)
+        }
+        expect(s.ball.ownerId, `${kind} from ${from} m, ${x} m wide`).toBe(0)
+        expect(zMax, `${kind} from ${from} m`).toBeLessThan(0.3)
+      }
+  })
+
   it('the manual setting does not switch on a loose ball', () => {
     const ours = {
       0: { x: 0, y: 0.5 },
