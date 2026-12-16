@@ -3539,18 +3539,25 @@ export class MatchSimulation implements AIActions {
         return
       }
     }
+    // The man of ours who gets to it first, the keeper too (the user, 2026-12-16: a stray pass, a
+    // clearance or a ball got away, nearest to the keeper, is the keeper's). Nobody before it stops:
+    // the nearest to it.
+    const far = ours.every((p) => meetBall(s, p).time === Infinity)
+    const when = (p: PlayerState) => (far ? dist(p.pos, b.pos) / 6 : meetBall(s, p).time)
     let best: PlayerState | null = null
     let bestT = Infinity
     for (const p of ours) {
-      if (p.role === 'GK') continue
-      const t = meetBall(s, p).time
+      const t = when(p)
       if (t < bestT || (t === bestT && best !== null && p.id < best.id)) {
         bestT = t
         best = p
       }
     }
     if (!best || best.id === current.id) return
-    const now = current.role === 'GK' ? Infinity : meetBall(s, current).time
+    // Their pass: only one of ours can get to before the man it was meant for.
+    const meant = b.intendedReceiverId !== null ? this.player(b.intendedReceiverId) : null
+    if (meant && meant.team !== team && meetBall(s, meant).time <= bestT) return
+    const now = when(current)
     if (now - bestT <= SWITCHING.looseMargin) return
     this.setControlled(best.id)
     s.autoSwitchCooldown = SWITCHING.autoCooldown
@@ -3560,10 +3567,12 @@ export class MatchSimulation implements AIActions {
   private looseForSwitch(): boolean {
     const s = this.state
     const b = s.ball
-    if (b.ownerId !== null || b.inHands || b.isShot || s.clearance || (b.z > 1 && b.landing === null))
-      return false
-    // (A pass on its way is the receiver's, ours or theirs: those have their own switching.)
-    return !(b.intendedReceiverId !== null && b.lastKickerId !== null)
+    if (b.ownerId !== null || b.inHands || b.isShot || (b.z > 1 && b.landing === null)) return false
+    // (A goal clearance until it is thrown.)
+    if (s.clearance && !s.clearance.released) return false
+    // (Our own pass on its way is the receiver's: that has its own switching. Theirs is raced for.)
+    if (b.intendedReceiverId === null || b.lastKickerId === null) return true
+    return this.player(b.intendedReceiverId).team !== s.humanTeam
   }
 
   /** Our keeper is given to the player once the pass to him is about to arrive (`KEEPER_HANDOVER`). */

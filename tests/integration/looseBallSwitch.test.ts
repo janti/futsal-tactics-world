@@ -10,6 +10,7 @@ function loose(
   vel: { x: number; y: number },
   ours: Record<number, { x: number; y: number }>,
   controlled: number,
+  ballExtra: Record<string, unknown> = {},
 ) {
   const sim = new MatchSimulation({
     seed: 3,
@@ -42,6 +43,7 @@ function loose(
     lastKickerId: null,
     intendedReceiverId: null,
     isShot: false,
+    ...ballExtra,
   })
   s.possessionTeam = 1
   s.controlledId = controlled
@@ -52,6 +54,29 @@ function loose(
 }
 
 describe('switching on a loose ball (nearest and assisted)', () => {
+  it('the keeper nearest a loose ball gets it: a ball got away, their stray pass, a clearance', () => {
+    // (The user, 2026-12-16: the keeper was never chosen unless the ball rolled straight at him.)
+    const ours = { 0: { x: 0, y: 0.8 }, 1: { x: -6, y: 11 }, 2: { x: 7, y: 12 }, 3: { x: 2, y: 16 } }
+    const cases: [Record<string, unknown>, string][] = [
+      [{}, 'got away'],
+      [{ lastKickerId: 7, intendedReceiverId: 8 }, 'their stray pass'],
+      [{ lastKickerId: 5, intendedReceiverId: 6 }, 'their keeper clearance'],
+    ]
+    for (const mode of ['nearest', 'assisted'] as const)
+      for (const [extra, what] of cases)
+        // Rolling across the area, not at him.
+        expect(loose(mode, { x: -3, y: 4 }, { x: 3, y: 0 }, ours, 3, extra), `${mode} ${what}`).toBe(0)
+  })
+
+  it('their pass one of theirs gets to first is left alone', () => {
+    const ours = { 0: { x: 0, y: 0.8 }, 1: { x: -6, y: 11 }, 2: { x: 7, y: 12 }, 3: { x: 2, y: 16 } }
+    // (Their 8 stands at (-9, 32), just past where it rolls.)
+    for (const mode of ['nearest', 'assisted'] as const)
+      expect(
+        loose(mode, { x: -6, y: 31 }, { x: -3, y: 0 }, ours, 3, { lastKickerId: 7, intendedReceiverId: 8 }),
+      ).toBe(3)
+  })
+
   it('of two of ours near a loose ball, the nearer one gets it', () => {
     for (const mode of ['nearest', 'assisted'] as const) {
       const ours = {

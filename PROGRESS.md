@@ -136,6 +136,10 @@ without the user. One task per session:
       0.55), reasons in the tests. The full suite passes but for difficulty.test timing out at 30 s
       under the full run's load (passes alone, no assertion fails). Open for later: the computer's
       touchline handling with the rolling ball (patch of the line-guard trial not kept).
+- [x] X1.L Loose-ball switch picks the keeper (the user, 2026-12-16): the keeper is in the "who gets
+      to it first" race (was left out unless the ball rolled straight at him); their stray passes and
+      released goal clearances are raced for too (one of ours must get there before the man it was
+      meant for). Tests in looseBallSwitch.test.ts.
 - [x] X1.3 Close / normal / sprint touches, sole stop, drag and pull-back (2026-12-16: the sole stops
       the ball dead, stretching to `TOUCH.turnReach`; with an opponent within `TOUCH.shieldFrom` 3 m and
       no direction it is rolled to the far side of his body; side drags and pull-backs are the turn

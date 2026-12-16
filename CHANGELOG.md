@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Experimental branch: on a stray pass, a clearance or a ball got away, the keeper is given to the player when he gets to it first.
 - Experimental branch: the test limits that assumed the glued ball now fit the independent ball (agreed one by one, reasons in the tests).
 - Experimental branch: a jogging dribble no longer lets the ball wander off to the side between touches.
 - Experimental branch: at a sprint the human's man no longer plays the ball back through his own body on an about-turn; it rolls on.
