@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Experimental branch: a controls guide with pictures of the gamepad and the keyboard (docs/X1-controls.md).
 - Experimental branch: contested loose balls are won and taken; the ball no longer rolls past two players fighting for it.
 - Experimental branch: a loose ball with an opponent through stays the computer keeper's to claim or save; he is no longer handed to you.
 - Experimental branch: directed runs: hold RB and push the right stick to send the called runner that way.

@@ -235,6 +235,9 @@ without the user. One task per session:
       9 m that way, kept 1.2 m inside the lines. RB alone works as before. `EXPERIMENT.directedRuns`.
       Tests: calledRun.test.ts, input.test.ts. X1.8 complete; next X1.9.
 - [ ] X1.9 Handover: playtest guide, merge proposal
+      Controls guide done first (the user, 2026-12-16): `docs/X1-controls.md` with pictures of the
+      gamepad and the keyboard, English and Finnish (`docs/images/controls-*.svg`, drawn by
+      `tools/controls_svg.py`).
 
 ## Next tasks (top first, one per session)
 
