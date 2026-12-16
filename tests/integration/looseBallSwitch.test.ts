@@ -120,6 +120,75 @@ describe('switching on a loose ball (nearest and assisted)', () => {
     }
   })
 
+  it('their through ball in behind that our keeper gets to first outside his area gives him to sweep', () => {
+    // (The user, 2026-12-16: the keeper comes out of his area to cut out a ball played in behind, and the
+    // player takes him for it, `KEEPER_SWEEP`.)
+    const ours = {
+      0: { x: 0, y: 0.8 },
+      1: { x: -7, y: 22 },
+      2: { x: 7, y: 24 },
+      3: { x: 2, y: 26 },
+      4: { x: -9, y: 25 },
+    }
+    const through = { lastKickerId: 7, intendedReceiverId: 8 }
+    for (const mode of ['nearest', 'assisted'] as const)
+      expect(loose(mode, { x: 1, y: 14 }, { x: 0, y: -6 }, ours, 2, through), mode).toBe(0)
+    // Their man close behind it: the keeper waits for it (the computer's).
+    expect(
+      loose('assisted', { x: 1, y: 14 }, { x: 0, y: -6 }, ours, 2, through, { 8: { x: 1, y: 13 } }),
+    ).not.toBe(0)
+    // Rolling away from goal, or ours played it: no sweep.
+    expect(loose('assisted', { x: 1, y: 14 }, { x: 0, y: 6 }, ours, 2, through)).not.toBe(0)
+    expect(
+      loose('assisted', { x: 1, y: 14 }, { x: 0, y: -6 }, ours, 2, { lastTouchTeam: 0, lastTouchId: 2 }),
+    ).not.toBe(0)
+    // The manual setting leaves control where it is.
+    expect(loose('manual', { x: 1, y: 14 }, { x: 0, y: -6 }, ours, 2, through)).toBe(2)
+  })
+
+  it('the computer keeper comes out of his area to cut out their through ball', () => {
+    const sim = new MatchSimulation({
+      seed: 3,
+      home: TEAM_LIBRARY[0]!,
+      away: TEAM_LIBRARY[1]!,
+      humanTeam: null,
+    })
+    const s = sim.state
+    sim.step()
+    s.phase = 'play'
+    s.restart = null
+    const gy = -s.teams[0].attackDir * COURT.halfLength
+    const up = -Math.sign(gy)
+    const at = (x: number, d: number) => ({ x, y: gy + up * d })
+    for (const p of s.players) {
+      p.vel = { x: 0, y: 0 }
+      if (p.team === 1 && p.role !== 'GK') p.pos = at((p.id % 2 ? 1 : -1) * 6, 24 + (p.id % 3))
+      if (p.team === 0 && p.role !== 'GK') p.pos = at((p.id % 2 ? 1 : -1) * 8, 22 + (p.id % 3))
+    }
+    sim.player(0).pos = at(0, 0.8)
+    Object.assign(s.ball, {
+      ownerId: null,
+      mode: 'free',
+      pos: at(1, 15),
+      vel: { x: 0, y: -6 * up },
+      z: 0,
+      lastTouchTeam: 1,
+      lastTouchId: 7,
+      lastKickerId: 7,
+      intendedReceiverId: 8,
+      isShot: false,
+    })
+    s.possessionTeam = 1
+    let got: number | null = null
+    for (let i = 0; i < 180 && got === null; i++) {
+      sim.step()
+      got = s.ball.ownerId
+    }
+    expect(got).toBe(0)
+    // Met outside his area, not waited for on his line.
+    expect(Math.abs(s.ball.pos.y - gy)).toBeGreaterThan(COURT.penaltyAreaRadius)
+  })
+
   it('the manual setting does not switch on a loose ball', () => {
     const ours = {
       0: { x: 0, y: 0.5 },

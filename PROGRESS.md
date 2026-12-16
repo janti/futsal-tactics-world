@@ -155,6 +155,11 @@ without the user. One task per session:
       him) brings the keeper out up to 5 m, at least 2.3 m from the shooter (`KEEPER_ANGLE`). Limits
       raised with the user's OK, reasons in the tests: screening out < 4.5 m (4.1; was < 3), close-range
       powerful shots >= 2 goals (was 3), tap shots >= 5 goals (was 6), Lab 2 v 0 >= 16 goals (was 17).
+- [x] X1.S Keeper as sweeper (the user, 2026-12-16): their ball in behind (a through pass or one knocked
+      on) rolling towards our goal that the keeper meets outside his area, within 15 m of goal, 0.5 s
+      before any of theirs and before any of ours, brings him out (`KEEPER_SWEEP`, `sweepPoint`); our
+      keeper is then given to the player (nearest and assisted; kept while he is first to it). Margin
+      0.35 s first cost the 3-1 pivot depth test (3.44 < 3.5); 0.5 s passes, no limit changed.
 - [x] X1.C Contested loose balls (the user, 2026-12-16: "sometimes nobody takes it, it just rolls"):
       the contest was drawn at 1.4 m and kept the loser off it for 0.6 s while the winner was still a
       metre short, so it ran past both (3 such balls free over 1 s in 6 two-minute matches, the nearer

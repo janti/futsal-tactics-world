@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Experimental branch: the keeper comes out of his area to cut out a through ball he gets to first, and you control him for it.
 - Experimental branch: with nobody in between, the keeper comes well off his line to narrow the shooting angle.
 - Experimental branch: you control the keeper only when your side passes to him, at his restarts and while he has the ball; shots, rebounds and loose balls are the computer keeper's.
 - Experimental branch: the Controls tab shows the gamepad and keyboard pictures in your language.

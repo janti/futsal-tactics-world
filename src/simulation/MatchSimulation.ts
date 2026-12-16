@@ -125,6 +125,7 @@ import {
   DIRECTED_RUN,
   EXPERIMENT,
 } from './SimulationConfig'
+import { keeperSweeping } from '../ai/player/goalkeeper'
 import { CALLED_RUN, calledRunActive, calledRunTarget, pickCalledRunner } from '../ai/player/calledRun'
 import { DEFAULT_CONTROL_OPTIONS, type ControlOptions } from './ControlOptions'
 import { DEFAULT_RULES, OFFICIAL_HALF, emptyStats, type MatchRules } from './MatchRules'
@@ -3615,6 +3616,8 @@ export class MatchSimulation implements AIActions {
     // Their pass: only one of ours can get to before the man it was meant for.
     const meant = b.intendedReceiverId !== null ? this.player(b.intendedReceiverId) : null
     if (meant && meant.team !== team && meetBall(s, meant).time <= bestT) return
+    // (Our keeper is left with the player while he may have him, sweeping a ball in behind.)
+    if (current.role === 'GK' && this.keeperControlAllowed(current)) return
     const now = current.role === 'GK' ? Infinity : when(current)
     if (now - bestT <= SWITCHING.looseMargin) return
     this.setControlled(best.id)
@@ -3643,6 +3646,18 @@ export class MatchSimulation implements AIActions {
     if (s.ball.ownerId === k.id) return true
     if (s.restart?.takerId === k.id) return true
     if (s.clearance && s.clearance.team === k.team && !s.clearance.released) return true
+    // Out of his area to sweep up their ball in behind (the user, 2026-12-16): the player takes him.
+    if (keeperSweeping(s, k)) return true
+    // (Already the player's on such a ball: his while he is still first to it, no flicker back.)
+    const b = s.ball
+    if (
+      s.controlledId === k.id &&
+      b.ownerId === null &&
+      !b.isShot &&
+      b.lastTouchTeam !== k.team &&
+      s.players.every((o) => o.team === k.team || o.offCourt || meetBall(s, o).time > meetBall(s, k).time)
+    )
+      return true
     return this.keeperHandover?.id === k.id
   }
 
@@ -3650,6 +3665,18 @@ export class MatchSimulation implements AIActions {
   private releaseKeeper(): void {
     const s = this.state
     if (s.controlledId === null || s.humanTeam === null) return
+    // Our keeper sweeping a ball in behind: given to the player (nearest and assisted switching).
+    const gk = s.players.find((p) => p.team === s.humanTeam && p.role === 'GK' && !p.offCourt)
+    if (
+      gk &&
+      gk.id !== s.controlledId &&
+      s.phase === 'play' &&
+      s.control.defensiveSwitch !== 'manual' &&
+      keeperSweeping(s, gk)
+    ) {
+      this.setControlled(gk.id)
+      return
+    }
     const k = this.player(s.controlledId)
     if (k.role !== 'GK' || this.keeperControlAllowed(k)) return
     // (Just played by him: his pass gives its receiver; a moment for that first.)

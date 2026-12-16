@@ -539,6 +539,9 @@ function claimPoint(state: MatchState, p: PlayerState, goal: Vec2, practice: boo
   // (A pass is judged as before, where the ball is: a square in a 2 v 0 is not cut out.)
   const rollingLoose = ball.intendedReceiverId === null && len(ball.vel) > KEEPER_CLAIM.rolling
   const meetAt = runaway || rollingLoose ? interceptPoint(state, p) : ball.pos
+  // Out of his area to a ball played (or knocked on) in behind towards his goal (`KEEPER_SWEEP`).
+  const sweep = sweepPoint(state, p, goal, practice, runaway)
+  if (sweep) return sweep
   if (
     (ball.mode === 'free' || runaway) &&
     !(practice && ball.lastTouchTeam !== p.team) &&
@@ -552,6 +555,57 @@ function claimPoint(state: MatchState, p: PlayerState, goal: Vec2, practice: boo
     if (myT < oppT - (runaway ? KEEPER_CLAIM.margin : 0.1)) return interceptPoint(state, p)
   }
   return null
+}
+
+/**
+ * The keeper as a sweeper (the user, 2026-12-16): a ball of theirs in behind, a through pass or one
+ * knocked on by its carrier, rolling towards his goal: he comes out of his area for it if he meets it
+ * within `range` m of the goal at least `margin` s before any of theirs and no outfield man of his own
+ * gets there sooner. (Inside the area `claimPoint`'s own rule is kept.)
+ */
+export const KEEPER_SWEEP = { range: 15, margin: 0.5, towards: 0.5 } as const
+
+/** Where the keeper sweeps up a ball in behind outside his area (`KEEPER_SWEEP`), or null. */
+export function sweepPoint(
+  state: MatchState,
+  p: PlayerState,
+  goal: Vec2,
+  practice: boolean,
+  runaway: boolean,
+): Vec2 | null {
+  const ball = state.ball
+  if (practice || ball.isShot || ball.inHands || ball.z > 1.2) return null
+  if (ball.lastTouchTeam === p.team || ball.lastTouchTeam === null) return null
+  if (!runaway && ball.mode !== 'free') return null
+  const speed = len(ball.vel)
+  if (speed < 1) return null
+  // (Rolling his way: towards his goal line.)
+  const toGoal = normalize(sub(goal, ball.pos))
+  if ((ball.vel.x * toGoal.x + ball.vel.y * toGoal.y) / speed < KEEPER_SWEEP.towards) return null
+  const meet = interceptPoint(state, p)
+  const d = dist(meet, goal)
+  if (d < COURT.penaltyAreaRadius + 0.5 || d > KEEPER_SWEEP.range) return null
+  const myT = estimateTimeToReach(p, meet)
+  for (const o of state.players) {
+    if (o.offCourt || o.id === p.id) continue
+    const t = estimateTimeToReach(o, meet)
+    if (o.team !== p.team && t < myT + KEEPER_SWEEP.margin) return null
+    if (o.team === p.team && t < myT) return null
+  }
+  return meet
+}
+
+/** `sweepPoint` for the keeper `p` in a match (the player is given him then, `keeperControlAllowed`). */
+export function keeperSweeping(state: MatchState, p: PlayerState): Vec2 | null {
+  const goal = { x: 0, y: -state.teams[p.team].attackDir * COURT.halfLength }
+  const ball = state.ball
+  const carrier = ball.ownerId !== null ? state.players[ball.ownerId]! : null
+  const runaway =
+    carrier !== null &&
+    carrier.team !== p.team &&
+    !ball.inHands &&
+    dist(carrier.pos, ball.pos) > TOUCH.reach[1] + KEEPER_CLAIM.beyondReach
+  return sweepPoint(state, p, goal, state.drill, runaway)
 }
 
 /** An opponent carrier through on goal on his own (`KEEPER_ONE_V_ONE`). */
