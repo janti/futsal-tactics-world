@@ -14,6 +14,8 @@ export interface PlatformStorage {
   set(key: string, value: string): void
   /** Removes a key. Never throws. */
   remove(key: string): void
+  /** All stored keys (for export). Never throws. */
+  keys(): string[]
 }
 
 export interface AppInfo {
@@ -30,6 +32,8 @@ export interface PlatformServices {
   importFile(): Promise<string | null>
   setFullscreen(on: boolean): Promise<void>
   isFullscreen(): boolean
+  /** Calls `listener` whenever fullscreen changes; returns the unsubscribe function. */
+  onFullscreenChange(listener: (on: boolean) => void): () => void
   /** Quits the application; only the desktop edition has it. */
   quit?(): void
   appInfo(): AppInfo

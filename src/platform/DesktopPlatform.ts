@@ -11,7 +11,7 @@ export function desktopStorage(
   bridge: Pick<DesktopBridge, 'writeStorage'>,
   initial: Record<string, string>,
   mirror: PlatformStorage = browserStorage(),
-  mirrorKeys: () => string[] = () => localStorageKeys(),
+  mirrorKeys: () => string[] = () => mirror.keys(),
 ): PlatformStorage {
   const map = new Map(Object.entries(initial))
   let pending: Record<string, string | null> = {}
@@ -53,22 +53,18 @@ export function desktopStorage(
       mirror.remove(key)
       change(key, null)
     },
-  }
-}
-
-function localStorageKeys(): string[] {
-  try {
-    const ls = globalThis.localStorage
-    return ls ? Array.from({ length: ls.length }, (_, i) => ls.key(i)).filter((k): k is string => !!k) : []
-  } catch {
-    return []
+    keys: () => [...map.keys()],
   }
 }
 
 export function createDesktopPlatform(bridge: DesktopBridge): PlatformServices {
   const init = bridge.init()
   let fullscreen = init.fullscreen
-  bridge.onFullscreenChange((on) => (fullscreen = on))
+  const listeners = new Set<(on: boolean) => void>()
+  bridge.onFullscreenChange((on) => {
+    fullscreen = on
+    for (const l of listeners) l(on)
+  })
   return {
     kind: 'desktop',
     storage: desktopStorage(bridge, init.storage),
@@ -76,6 +72,10 @@ export function createDesktopPlatform(bridge: DesktopBridge): PlatformServices {
     importFile: () => bridge.importFile(),
     setFullscreen: (on) => bridge.setFullscreen(on),
     isFullscreen: () => fullscreen,
+    onFullscreenChange(listener) {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    },
     quit: () => bridge.quit(),
     appInfo: () => ({ kind: 'desktop', version: init.version }),
   }

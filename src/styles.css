@@ -1224,6 +1224,18 @@ button.primary:focus-visible {
 .dialog .setting-help {
   margin-top: -4px;
 }
+.setting-help.error {
+  color: #ff8a80;
+}
+.app-data-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0;
+}
+.title-screen .note.edition {
+  opacity: 0.7;
+}
 .dialog .setup-check {
   margin-top: 0;
 }

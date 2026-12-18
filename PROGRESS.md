@@ -635,8 +635,12 @@ M10a Desktop Edition (Electron), ahead of M8/M9 at the user's request; plan `doc
       `tests/unit/desktopStorage.test.ts`; desktop smoke: settings.json written, restart, corrupt file
       restored from backup. (Full run: `playerStats` timed out and e2e "replays" failed once under load;
       both pass alone.)
-- [ ] D4 Files and window: export / import (settings, tactic slots, tournament), window state, fullscreen,
-      Quit, edition + version in the menu
+- [x] D4 Files and window (2026-12-18): `src/platform/settingsTransfer.ts` (all `ftw.*` keys: settings,
+      tactic slots, tournament), `src/ui/menus/AppDataSection.tsx` (fullscreen, export, import in the
+      title Settings tab; `EditionNote`, desktop-only `QuitButton`), `electron/ipc/fileHandlers.ts` (native
+      dialogs), `windowHandlers.ts`, `services/WindowService.ts` (`window.json`); en / fi texts;
+      `tests/unit/desktopFiles.test.ts`, browser e2e `tests/browser/settingsTransfer.spec.ts` (18 browser
+      tests now), desktop smoke test 2 (fullscreen, export / import with stubbed dialogs, window size, Quit)
 - [ ] D5 Packaging: icons, `electron-builder.yml`, Windows NSIS + portable (ask before building)
 - [ ] D6 Desktop smoke test, logging, M10a acceptance in `ROADMAP.md`
 

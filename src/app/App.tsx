@@ -23,6 +23,7 @@ import { ReplayOverlay } from '../ui/hud/ReplayOverlay'
 import { HalfTime, MatchEnd } from '../ui/hud/MatchEnd'
 import { QuickMatchSetupScreen } from '../ui/menus/QuickMatchSetup'
 import { TournamentScreen } from '../ui/menus/TournamentScreen'
+import { AppDataSection, EditionNote, QuitButton } from '../ui/menus/AppDataSection'
 import { useTournament } from '../ui/tournamentStore'
 import { MATCH_SEED_BASE, useUi } from '../ui/store'
 import { useT } from '../ui/useT'
@@ -313,12 +314,19 @@ function TitleScreen() {
             <button data-testid="tactical-lab-open" onClick={openLab}>
               {t('menu.tacticalLab')}
             </button>
+            <QuitButton />
             <p className="note">{t('menu.prototypeNote')}</p>
+            <EditionNote />
           </nav>
           <div className="menu-content">
             <DialogTabs tabs={TITLE_TABS} value={tab} onChange={setTab} testId="title-tab" />
             <div className="dialog-body">
-              {tab === 'settings' && <SettingsPanel />}
+              {tab === 'settings' && (
+                <>
+                  <SettingsPanel />
+                  <AppDataSection />
+                </>
+              )}
               {tab === 'controls' && <ControlsTab />}
             </div>
           </div>

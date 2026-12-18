@@ -26,6 +26,15 @@ export function browserStorage(
         /* ignore */
       }
     },
+    keys() {
+      try {
+        const s = getStorage()
+        if (!s) return []
+        return Array.from({ length: s.length }, (_, i) => s.key(i)).filter((k): k is string => k !== null)
+      } catch {
+        return []
+      }
+    },
   }
 }
 
@@ -67,6 +76,11 @@ export function createBrowserPlatform(version: string): PlatformServices {
       }
     },
     isFullscreen: () => typeof document !== 'undefined' && document.fullscreenElement !== null,
+    onFullscreenChange(listener) {
+      const fire = () => listener(document.fullscreenElement !== null)
+      document.addEventListener('fullscreenchange', fire)
+      return () => document.removeEventListener('fullscreenchange', fire)
+    },
     appInfo: () => ({ kind: 'browser', version }),
   }
 }

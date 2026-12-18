@@ -1,9 +1,12 @@
-import { app, BrowserWindow, Menu, protocol, session } from 'electron'
+import { app, BrowserWindow, Menu, protocol, screen, session } from 'electron'
 import path from 'node:path'
 import { serveAppRequest } from './protocol'
+import { registerFileHandlers } from './ipc/fileHandlers'
 import { registerStorageHandlers } from './ipc/storageHandlers'
 import { registerSystemHandlers } from './ipc/systemHandlers'
+import { forwardFullscreenChanges, registerWindowHandlers } from './ipc/windowHandlers'
 import { SettingsService } from './services/SettingsService'
+import { MIN_SIZE, WindowService, type WindowState } from './services/WindowService'
 import type { IpcContext } from './ipc/register'
 import { APP_ORIGIN, APP_SCHEME, isTrustedUrl } from './security/validateSender'
 
@@ -20,13 +23,15 @@ protocol.registerSchemesAsPrivileged([
 
 let mainWindow: BrowserWindow | null = null
 let settings: SettingsService
+let windows: WindowService
 
-function createWindow(): BrowserWindow {
+function createWindow(state: WindowState): BrowserWindow {
   const win = new BrowserWindow({
-    width: 1280,
-    height: 800,
-    minWidth: 960,
-    minHeight: 540,
+    width: state.width,
+    height: state.height,
+    ...(state.x !== undefined && state.y !== undefined ? { x: state.x, y: state.y } : {}),
+    minWidth: MIN_SIZE.width,
+    minHeight: MIN_SIZE.height,
     show: false,
     backgroundColor: '#0b1220',
     title: 'Futsal Tactics World',
@@ -46,7 +51,13 @@ function createWindow(): BrowserWindow {
   })
   // No menu bar on Windows / Linux: Alt must stay a game key. macOS keeps a minimal app menu.
   if (process.platform !== 'darwin') win.removeMenu()
-  win.once('ready-to-show', () => win.show())
+  win.once('ready-to-show', () => {
+    if (state.maximized) win.maximize()
+    win.show()
+    if (state.fullscreen) win.setFullScreen(true)
+  })
+  windows.track(win)
+  forwardFullscreenChanges(win)
   win.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return
     if (input.key === 'F11') {
@@ -102,7 +113,10 @@ if (!app.requestSingleInstanceLock()) {
   hardenWebContents()
   app.whenReady().then(async () => {
     settings = new SettingsService(app.getPath('userData'))
+    windows = new WindowService(app.getPath('userData'))
     await settings.load()
+    const workAreas = () => screen.getAllDisplays().map((d) => d.workArea)
+    const windowState = await windows.load(workAreas())
     // Nothing is ever granted: no camera, microphone, notifications, geolocation, ...
     session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false))
     session.defaultSession.setPermissionCheckHandler(() => false)
@@ -110,19 +124,25 @@ if (!app.requestSingleInstanceLock()) {
     setMenu()
     registerSystemHandlers(ctx, settings, () => mainWindow)
     registerStorageHandlers(ctx, settings)
-    mainWindow = createWindow()
-    mainWindow.on('closed', () => (mainWindow = null))
+    registerFileHandlers(ctx, () => mainWindow)
+    registerWindowHandlers(ctx, () => mainWindow)
+    const open = (state: WindowState) => {
+      mainWindow = createWindow(state)
+      mainWindow.on('closed', () => (mainWindow = null))
+    }
+    open(windowState)
     app.on('activate', () => {
-      if (!mainWindow) mainWindow = createWindow()
+      if (!mainWindow) open(windowState)
     })
   })
   app.on('window-all-closed', () => app.quit())
-  // Write a pending settings change before the process ends.
+  // Write a pending settings change and the window state before the process ends.
   let flushed = false
   app.on('before-quit', (event) => {
     if (flushed || !settings) return
     event.preventDefault()
     flushed = true
-    void settings.flush().finally(() => app.quit())
+    windows.capture(mainWindow)
+    void Promise.allSettled([settings.flush(), windows.save()]).finally(() => app.quit())
   })
 }

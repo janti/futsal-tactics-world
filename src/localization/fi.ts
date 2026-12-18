@@ -91,6 +91,22 @@ export const fi: Record<keyof typeof en, string> = {
   'settings.graphics.low': 'Matala (nopein)',
   'settings.graphics.medium': 'Keskitaso',
   'settings.graphics.high': 'Korkea (varjot, täysi yleisö)',
+  'settings.app': 'Pelin tiedot ja ikkuna',
+  'settings.fullscreen': 'Koko näyttö',
+  'settings.fullscreen.help': 'Myös F11 vaihtaa koko näytön päälle ja pois.',
+  'settings.export': 'Vie asetukset',
+  'settings.import': 'Tuo asetukset',
+  'settings.transfer.help':
+    'Yksi JSON-tiedosto: asetukset, ohjaimet, taktiikkapaikat ja käynnissä oleva turnaus.',
+  'settings.export.done': 'Asetukset viety.',
+  'settings.export.failed': 'Vienti peruttiin tai epäonnistui.',
+  'settings.import.invalid': 'Tämä ei ole Futsal Tactics Worldin asetustiedosto.',
+  'settings.import.version': 'Tiedosto on pelin uudemmasta versiosta.',
+  'settings.import.confirm':
+    'Korvataanko nykyiset asetukset, taktiikkapaikat ja turnaus tämän tiedoston sisällöllä?',
+  'menu.quitApp': 'Lopeta',
+  'menu.edition.browser': 'Selainversio',
+  'menu.edition.desktop': 'Työpöytäversio',
   'settings.graphics.help':
     'Grafiikan laatu tulee voimaan ottelun alkaessa (aloita ottelu alusta nähdäksesi muutoksen).',
   'menu.cameraLab': 'Kameralaboratorio',

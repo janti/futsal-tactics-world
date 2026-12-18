@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Settings: export and import all settings, tactic slots and the running tournament as one file, and a
+  fullscreen switch; the main menu shows the edition and version, the Desktop Edition has Quit and
+  remembers its window.
 - Desktop Edition storage: settings, tactic slots and the running tournament in `settings.json` in the
   user data folder, written atomically with the last 5 backups; a corrupt file is restored from a backup.
 - Desktop Edition shell (Electron): the built game runs in its own window from `app://game` with a strict

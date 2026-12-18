@@ -146,7 +146,12 @@ describe('desktop platform storage', () => {
     const m = new Map<string, string>()
     return {
       m,
-      s: { get: (k) => m.get(k) ?? null, set: (k, v) => void m.set(k, v), remove: (k) => void m.delete(k) },
+      s: {
+        get: (k) => m.get(k) ?? null,
+        set: (k, v) => void m.set(k, v),
+        remove: (k) => void m.delete(k),
+        keys: () => [...m.keys()],
+      },
     }
   }
 

@@ -86,3 +86,69 @@ test('desktop: starts, quick match, settings survive a restart', async () => {
   expect(errors).toEqual([])
   await app.close()
 })
+
+test('desktop: edition, fullscreen, export / import, window state, Quit', async () => {
+  const exported = join(userData, 'export-test.json')
+  let { app, page, errors } = await launch()
+  await expect(page.getByTestId('edition')).toContainText(/Desktop Edition|Työpöytäversio/)
+  await page.getByTestId('title-tab-settings').click()
+
+  // Fullscreen from the settings, and the window follows.
+  const isFull = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isFullScreen())
+  await page.getByTestId('setting-fullscreen').check()
+  await expect.poll(isFull).toBe(true)
+  await page.getByTestId('setting-fullscreen').uncheck()
+  await expect.poll(isFull).toBe(false)
+  await expect(page.getByTestId('setting-fullscreen')).not.toBeChecked()
+  await page.getByTestId('app-data').scrollIntoViewIfNeeded()
+  await page.screenshot({ path: 'test-results/desktop-menu.png' })
+
+  // Export through the (stubbed) native save dialog.
+  await app.evaluate(({ dialog }, file) => {
+    dialog.showSaveDialog = (async () => ({
+      canceled: false,
+      filePath: file,
+    })) as typeof dialog.showSaveDialog
+  }, exported)
+  await page.getByTestId('settings-export').click()
+  await expect(page.getByTestId('app-data-message')).toBeVisible()
+  const saved = JSON.parse(readFileSync(exported, 'utf8'))
+  expect(saved.format).toBe('futsal-tactics-world-settings')
+  const lang = saved.data['ftw.lang'] as string
+
+  // Change the language, then import the file back: the language returns after the reload.
+  const other = lang === 'fi' ? 'EN' : 'FI'
+  await page.locator('.lang-switch button', { hasText: other }).click()
+  await app.evaluate(({ dialog }, file) => {
+    dialog.showOpenDialog = (async () => ({
+      canceled: false,
+      filePaths: [file],
+    })) as typeof dialog.showOpenDialog
+  }, exported)
+  page.once('dialog', (d) => void d.accept())
+  await page.getByTestId('settings-import').click()
+  await expect(page.locator('.lang-switch .active')).toHaveText(lang.toUpperCase(), { timeout: 10_000 })
+
+  // An invalid file is refused with a message.
+  writeFileSync(exported, '{"hello": 1}')
+  await page.getByTestId('title-tab-settings').click()
+  await page.getByTestId('settings-import').click()
+  await expect(page.getByTestId('app-data-message')).toHaveClass(/error/)
+
+  // Window size is remembered.
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0]!.setBounds({ width: 1100, height: 700 }),
+  )
+  await page.waitForTimeout(200)
+  expect(errors).toEqual([])
+  await app.close()
+  ;({ app, page, errors } = await launch())
+  const size = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getNormalBounds())
+  expect([size.width, size.height]).toEqual([1100, 700])
+
+  // Quit from the main menu ends the app.
+  const closed = app.waitForEvent('close')
+  await page.getByTestId('quit').click()
+  await closed
+  expect(errors).toEqual([])
+})

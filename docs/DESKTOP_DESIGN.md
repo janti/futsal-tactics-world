@@ -39,6 +39,22 @@ settings, tactic slots, quick-match setup, the running tournament) in the envelo
 `settings.json.corrupt` (a file that failed to load, kept for inspection). `SaveFileService` handles any
 named document the same way, ready for M9 save games.
 
+## Export / import, window, Quit (both editions where it applies)
+
+- Title screen, Settings tab, "Game data and window" (`src/ui/menus/AppDataSection.tsx`): fullscreen,
+  "Export settings", "Import settings". The file (`src/platform/settingsTransfer.ts`) is
+  `{format: "futsal-tactics-world-settings", version: 1, exportedAt, appVersion, data: {ftw.*: string}}`:
+  every stored key (settings, controls, tactic slots, quick-match setup, the running tournament). An
+  import is checked (format, version, `ftw.*` string values only; a newer version or anything else is
+  refused with a translated message), confirmed, replaces all `ftw.*` keys and reloads the page so
+  every store reads it at start-up. Each store still sanitises its own values when it loads them.
+- Browser: download through `<a download>`, import through `<input type=file>`, Fullscreen API.
+  Desktop: native save / open dialogs in the main process (`ipc/fileHandlers.ts`), the window's
+  fullscreen (`ipc/windowHandlers.ts`, the game is told about F11 changes).
+- `window.json` in userData (`WindowService`): normal size and position, maximised, fullscreen; a
+  position on a monitor that is gone is dropped, the size is fitted to the largest display.
+- Main menu: "Quit" only in the desktop edition; "Browser Edition · v…" / "Desktop Edition · v…" in both.
+
 ## Main side: `electron/`
 
 Compiled by `tsconfig.electron.json` to `dist-electron/` as CommonJS (the root package is ESM;
