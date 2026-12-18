@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "main": "dist-electron/main.js",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -11,9 +12,13 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "lint": "oxlint src tests",
+    "lint": "oxlint src tests electron",
     "format": "prettier --write .",
-    "metrics": "vitest run --config vitest.metrics.config.ts"
+    "metrics": "vitest run --config vitest.metrics.config.ts",
+    "desktop:dev": "node scripts/desktop-dev.mjs",
+    "desktop:build": "npm run build && node scripts/desktop-build-electron.mjs",
+    "desktop:start": "electron .",
+    "test:desktop": "playwright test --config playwright.desktop.config.ts"
   },
   "dependencies": {
     "react": "19.3.1",
@@ -28,6 +33,8 @@
     "@types/react-dom": "19.3.0",
     "@types/three": "0.187.0",
     "@vitejs/plugin-react": "6.1.2",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
     "oxlint": "1.90.0",
     "prettier": "3.10.1",
     "typescript": "7.0.2",

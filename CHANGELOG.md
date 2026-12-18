@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Desktop Edition shell (Electron): the built game runs in its own window from `app://game` with a strict
+  security baseline; `npm run desktop:dev`, `desktop:build`, `test:desktop`.
 - Desktop Edition groundwork: a platform layer (`src/platform`) under the settings, tactic slot and
   tournament storage; the browser edition behaves as before.
 - Training mode from the main menu: shooting, 1 v 1, 2 v 1 and defending 1 v 1 against the keeper, no

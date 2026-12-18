@@ -622,8 +622,12 @@ M10a Desktop Edition (Electron), ahead of M8/M9 at the user's request; plan `doc
       `PlatformDetector`, `platform` + `APP_VERSION` from Vite `define`); `store.ts` and `tournamentStore.ts`
       go through `platform.storage` (same keys); `tests/unit/platform.test.ts` (storage, detector,
       `src/simulation` + `src/ai` import no electron / node / platform)
-- [ ] D2 Electron shell: `electron/main.ts`, `preload.ts`, `app://`, security baseline, `desktop:dev`,
-      `desktop:build`; `DESKTOP_DESIGN.md`, `DESKTOP_SECURITY.md` (needs `electron`: ask the user first)
+- [x] D2 Electron shell (2026-12-18): electron 45.8.2 + electron-builder 26.18.0 (user approved);
+      `electron/` (main, single-file preload, `app://game` protocol from `dist/` with CSP, hardening,
+      sender check), `tsconfig.electron.json` -> `dist-electron/` (CJS), `desktop:dev` (Vite on 5180),
+      `desktop:build`, `desktop:start`, `test:desktop` (`tests/desktop`, Playwright `_electron`: starts,
+      quick match, language survives a restart; storage still the page's localStorage until D3);
+      `tests/unit/desktopSecurity.test.ts`; `docs/DESKTOP_DESIGN.md`, `docs/DESKTOP_SECURITY.md`
 - [ ] D3 Desktop storage: services, `DesktopPlatform` (picked by `detectPlatform`), validation + tests
 - [ ] D4 Files and window: export / import (settings, tactic slots, tournament), window state, fullscreen,
       Quit, edition + version in the menu

@@ -29,3 +29,7 @@ playwright-report
 # Local rosters (real players for private local play) must never be committed.
 src/data/local/*.json
 !src/data/local/*.example.json
+
+# Desktop edition build output
+dist-electron
+release
