@@ -647,7 +647,10 @@ M10a Desktop Edition (Electron), ahead of M8/M9 at the user's request; plan `doc
       `tests/desktop/packaged.spec.ts` (`FTW_PACKAGED_EXE`); `docs/DESKTOP_BUILD.md`, README and
       ARCHITECTURE sections. Built and verified on Windows 11 x64: silent install, offline start, quick
       match, setting across a restart, portable window, uninstall. Not verified: macOS, Linux, signing
-- [ ] D6 Desktop smoke test, logging, M10a acceptance in `ROADMAP.md`
+- [x] D6 (2026-12-18): `electron/services/LoggingService.ts` (`logs/main.log`, rotated, home path scrubbed;
+      start, quit, backup restore, refused IPC, failed writes, renderer crash), log checks in the desktop
+      smoke test, M10a acceptance in `ROADMAP.md` (met on Windows 11 x64; macOS, Linux, signing not
+      verified). Next: push only when the user says so; then back to M8 (coach mode).
 
 Gameplay fixes 2026-12-06 (done): keeper dive side, nobody pushed off the court at a free kick after the
 four seconds, semi-assisted passing, chip balance. To check in play: the chip balance (one measuring round only).

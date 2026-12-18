@@ -10,6 +10,7 @@ import {
 } from '../../electron/security/validatePayload'
 import { SaveFileService, unwrap, wrap } from '../../electron/services/SaveFileService'
 import { SettingsService } from '../../electron/services/SettingsService'
+import { LoggingService } from '../../electron/services/LoggingService'
 import { desktopStorage } from '../../src/platform/DesktopPlatform'
 import { browserStorage } from '../../src/platform/BrowserPlatform'
 
@@ -197,5 +198,23 @@ describe('desktop platform storage', () => {
     expect(() => st.set('ftw.lang', 'fi')).not.toThrow()
     await Promise.resolve()
     await Promise.resolve()
+  })
+})
+
+describe('logging service', () => {
+  it('writes lines, hides the home folder, rotates by size', async () => {
+    const home = join(dir, 'Users', 'someone')
+    const log = new LoggingService(dir, { maxBytes: 400, keep: 2, home })
+    await log.info('start', { version: '0.1.0' })
+    await log.error('failed', new Error(`cannot open ${home}\\x.json\nsecond line`))
+    const text = readFileSync(join(dir, 'logs', 'main.log'), 'utf8')
+    expect(text).toMatch(/INFO start {"version":"0.1.0"}/)
+    expect(text).toContain('ERROR failed Error: cannot open ~')
+    expect(text).not.toContain('someone')
+    expect(text.trim().split('\n')).toHaveLength(2)
+    for (let i = 0; i < 30; i++) await log.warn(`event ${i}`)
+    const files = readdirSync(join(dir, 'logs')).sort()
+    expect(files).toEqual(['main.1.log', 'main.2.log', 'main.log'])
+    expect(readFileSync(join(dir, 'logs', 'main.log'), 'utf8')).toContain('event 29')
   })
 })

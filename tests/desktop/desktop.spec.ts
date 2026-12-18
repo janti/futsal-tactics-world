@@ -85,6 +85,12 @@ test('desktop: starts, quick match, settings survive a restart', async () => {
   await expect(page.locator('.lang-switch .active')).toHaveText(other)
   expect(errors).toEqual([])
   await app.close()
+
+  // The log records the start and the restore, never settings contents.
+  const logText = readFileSync(join(userData, 'logs', 'main.log'), 'utf8')
+  expect(logText).toContain('INFO start')
+  expect(logText).toContain('restored from a backup')
+  expect(logText).not.toContain('ftw.')
 })
 
 test('desktop: edition, fullscreen, export / import, window state, Quit', async () => {

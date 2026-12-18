@@ -58,6 +58,20 @@
   `tacticalLab.test.ts`, `tests/unit/rotationSummary.test.ts`, browser tests "formation and pressing
   changed in the pause menu…" and "Tactical Lab…").
 
+- **M10a** (Desktop Edition, the first part of M10, done ahead of M8 / M9 at the user's request): the
+  same game as an installable, offline Windows 11 x64 program (Electron) beside the browser edition;
+  NSIS installer and portable exe install, start offline (no request outside `app://game`) and play a
+  quick match as in the browser; settings, tactic slots and the running tournament persist across
+  restarts in the user data folder and survive a corrupted settings file through the backups; export /
+  import of that data works in both editions; window state, fullscreen, Quit, edition and version in
+  the menu; the security baseline is in place and documented (`docs/DESKTOP_SECURITY.md`); a build
+  check keeps the git-ignored real rosters out of published builds; the browser edition, all tests and
+  the deterministic simulation are unchanged (`src/simulation`, `src/ai` import no platform code) —
+  met on Windows 11 x64 2026-12-18 (automated: `tests/unit/platform.test.ts`, `desktopSecurity.test.ts`,
+  `desktopStorage.test.ts`, `desktopFiles.test.ts`, browser test "browser: edition note, settings export
+  and import", `npm run test:desktop` incl. `packaged.spec.ts` with `FTW_PACKAGED_EXE`). **Not
+  verified:** macOS and Linux builds (configured only), code signing (none yet), auto-update (none).
+
 ## Dependencies between milestones
 
 M2 builds on the M1 simulation loop; M5 layered the AI (M6 builds the advanced tactics on it); M7 needs the rules edition

@@ -5,6 +5,7 @@ import { registerFileHandlers } from './ipc/fileHandlers'
 import { registerStorageHandlers } from './ipc/storageHandlers'
 import { registerSystemHandlers } from './ipc/systemHandlers'
 import { forwardFullscreenChanges, registerWindowHandlers } from './ipc/windowHandlers'
+import { LoggingService } from './services/LoggingService'
 import { SettingsService } from './services/SettingsService'
 import { MIN_SIZE, WindowService, type WindowState } from './services/WindowService'
 import type { IpcContext } from './ipc/register'
@@ -24,6 +25,7 @@ protocol.registerSchemesAsPrivileged([
 let mainWindow: BrowserWindow | null = null
 let settings: SettingsService
 let windows: WindowService
+let log: LoggingService | undefined
 
 function createWindow(state: WindowState): BrowserWindow {
   const win = new BrowserWindow({
@@ -57,6 +59,10 @@ function createWindow(state: WindowState): BrowserWindow {
     if (state.fullscreen) win.setFullScreen(true)
   })
   windows.track(win)
+  win.webContents.on(
+    'render-process-gone',
+    (_event, details) => void log?.error('renderer gone', details.reason),
+  )
   forwardFullscreenChanges(win)
   win.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return
@@ -102,6 +108,9 @@ function setMenu(): void {
   )
 }
 
+process.on('uncaughtException', (e) => void log?.error('main uncaught exception', e))
+process.on('unhandledRejection', (e) => void log?.error('main unhandled rejection', e))
+
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
@@ -112,9 +121,13 @@ if (!app.requestSingleInstanceLock()) {
   })
   hardenWebContents()
   app.whenReady().then(async () => {
+    log = new LoggingService(app.getPath('userData'))
+    ctx.warn = log.warn
+    void log.info('start', { version: app.getVersion(), os: process.platform, packaged: app.isPackaged })
     settings = new SettingsService(app.getPath('userData'))
     windows = new WindowService(app.getPath('userData'))
     await settings.load()
+    if (settings.restoredFromBackup) void log.warn('settings.json was corrupt: restored from a backup')
     const workAreas = () => screen.getAllDisplays().map((d) => d.workArea)
     const windowState = await windows.load(workAreas())
     // Nothing is ever granted: no camera, microphone, notifications, geolocation, ...
@@ -143,6 +156,6 @@ if (!app.requestSingleInstanceLock()) {
     event.preventDefault()
     flushed = true
     windows.capture(mainWindow)
-    void Promise.allSettled([settings.flush(), windows.save()]).finally(() => app.quit())
+    void Promise.allSettled([settings.flush(), windows.save(), log?.info('quit')]).finally(() => app.quit())
   })
 }
