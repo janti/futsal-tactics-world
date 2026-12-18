@@ -232,18 +232,36 @@ or sub-path, such as GitHub Pages:
 
 No server-side code is needed.
 
+## Desktop Edition (Windows)
+
+The same game as an installable, offline Windows program (Electron). Settings, tactic slots and the
+running tournament are kept in the user data folder with backups; the main menu adds Quit, the
+settings can be exported and imported, and the window remembers its size.
+
+```bash
+npm run desktop:dev        # Electron + Vite dev server with hot reload
+npm run desktop:dist:win   # release/: NSIS installer and portable .exe (x64)
+npm run test:desktop       # desktop smoke tests (after npm run desktop:build)
+```
+
+Windows 11 x64 is built and tested; the macOS and Linux configurations are prepared but not built or
+tested, and the builds are not code-signed yet (Windows SmartScreen warns on first launch). Details:
+[DESKTOP_BUILD](docs/DESKTOP_BUILD.md), [DESKTOP_DESIGN](docs/DESKTOP_DESIGN.md),
+[DESKTOP_SECURITY](docs/DESKTOP_SECURITY.md).
+
 ## Documentation
 
-| Document                            | What it covers                           |
-| ----------------------------------- | ---------------------------------------- |
-| [GAME_DESIGN](GAME_DESIGN.md)       | Vision, controls, game modes             |
-| [ARCHITECTURE](ARCHITECTURE.md)     | Simulation, rendering, data flow         |
-| [AI_DESIGN](AI_DESIGN.md)           | Team and player AI, measured behaviour   |
-| [TACTICS_DESIGN](TACTICS_DESIGN.md) | Futsal tactics model                     |
-| [RULES_DESIGN](RULES_DESIGN.md)     | Implemented rules and simplifications    |
-| [CAMERA_DESIGN](CAMERA_DESIGN.md)   | Camera presets and screen-relative input |
-| [ART_DIRECTION](ART_DIRECTION.md)   | Visual style                             |
-| [ASSET_LICENSES](ASSET_LICENSES.md) | Asset sources (all procedural)           |
+| Document                                 | What it covers                           |
+| ---------------------------------------- | ---------------------------------------- |
+| [GAME_DESIGN](GAME_DESIGN.md)            | Vision, controls, game modes             |
+| [ARCHITECTURE](ARCHITECTURE.md)          | Simulation, rendering, data flow         |
+| [AI_DESIGN](AI_DESIGN.md)                | Team and player AI, measured behaviour   |
+| [TACTICS_DESIGN](TACTICS_DESIGN.md)      | Futsal tactics model                     |
+| [RULES_DESIGN](RULES_DESIGN.md)          | Implemented rules and simplifications    |
+| [CAMERA_DESIGN](CAMERA_DESIGN.md)        | Camera presets and screen-relative input |
+| [ART_DIRECTION](ART_DIRECTION.md)        | Visual style                             |
+| [ASSET_LICENSES](ASSET_LICENSES.md)      | Asset sources (all procedural)           |
+| [DESKTOP_DESIGN](docs/DESKTOP_DESIGN.md) | Desktop Edition (Electron) architecture  |
 
 ## Built with
 

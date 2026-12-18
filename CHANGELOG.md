@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Desktop Edition 0.1.0 for Windows x64: an installer and a portable .exe (`npm run desktop:dist:win`),
+  own app icon; a build check keeps local real rosters out of any published build.
 - Settings: export and import all settings, tactic slots and the running tournament as one file, and a
   fullscreen switch; the main menu shows the edition and version, the Desktop Edition has Quit and
   remembers its window.

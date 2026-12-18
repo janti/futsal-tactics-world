@@ -1,0 +1,50 @@
+# Desktop Edition packaging (docs/DESKTOP_BUILD.md). Windows x64 is the only platform built and tested;
+# the mac and linux sections are prepared but not built or tested.
+appId: io.github.futsaltacticsworld.game
+productName: Futsal Tactics World
+copyright: Copyright © 2026 Futsal Tactics World
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+  - '!**/*.map'
+  # The game is bundled by Vite into dist/: no runtime node_modules are needed.
+  - '!node_modules/**/*'
+asar: true
+# No auto-update, no publishing.
+publish: null
+electronLanguages: [en-US, fi]
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  icon: build/icons/icon.png
+  # Not code-signed yet (see docs/DESKTOP_BUILD.md, "Code signing").
+  signAndEditExecutable: true
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Futsal Tactics World
+  deleteAppDataOnUninstall: false
+  artifactName: FutsalTacticsWorld-Setup-${version}-${arch}.${ext}
+portable:
+  artifactName: FutsalTacticsWorld-${version}-portable-${arch}.${ext}
+mac:
+  target: [dmg]
+  category: public.app-category.sports-games
+  icon: build/icons/icon.png
+  artifactName: FutsalTacticsWorld-${version}-${arch}.${ext}
+linux:
+  target: [AppImage, deb]
+  category: Game
+  icon: build/icons/icon.png
+  maintainer: Futsal Tactics World
+  artifactName: FutsalTacticsWorld-${version}-${arch}.${ext}

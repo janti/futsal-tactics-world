@@ -84,3 +84,10 @@ for formations. See CAMERA_DESIGN.md for the screen mapping.
 | `ui/`, `app/`                                | React screens, HUD, store, game session loop                                                                                                                                                                                                   |
 | `localization/`                              | Finnish and English dictionaries                                                                                                                                                                                                               |
 | `data/`                                      | Fictional teams and seeded player generation                                                                                                                                                                                                   |
+
+## Editions
+
+The Browser Edition and the Desktop Edition (Electron) run the same `dist/` build. Everything that
+differs between them goes through `src/platform/` (storage, file export / import, fullscreen, Quit,
+app info); `src/simulation` and `src/ai` never import it, nor `electron` or `node:*`. The Electron main
+process and preload live in `electron/`. See `docs/DESKTOP_DESIGN.md`.

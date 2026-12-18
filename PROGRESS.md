@@ -641,7 +641,12 @@ M10a Desktop Edition (Electron), ahead of M8/M9 at the user's request; plan `doc
       dialogs), `windowHandlers.ts`, `services/WindowService.ts` (`window.json`); en / fi texts;
       `tests/unit/desktopFiles.test.ts`, browser e2e `tests/browser/settingsTransfer.spec.ts` (18 browser
       tests now), desktop smoke test 2 (fullscreen, export / import with stubbed dialogs, window size, Quit)
-- [ ] D5 Packaging: icons, `electron-builder.yml`, Windows NSIS + portable (ask before building)
+- [x] D5 Packaging (2026-12-18): version 0.1.0 (user); own icon `build/icons/icon.svg` -> png
+      (`desktop:icons`), `electron-builder.yml` (NSIS per user + portable x64, mac / linux configured only),
+      `desktop:dist:win|mac|linux`, `scripts/check-no-local-data.mjs` in `desktop:build`;
+      `tests/desktop/packaged.spec.ts` (`FTW_PACKAGED_EXE`); `docs/DESKTOP_BUILD.md`, README and
+      ARCHITECTURE sections. Built and verified on Windows 11 x64: silent install, offline start, quick
+      match, setting across a restart, portable window, uninstall. Not verified: macOS, Linux, signing
 - [ ] D6 Desktop smoke test, logging, M10a acceptance in `ROADMAP.md`
 
 Gameplay fixes 2026-12-06 (done): keeper dive side, nobody pushed off the court at a free kick after the

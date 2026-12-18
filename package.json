@@ -1,7 +1,8 @@
 {
   "name": "futsal-tactics-world",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "description": "Futsal Tactics World: a tactical futsal game",
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
@@ -16,9 +17,13 @@
     "format": "prettier --write .",
     "metrics": "vitest run --config vitest.metrics.config.ts",
     "desktop:dev": "node scripts/desktop-dev.mjs",
-    "desktop:build": "npm run build && node scripts/desktop-build-electron.mjs",
+    "desktop:build": "npm run build && node scripts/check-no-local-data.mjs && node scripts/desktop-build-electron.mjs",
     "desktop:start": "electron .",
-    "test:desktop": "playwright test --config playwright.desktop.config.ts"
+    "test:desktop": "playwright test --config playwright.desktop.config.ts",
+    "desktop:dist:win": "npm run desktop:build && electron-builder --win --x64",
+    "desktop:dist:mac": "npm run desktop:build && electron-builder --mac",
+    "desktop:dist:linux": "npm run desktop:build && electron-builder --linux",
+    "desktop:icons": "node scripts/render-icon.mjs"
   },
   "dependencies": {
     "react": "19.3.1",
