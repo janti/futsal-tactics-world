@@ -27,8 +27,17 @@ Build commands: `docs/DESKTOP_BUILD.md`. Security: `docs/DESKTOP_SECURITY.md`.
 
 Storage is synchronous because the stores read their settings while their modules load. The desktop
 storage is an in-memory map: the preload's `init()` returns the whole settings file once at start-up
-(one `sendSync`, the only synchronous IPC), every change updates the map at once and is written to the
-main process, debounced. `localStorage` is mirrored as a fallback, so a failed file write loses nothing.
+(one `sendSync`, the only synchronous IPC). Every change updates the map at once, is mirrored in
+`localStorage` (so a failed file write loses nothing) and is sent to the main process, batched per
+microtask. The main process (`SettingsService`) applies it in memory and writes the file 300 ms later, so a
+slider dragged across its range writes once; a pending write is flushed before the app quits. On the
+first desktop start (no settings file) the profile's `ftw.*` `localStorage` keys are adopted once.
+
+Files in `userData` (Windows: `%APPDATA%\futsal-tactics-world`): `settings.json` (all `ftw.*` keys:
+settings, tactic slots, quick-match setup, the running tournament) in the envelope
+`{format: "futsal-tactics-world", version, savedAt, data}`, `backups/settings.<n>.json` (last 5 writes),
+`settings.json.corrupt` (a file that failed to load, kept for inspection). `SaveFileService` handles any
+named document the same way, ready for M9 save games.
 
 ## Main side: `electron/`
 

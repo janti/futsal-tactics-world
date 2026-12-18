@@ -1,9 +1,12 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-/** Desktop smoke test: the built app starts, the menu shows, a quick match starts, a setting survives a restart. */
+/**
+ * Desktop smoke test: the built app starts, the menu shows, a quick match starts, a setting is stored in
+ * userData/settings.json and survives a restart, also when that file is corrupted (backup).
+ */
 
 const userData = mkdtempSync(join(tmpdir(), 'ftw-desktop-'))
 
@@ -64,6 +67,19 @@ test('desktop: starts, quick match, settings survive a restart', async () => {
   expect(errors).toEqual([])
   await app.close()
 
+  const settingsFile = join(userData, 'settings.json')
+  expect(JSON.parse(readFileSync(settingsFile, 'utf8')).data['ftw.lang']).toBe(other.toLowerCase())
+
+  // Restart: read back from the file (not from the page's localStorage, which is cleared).
+  ;({ app, page, errors } = await launch())
+  await expect(page.getByTestId('quick-match')).toBeVisible()
+  await expect(page.locator('.lang-switch .active')).toHaveText(other)
+  await page.evaluate(() => localStorage.clear())
+  expect(errors).toEqual([])
+  await app.close()
+
+  // A corrupted settings file comes back from the newest backup.
+  writeFileSync(settingsFile, '{ broken')
   ;({ app, page, errors } = await launch())
   await expect(page.getByTestId('quick-match')).toBeVisible()
   await expect(page.locator('.lang-switch .active')).toHaveText(other)

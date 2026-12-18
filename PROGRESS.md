@@ -628,7 +628,13 @@ M10a Desktop Edition (Electron), ahead of M8/M9 at the user's request; plan `doc
       `desktop:build`, `desktop:start`, `test:desktop` (`tests/desktop`, Playwright `_electron`: starts,
       quick match, language survives a restart; storage still the page's localStorage until D3);
       `tests/unit/desktopSecurity.test.ts`; `docs/DESKTOP_DESIGN.md`, `docs/DESKTOP_SECURITY.md`
-- [ ] D3 Desktop storage: services, `DesktopPlatform` (picked by `detectPlatform`), validation + tests
+- [x] D3 Desktop storage (2026-12-18): `electron/services/` (`SaveFileService` envelope + atomic write,
+      `BackupService` last 5, `SettingsService` 300 ms debounce, flushed before quit),
+      `security/validatePayload.ts`, `ipc/storageHandlers.ts`; `src/platform/DesktopPlatform.ts` (map from
+      the start-up snapshot, localStorage mirror, adopts localStorage on the first start);
+      `tests/unit/desktopStorage.test.ts`; desktop smoke: settings.json written, restart, corrupt file
+      restored from backup. (Full run: `playerStats` timed out and e2e "replays" failed once under load;
+      both pass alone.)
 - [ ] D4 Files and window: export / import (settings, tactic slots, tournament), window state, fullscreen,
       Quit, edition + version in the menu
 - [ ] D5 Packaging: icons, `electron-builder.yml`, Windows NSIS + portable (ask before building)

@@ -1,7 +1,9 @@
 import { app, BrowserWindow, Menu, protocol, session } from 'electron'
 import path from 'node:path'
 import { serveAppRequest } from './protocol'
+import { registerStorageHandlers } from './ipc/storageHandlers'
 import { registerSystemHandlers } from './ipc/systemHandlers'
+import { SettingsService } from './services/SettingsService'
 import type { IpcContext } from './ipc/register'
 import { APP_ORIGIN, APP_SCHEME, isTrustedUrl } from './security/validateSender'
 
@@ -17,6 +19,7 @@ protocol.registerSchemesAsPrivileged([
 ])
 
 let mainWindow: BrowserWindow | null = null
+let settings: SettingsService
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -97,13 +100,16 @@ if (!app.requestSingleInstanceLock()) {
     mainWindow.focus()
   })
   hardenWebContents()
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
+    settings = new SettingsService(app.getPath('userData'))
+    await settings.load()
     // Nothing is ever granted: no camera, microphone, notifications, geolocation, ...
     session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false))
     session.defaultSession.setPermissionCheckHandler(() => false)
     protocol.handle(APP_SCHEME, (request) => serveAppRequest(request, distDir))
     setMenu()
-    registerSystemHandlers(ctx, () => mainWindow)
+    registerSystemHandlers(ctx, settings, () => mainWindow)
+    registerStorageHandlers(ctx, settings)
     mainWindow = createWindow()
     mainWindow.on('closed', () => (mainWindow = null))
     app.on('activate', () => {
@@ -111,4 +117,12 @@ if (!app.requestSingleInstanceLock()) {
     })
   })
   app.on('window-all-closed', () => app.quit())
+  // Write a pending settings change before the process ends.
+  let flushed = false
+  app.on('before-quit', (event) => {
+    if (flushed || !settings) return
+    event.preventDefault()
+    flushed = true
+    void settings.flush().finally(() => app.quit())
+  })
 }
