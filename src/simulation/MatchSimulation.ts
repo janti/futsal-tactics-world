@@ -2983,7 +2983,9 @@ export class MatchSimulation implements AIActions {
     else {
       // A player ordered off (tired) is not picked when a team-mate is free.
       const free = this.freeTakers(team)
-      taker = (free.length ? free : teamPlayers.filter((p) => p.role !== 'GK')).reduce((best, p) =>
+      const outfield = teamPlayers.filter((p) => p.role !== 'GK')
+      // (Training drills leave a team only its keeper on the court: he takes it.)
+      taker = (free.length ? free : outfield.length ? outfield : teamPlayers).reduce((best, p) =>
         estimateTimeToReach(p, spot) < estimateTimeToReach(best, spot) ? p : best,
       )
     }

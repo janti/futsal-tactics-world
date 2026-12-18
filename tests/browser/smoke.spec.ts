@@ -794,3 +794,28 @@ test('tournament: draw, a played match recorded, the rest simulated to the award
   await page.getByTestId('tournament-tab').getByRole('tab').nth(1).click()
   await expect(page.getByTestId('bracket')).toContainText(/Final|Finaali/)
 })
+
+test('training: drills against the keeper, the rest out of play; the defending drill', async ({ page }) => {
+  await page.goto('/?gfx=low')
+  await page.getByTestId('training-open').click()
+  await expect(page.getByTestId('training')).toBeVisible()
+  const onCourt = () =>
+    page.evaluate(() =>
+      window
+        .__FTW__!.getState()
+        .players.filter((p) => !p.offCourt)
+        .map((p) => `${p.team}${p.role}`)
+        .sort()
+        .join(','),
+    )
+  await expect.poll(onCourt).toBe('0ALA_R,0GK,1GK')
+  await page.getByTestId('train-drill-defendOneVOne').click()
+  await expect.poll(onCourt).toBe('0FIXO,0GK,1ALA_R,1GK')
+  // The human defends: he controls the team without the ball.
+  const ctl = await page.evaluate(() => {
+    const s = window.__FTW__!.getState()
+    return s.players[s.controlledId!]!.team === s.humanTeam && s.ball.lastTouchTeam !== s.humanTeam
+  })
+  expect(ctl).toBe(true)
+  await expect.poll(() => page.getByTestId('tlab-attempts').textContent(), { timeout: 20_000 }).not.toBe('0')
+})

@@ -40,7 +40,13 @@ import {
   type RotationSettings,
 } from '../ai/team/rotationLibrary'
 import { TEAM_LIBRARY } from '../data/teams'
-import { SCENARIOS, type ScenarioId, type ScenarioOutcome } from '../lab/scenarios'
+import {
+  SCENARIOS,
+  TRAINING_DRILLS,
+  type ScenarioId,
+  type ScenarioOutcome,
+  type TrainingDrillId,
+} from '../lab/scenarios'
 import {
   defaultBindings,
   rebind,
@@ -290,6 +296,8 @@ export interface LabState {
   /** Bumped to start the scenario again. */
   resetNonce: number
   results: LabResults
+  /** Training mode (M8): the Lab with the training drills and a simple panel. */
+  training: boolean
 }
 
 export function emptyLabResults(): LabResults {
@@ -332,6 +340,7 @@ function labFor(id: ScenarioId, prev?: LabState): LabState {
     ownRotation: null,
     resetNonce: (prev?.resetNonce ?? 0) + 1,
     results: emptyLabResults(),
+    training: prev?.training ?? false,
   }
 }
 
@@ -428,6 +437,8 @@ export interface UiState {
   setHud(h: Partial<HudState>): void
   showFlash(f: Flash | null): void
   openLab(): void
+  /** Training mode (M8): a drill against the keeper, no clock (the Lab without its tactics). */
+  openTraining(drill?: TrainingDrillId): void
   /** Change Lab settings; a new scenario resets its tactics and results, a new mode rebuilds the match. */
   setLab(
     patch: Partial<
@@ -1019,8 +1030,35 @@ export const useUi = create<UiState>((set, get) => ({
       halftime: null,
       replay: null,
       cameraLabOpen: false,
-      lab: labFor(s.lab?.scenario ?? 'twoOnKeeper', s.lab ?? undefined),
+      lab: s.lab && !s.lab.training ? labFor(s.lab.scenario, s.lab) : labFor('twoOnKeeper'),
     })),
+  openTraining: (drill = 'shooting') =>
+    set((s) => {
+      const d = TRAINING_DRILLS.find((x) => x.id === drill) ?? TRAINING_DRILLS[0]!
+      const mode: LabMode = d.defend ? 'defend' : 'attack'
+      const lab: LabState = {
+        ...labFor(d.scenario),
+        mode,
+        drill: false,
+        demo: false,
+        rotations: false,
+        autoRepeat: true,
+        training: true,
+      }
+      // (Another side for the human: the match is rebuilt; otherwise the drill starts again in place.)
+      const rebuild = !s.lab || s.lab.mode !== mode || s.screen !== 'match'
+      return {
+        screen: 'match',
+        paused: false,
+        matchKey: rebuild ? s.matchKey + 1 : s.matchKey,
+        flash: null,
+        result: null,
+        halftime: null,
+        replay: null,
+        cameraLabOpen: false,
+        lab: rebuild ? lab : { ...lab, resetNonce: s.lab!.resetNonce + 1 },
+      }
+    }),
   setLab: (patch) =>
     set((s) => {
       if (!s.lab) return {}

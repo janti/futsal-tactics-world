@@ -285,7 +285,7 @@ without the user. One task per session:
 
 ## Next tasks (top first, one per session)
 
-Next: M8, the next part with the user (replays, match analysis, crowd and arenas, modes); M8a sounds, M8b replays, M8c match analysis and M8d crowd and arenas and M8e spectator mode done; left: coach and training modes. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: M8, the next part with the user (replays, match analysis, crowd and arenas, modes); M8a sounds, M8b replays, M8c match analysis and M8d crowd and arenas and M8e spectator mode and M8f training mode done; left: coach mode. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -606,7 +606,12 @@ Later (split into tasks like these when the milestone starts):
       tournament squad; in played matches the match's own (fictional) names, so a fictional team's scorers
       can differ between played and simulated matches (local rosters keep them the same). Next candidates:
       extra time and a played shoot-out in the match engine for knockout draws; computer substitutions.
-- [ ] M8 rest: coach / training modes
+- [x] M8f Training mode (2026-12-18): main menu "Training", the Lab with its own drills and a simple
+      panel (`TRAINING_DRILLS`: shooting, 1 v 1, 2 v 1, defend 1 v 1); the players left out wait by the
+      bench (`Scenario.parked` -> `offCourt`), the carrier's spot changes per attempt (`variants`); no
+      computer coach in the Lab; a keeper alone takes his team's restart. AI v AI, 16 attempts: shooting
+      5 goals / 10 saved, 1 v 1 0 goals (lost 6), 2 v 1 7 goals.
+- [ ] M8 rest: coach mode
 - [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances
 - [ ] M10 performance, compatibility, accessibility, localisation review, offline, deployment
 

@@ -2414,3 +2414,8 @@ button.link:focus-visible {
 .tournament-bracket {
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
 }
+
+/* Training mode (M8): the drill buttons wrap in the panel. */
+.training-drills {
+  flex-wrap: wrap;
+}

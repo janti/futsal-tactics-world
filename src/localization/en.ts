@@ -362,6 +362,21 @@ export const en = {
   'role.ALA_L': 'Ala',
   'role.ALA_R': 'Ala',
   'role.PIVOT': 'Pivot',
+  'menu.training': 'Training',
+  'train.title': 'Training',
+  'train.drill': 'Drill',
+  'train.help':
+    'No clock: the drill starts again after every attempt, from a new spot. R starts it again, Esc leaves.',
+  'train.drill.shooting': 'Shooting',
+  'train.drill.shooting.desc':
+    'You alone against the keeper, from a different spot each time. Tap to place it low, hold for power.',
+  'train.drill.oneVOne': '1 v 1',
+  'train.drill.oneVOne.desc': 'Take on one defender and score past the keeper.',
+  'train.drill.twoVOne': '2 v 1',
+  'train.drill.twoVOne.desc': 'You and a team-mate against one defender: draw him and pass, or go yourself.',
+  'train.drill.defendOneVOne': 'Defend 1 v 1',
+  'train.drill.defendOneVOne.desc':
+    'Stop their carrier: stay goal-side, show him wide, tackle when he loses the ball.',
   'menu.tacticalLab': 'Tactical Lab',
   'menu.quitLab': 'Leave the Tactical Lab',
   'tlab.title': 'Tactical Lab',

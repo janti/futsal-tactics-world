@@ -370,6 +370,22 @@ export const fi: Record<keyof typeof en, string> = {
   'role.ALA_L': 'Ala',
   'role.ALA_R': 'Ala',
   'role.PIVOT': 'Pivot',
+  'menu.training': 'Harjoitus',
+  'train.title': 'Harjoitus',
+  'train.drill': 'Harjoite',
+  'train.help':
+    'Ei kelloa: harjoite alkaa jokaisen yrityksen jälkeen alusta uudesta paikasta. R aloittaa alusta, Esc lopettaa.',
+  'train.drill.shooting': 'Laukaukset',
+  'train.drill.shooting.desc':
+    'Yksin maalivahtia vastaan, joka kerta eri paikasta. Napauta matalaan sijoitukseen, pidä pohjassa voimaa varten.',
+  'train.drill.oneVOne': '1 v 1',
+  'train.drill.oneVOne.desc': 'Ohita yksi puolustaja ja tee maali maalivahdin ohi.',
+  'train.drill.twoVOne': '2 v 1',
+  'train.drill.twoVOne.desc':
+    'Sinä ja joukkuetoveri yhtä puolustajaa vastaan: houkuttele hänet ja syötä, tai mene itse.',
+  'train.drill.defendOneVOne': 'Puolusta 1 v 1',
+  'train.drill.defendOneVOne.desc':
+    'Pysäytä kuljettaja: pysy maalin puolella, ohjaa laitaan ja taklaa, kun pallo karkaa.',
   'menu.tacticalLab': 'Taktiikkalaboratorio',
   'menu.quitLab': 'Poistu taktiikkalaboratoriosta',
   'tlab.title': 'Taktiikkalaboratorio',

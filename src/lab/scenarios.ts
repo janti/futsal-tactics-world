@@ -51,6 +51,9 @@ export type ScenarioId =
   | 'kickInScreen'
   | 'freeKickSquare'
   | 'freeKickBackPost'
+  | 'trainShooting'
+  | 'trainOneVOne'
+  | 'trainTwoVOne'
 
 type OutfieldRole = Exclude<PlayerRole, 'GK'>
 
@@ -85,6 +88,10 @@ export interface Scenario {
    * routine (an indirect free kick, so the routine is played rather than a shot).
    */
   setPiece?: { type: 'corner' | 'kickIn' | 'freeKick'; routine: SetPieceRoutineId }
+  /** Training (M8): players left out of the drill, waiting by the bench out of play (`offCourt`). */
+  parked?: { attackers: OutfieldRole[]; defenders: OutfieldRole[] }
+  /** Training: the carrier's start spot, one per attempt in turn (the drill's spot otherwise). */
+  variants?: Spot[]
 }
 
 const s = (x: number, d: number, run = 0): Spot => ({ x, d, run })
@@ -441,7 +448,55 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
     timeLimit: 10,
     rotation: 'isolation',
   },
+  // Training (M8): small drills against the keeper, the rest of both teams out of play.
+  trainShooting: {
+    id: 'trainShooting',
+    attackers: { FIXO: s(-6, 30), ALA_L: s(-3, 30), ALA_R: s(0, 11), PIVOT: s(3, 30) },
+    defenders: { FIXO: s(-3, 32), ALA_L: s(-6, 32), ALA_R: s(6, 32), PIVOT: s(3, 32) },
+    carrier: 'ALA_R',
+    attackFormation: '3-1',
+    defendPressing: 'mid',
+    counter: false,
+    timeLimit: 6,
+    rotation: null,
+    parked: { attackers: ['FIXO', 'ALA_L', 'PIVOT'], defenders: ['FIXO', 'ALA_L', 'ALA_R', 'PIVOT'] },
+    variants: [s(0, 11), s(-5, 9), s(5, 9), s(-2.5, 14), s(2.5, 14), s(-7, 6), s(7, 6), s(0, 16)],
+  },
+  trainOneVOne: {
+    id: 'trainOneVOne',
+    attackers: { FIXO: s(-6, 30), ALA_L: s(-3, 30), ALA_R: s(0, 17, 1), PIVOT: s(3, 30) },
+    defenders: { FIXO: s(0, 10), ALA_L: s(-6, 32), ALA_R: s(6, 32), PIVOT: s(3, 32) },
+    carrier: 'ALA_R',
+    attackFormation: '3-1',
+    defendPressing: 'mid',
+    counter: false,
+    timeLimit: 10,
+    rotation: null,
+    parked: { attackers: ['FIXO', 'ALA_L', 'PIVOT'], defenders: ['ALA_L', 'ALA_R', 'PIVOT'] },
+    variants: [s(0, 17, 1), s(-5, 16, 1), s(5, 16, 1)],
+  },
+  trainTwoVOne: {
+    id: 'trainTwoVOne',
+    attackers: { FIXO: s(-6, 30), ALA_L: s(-3.5, 17, 1.5), ALA_R: s(3.5, 17, 1.5), PIVOT: s(3, 30) },
+    defenders: { FIXO: s(0, 10), ALA_L: s(-6, 32), ALA_R: s(6, 32), PIVOT: s(3, 32) },
+    carrier: 'ALA_L',
+    attackFormation: '3-1',
+    defendPressing: 'mid',
+    counter: false,
+    timeLimit: 10,
+    rotation: null,
+    parked: { attackers: ['FIXO', 'PIVOT'], defenders: ['ALA_L', 'ALA_R', 'PIVOT'] },
+  },
 }
+
+/** The training drills (M8): the situation and who the human is in it. */
+export type TrainingDrillId = 'shooting' | 'oneVOne' | 'twoVOne' | 'defendOneVOne'
+export const TRAINING_DRILLS: readonly { id: TrainingDrillId; scenario: ScenarioId; defend: boolean }[] = [
+  { id: 'shooting', scenario: 'trainShooting', defend: false },
+  { id: 'oneVOne', scenario: 'trainOneVOne', defend: false },
+  { id: 'twoVOne', scenario: 'trainTwoVOne', defend: false },
+  { id: 'defendOneVOne', scenario: 'trainOneVOne', defend: true },
+]
 
 /**
  * Demonstration: the scenario's own move only (every other family off, its own high), so the Lab
@@ -549,7 +604,7 @@ function resetPlayer(p: PlayerState, pos: Vec2, vel: Vec2, facing: number): void
  * the ball's flight) is cleared. The human player (if any) gets the carrier when he attacks, or the
  * defender nearest the ball when he defends.
  */
-export function applyScenario(state: MatchState, sc: Scenario, attackTeam: TeamId): void {
+export function applyScenario(state: MatchState, sc: Scenario, attackTeam: TeamId, variant = 0): void {
   const defendTeam: TeamId = attackTeam === 0 ? 1 : 0
   const dir = state.teams[attackTeam].attackDir
   const goalY = dir * COURT.halfLength
@@ -577,13 +632,29 @@ export function applyScenario(state: MatchState, sc: Scenario, attackTeam: TeamI
   state.switchCooldown = 0
   state.autoSwitchHold = 0
 
-  for (const [role, sp] of Object.entries(sc.attackers) as [OutfieldRole, Spot][]) {
+  // (Training: the carrier's spot of this attempt.)
+  const v = sc.variants?.length ? sc.variants[variant % sc.variants.length]! : null
+  const attackers = v ? { ...sc.attackers, [sc.carrier]: v } : sc.attackers
+  for (const [role, sp] of Object.entries(attackers) as [OutfieldRole, Spot][]) {
     const p = playerOf(state, attackTeam, role)
     resetPlayer(p, at(sp), { x: 0, y: dir * (sp.run ?? 0) }, sp.backToGoal ? faceOwn : faceGoal)
   }
   for (const [role, sp] of Object.entries(sc.defenders) as [OutfieldRole, Spot][]) {
     const p = playerOf(state, defendTeam, role)
     resetPlayer(p, at(sp), { x: 0, y: dir * (sp.run ?? 0) }, faceOwn)
+  }
+  // Training: the players left out wait by the bench, out of play; everybody else plays.
+  for (const p of state.players) {
+    const team = p.team === attackTeam ? sc.parked?.attackers : sc.parked?.defenders
+    const out = p.role !== 'GK' && !!team?.includes(p.role as OutfieldRole)
+    p.offCourt = out
+    if (out) {
+      p.pos = {
+        x: (p.team === 0 ? -1 : 1) * (COURT.halfWidth + 1.5),
+        y: (p.team === 0 ? -1 : 1) * (2 + (p.id % 5)),
+      }
+      p.vel = { x: 0, y: 0 }
+    }
   }
   resetPlayer(playerOf(state, defendTeam, 'GK'), { x: 0, y: goalY - dir * 0.8 }, { x: 0, y: 0 }, faceOwn)
   resetPlayer(playerOf(state, attackTeam, 'GK'), { x: 0, y: -goalY + dir * 0.8 }, { x: 0, y: 0 }, faceGoal)

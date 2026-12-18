@@ -151,6 +151,8 @@ export class GameSession {
           ],
     })
     if (lab) this.sim.state.drill = lab.drill
+    // (No computer coach in the Lab: no substitutions or tactics changes in the drills.)
+    if (lab) for (const c of this.sim.state.coach) c.off = true
     if (lab) this.startLabAttempt()
     this.renderer = new ThreeRenderer(
       container,
@@ -433,7 +435,8 @@ export class GameSession {
         patterns: undefined,
       }
     }
-    applyScenario(s, sc, this.labAttackTeam)
+    // (Training: the drill's start spots in turn, one per attempt.)
+    applyScenario(s, sc, this.labAttackTeam, lab.results.attempts)
     if (ownRot && rot) {
       const id = (k: number) =>
         s.players.find((p) => p.team === this.labAttackTeam && p.role === OUTFIELD_ROLES[k])!.id

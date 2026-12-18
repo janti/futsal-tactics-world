@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Training mode from the main menu: shooting, 1 v 1, 2 v 1 and defending 1 v 1 against the keeper, no
+  clock, a new start spot every attempt and a tally of the outcomes.
+
 - Crowd sounds: the hall's voices grow more excited as an attack nears a goal; the goal roar is longer and fuller, louder for the home side; saves get applause, the visitors' fouls a boo, a shot just wide an "ooh". The voices are rendered while the match loads, not at the kick-off.
 - E2E smoke test hands the ball to the controlled player instead of a scripted chase that could fail on luck with the free ball.
 - Experimental branch: handover document with a playtest guide, the commit list, a merge proposal and known limits (`docs/X1-handover.md`).

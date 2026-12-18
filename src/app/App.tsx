@@ -279,6 +279,7 @@ function TitleScreen() {
   const t = useT()
   const openSetup = useUi((s) => s.openSetup)
   const openLab = useUi((s) => s.openLab)
+  const openTraining = useUi((s) => s.openTraining)
   const openTournament = useTournament((s) => s.open)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -305,6 +306,9 @@ function TitleScreen() {
             </button>
             <button data-testid="tournament-open" onClick={openTournament}>
               {t('menu.tournament')}
+            </button>
+            <button data-testid="training-open" onClick={() => openTraining()}>
+              {t('menu.training')}
             </button>
             <button data-testid="tactical-lab-open" onClick={openLab}>
               {t('menu.tacticalLab')}

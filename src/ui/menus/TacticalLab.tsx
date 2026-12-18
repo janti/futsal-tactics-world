@@ -1,4 +1,10 @@
-import { SCENARIOS, SCENARIO_ORDER, SCENARIO_OUTCOMES, type ScenarioId } from '../../lab/scenarios'
+import {
+  SCENARIOS,
+  SCENARIO_ORDER,
+  SCENARIO_OUTCOMES,
+  TRAINING_DRILLS,
+  type ScenarioId,
+} from '../../lab/scenarios'
 import { AI_STATE_COLORS } from '../../rendering/AIDebugOverlay'
 import type { TranslationKey } from '../../localization/i18n'
 import {
@@ -54,6 +60,7 @@ export function TacticalLab() {
     })),
   )
   if (!lab) return null
+  if (lab.training) return <TrainingPanel />
   const sc = SCENARIOS[lab.scenario]
   const r = lab.results
   const pct = (n: number) => (r.attempts ? `${Math.round((n / r.attempts) * 100)} %` : '—')
@@ -298,6 +305,72 @@ export function TacticalLab() {
           </ul>
         </>
       )}
+    </aside>
+  )
+}
+
+/**
+ * Training mode (M8): the drill, a restart button and the tally; no clock, the drill starts again
+ * after every attempt (the carrier's spot changes from one attempt to the next).
+ */
+function TrainingPanel() {
+  const t = useT()
+  const lab = useUi((s) => s.lab)!
+  const openTraining = useUi((s) => s.openTraining)
+  const reset = useUi((s) => s.resetLabScenario)
+  const clear = useUi((s) => s.clearLabResults)
+  const current =
+    TRAINING_DRILLS.find((d) => d.scenario === lab.scenario && d.defend === (lab.mode === 'defend')) ??
+    TRAINING_DRILLS[0]!
+  const r = lab.results
+  const pct = (n: number) => (r.attempts ? `${Math.round((n / r.attempts) * 100)} %` : '—')
+  return (
+    <aside className="camera-lab tactical-lab" data-testid="training" aria-label={t('train.title')}>
+      <header>
+        <h3>{t('train.title')}</h3>
+      </header>
+      <h4>{t('train.drill')}</h4>
+      <div className="segmented training-drills" role="group" aria-label={t('train.drill')}>
+        {TRAINING_DRILLS.map((d) => (
+          <button
+            key={d.id}
+            data-testid={`train-drill-${d.id}`}
+            className={d.id === current.id ? 'active' : ''}
+            onClick={() => openTraining(d.id)}
+          >
+            {t(`train.drill.${d.id}` as TranslationKey)}
+          </button>
+        ))}
+      </div>
+      <p className="setting-help">{t(`train.drill.${current.id}.desc` as TranslationKey)}</p>
+      <div className="lab-buttons">
+        <button className="primary" data-testid="tlab-reset" onClick={reset}>
+          {t('tlab.reset')}
+        </button>
+      </div>
+      <h4 className="lab-results-head">
+        {t('tlab.results')}
+        <button className="link" onClick={clear}>
+          {t('tlab.clear')}
+        </button>
+      </h4>
+      <table className="lab-results" data-testid="tlab-results">
+        <tbody>
+          <tr>
+            <th>{t('tlab.attempts')}</th>
+            <td data-testid="tlab-attempts">{r.attempts}</td>
+          </tr>
+          {SCENARIO_OUTCOMES.filter((o) => o !== 'conceded' || r.outcomes.conceded > 0).map((o) => (
+            <tr key={o}>
+              <th>{t(`outcome.${o}` as TranslationKey)}</th>
+              <td>
+                {r.outcomes[o]} <span className="lab-pct">{pct(r.outcomes[o])}</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="setting-help">{t('train.help')}</p>
     </aside>
   )
 }
