@@ -26,11 +26,17 @@ import { AIDebugOverlay, type DebugLabels } from '../rendering/AIDebugOverlay'
 import { SCENARIOS, applyScenario, demoPriorities, scenarioOutcome, type Scenario } from '../lab/scenarios'
 import type { RotationSettings } from '../ai/team/rotationLibrary'
 import { profileById, type PlayerProfile, type TeamId } from '../simulation/MatchState'
-import { OUTFIELD_ROLES, mergeTactics, type TeamTactics } from '../simulation/Tactics'
+import { OUTFIELD_ROLES, mergeTactics, type PressingHeight, type TeamTactics } from '../simulation/Tactics'
 import { DICTIONARIES, translate, type TranslationKey } from '../localization/i18n'
 
 /** Tactical Lab: pause (ticks) between an attempt's outcome and the next start. */
 const LAB_REPEAT_PAUSE_TICKS = Math.round(1.4 / DT)
+/** Coach mode: the keys that set the pressing height. */
+const COACH_PRESS_KEYS: Partial<Record<string, PressingHeight>> = {
+  Digit1: 'low',
+  Digit2: 'mid',
+  Digit3: 'high',
+}
 
 /** Ticks the opponent carrier's card stays up after he releases the ball (0.6 s). */
 const OPPONENT_CARD_HOLD_TICKS = Math.round(0.6 / DT)
@@ -124,8 +130,9 @@ export class GameSession {
       seed,
       home: TEAM_LIBRARY[setup.homeIndex] ?? TEAM_LIBRARY[0]!,
       away: TEAM_LIBRARY[setup.awayIndex] ?? TEAM_LIBRARY[1]!,
-      // (Spectator mode: the computer plays both teams.)
-      humanTeam: lab ? (lab.mode === 'watch' ? null : 0) : setup.spectate ? null : 0,
+      // (Spectator and coach modes: the computer plays both teams.)
+      humanTeam: lab ? (lab.mode === 'watch' ? null : 0) : setup.spectate || setup.coach ? null : 0,
+      ...(!lab && setup.coach ? { coachTeam: { team: 0 as const, autoSubs: setup.coachAutoSubs } } : {}),
       control: useUi.getState().controls,
       // The lab never reaches half-time.
       rules: lab
@@ -202,8 +209,9 @@ export class GameSession {
         if (s.paused) this.pushSquad()
       }
       const req = s.subRequest
-      if (req && req !== p.subRequest && this.sim.state.humanTeam !== null) {
-        this.pendingCommands.push({ type: 'Substitute', team: this.sim.state.humanTeam, ...req })
+      const managed = this.managedTeam()
+      if (req && req !== p.subRequest && managed !== null) {
+        this.pendingCommands.push({ type: 'Substitute', team: managed, ...req })
         this.pushSquad()
       }
       const quick = s.quickSubRequest
@@ -299,7 +307,11 @@ export class GameSession {
       (ui.lab !== null && (ui.routineEditorOpen || ui.rotationEditorOpen))
     if (!held) {
       // The Tactical Lab can run the simulation slower (or faster) than real time; a watched match faster.
-      const speed = ui.lab ? ui.lab.speed : this.sim.state.humanTeam === null ? ui.watchSpeed : 1
+      const speed = ui.lab
+        ? ui.lab.speed
+        : this.sim.state.humanTeam === null && !ui.quickMatch.coach
+          ? ui.watchSpeed
+          : 1
       this.accumulator += dt * speed
       while (
         this.accumulator >= DT &&
@@ -541,6 +553,15 @@ export class GameSession {
       return
     if (e.code === 'KeyN') useUi.getState().requestQuickSub('suggested')
     if (e.code === 'KeyM') useUi.getState().requestQuickSub('line')
+    // Coach mode: 1 / 2 / 3 set the pressing low / mid / high (the tactics subscription sends it).
+    const press = COACH_PRESS_KEYS[e.code]
+    if (press && this.sim.state.coach[0].subsOnly) useUi.getState().setQuickMatch({ pressing: press })
+  }
+
+  /** The team whose substitutions the user makes: the human's, or the coached one (coach mode). */
+  private managedTeam(): TeamId | null {
+    const s = this.sim.state
+    return s.humanTeam ?? (s.coach[0].subsOnly ? 0 : null)
   }
 
   /** Order the offered substitutions (they start at once: the restart waits for them). */
@@ -823,7 +844,7 @@ export class GameSession {
   /** The human team's court players and bench for the substitutions panel. */
   private pushSquad(): void {
     const s = this.sim.state
-    const team = s.humanTeam
+    const team = this.managedTeam()
     if (team === null) {
       useUi.getState().setSquad(null)
       return

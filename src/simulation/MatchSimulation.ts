@@ -34,7 +34,7 @@ import { kickoffRole } from '../ai/common'
 import { meetBall } from '../ai/passing'
 import { baseAnchor } from '../ai/positioning/Formation'
 import { emptyRotationStats, emptyRotationTeam } from '../ai/team/rotations'
-import { coachCommands, newCoach } from '../ai/team/coach'
+import { coachCommands, newCoach, type CoachState } from '../ai/team/coach'
 import { DEFAULT_TACTICS, mergeTactics, type TeamTactics } from './Tactics'
 import { checkOutOfPlay, isGoal, stepBall } from '../physics/BallPhysics'
 import { chooseReceiver, lobVelocity, planPass } from '../physics/PassingPhysics'
@@ -156,6 +156,11 @@ export interface MatchSetup {
   difficulty?: Difficulty
   /** Tactics per team [home, away] (defaults: the team's own style, else DEFAULT_TACTICS). */
   tactics?: [Partial<TeamTactics>?, Partial<TeamTactics>?]
+  /**
+   * Coach mode (M8): the user coaches this team from the bench (its players are all AI): the computer
+   * coach never changes its tactics, and makes its substitutions only with `autoSubs` (the assistant).
+   */
+  coachTeam?: { team: TeamId; autoSubs: boolean }
 }
 
 export class MatchSimulation implements AIActions {
@@ -4087,7 +4092,11 @@ export function createInitialState(setup: MatchSetup): MatchState {
     difficulty: setup.difficulty ?? 'normal',
     indirectKickBy: null,
     accumulatedFouls: [0, 0],
-    coach: [newCoach(), newCoach()],
+    coach: [0, 1].map((team) =>
+      setup.coachTeam?.team === team
+        ? { ...newCoach(), subsOnly: true, off: !setup.coachTeam.autoSubs }
+        : newCoach(),
+    ) as [CoachState, CoachState],
     carrierStill: { id: null, t: 0 },
     humanCarry: {
       id: null,

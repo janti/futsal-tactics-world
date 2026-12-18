@@ -720,7 +720,7 @@ test('Tactical Lab: scenario, modes, AI view, attempts counted', async ({ page }
 test('spectator mode: the computer plays both teams, the match can run faster', async ({ page }) => {
   await page.goto('/?gfx=low')
   await page.getByTestId('quick-match').click()
-  await page.getByTestId('setup-spectate').check()
+  await page.getByTestId('setup-role-watch').click()
   await page.getByTestId('start-match').click()
   await expect
     .poll(() => page.evaluate(() => window.__FTW__?.getState().tick ?? 0), { timeout: 15_000 })
@@ -733,6 +733,29 @@ test('spectator mode: the computer plays both teams, the match can run faster', 
   const t1 = await page.evaluate(() => window.__FTW__!.getState().tick)
   // (Real time would be about 120 ticks in 2 s.)
   expect(t1 - t0).toBeGreaterThan(200)
+})
+
+test('coach mode: from the main menu, the computer plays, the coach sets the pressing', async ({ page }) => {
+  await page.goto('/?gfx=low')
+  await page.getByTestId('coach-mode-open').click()
+  await expect(page.getByTestId('setup-role-coach')).toHaveClass(/active/)
+  await expect(page.getByTestId('setup-coach-autosubs')).toBeVisible()
+  await page.getByTestId('start-match').click()
+  await expect
+    .poll(() => page.evaluate(() => window.__FTW__?.getState().tick ?? 0), { timeout: 15_000 })
+    .toBeGreaterThan(30)
+  expect(await page.evaluate(() => window.__FTW__!.getState().humanTeam)).toBeNull()
+  await expect(page.getByTestId('controlled-player')).toHaveCount(0)
+  await expect(page.getByTestId('watch-speed')).toHaveCount(0)
+  await page.getByTestId('coach-press-high').click()
+  await expect
+    .poll(() => page.evaluate(() => window.__FTW__!.getState().teams[0].tactics.pressing))
+    .toBe('high')
+  await page.keyboard.press('Digit1')
+  await expect
+    .poll(() => page.evaluate(() => window.__FTW__!.getState().teams[0].tactics.pressing))
+    .toBe('low')
+  await expect(page.getByTestId('coach-press-low')).toHaveClass(/active/)
 })
 
 test('tournament: draw, a played match recorded, the rest simulated to the award ceremony', async ({

@@ -234,8 +234,18 @@ export const fi: Record<keyof typeof en, string> = {
   'setup.difficulty.hard.help': 'Tietokone lukee peliä nopeammin ja sen pelaajat ovat hieman vahvempia.',
   'setup.nextTabs':
     'Valmis pelattavaksi sellaisenaan. Muilla välilehdillä asetetaan taktiikka, muoto, rotaatiot ja ketjut; niitä voi muuttaa myös ottelun aikana taukovalikosta.',
-  'setup.spectate': 'Katso ottelua (tietokone pelaa molempia joukkueita; kotijoukkueella sinun taktiikkasi)',
+  'setup.role': 'Roolisi',
+  'setup.role.play': 'Pelaa',
+  'setup.role.coach': 'Valmenna',
+  'setup.role.watch': 'Katso',
+  'setup.role.play.help': 'Ohjaat kotijoukkueen pallollista pelaajaa (tai palloa lähintä).',
+  'setup.role.coach.help':
+    'Valmenna kotijoukkuetta penkiltä: tietokone pelaa, sinä päätät taktiikasta, prässistä (näppäimet 1-3) ja vaihdoista.',
+  'setup.role.watch.help':
+    'Katso ottelua: tietokone pelaa molempia joukkueita; kotijoukkueella sinun taktiikkasi.',
+  'setup.coachAutoSubs': 'Apuvalmentaja tekee vaihdot',
   'hud.spectating': 'Katsojatila',
+  'hud.coaching': 'Valmentaja',
   'hud.watchSpeed': 'Ottelun nopeus',
   'setup.effectiveClock': 'Tehollinen peliaika (kello pysähtyy, kun pallo ei ole pelissä)',
   'setup.start': 'Aloita ottelu',
@@ -387,6 +397,7 @@ export const fi: Record<keyof typeof en, string> = {
   'role.ALA_R': 'Ala',
   'role.PIVOT': 'Pivot',
   'menu.training': 'Harjoitus',
+  'menu.coach': 'Valmentajatila',
   'train.title': 'Harjoitus',
   'train.drill': 'Harjoite',
   'train.help':

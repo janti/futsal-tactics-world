@@ -25,6 +25,8 @@ const FOUL_WARNING = PENALTY_KICK.accumulatedBeforeDfksaf
 
 /** Spectator mode: how fast the watched match can run. */
 const WATCH_SPEEDS = [1, 2, 4]
+/** Coach mode: the pressing heights on the HUD (keys 1-3, `GameSession`). */
+const COACH_PRESSING = ['low', 'mid', 'high'] as const
 
 export function Hud() {
   const hud = useUi((s) => s.hud)
@@ -32,6 +34,9 @@ export function Hud() {
   const showHelp = useUi((s) => s.showHelp)
   const requestQuickSub = useUi((s) => s.requestQuickSub)
   const spectating = useUi((s) => s.quickMatch.spectate && s.lab === null)
+  const coaching = useUi((s) => s.quickMatch.coach && !s.quickMatch.spectate && s.lab === null)
+  const pressing = useUi((s) => s.quickMatch.pressing)
+  const setQuickMatch = useUi((s) => s.setQuickMatch)
   const watchSpeed = useUi((s) => s.watchSpeed)
   const setWatchSpeed = useUi((s) => s.setWatchSpeed)
   const t = useT()
@@ -245,6 +250,25 @@ export function Hud() {
                 onClick={() => setWatchSpeed(v)}
               >
                 {v}×
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {coaching && (
+        <div className="watch-speed" data-testid="coach-panel">
+          <span className="ws-label">{t('hud.coaching')}</span>
+          <div className="segmented" role="group" aria-label={t('setup.pressing')}>
+            {COACH_PRESSING.map((v, i) => (
+              <button
+                key={v}
+                data-testid={`coach-press-${v}`}
+                className={v === pressing ? 'active' : ''}
+                title={`${i + 1}`}
+                onClick={() => setQuickMatch({ pressing: v })}
+              >
+                {t(`setup.pressing.${v}`)}
               </button>
             ))}
           </div>

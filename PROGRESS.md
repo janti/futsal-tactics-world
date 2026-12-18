@@ -285,7 +285,7 @@ without the user. One task per session:
 
 ## Next tasks (top first, one per session)
 
-Next: M8, the next part with the user (replays, match analysis, crowd and arenas, modes); M8a sounds, M8b replays, M8c match analysis and M8d crowd and arenas and M8e spectator mode and M8f training mode done; left: coach mode. Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: M8, the next part with the user (replays, match analysis, crowd and arenas, modes); M8a sounds, M8b replays, M8c match analysis and M8d crowd and arenas and M8e spectator mode and M8f training mode and M8g coach mode done: M8 complete; next M9 career (agree its first part with the user). Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -611,7 +611,12 @@ Later (split into tasks like these when the milestone starts):
       bench (`Scenario.parked` -> `offCourt`), the carrier's spot changes per attempt (`variants`); no
       computer coach in the Lab; a keeper alone takes his team's restart. AI v AI, 16 attempts: shooting
       5 goals / 10 saved, 1 v 1 0 goals (lost 6), 2 v 1 7 goals.
-- [ ] M8 rest: coach mode
+- [x] M8g Coach mode (2026-12-18): main menu "Coach Mode" opens the Quick Match setup with the role
+      Coach (the setup's role: Play / Coach / Watch replaces the spectator tick). The computer plays both
+      teams; the user coaches the home team: the pause menu's tactics and substitutions, and the pressing
+      from the HUD (buttons, keys 1-3). `MatchSetup.coachTeam`: the computer coach of that team never
+      changes its tactics (`CoachState.subsOnly`) and substitutes only with the assistant setting
+      (`coachAutoSubs`, default on). Real time only (no 1x/2x/4x). Tests `coach.test.ts`, e2e coach mode.
 - [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances
 - [ ] M10 performance, compatibility, accessibility, localisation review, offline, deployment
 

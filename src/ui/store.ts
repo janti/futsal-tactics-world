@@ -177,6 +177,10 @@ export interface QuickMatchSetup {
   customRotations: CustomRotations
   /** Spectator mode (M8): the computer plays both teams; the home team keeps these tactics. */
   spectate: boolean
+  /** Coach mode (M8): the computer plays both teams, the user coaches the home team from the bench. */
+  coach: boolean
+  /** Coach mode: the assistant (the computer coach) makes the home team's substitutions. */
+  coachAutoSubs: boolean
 }
 
 /** A goal as shown on the half-time and full-time screens (names resolved). */
@@ -578,6 +582,8 @@ const DEFAULT_QUICK: QuickMatchSetup = {
   customRoutines: {},
   customRotations: {},
   spectate: false,
+  coach: false,
+  coachAutoSubs: true,
 }
 
 /** Saved pressing fine-tuning: numbers within the limits, known triggers; all neutral is none. */
@@ -660,6 +666,8 @@ function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
         customRoutines: sanitizeCustomRoutines(v.customRoutines),
         customRotations: sanitizeCustomRotations(v.customRotations),
         spectate: v.spectate === true,
+        coach: v.coach === true && v.spectate !== true,
+        coachAutoSubs: v.coachAutoSubs !== false,
       }
       if (q.homeIndex === q.awayIndex) q.awayIndex = (q.homeIndex + 1) % teamCount
       return q

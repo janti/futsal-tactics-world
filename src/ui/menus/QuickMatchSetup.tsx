@@ -15,6 +15,15 @@ import { TacticalEditor } from './TacticalEditor'
 import { DialogTabs } from './DialogTabs'
 
 type SetupTab = 'match' | 'tactics' | 'editor' | 'rotations' | 'lineup'
+/** The user's role in the match: play a player, coach from the bench (M8) or watch. */
+const ROLES = ['play', 'coach', 'watch'] as const
+type Role = (typeof ROLES)[number]
+const ROLE_SETUP: Record<Role, { spectate: boolean; coach: boolean }> = {
+  play: { spectate: false, coach: false },
+  coach: { spectate: false, coach: true },
+  watch: { spectate: true, coach: false },
+}
+
 const SETUP_TABS = [
   { id: 'match', label: 'tab.match' },
   { id: 'tactics', label: 'tab.tactics' },
@@ -34,6 +43,7 @@ export function QuickMatchSetupScreen() {
   const t = useT()
   const q = useUi((s) => s.quickMatch)
   const setQuickMatch = useUi((s) => s.setQuickMatch)
+  const role: Role = q.spectate ? 'watch' : q.coach ? 'coach' : 'play'
   const startMatch = useUi((s) => s.startMatch)
   const quit = useUi((s) => s.quitToTitle)
 
@@ -175,15 +185,31 @@ export function QuickMatchSetupScreen() {
                     ))}
                   </div>
                   <p className="card-help">{t(`setup.difficulty.${q.difficulty}.help`)}</p>
-                  <label className="setup-check">
-                    <input
-                      type="checkbox"
-                      data-testid="setup-spectate"
-                      checked={q.spectate}
-                      onChange={(e) => setQuickMatch({ spectate: e.target.checked })}
-                    />
-                    <span>{t('setup.spectate')}</span>
-                  </label>
+                  <h3>{t('setup.role')}</h3>
+                  <div className="segmented" role="group" aria-label={t('setup.role')}>
+                    {ROLES.map((r) => (
+                      <button
+                        key={r}
+                        data-testid={`setup-role-${r}`}
+                        className={r === role ? 'active' : ''}
+                        onClick={() => setQuickMatch(ROLE_SETUP[r])}
+                      >
+                        {t(`setup.role.${r}`)}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="card-help">{t(`setup.role.${role}.help`)}</p>
+                  {role === 'coach' && (
+                    <label className="setup-check">
+                      <input
+                        type="checkbox"
+                        data-testid="setup-coach-autosubs"
+                        checked={q.coachAutoSubs}
+                        onChange={(e) => setQuickMatch({ coachAutoSubs: e.target.checked })}
+                      />
+                      <span>{t('setup.coachAutoSubs')}</span>
+                    </label>
+                  )}
                 </section>
               </div>
               <section className="dialog-card setup-arena">

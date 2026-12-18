@@ -308,6 +308,16 @@ function TitleScreen() {
             <button data-testid="tournament-open" onClick={openTournament}>
               {t('menu.tournament')}
             </button>
+            <button
+              data-testid="coach-mode-open"
+              onClick={() => {
+                // Coach mode (M8): the Quick Match setup with the coach role picked.
+                useUi.getState().setQuickMatch({ coach: true, spectate: false })
+                openSetup()
+              }}
+            >
+              {t('menu.coach')}
+            </button>
             <button data-testid="training-open" onClick={() => openTraining()}>
               {t('menu.training')}
             </button>

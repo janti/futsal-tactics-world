@@ -36,8 +36,10 @@ export interface CoachState {
   basePressing: PressingHeight | null
   /** No substitution decision before this time (s). */
   nextSub: number
-  /** The coach does nothing (rule tests that drive both teams by hand). */
+  /** The coach does nothing (rule tests that drive both teams by hand; coach mode without an assistant). */
   off?: boolean
+  /** Substitutions only, never tactics (coach mode: the user's assistant coach). */
+  subsOnly?: boolean
 }
 
 export const newCoach = (): CoachState => ({ basePressing: null, nextSub: 0 })
@@ -49,7 +51,7 @@ export function coachCommands(state: MatchState): Command[] {
   for (const team of [0, 1] as const) {
     if (team === state.humanTeam || state.coach[team].off) continue
     substitutions(state, team, out)
-    tactics(state, team, out)
+    if (!state.coach[team].subsOnly) tactics(state, team, out)
   }
   return out
 }

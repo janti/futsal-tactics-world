@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Coach mode: coach the home team from the bench (main menu "Coach Mode"): the computer plays, you set the
+  tactics, the pressing (HUD buttons or keys 1-3) and the substitutions, or leave those to the assistant.
+  The Quick Match setup picks your role: Play, Coach or Watch.
 - Desktop Edition keeps a small rotating log in its user data folder (no personal data).
 - Desktop Edition 0.1.0 for Windows x64: an installer and a portable .exe (`npm run desktop:dist:win`),
   own app icon; a build check keeps local real rosters out of any published build.

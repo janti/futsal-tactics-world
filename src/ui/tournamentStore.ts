@@ -26,7 +26,7 @@ export interface TournamentUiState {
   /** The fixture being played on the match screen, else null. */
   playing: string | null
   /** The Quick Match teams and spectator flag to put back after a tournament match. */
-  saved: Pick<QuickMatchSetup, 'homeIndex' | 'awayIndex' | 'spectate'> | null
+  saved: Pick<QuickMatchSetup, 'homeIndex' | 'awayIndex' | 'spectate' | 'coach'> | null
   /** Open the tournament screen (the saved tournament, or the setup). */
   open(): void
   start(opts: {
@@ -126,11 +126,21 @@ export const useTournament = create<TournamentUiState>((set, get) => {
       const q = useUi.getState().quickMatch
       set({
         playing: f.id,
-        saved: get().saved ?? { homeIndex: q.homeIndex, awayIndex: q.awayIndex, spectate: q.spectate },
+        saved: get().saved ?? {
+          homeIndex: q.homeIndex,
+          awayIndex: q.awayIndex,
+          spectate: q.spectate,
+          coach: q.coach,
+        },
       })
       useUi
         .getState()
-        .setQuickMatch({ homeIndex: indexOf(t.humanTeam), awayIndex: indexOf(opponent), spectate: false })
+        .setQuickMatch({
+          homeIndex: indexOf(t.humanTeam),
+          awayIndex: indexOf(opponent),
+          spectate: false,
+          coach: false,
+        })
       useUi.getState().startMatch()
     },
     recordMatch: (m) => {

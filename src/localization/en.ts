@@ -230,8 +230,17 @@ export const en = {
   'setup.difficulty.hard.help': 'The computer reads the game faster and its players are a little stronger.',
   'setup.nextTabs':
     'Ready to play as it is. The other tabs set the tactics, the shape, the rotations and the lines; they can also be changed from the pause menu during the match.',
-  'setup.spectate': 'Watch the match (the computer plays both teams; your tactics for the home team)',
+  'setup.role': 'Your role',
+  'setup.role.play': 'Play',
+  'setup.role.coach': 'Coach',
+  'setup.role.watch': 'Watch',
+  'setup.role.play.help': "You control the home team's player with the ball (or the one nearest it).",
+  'setup.role.coach.help':
+    'Coach the home team from the bench: the computer plays, you set the tactics, the pressing (keys 1-3) and the substitutions.',
+  'setup.role.watch.help': 'Watch the match: the computer plays both teams; your tactics for the home team.',
+  'setup.coachAutoSubs': 'The assistant coach makes the substitutions',
   'hud.spectating': 'Spectating',
+  'hud.coaching': 'Coach',
   'hud.watchSpeed': 'Match speed',
   'setup.effectiveClock': 'Effective time (the clock stops when the ball is out of play)',
   'setup.start': 'Kick off',
@@ -378,6 +387,7 @@ export const en = {
   'role.ALA_R': 'Ala',
   'role.PIVOT': 'Pivot',
   'menu.training': 'Training',
+  'menu.coach': 'Coach Mode',
   'train.title': 'Training',
   'train.drill': 'Drill',
   'train.help':
