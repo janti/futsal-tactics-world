@@ -273,7 +273,10 @@ without the user. One task per session:
       a direction (no touch); the called runner (or the one already running) runs `DIRECTED_RUN.length`
       9 m that way, kept 1.2 m inside the lines. RB alone works as before. `EXPERIMENT.directedRuns`.
       Tests: calledRun.test.ts, input.test.ts. X1.8 complete; next X1.9.
-- [ ] X1.9 Handover: playtest guide, merge proposal
+- [x] X1.9 Handover (2026-12-18): `docs/X1-handover.md`: checks (vitest 591 passed, oxlint 0, e2e
+      16 passed), playtest guide 5173 v. 5174, commit list by task, every test limit changed, merge
+      proposal (fast-forward possible: `main` still `9a7ea03`), known limits. No merge. Next: the user
+      playtests and decides.
       Controls guide done first (the user, 2026-12-16): `docs/X1-controls.md` with pictures of the
       gamepad and the keyboard, English and Finnish (`docs/images/controls-*.svg`, drawn by
       `tools/controls_svg.py`). The same pictures in the game's Controls tab (title and pause menus), by

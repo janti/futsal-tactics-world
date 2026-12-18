@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Experimental branch: handover document with a playtest guide, the commit list, a merge proposal and known limits (`docs/X1-handover.md`).
 - Experimental branch: a computer attacker through on the keeper no longer chips him; he goes round him or carries the ball across to make him move.
 - Experimental branch: your keeper's first touch now takes the pace off a hard pass back; it no longer rolls on past him into the goal.
 - Experimental branch: at a goal clearance the keeper walks to the ball himself; you control him once it is in his hands.
