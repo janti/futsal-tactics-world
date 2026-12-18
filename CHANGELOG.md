@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- E2E smoke test hands the ball to the controlled player instead of a scripted chase that could fail on luck with the free ball.
 - Experimental branch: handover document with a playtest guide, the commit list, a merge proposal and known limits (`docs/X1-handover.md`).
 - Experimental branch: a computer attacker through on the keeper no longer chips him; he goes round him or carries the ball across to make him move.
 - Experimental branch: your keeper's first touch now takes the pace off a hard pass back; it no longer rolls on past him into the goal.

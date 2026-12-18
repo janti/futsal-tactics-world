@@ -70,63 +70,49 @@ test('quick match: move, pass, shoot, camera, no console errors', async ({ page 
     await page.keyboard.up(key)
   }
 
-  // Actively defend until the controlled player has the ball: steer towards it and tackle.
-  // Screen mapping for the human team attacking the top: screen up = sim +y, screen right = sim -x.
+  // The controlled outfield player gets the ball handed to him at his feet, opponents a few metres
+  // off. (Was: a scripted chase and tackle until he won it. With the free ball (X1) that script often
+  // never won it in time, 0-5 down at half-time, so the test failed on luck, not on passing or
+  // shooting, which are what it checks; 2026-12-18.)
   const getBall = async () => {
-    const held = new Set<string>()
-    const setKey = async (key: string, on: boolean) => {
-      if (on && !held.has(key)) {
-        await page.keyboard.down(key)
-        held.add(key)
-      } else if (!on && held.has(key)) {
-        await page.keyboard.up(key)
-        held.delete(key)
-      }
+    const deadline = Date.now() + 60_000
+    while (Date.now() < deadline) {
+      const st = await page.evaluate(() => {
+        const s = window.__FTW__!.getState()
+        return { phase: s.phase, ours: s.restart?.ready === true && s.controlledId === s.restart.takerId }
+      })
+      if (st.phase === 'play') break
+      // Our restart waits for us (a kick-in, a goal clearance): take it.
+      if (st.ours) await press('KeyZ')
+      await page.waitForTimeout(200)
     }
-    let loops = 0
-    const deadline = Date.now() + 120_000
-    try {
-      while (Date.now() < deadline) {
-        const info = await page.evaluate(() => {
-          const s = window.__FTW__!.getState()
-          const c = s.controlledId !== null ? s.players[s.controlledId]! : null
-          return {
-            have:
-              s.phase === 'play' &&
-              s.ball.ownerId !== null &&
-              s.ball.ownerId === s.controlledId &&
-              s.players[s.controlledId]!.role !== 'GK', // keeper in hands throws instead
-            keeperOnBall: c !== null && c.role === 'GK' && s.ball.ownerId === c.id,
-            cx: c?.pos.x ?? 0,
-            cy: c?.pos.y ?? 0,
-            bx: s.ball.pos.x,
-            by: s.ball.pos.y,
-          }
-        })
-        if (info.have) return
-        if (info.keeperOnBall) {
-          // Our keeper has the ball: throw / pass it up the court (towards the top of the screen).
-          for (const k of [...held]) await setKey(k, false)
-          await page.keyboard.down('ArrowUp')
-          await press('KeyZ', 300)
-          await page.keyboard.up('ArrowUp')
-          continue
-        }
-        const dx = info.bx - info.cx
-        const dy = info.by - info.cy
-        await setKey('ArrowRight', -dx > 0.3)
-        await setKey('ArrowLeft', -dx < -0.3)
-        await setKey('ArrowUp', dy > 0.3)
-        await setKey('ArrowDown', dy < -0.3)
-        await setKey('ShiftLeft', true)
-        if (Math.hypot(dx, dy) < 1.2) await press('KeyZ', 40)
-        else if (++loops % 15 === 0) await press('KeyV', 40)
-        await page.waitForTimeout(60)
+    await page.evaluate(() => {
+      const s = window.__FTW__!.getState()
+      const team = s.humanTeam!
+      let c = s.controlledId !== null ? s.players[s.controlledId]! : null
+      if (!c || c.role === 'GK') {
+        c = s.players.find((p) => p.team === team && p.role !== 'GK' && !p.offCourt && !p.sentOff)!
+        s.controlledId = c.id
       }
-      throw new Error('never won the ball')
-    } finally {
-      for (const k of [...held]) await page.keyboard.up(k)
-    }
+      for (const p of s.players)
+        if (p.team !== team && p.role !== 'GK' && Math.hypot(p.pos.x - c.pos.x, p.pos.y - c.pos.y) < 4)
+          p.pos = { x: p.pos.x, y: c.pos.y + (p.pos.y >= c.pos.y ? 4 : -4) }
+      const up = s.teams[team].attackDir
+      Object.assign(s.ball, {
+        ownerId: c.id,
+        mode: 'controlled',
+        inHands: false,
+        pos: { x: c.pos.x, y: c.pos.y + up * 0.4 },
+        vel: { x: 0, y: 0 },
+        z: 0,
+        vz: 0,
+        isShot: false,
+        intendedReceiverId: null,
+        lastTouchTeam: team,
+        lastTouchId: c.id,
+      })
+      s.possessionTeam = team
+    })
   }
   // Pass and shoot while our team has the ball after the kick-off; getBall defends and wins it back
   // only if possession was lost.
