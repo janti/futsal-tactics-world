@@ -562,6 +562,11 @@ Later (split into tasks like these when the milestone starts):
       town hall, league arena, school gym; looks and crowd only, the court and boards are the same);
       the spectators sway, more as the ball nears a goal, and the scoring team's fans jump for 5 s
       (`Crowd.ts`); the crowd's sound follows the hall's size.
+- [x] Crowd sounds (the user, 2026-12-18): an excited layer (`renderTension`) fades in over the murmur as
+      the ball nears a goal; a longer, fuller goal roar, louder for the home side (team 0); applause for a
+      save, a boo for a foul (louder at the visitors'), an "ooh" for a shot that goes out within 1.5 s;
+      reactions scale with the hall (`setCrowdSize`). Clips rendered at 16 kHz while the match loads
+      (`primeCrowd`, about 1 s). Not checked by ear.
 - [x] Realism (the user, 2026-12-11): carried ball within touch distance (`CONTROL.receiveCushion`,
       `touchSteerReach`, `touchLoseDistance` 1.6, `keepBallInFront` leaves no swing velocity); keeper out
       in a 1 v 1 (`KEEPER_ONE_V_ONE`) and keeping a ball of his own side in (`KEEPER_KEEP_IN`); the computer's

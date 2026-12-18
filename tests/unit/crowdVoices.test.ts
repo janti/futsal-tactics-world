@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { renderCheer, renderMurmur, renderOoh } from '../../src/audio/crowdVoices'
+import {
+  renderApplause,
+  renderBoo,
+  renderCheer,
+  renderMurmur,
+  renderOoh,
+  renderTension,
+} from '../../src/audio/crowdVoices'
 
 /** Share of the energy below 150 Hz (a rumble, not voices), from a coarse DFT of the mid channel. */
 function lowShare(x: Float32Array, sr: number): number {
@@ -25,7 +32,13 @@ function lowShare(x: Float32Array, sr: number): number {
 describe('crowd voices', () => {
   it('render the murmur, the cheer and the ooh: finite, within range, voices not rumble', () => {
     const sr = 24000
-    for (const [l, r] of [renderMurmur(sr), renderCheer(sr), renderOoh(sr)]) {
+    for (const [l, r] of [
+      renderMurmur(sr),
+      renderTension(sr),
+      renderCheer(sr),
+      renderOoh(sr),
+      renderBoo(sr),
+    ]) {
       let peak = 0
       for (let i = 0; i < l.length; i++) {
         expect(Number.isFinite(l[i]!) && Number.isFinite(r[i]!)).toBe(true)
@@ -37,8 +50,13 @@ describe('crowd voices', () => {
     }
   })
 
-  it('the murmur loops without a jump at the seam', () => {
-    const [l] = renderMurmur(24000)
-    expect(Math.abs(l[l.length - 1]! - l[0]!)).toBeLessThan(0.2)
+  it('the murmur and the excited layer loop without a jump at the seam', () => {
+    for (const [l] of [renderMurmur(24000), renderTension(16000)])
+      expect(Math.abs(l[l.length - 1]! - l[0]!)).toBeLessThan(0.2)
+  })
+
+  it('applause is finite and normalised', () => {
+    const [l] = renderApplause(24000)
+    expect(l.every((v) => Number.isFinite(v) && Math.abs(v) <= 0.9001)).toBe(true)
   })
 })

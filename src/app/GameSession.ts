@@ -10,7 +10,7 @@ import { MatchSimulation } from '../simulation/MatchSimulation'
 import { copySnapshot, createSnapshot, writeSnapshot, type MatchSnapshot } from '../simulation/MatchSnapshot'
 import { BREAK, DT, HANDS, MAX_FRAME_TIME, RESTART } from '../simulation/SimulationConfig'
 import { playEndSignal, primeEndSignal } from '../audio/endSignal'
-import { playEventSounds, setCrowd, stopCrowd } from '../audio/matchSounds'
+import { playEventSounds, primeCrowd, setCrowd, setCrowdSize, stopCrowd } from '../audio/matchSounds'
 import { ReplayRecorder, type ReplayClip, type ReplayView } from './Replay'
 import { MatchAnalysisRecorder } from './matchAnalysis'
 import { ARENAS } from '../rendering/arenas'
@@ -160,6 +160,9 @@ export class GameSession {
       lab ? 'classic' : setup.arena,
     )
     this.crowdLoudness = Math.min(1.25, ARENAS[lab ? 'classic' : setup.arena].crowd)
+    setCrowdSize(this.crowdLoudness)
+    // (The crowd's voices are rendered now, while the match loads, not at the kick-off.)
+    if (!lab) primeCrowd()
     this.radar = new Radar(container)
     this.aiOverlay = new AIDebugOverlay(container)
     this.input = new InputManager(window, useUi.getState().keyBindings)
@@ -336,11 +339,12 @@ export class GameSession {
     // The crowd murmurs, louder as the ball nears a goal; silent while the match is held (still
     // buzzing during a replay).
     const ballY = Math.abs(this.sim.state.ball.pos.y)
-    this.renderer.setCrowdExcitement(Math.min(1, Math.max(0, (ballY - 8) / 10)))
+    const danger = Math.min(1, Math.max(0, (ballY - 8) / 10))
     setCrowd(
-      (ui.lab ? 0 : ui.replay ? 0.5 : held ? 0 : 0.4 + 0.6 * Math.min(1, Math.max(0, (ballY - 8) / 10))) *
-        this.crowdLoudness,
+      (ui.lab ? 0 : ui.replay ? 0.5 : held ? 0 : 0.5 + 0.5 * danger) * this.crowdLoudness,
+      ui.replay || held ? 0 : danger,
     )
+    this.renderer.setCrowdExcitement(danger)
     const uiNow = useUi.getState()
     if (uiNow.replay) this.drawReplay(dt)
     else {

@@ -258,16 +258,17 @@ export function renderMurmur(sampleRate: number): [Float32Array, Float32Array] {
 
 /** A goal: the crowd shouts on an open vowel, rising then dying away, with applause under it. */
 export function renderCheer(sampleRate: number): [Float32Array, Float32Array] {
-  const seconds = 5
-  // The hall wakes up over about a second (a sudden onset sounds like a bang), roars, then dies away.
+  const seconds = 6.5
+  // The hall wakes up over about a second (a sudden onset sounds like a bang), roars for a good while,
+  // then dies away slowly into applause.
   const smooth = (u: number) => u * u * (3 - 2 * u)
   const env = (t: number) =>
-    t < 1 ? smooth(t) : t < 1.8 ? 1 : Math.max(0, 1 - (t - 1.8) / (seconds - 1.8)) ** 1.3
+    t < 1 ? smooth(t) : t < 2.6 ? 1 : Math.max(0, 1 - (t - 2.6) / (seconds - 2.6)) ** 1.6
   const [l, r] = renderVoices({
     seconds,
     sampleRate,
-    voices: 48,
-    pitch: [190, 430],
+    voices: 64,
+    pitch: [150, 430],
     seed: 23,
     breath: 0.35,
     shape: {
@@ -284,6 +285,63 @@ export function renderCheer(sampleRate: number): [Float32Array, Float32Array] {
     },
   })
   addApplause(l, r, sampleRate, 0.5, seconds, 0.4, 29)
+  normalise(l, r)
+  return [l, r]
+}
+
+/**
+ * The crowd on the edge of its seats (an attack near a goal): a brighter, more voiced, faster babble
+ * with calls on open vowels, looped and faded in over the murmur as the danger grows.
+ */
+export function renderTension(sampleRate: number): [Float32Array, Float32Array] {
+  const [l, r] = renderVoices({
+    seconds: 8,
+    sampleRate,
+    voices: 44,
+    pitch: [140, 340],
+    seed: 41,
+    breath: 0.9,
+    voicing: 0.65,
+    shape: {
+      ...talk,
+      pitch: (f0, t, s) => talk.pitch(f0, t, s) * 1.08,
+      vowel: (_t, s) => VOWELS[s.vowel % 3 === 2 ? 5 : s.vowel % 2]!,
+      level: (t, r, s) => Math.min(1, talk.level(t, r, s) * 1.3),
+    },
+  })
+  addWalla(l, r, sampleRate, 0.25, 43)
+  normalise(l, r)
+  return [loopable(l, sampleRate), loopable(r, sampleRate)]
+}
+
+/** A foul against the home side: a low, falling "boo" from the stands. */
+export function renderBoo(sampleRate: number): [Float32Array, Float32Array] {
+  return renderVoices({
+    seconds: 2.2,
+    sampleRate,
+    voices: 40,
+    pitch: [85, 210],
+    seed: 53,
+    breath: 0.5,
+    shape: {
+      pitch: (f0, t) => f0 * (1 - 0.1 * Math.min(1, t / 2)),
+      vowel: () => [330, 720],
+      level: (t, _r, s) => {
+        const start = s.nextChange * 0.35
+        if (t < start) return 0
+        const u = t - start
+        return u < 0.35 ? (u / 0.35) ** 2 : Math.max(0, 1 - (u - 0.35) / 1.5)
+      },
+    },
+  })
+}
+
+/** A good save: a short burst of applause. */
+export function renderApplause(sampleRate: number): [Float32Array, Float32Array] {
+  const n = Math.round(2.4 * sampleRate)
+  const l = new Float32Array(n)
+  const r = new Float32Array(n)
+  addApplause(l, r, sampleRate, 0, 2.4, 1, 61)
   normalise(l, r)
   return [l, r]
 }

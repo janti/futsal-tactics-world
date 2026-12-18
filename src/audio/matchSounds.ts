@@ -1,11 +1,12 @@
 import type { MatchEvent } from '../simulation/Events'
 import { audioContext, output } from './audioContext'
-import { renderCheer, renderMurmur, renderOoh } from './crowdVoices'
+import { renderApplause, renderBoo, renderCheer, renderMurmur, renderOoh, renderTension } from './crowdVoices'
 
 /**
  * The match sounds (M8a), synthesised with Web Audio: no sound files, nothing to license. Ball kicks
- * and touches, the post, a save, the net, the referee's whistle and the crowd (a murmur that rises as
- * the ball nears a goal, a cheer for a goal, an "ooh" for a near miss). Played from the match events,
+ * and touches, the post, a save, the net, the referee's whistle and the crowd (a murmur, with an
+ * excited layer swelling in as the ball nears a goal; a roar for a goal, louder for the home side; an
+ * "ooh" for a near miss, applause for a save and a boo for a foul against the home side). Played from the match events,
  * never from the simulation itself, so the simulation stays deterministic and silent.
  */
 export type SoundId =
@@ -22,6 +23,8 @@ export type SoundId =
   | 'whistleLong'
   | 'cheer'
   | 'ooh'
+  | 'boo'
+  | 'applause'
 
 export interface Cue {
   sound: SoundId
@@ -40,11 +43,15 @@ const POST_DELAY = 0.035
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v))
 
+/** A shot that goes out over the goal line within this many ticks is a near miss ("ooh"). */
+const NEAR_MISS_TICKS = 90
+
 /**
  * The sounds of one match event (pure: tested without audio). `crowd`: a match with spectators (not
- * the Tactical Lab's empty hall).
+ * the Tactical Lab's empty hall). `lastShotTick`: when the last shot was taken (a near miss). The home
+ * side (team 0) has most of the hall behind it.
  */
-export function cuesFor(e: MatchEvent, crowd: boolean): Cue[] {
+export function cuesFor(e: MatchEvent, crowd: boolean, lastShotTick = -Infinity): Cue[] {
   switch (e.type) {
     case 'BallKicked':
       // A pass is about 6-18 m/s, a shot 18-30 m/s; a soft touch or a dribble barely sounds.
@@ -63,7 +70,7 @@ export function cuesFor(e: MatchEvent, crowd: boolean): Cue[] {
       return e.speed > 3 ? [{ sound: 'boards', gain: clamp01(e.speed / 18) }] : []
     case 'Save': {
       const cues: Cue[] = [{ sound: e.caught ? 'catch' : 'parry', gain: 0.8 }]
-      if (crowd) cues.push({ sound: 'ooh', gain: e.caught ? 0.45 : 0.7 })
+      if (crowd) cues.push({ sound: 'ooh', gain: e.caught ? 0.45 : 0.7 }, { sound: 'applause', gain: 0.55 })
       return cues
     }
     case 'Tackle':
@@ -72,9 +79,22 @@ export function cuesFor(e: MatchEvent, crowd: boolean): Cue[] {
       return [
         { sound: 'net', gain: 0.9 },
         { sound: 'whistleLong', gain: 0.8 },
-        ...(crowd ? [{ sound: 'cheer' as const, gain: 1 }] : []),
+        ...(crowd ? [{ sound: 'cheer' as const, gain: e.team === 0 ? 1 : 0.6 }] : []),
       ]
+    case 'BallOut':
+      return crowd &&
+        (e.restart === 'goalClearance' || e.restart === 'corner') &&
+        e.tick - lastShotTick <= NEAR_MISS_TICKS
+        ? [{ sound: 'ooh', gain: 0.6 }]
+        : []
     case 'Foul':
+      // (The home fans boo the visitors' fouls, and grumble a little at their own side's.)
+      return crowd
+        ? [
+            { sound: 'whistle', gain: 0.8 },
+            { sound: 'boo', gain: e.team === 1 ? 0.8 : 0.3 },
+          ]
+        : [{ sound: 'whistle', gain: 0.8 }]
     case 'KeeperHoldTimeout':
     case 'KeeperBackPass':
     case 'RestartTimeout':
@@ -92,6 +112,8 @@ const MIN_GAP: Partial<Record<SoundId, number>> = {
   kick: 0.05,
   ooh: 1.2,
   cheer: 2,
+  boo: 2,
+  applause: 2,
 }
 const lastPlayed: Partial<Record<SoundId, number>> = {}
 
@@ -307,41 +329,75 @@ export function playSound(c: Cue): void {
       break
     case 'cheer':
       // The hall erupts: shouting voices and applause (rendered once, see crowdVoices.ts).
-      playCrowdBuffer(ac, dest, at, 'cheer', 0.42 * g)
+      playCrowdBuffer(ac, dest, at, 'cheer', 0.48 * g * crowdSize)
       break
     case 'ooh':
-      playCrowdBuffer(ac, dest, at, 'ooh', 0.45 * g)
+      playCrowdBuffer(ac, dest, at, 'ooh', 0.45 * g * crowdSize)
+      break
+    case 'boo':
+      playCrowdBuffer(ac, dest, at + 0.3, 'boo', 0.32 * g * crowdSize)
+      break
+    case 'applause':
+      playCrowdBuffer(ac, dest, at + 0.25, 'applause', 0.22 * g * crowdSize)
       break
   }
 }
+
+let lastShotTick = -Infinity
 
 /** The sounds of a tick's events. */
 export function playEventSounds(events: readonly MatchEvent[], crowd: boolean): void {
-  for (const e of events) for (const c of cuesFor(e, crowd)) playSound(c)
+  for (const e of events) {
+    if (e.type === 'ShotTaken') lastShotTick = e.tick
+    for (const c of cuesFor(e, crowd, lastShotTick)) playSound(c)
+  }
 }
 
-type CrowdClip = 'murmur' | 'cheer' | 'ooh'
-/** The crowd's clips rendered at this rate (voices have little above 4 kHz; the browser resamples). */
-const CROWD_RATE = 24000
-const MURMUR_RATE = 16000
+/** How big the hall's crowd is (ARENAS[...].crowd): scales its reactions. */
+let crowdSize = 1
+export function setCrowdSize(size: number): void {
+  crowdSize = Math.min(1.25, Math.max(0.2, size))
+  lastShotTick = -Infinity
+}
+
+type CrowdClip = 'murmur' | 'tension' | 'cheer' | 'ooh' | 'boo' | 'applause'
+/**
+ * The crowd's clips are rendered at this rate: they are heard through the hall's 2.6 kHz low-pass, so
+ * 16 kHz is plenty (the browser resamples).
+ */
+const CROWD_RATE = 16000
 let crowdClips: Record<CrowdClip, AudioBuffer> | null = null
+let rendered: Record<CrowdClip, [Float32Array, Float32Array]> | null = null
 let hall: { input: GainNode } | null = null
 
-/** The crowd's clips, rendered on first use (about 0.2 s, at the start of a match). */
+/**
+ * Renders the crowd's clips (about half a second to a second of work): call while a match loads, so
+ * the kick-off does not stall. Needs no audio context; harmless to call again.
+ */
+export function primeCrowd(): void {
+  if (rendered) return
+  rendered = {
+    murmur: renderMurmur(CROWD_RATE),
+    tension: renderTension(CROWD_RATE),
+    cheer: renderCheer(CROWD_RATE),
+    ooh: renderOoh(CROWD_RATE),
+    boo: renderBoo(CROWD_RATE),
+    applause: renderApplause(CROWD_RATE),
+  }
+}
+
+/** The crowd's clips as audio buffers (rendered first if `primeCrowd` was not called). */
 function clips(ac: AudioContext): Record<CrowdClip, AudioBuffer> {
   if (crowdClips) return crowdClips
-  const buffer = ([l, r]: [Float32Array, Float32Array], rate = CROWD_RATE) => {
-    const b = ac.createBuffer(2, l.length, rate)
+  primeCrowd()
+  const buffers = {} as Record<CrowdClip, AudioBuffer>
+  for (const [name, [l, r]] of Object.entries(rendered!) as [CrowdClip, [Float32Array, Float32Array]][]) {
+    const b = ac.createBuffer(2, l.length, CROWD_RATE)
     b.copyToChannel(l as Float32Array<ArrayBuffer>, 0)
     b.copyToChannel(r as Float32Array<ArrayBuffer>, 1)
-    return b
+    buffers[name] = b
   }
-  crowdClips = {
-    // (The murmur is heard through the hall's 2.6 kHz low-pass: 16 kHz is plenty.)
-    murmur: buffer(renderMurmur(MURMUR_RATE), MURMUR_RATE),
-    cheer: buffer(renderCheer(CROWD_RATE)),
-    ooh: buffer(renderOoh(CROWD_RATE)),
-  }
+  crowdClips = buffers
   return crowdClips
 }
 
@@ -386,39 +442,60 @@ function playCrowdBuffer(ac: AudioContext, dest: AudioNode, at: number, clip: Cr
   src.start(at)
 }
 
-let murmur: { src: AudioBufferSourceNode; gain: GainNode; level: number } | null = null
+interface Loop {
+  src: AudioBufferSourceNode
+  gain: GainNode
+  level: number
+}
+let murmur: { calm: Loop; tense: Loop } | null = null
+
+function startLoop(ac: AudioContext, dest: AudioNode, buffer: AudioBuffer): Loop {
+  const src = ac.createBufferSource()
+  src.buffer = buffer
+  src.loop = true
+  const gain = ac.createGain()
+  gain.gain.value = 0
+  src.connect(gain).connect(hallInput(ac, dest))
+  src.start()
+  return { src, gain, level: -1 }
+}
+
+function follow(ac: AudioContext, loop: Loop, level: number, max: number): void {
+  if (Math.abs(level - loop.level) < 0.02) return
+  loop.level = level
+  loop.gain.gain.setTargetAtTime(max * level, ac.currentTime, 0.4)
+}
 
 /**
- * The crowd's murmur, 0 (silent) .. 1 (on its feet): call every frame; it follows smoothly. It starts at
- * the first call with a level above zero and stops with `stopCrowd`.
+ * The crowd: `level` 0 (silent) .. 1 (a full hall) for the murmur, `tension` 0..1 for the excited
+ * layer that swells in over it as an attack nears a goal. Call every frame; both follow smoothly. They
+ * start at the first call with a level above zero and stop with `stopCrowd`.
  */
-export function setCrowd(level: number): void {
+export function setCrowd(level: number, tension = 0): void {
   const ac = audioContext()
   const dest = output()
   if (!ac || !dest) return
   if (!murmur) {
     if (level <= 0) return
-    const src = ac.createBufferSource()
-    src.buffer = clips(ac).murmur
-    src.loop = true
-    const gain = ac.createGain()
-    gain.gain.value = 0
-    src.connect(gain).connect(hallInput(ac, dest))
-    src.start()
-    murmur = { src, gain, level: -1 }
+    const c = clips(ac)
+    murmur = { calm: startLoop(ac, dest, c.murmur), tense: startLoop(ac, dest, c.tension) }
   }
   const l = clamp01(level)
-  if (Math.abs(l - murmur.level) < 0.02) return
-  murmur.level = l
-  murmur.gain.gain.setTargetAtTime(0.11 * l, ac.currentTime, 0.4)
+  // (The excited voices take over from the murmur, so the hall gets louder and brighter, not muddier.)
+  const k = clamp01(tension) ** 1.3
+  follow(ac, murmur.calm, l * (1 - 0.35 * k), 0.11)
+  follow(ac, murmur.tense, l * k, 0.13)
 }
+
 export function stopCrowd(): void {
   if (!murmur) return
-  try {
-    murmur.src.stop()
-  } catch {
-    /* already stopped */
+  for (const loop of [murmur.calm, murmur.tense]) {
+    try {
+      loop.src.stop()
+    } catch {
+      /* already stopped */
+    }
+    loop.src.disconnect()
   }
-  murmur.src.disconnect()
   murmur = null
 }
