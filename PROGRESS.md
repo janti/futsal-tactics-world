@@ -615,6 +615,21 @@ Later (split into tasks like these when the milestone starts):
 - [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances
 - [ ] M10 performance, compatibility, accessibility, localisation review, offline, deployment
 
+M10a Desktop Edition (Electron), ahead of M8/M9 at the user's request; plan `docs/prompts/M10a-desktop-edition.md`
+(its section 1 predates tournaments, training and spectator modes: the tournament store is persisted too):
+
+- [x] D1 Platform layer (2026-12-18): `src/platform/` (`PlatformTypes`, `BrowserPlatform`,
+      `PlatformDetector`, `platform` + `APP_VERSION` from Vite `define`); `store.ts` and `tournamentStore.ts`
+      go through `platform.storage` (same keys); `tests/unit/platform.test.ts` (storage, detector,
+      `src/simulation` + `src/ai` import no electron / node / platform)
+- [ ] D2 Electron shell: `electron/main.ts`, `preload.ts`, `app://`, security baseline, `desktop:dev`,
+      `desktop:build`; `DESKTOP_DESIGN.md`, `DESKTOP_SECURITY.md` (needs `electron`: ask the user first)
+- [ ] D3 Desktop storage: services, `DesktopPlatform` (picked by `detectPlatform`), validation + tests
+- [ ] D4 Files and window: export / import (settings, tactic slots, tournament), window state, fullscreen,
+      Quit, edition + version in the menu
+- [ ] D5 Packaging: icons, `electron-builder.yml`, Windows NSIS + portable (ask before building)
+- [ ] D6 Desktop smoke test, logging, M10a acceptance in `ROADMAP.md`
+
 Gameplay fixes 2026-12-06 (done): keeper dive side, nobody pushed off the court at a free kick after the
 four seconds, semi-assisted passing, chip balance. To check in play: the chip balance (one measuring round only).
 Defence fixes 2026-12-06: no swapping men near goal, pivot followed 10-18 m out. Open: the keeper "grey blob"

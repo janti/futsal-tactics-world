@@ -1,3 +1,4 @@
+import { platform } from '../platform'
 import { EXPERIMENT } from '../simulation/SimulationConfig'
 import { defaultLineup, sanitizeLineup, type Lineup } from '../ai/team/lineups'
 import type { ReplaySpeed, ReplayView } from '../app/Replay'
@@ -488,7 +489,7 @@ const GRAPHICS_KEY = 'ftw.graphics'
 
 function loadCustomCamera(): CameraSettings {
   try {
-    const raw = localStorage.getItem(CUSTOM_CAMERA_KEY)
+    const raw = platform.storage.get(CUSTOM_CAMERA_KEY)
     if (raw) return sanitizeCustomCamera(JSON.parse(raw))
   } catch {
     /* storage unavailable or invalid JSON */
@@ -498,7 +499,7 @@ function loadCustomCamera(): CameraSettings {
 
 function loadVibration(): boolean {
   try {
-    return EXPERIMENT.vibration && localStorage.getItem(VIBRATION_KEY) !== 'false'
+    return EXPERIMENT.vibration && platform.storage.get(VIBRATION_KEY) !== 'false'
   } catch {
     return EXPERIMENT.vibration
   }
@@ -506,7 +507,7 @@ function loadVibration(): boolean {
 
 function loadRadar(): boolean {
   try {
-    return localStorage.getItem(RADAR_KEY) !== 'false'
+    return platform.storage.get(RADAR_KEY) !== 'false'
   } catch {
     return true
   }
@@ -514,7 +515,7 @@ function loadRadar(): boolean {
 
 function loadGraphics(): GraphicsPreset {
   try {
-    const v = localStorage.getItem(GRAPHICS_KEY)
+    const v = platform.storage.get(GRAPHICS_KEY)
     if (isGraphicsPreset(v)) return v
   } catch {
     /* storage unavailable */
@@ -524,7 +525,7 @@ function loadGraphics(): GraphicsPreset {
 
 function loadKeyBindings(): KeyBindings {
   try {
-    const raw = localStorage.getItem(KEYS_KEY)
+    const raw = platform.storage.get(KEYS_KEY)
     if (raw) return sanitizeBindings(JSON.parse(raw))
   } catch {
     /* storage unavailable or invalid JSON */
@@ -535,7 +536,7 @@ function loadKeyBindings(): KeyBindings {
 function loadVolume(): number {
   let v = 0.8
   try {
-    const raw = localStorage.getItem(VOLUME_KEY)
+    const raw = platform.storage.get(VOLUME_KEY)
     const n = raw === null ? NaN : Number(raw)
     if (Number.isFinite(n)) v = Math.min(1, Math.max(0, n))
   } catch {
@@ -547,7 +548,7 @@ function loadVolume(): number {
 
 function loadPlayerScale(): number {
   try {
-    const v = Number(localStorage.getItem(PLAYER_SCALE_KEY))
+    const v = Number(platform.storage.get(PLAYER_SCALE_KEY))
     if ((PLAYER_SCALE_OPTIONS as readonly number[]).includes(v)) return v
   } catch {
     /* default */
@@ -630,7 +631,7 @@ export function sanitizeInstructions(v: unknown): PositionInstructions {
 
 function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
   try {
-    const raw = localStorage.getItem(QUICK_KEY)
+    const raw = platform.storage.get(QUICK_KEY)
     if (raw) {
       const v = JSON.parse(raw) as Partial<QuickMatchSetup>
       const idx = (n: unknown, d: number) => (typeof n === 'number' && n >= 0 && n < teamCount ? n : d)
@@ -723,7 +724,7 @@ export function sanitizeTacticSlot(v: unknown): SavedTactic | null {
 function loadTacticSlots(): (SavedTactic | null)[] {
   let raw: unknown = null
   try {
-    raw = JSON.parse(localStorage.getItem(TACTIC_SLOTS_KEY) ?? 'null')
+    raw = JSON.parse(platform.storage.get(TACTIC_SLOTS_KEY) ?? 'null')
   } catch {
     /* empty slots */
   }
@@ -733,7 +734,7 @@ function loadTacticSlots(): (SavedTactic | null)[] {
 
 function loadFlag(key: string, fallback: boolean): boolean {
   try {
-    const v = localStorage.getItem(key)
+    const v = platform.storage.get(key)
     return v === null ? fallback : v !== 'false'
   } catch {
     return fallback
@@ -742,7 +743,7 @@ function loadFlag(key: string, fallback: boolean): boolean {
 
 function loadKeepAttackingUp(): boolean {
   try {
-    return localStorage.getItem(PRESENTATION_KEY) !== 'false'
+    return platform.storage.get(PRESENTATION_KEY) !== 'false'
   } catch {
     return true
   }
@@ -750,7 +751,7 @@ function loadKeepAttackingUp(): boolean {
 
 function save(key: string, value: string): void {
   try {
-    localStorage.setItem(key, value)
+    platform.storage.set(key, value)
   } catch {
     /* ignore */
   }
@@ -758,7 +759,7 @@ function save(key: string, value: string): void {
 
 function loadControls(): ControlOptions {
   try {
-    const raw = localStorage.getItem(CONTROLS_KEY)
+    const raw = platform.storage.get(CONTROLS_KEY)
     if (raw) {
       const v = JSON.parse(raw) as Partial<ControlOptions>
       return {
@@ -776,7 +777,7 @@ function loadControls(): ControlOptions {
 
 function loadLang(): Lang {
   try {
-    const v = localStorage.getItem(LANG_KEY)
+    const v = platform.storage.get(LANG_KEY)
     if (v === 'fi' || v === 'en') return v
     return navigator.language?.toLowerCase().startsWith('fi') ? 'fi' : 'en'
   } catch {
@@ -786,7 +787,7 @@ function loadLang(): Lang {
 
 function loadCamera(): CameraPresetId {
   try {
-    const v = localStorage.getItem(CAMERA_KEY)
+    const v = platform.storage.get(CAMERA_KEY)
     if ((CAMERA_PRESET_ORDER as (string | null)[]).includes(v)) return v as CameraPresetId
   } catch {
     /* storage unavailable */
@@ -852,7 +853,7 @@ export const useUi = create<UiState>((set, get) => ({
   flash: null,
   setLang: (lang) => {
     try {
-      localStorage.setItem(LANG_KEY, lang)
+      platform.storage.set(LANG_KEY, lang)
     } catch {
       /* ignore */
     }
@@ -912,7 +913,7 @@ export const useUi = create<UiState>((set, get) => ({
   toggleHelp: () => set((s) => ({ showHelp: !s.showHelp })),
   setCameraPreset: (cameraPreset) => {
     try {
-      localStorage.setItem(CAMERA_KEY, cameraPreset)
+      platform.storage.set(CAMERA_KEY, cameraPreset)
     } catch {
       /* ignore */
     }
@@ -922,7 +923,7 @@ export const useUi = create<UiState>((set, get) => ({
     set((s) => {
       const controls = { ...s.controls, ...c }
       try {
-        localStorage.setItem(CONTROLS_KEY, JSON.stringify(controls))
+        platform.storage.set(CONTROLS_KEY, JSON.stringify(controls))
       } catch {
         /* ignore */
       }

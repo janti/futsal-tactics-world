@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { platform } from '../platform'
 import { TEAM_LIBRARY } from '../data/teams'
 import {
   createTournament,
@@ -50,7 +51,7 @@ export interface TournamentUiState {
 
 function load(): Tournament | null {
   try {
-    return sanitizeTournament(JSON.parse(localStorage.getItem(TOURNAMENT_KEY) ?? 'null'))
+    return sanitizeTournament(JSON.parse(platform.storage.get(TOURNAMENT_KEY) ?? 'null'))
   } catch {
     return null
   }
@@ -58,8 +59,8 @@ function load(): Tournament | null {
 
 function persist(t: Tournament | null): void {
   try {
-    if (t) localStorage.setItem(TOURNAMENT_KEY, JSON.stringify(t))
-    else localStorage.removeItem(TOURNAMENT_KEY)
+    if (t) platform.storage.set(TOURNAMENT_KEY, JSON.stringify(t))
+    else platform.storage.remove(TOURNAMENT_KEY)
   } catch {
     /* ignore */
   }

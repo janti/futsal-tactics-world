@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Desktop Edition groundwork: a platform layer (`src/platform`) under the settings, tactic slot and
+  tournament storage; the browser edition behaves as before.
 - Training mode from the main menu: shooting, 1 v 1, 2 v 1 and defending 1 v 1 against the keeper, no
   clock, a new start spot every attempt and a tally of the outcomes.
 
