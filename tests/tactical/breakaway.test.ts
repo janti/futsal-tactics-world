@@ -50,9 +50,10 @@ describe('breakaway (the user, 2026-12-16)', () => {
     expect(r.end).toBeGreaterThan(r.top * 0.95)
   })
 
-  it('with a defender goal-side the red meter still takes the sprint away', () => {
+  // (Until 2026-12-21 the red meter took the sprint away here, < 0.9 of the top: the user wanted the pace kept.)
+  it('with a defender goal-side the red meter does not take the pace either', () => {
     const r = run(true)
     expect(r.shift).toBeLessThan(TIRED.shift.red)
-    expect(r.end).toBeLessThan(r.top * 0.9)
+    expect(r.end).toBeGreaterThan(r.top * 0.95)
   })
 })

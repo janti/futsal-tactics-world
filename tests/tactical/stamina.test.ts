@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { TEAM_LIBRARY } from '../../src/data/teams'
 import { MatchSimulation } from '../../src/simulation/MatchSimulation'
-import { maxSpeedFor } from '../../src/physics/PlayerPhysics'
-import { SHIFT, STAMINA, TIRED, fatigue } from '../../src/simulation/SimulationConfig'
+import { maxSpeedFor, updatePlayerMovement } from '../../src/physics/PlayerPhysics'
+import {
+  SHIFT,
+  STAMINA,
+  TIRED,
+  TIRED_PLAY,
+  fatigue,
+  tiredFactor,
+} from '../../src/simulation/SimulationConfig'
 import { OFFICIAL_HALF } from '../../src/simulation/MatchRules'
 
 function inPlay(seed = 5) {
@@ -38,17 +45,31 @@ describe('stamina', () => {
     expect(drain(true, 6, 90)).toBeLessThan(drain(true, 6, 10) * 0.7)
   })
 
-  it('tired players are slower; the first part of it costs nothing', () => {
+  // (Was "tired players are slower", 10-20 %: changed by the user, 2026-12-21.)
+  it('a tired player keeps his top speed, sprint too, but gets going slower and is less exact', () => {
     const p = inPlay().player(3)
     p.sprint = true
     p.stamina = 1
-    const fresh = maxSpeedFor(p, false)
+    p.shift = 1
+    const start = () => {
+      p.vel = { x: 0, y: 0 }
+      p.facing = 0
+      p.faceTarget = null
+      p.moveIntent = { x: 1, y: 0 }
+      for (let i = 0; i < 12; i++) updatePlayerMovement(p, false, 1 / 60, true)
+      return p.vel.x
+    }
+    const top = [maxSpeedFor(p, false), maxSpeedFor(p, true, true)]
+    const quick = start()
     p.stamina = 1 - STAMINA.reserve
-    expect(maxSpeedFor(p, false)).toBe(fresh)
+    expect(start()).toBeCloseTo(quick)
+    expect(tiredFactor(p, TIRED_PLAY.error)).toBe(1)
+    // Both meters deep in the red: the same top speed, a slower start, looser touches and passes.
     p.stamina = STAMINA.min
-    const tired = maxSpeedFor(p, false)
-    expect(tired).toBeLessThan(fresh * 0.9)
-    expect(tired).toBeGreaterThan(fresh * 0.8)
+    p.shift = SHIFT.min
+    expect([maxSpeedFor(p, false), maxSpeedFor(p, true, true)]).toEqual(top)
+    expect(start()).toBeLessThan(quick * 0.8)
+    expect(tiredFactor(p, TIRED_PLAY.error)).toBeGreaterThan(1.5)
   })
 
   it('in a match it falls over a half, recovers on the bench and at half-time', () => {
@@ -120,7 +141,7 @@ describe('stamina', () => {
     }
   })
 
-  it('a red shift slows a player like overall fatigue; the slower meter decides', () => {
+  it('a red shift tires a player like overall fatigue; the slower meter decides', () => {
     expect(fatigue(1, 1)).toBe(1)
     expect(fatigue(1, SHIFT.free)).toBe(1)
     expect(fatigue(1, TIRED.shift.red)).toBeLessThan(0.7)

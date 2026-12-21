@@ -3,7 +3,7 @@ import type { SeededRandom } from '../core/random/SeededRandom'
 import { dist, len, normalize, type Vec2 } from '../core/math/vec2'
 import type { MatchState, PlayerState } from '../simulation/MatchState'
 import type { ShotKind } from '../simulation/Commands'
-import { BALL, COURT, SHOT, SHOT_KINDS } from '../simulation/SimulationConfig'
+import { BALL, COURT, SHOT, SHOT_KINDS, TIRED_PLAY, tiredFactor } from '../simulation/SimulationConfig'
 import { pressureOn } from './PassingPhysics'
 
 export interface ShotPlan {
@@ -102,6 +102,7 @@ export function planShot(
     (placed ? 0.55 : 0.7 + p * 0.6) *
     (0.8 + pressure * 0.5) *
     attr(a.composure, 1.2, 0.85) *
+    tiredFactor(shooter, TIRED_PLAY.error) *
     (kind === 'chip' ? SHOT_KINDS.chipError : kind === 'finesse' ? SHOT_KINDS.finesseError : 1)
   // (Lab drill: the computer's practised finish scatters less.)
   const errX = rng.gaussian() * sigma * (drillMargin > 0 ? 0.6 : 1)

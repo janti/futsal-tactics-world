@@ -960,13 +960,13 @@ export function fatigue(stamina: number, shift = 1): number {
  * faster than `STAMINA.runSpeed`, it drains his shift stamina by `shift` per second of the shown game
  * clock (endurance not counted) and his overall stamina a little more than a computer sprint, so `seconds` of it in one go
  * takes a fresh man's shift meter into the red; shorter bursts cost the same per second, so he has a
- * few. With either meter red the sprint gives no extra pace (`sprintSpent`); the button still loosens
- * the ball as before.
+ * few. (Until 2026-12-21 a red meter took the sprint's extra pace away; now see `TIRED_PLAY`.)
  */
 export const HUMAN_SPRINT_COST = {
-  /** (Was 10: the meter ran out too soon with the sprint held, the user 2026-12-16, X1 branch.) */
-  seconds: 14,
-  shift: (1 - TIRED.shift.red) / 14,
+  /** (10 -> 14: the meter ran out too soon with the sprint held, the user 2026-12-16, X1 branch; -> 40,
+   * 2026-12-21, again too soon: with a 3-minute half 14 was two real seconds.) */
+  seconds: 40,
+  shift: (1 - TIRED.shift.red) / 40,
   /** (Per real second, x the endurance drain; 0.03 by the shown clock drained it far too much, the
    * user, 2026-12-13: he runs again after a rest on the bench. 0.008 -> 0.006, 2026-12-16.) */
   stamina: 0.006,
@@ -991,11 +991,6 @@ export const KEEPER_HANDOVER = { after: 0.35, before: 0.6 } as const
 /** Our keeper given with the stick held: it is ignored until let go or turned this far (rad) away. */
 export const KEEPER_STALE_STICK = 0.8
 
-/** The human's sprint gives no pace: a meter red and not on a breakaway (`BREAKAWAY`). */
-export function sprintPaceGone(p: { stamina: number; shift: number; sprintKept?: boolean }): boolean {
-  return !p.sprintKept && sprintSpent(p)
-}
-
 /** How tired he runs (`fatigue`); on a breakaway his shift meter does not count (`BREAKAWAY`). */
 export function paceFatigue(p: { stamina: number; shift: number; sprintKept?: boolean }): number {
   return p.sprintKept ? fatigue(p.stamina) : fatigue(p.stamina, p.shift)
@@ -1006,9 +1001,16 @@ export function isRed(stamina: number, shift: number): boolean {
   return stamina < TIRED.stamina.red || shift < TIRED.shift.red
 }
 
-/** The human's sprint gives no extra pace: a stamina meter in the red (`HUMAN_SPRINT_COST`). */
-export function sprintSpent(p: { stamina: number; shift: number }): boolean {
-  return isRed(p.stamina, p.shift)
+/**
+ * What tiredness costs (the user, 2026-12-21: substitutions are needed, but a tired man keeps his top
+ * speed). At `fatigue` 0: his acceleration x `accel`, the aim errors of his touches, passes and shots x
+ * `error`, and his sharp turns at a sprint keep the ball x `cut` as often; in proportion before that.
+ */
+export const TIRED_PLAY = { accel: 0.55, error: 2, cut: 0.2 } as const
+
+/** A `TIRED_PLAY` factor at the player's tiredness (1 when fresh). */
+export function tiredFactor(p: { stamina: number; shift: number }, worst: number): number {
+  return worst + (1 - worst) * fatigue(p.stamina, p.shift)
 }
 
 /**

@@ -636,6 +636,10 @@ Later (split into tasks like these when the milestone starts):
 - [x] Fifth video (the user, 2026-12-21): far ala standing wide 49 -> 24 % of the time, goals 24 -> 12 in
       16 x 2 min, nearest man at a ball across 3.8 -> 3.4 m; kick-off place of the player's pivot. Test
       `video5.test.ts`. Next: the user tries whether scoring got too hard.
+- [x] Tiredness without a lower top speed (the user, 2026-12-21; replaces "up to 18 % slower" of 7.6 and the
+      sprint gone on a red meter of 2026-12-13): `TIRED_PLAY`. A team in the red the whole match against its
+      fresh double: shots 56-80 (fresh 57-54, 24 x 100 s); weaving past at a sprint 2 of 60 fresh, 0 tired.
+      Test `stamina.test.ts`.
 - [ ] Video fixes 4-5: two markers close together while a runner gets in behind them (video 1:02); a
       computer kick-in with its three men in a row on the far side, nobody near (video 0:17).
 - [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances. Split with the user

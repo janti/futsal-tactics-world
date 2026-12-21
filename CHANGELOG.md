@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Tiredness no longer lowers a player's top speed or takes his sprint away: a tired man gets going slower, his
+  touches, passes and shots are less exact and his sharp sprint turns lose the ball more (`TIRED_PLAY`). The
+  sprint held drains the shift meter about a third as fast as before (`HUMAN_SPRINT_COST.seconds` 14 -> 40).
 - From the user's fifth video (2026-12-21): with the ball on a side the far ala tucks in on the line to their
   pivot, only as far off his man as a ball across takes (`WEAK_SIDE`), and the diamond slants (`SLANT`); at the
   opponents' kick-off the player's man walks on to his place in the middle unless he is steered.

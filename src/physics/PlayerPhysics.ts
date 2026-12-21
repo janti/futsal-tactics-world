@@ -7,8 +7,8 @@ import {
   POST_X,
   POST_Y,
   RECEIVE,
+  TIRED_PLAY,
   paceFatigue,
-  sprintPaceGone,
 } from '../simulation/SimulationConfig'
 
 /** Maximum speed the player is currently allowed, from attributes, sprint, ball and fatigue. */
@@ -26,10 +26,8 @@ export function maxSpeedFor(p: PlayerState, hasBall: boolean, human = false): nu
 
 function freeSpeedFor(p: PlayerState, hasBall: boolean, human: boolean): number {
   const a = p.profile.attributes
-  // (Tired: up to about 18 % slower.)
-  const tired = 0.82 + 0.18 * paceFatigue(p)
-  // (The human's sprint with a meter in the red: no extra pace, `HUMAN_SPRINT_COST`.)
-  const fast = p.sprint && !(human && sprintPaceGone(p))
+  // (Tiredness does not lower the top speed, the user 2026-12-21: see `TIRED_PLAY`.)
+  const fast = p.sprint
   // (The sprint trigger pressed part way: the pace between his run and his sprint, X1.4.)
   const k = fast ? (p.sprintAmount ?? 1) : 0
   const run = attr(a.sprintSpeed, PLAYER.runSpeed[0], PLAYER.runSpeed[1])
@@ -38,7 +36,7 @@ function freeSpeedFor(p: PlayerState, hasBall: boolean, human: boolean): number 
   const withBall = hasBall ? factor + 0.06 * (a.dribbling / 100) : 1
   const tackleBurst = p.action === 'tackle' ? 1.25 : 1
   const sprintCap = human && fast ? 1 + (PLAYER.humanSprintFactor - 1) * k : 1
-  const v = base * withBall * tired * tackleBurst * sprintCap
+  const v = base * withBall * tackleBurst * sprintCap
   // (The cap is for guarding the goal: to a celebration and back he runs like anybody.)
   const running = p.aiState === 'celebrate' || p.aiState === 'return'
   return p.role === 'GK' && !running ? Math.min(v, PLAYER.goalkeeperMaxSpeed) : v
@@ -120,8 +118,8 @@ export function updatePlayerMovement(
       ? PLAYER.humanDeceleration
       : PLAYER.deceleration
     : attr(a.acceleration, PLAYER.acceleration[0], PLAYER.acceleration[1]) *
-      (0.75 + 0.25 * paceFatigue(p)) *
-      (human && !(p.sprint && sprintPaceGone(p))
+      (TIRED_PLAY.accel + (1 - TIRED_PLAY.accel) * paceFatigue(p)) *
+      (human
         ? hasBall
           ? PLAYER.humanAccelBoostOnBall
           : PLAYER.humanAccelBoost

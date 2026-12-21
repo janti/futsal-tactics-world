@@ -92,7 +92,8 @@ import {
   humanSurfing,
   SPRINT_TURN,
   TOUCH,
-  sprintPaceGone,
+  TIRED_PLAY,
+  tiredFactor,
   BREAKAWAY,
   KEEPER_HANDOVER,
   KEEPER_STALE_STICK,
@@ -1355,7 +1356,7 @@ export class MatchSimulation implements AIActions {
     }
     if (human && this.flickHold > 0) return
     const speed = len(owner.vel)
-    const sprinting = owner.sprint && !(human && sprintPaceGone(owner))
+    const sprinting = owner.sprint
     const mode = owner.sole ? 'close' : sprinting ? 'sprint' : 'normal'
     const reach = owner.sole ? TOUCH.soleReach : attr(a.ballControl, TOUCH.reach[0], TOUCH.reach[1])
     // Where he wants the ball: where he is asked to go (the stick, or the computer's move).
@@ -1383,7 +1384,8 @@ export class MatchSimulation implements AIActions {
         const err =
           this.rng.gaussian() *
           attr(a.ballControl, TOUCH.spread[0], TOUCH.spread[1]) *
-          (turning ? TOUCH.turnError : 1)
+          (turning ? TOUCH.turnError : 1) *
+          tiredFactor(owner, TIRED_PLAY.error)
         const v = { x: (spot.x - b.pos.x) / T, y: (spot.y - b.pos.y) / T }
         const aim = angleOf(v) + err
         const sp = len(v)
@@ -1476,6 +1478,7 @@ export class MatchSimulation implements AIActions {
     let push = pace + extra + Math.max(0, -ahead) / TOUCH.catchUp
     // (At a stretch he only turns it back onto his line, at his own pace: he closes the gap.)
     if (steerBack && d > reach) push = pace
+    spread *= tiredFactor(owner, TIRED_PLAY.error)
     const heavy = this.heavyDribbleTouch(owner)
     if (heavy) {
       push += this.rng.range(LIVELY_BALL.heavyExtra[0], LIVELY_BALL.heavyExtra[1])
@@ -1519,7 +1522,8 @@ export class MatchSimulation implements AIActions {
       const hard = pressed || this.state.time - this.sprintCutAt < TOUCH.sprintCutAgain
       this.sprintCutAt = this.state.time
       const fast = len(owner.vel) > TOUCH.sprintBackSpeed
-      this.sprintCut = { dir: want, ok: fast && this.rng.chance(hard ? c * TOUCH.sprintCutHard : c) }
+      const chance = (hard ? c * TOUCH.sprintCutHard : c) * tiredFactor(owner, TIRED_PLAY.cut)
+      this.sprintCut = { dir: want, ok: fast && this.rng.chance(chance) }
     }
     return this.sprintCut!.ok
   }

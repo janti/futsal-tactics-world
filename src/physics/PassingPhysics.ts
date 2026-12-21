@@ -13,7 +13,7 @@ import {
   type Vec2,
 } from '../core/math/vec2'
 import type { MatchState, PlayerState } from '../simulation/MatchState'
-import { BALL, COURT, LIVELY_BALL, PASS } from '../simulation/SimulationConfig'
+import { BALL, COURT, LIVELY_BALL, PASS, TIRED_PLAY, tiredFactor } from '../simulation/SimulationConfig'
 import type { PassAssistMode } from '../simulation/ControlOptions'
 import { rollingLaunchSpeed, rollingTravelTime } from './BallPhysics'
 
@@ -255,7 +255,12 @@ export function planPass(
     // (Semi: a tap is still a firm ball, as an assisted tap is.)
     const pw = clamp(power ?? PASS.manualDefaultPower, assist === 'semi' ? PASS.manualDefaultPower : 0, 1)
     const speed = lerp(PASS.minSpeed, PASS.maxSpeed, pw)
-    const sigma = PASS.maxAngleErrorRad * attr(a.passing, 1, 0.15) * (0.6 + pressure) * 0.8
+    const sigma =
+      PASS.maxAngleErrorRad *
+      attr(a.passing, 1, 0.15) *
+      (0.6 + pressure) *
+      0.8 *
+      tiredFactor(passer, TIRED_PLAY.error)
     const velocity = fromAngle(angleOf(aim) + rng.gaussian() * sigma, speed)
     const reach = rollingReach(speed)
     const receiver = receiverOnLine(state, passer, aim, reach)
@@ -317,7 +322,8 @@ export function planPass(
     (0.6 + pressure) *
     (through ? 1.3 : 1) *
     (assist === 'semi' ? 1.3 : 1) *
-    (1 + offBody * LIVELY_BALL.offBodyAngle)
+    (1 + offBody * LIVELY_BALL.offBodyAngle) *
+    tiredFactor(passer, TIRED_PLAY.error)
   let angle = angleOf(sub(target, from)) + rng.gaussian() * sigma
   // Now and then the computer's pass is simply a poor one: well off line or badly paced, more often for
   // a weaker passer, under pressure and over a longer distance (`LIVELY_BALL.misplace*`). Only against
