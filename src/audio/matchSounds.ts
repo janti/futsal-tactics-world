@@ -329,7 +329,8 @@ export function playSound(c: Cue): void {
       break
     case 'cheer':
       // The hall erupts: shouting voices and applause (rendered once, see crowdVoices.ts).
-      playCrowdBuffer(ac, dest, at, 'cheer', 0.48 * g * crowdSize)
+      // (0.48 -> 0.34 with the denser roar, which is still about 1.7 times as loud as the old one.)
+      playCrowdBuffer(ac, dest, at, 'cheer', 0.34 * g * crowdSize)
       break
     case 'ooh':
       playCrowdBuffer(ac, dest, at, 'ooh', 0.45 * g * crowdSize)
@@ -368,7 +369,7 @@ type CrowdClip = 'murmur' | 'tension' | 'cheer' | 'ooh' | 'boo' | 'applause'
 const CROWD_RATE = 16000
 let crowdClips: Record<CrowdClip, AudioBuffer> | null = null
 let rendered: Record<CrowdClip, [Float32Array, Float32Array]> | null = null
-let hall: { input: GainNode } | null = null
+let hall: { input: GainNode; bright: GainNode } | null = null
 
 /**
  * Renders the crowd's clips (about half a second to a second of work): call while a match loads, so
@@ -405,8 +406,8 @@ function clips(ac: AudioContext): Record<CrowdClip, AudioBuffer> {
  * Where the crowd's sounds go: muffled by distance and with the sports hall's reverberation (a
  * synthetic, decaying impulse response), mixed with the direct sound.
  */
-function hallInput(ac: AudioContext, dest: AudioNode): GainNode {
-  if (hall) return hall.input
+function hallInput(ac: AudioContext, dest: AudioNode, bright = false): GainNode {
+  if (hall) return bright ? hall.bright : hall.input
   const input = ac.createGain()
   const tone = ac.createBiquadFilter()
   tone.type = 'lowpass'
@@ -429,8 +430,17 @@ function hallInput(ac: AudioContext, dest: AudioNode): GainNode {
   const wet = ac.createGain()
   wet.gain.value = 0.35
   tone.connect(verb).connect(wet).connect(dest)
-  hall = { input }
-  return input
+  // A goal's roar is not muffled as much: everybody is on his feet, shouting at the court.
+  const brightIn = ac.createGain()
+  const open = ac.createBiquadFilter()
+  open.type = 'lowpass'
+  open.frequency.value = 5000
+  open.Q.value = 0.5
+  brightIn.connect(open)
+  open.connect(dry)
+  open.connect(verb)
+  hall = { input, bright: brightIn }
+  return bright ? brightIn : input
 }
 
 function playCrowdBuffer(ac: AudioContext, dest: AudioNode, at: number, clip: CrowdClip, gain: number): void {
@@ -438,7 +448,7 @@ function playCrowdBuffer(ac: AudioContext, dest: AudioNode, at: number, clip: Cr
   src.buffer = clips(ac)[clip]
   const g = ac.createGain()
   g.gain.value = gain
-  src.connect(g).connect(hallInput(ac, dest))
+  src.connect(g).connect(hallInput(ac, dest, clip === 'cheer'))
   src.start(at)
 }
 

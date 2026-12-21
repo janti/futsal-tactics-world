@@ -636,6 +636,8 @@ Later (split into tasks like these when the milestone starts):
 - [x] Fifth video (the user, 2026-12-21): far ala standing wide 49 -> 24 % of the time, goals 24 -> 12 in
       16 x 2 min, nearest man at a ball across 3.8 -> 3.4 m; kick-off place of the player's pivot. Test
       `video5.test.ts`. Next: the user tries whether scoring got too hard.
+- [x] The goal's roar (the user, 2026-12-21: up and down, no clear celebration): `renderCheer`, `addRoar`, a
+      brighter way through the hall (`hallInput`). Not checked by ear by Claude. Test `crowdVoices.test.ts`.
 - [x] Back to the kick-off straight through the centre circle (the user, 2026-12-21; replaces the way along
       the circle's edge): `kickoffWay`, `enforceKickoffPositions`. The kick-off can be taken about 0.7 s later
       than before (all must be out of the circle). Test `video3.test.ts`.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A goal's roar: the hall erupts at once in shouts of its own time over a steady roar, holds for three seconds
+  and dies away into applause (`renderCheer`); before, all the voices swung to one beat (a wah-wah).
 - After a goal the scoring team runs straight through the centre circle to its places instead of round it
   (`kickoffWay`); only the human's steering is still kept out of the circle before the opponents' kick-off.
 - Tiredness no longer lowers a player's top speed or takes his sprint away: a tired man gets going slower, his

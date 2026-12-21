@@ -256,37 +256,100 @@ export function renderMurmur(sampleRate: number): [Float32Array, Float32Array] {
   return [loopable(l, sampleRate), loopable(r, sampleRate)]
 }
 
-/** A goal: the crowd shouts on an open vowel, rising then dying away, with applause under it. */
+/** The loudness of a goal's roar at `t` s: up at once, held, then only ever falling. */
+function cheerLevel(t: number, seconds: number): number {
+  if (t < 0.35) return smooth01(t / 0.35)
+  if (t < 3) return 1
+  return Math.max(0, 1 - (t - 3) / (seconds - 3)) ** 1.5
+}
+
+const smooth01 = (u: number): number => u * u * (3 - 2 * u)
+
+/**
+ * A goal: the hall erupts in one shout and keeps roaring, then dies away into applause. Everybody
+ * shouts "yeah" over and over in his own time, on a steady roar of the whole hall. (Until 2026-12-21 the
+ * "a" and the "e" voices swelled in turn to one common beat: a wah-wah about once a second.)
+ */
 export function renderCheer(sampleRate: number): [Float32Array, Float32Array] {
-  const seconds = 6.5
-  // The hall wakes up over about a second (a sudden onset sounds like a bang), roars for a good while,
-  // then dies away slowly into applause.
-  const smooth = (u: number) => u * u * (3 - 2 * u)
-  const env = (t: number) =>
-    t < 1 ? smooth(t) : t < 2.6 ? 1 : Math.max(0, 1 - (t - 2.6) / (seconds - 2.6)) ** 1.6
+  const seconds = 8
   const [l, r] = renderVoices({
     seconds,
     sampleRate,
-    voices: 64,
-    pitch: [150, 430],
+    voices: 90,
+    pitch: [150, 460],
     seed: 23,
-    breath: 0.35,
+    breath: 0.7,
+    voicing: 0.8,
     shape: {
-      pitch: (f0, t) => f0 * (1 + 0.1 * smooth(Math.min(1, t / 1.2))) * (1 - 0.08 * Math.max(0, t - 2)),
-      vowel: (_t, s) => VOWELS[s.vowel % 2]!,
+      // Each shout jumps up and sinks as the breath runs out.
+      pitch: (f0, t, s) => {
+        const u = Math.min(1, Math.max(0, (t - s.syllableStart) / s.syllableLength))
+        return f0 * s.inflection * (u < 0.15 ? 0.9 + 0.2 * (u / 0.15) : 1.1 - 0.2 * ((u - 0.15) / 0.85))
+      },
+      // "Ye-aah": from e to an open a.
+      vowel: (t, s) => {
+        const k = Math.min(1, Math.max(0, (t - s.syllableStart) / 0.2))
+        return [500 + 320 * k, 1800 - 500 * k]
+      },
       level: (t, rnd, s) => {
-        // Each voice joins at its own moment in the first 0.9 s (its first draw), fading in, and keeps
-        // shouting with small dips.
-        const entry = 0.1 + s.nextChange * 1.6
-        if (t < entry) return 0
-        const join = smooth(Math.min(1, (t - entry) / 0.35))
-        return join * env(t) * (0.75 + 0.25 * Math.sin(t * 7 + s.vowel * 3 + rnd() * 0.2))
+        if (t >= s.nextChange) {
+          // (The first shout is everybody's, within half a second; then each in his own time.)
+          s.syllableStart = t
+          s.syllableLength = 0.8 + rnd() * 1.4
+          s.nextChange = t + s.syllableLength + 0.05 + rnd() * 0.3
+          s.inflection = 0.92 + rnd() * 0.22
+          s.talking = true
+        } else if (s.syllableStart === 0) return 0
+        const u = t - s.syllableStart
+        if (u > s.syllableLength) return 0
+        const shout = Math.min(1, u / 0.1) * Math.min(1, (s.syllableLength - u) / 0.35)
+        return shout * cheerLevel(t, seconds)
       },
     },
   })
-  addApplause(l, r, sampleRate, 0.5, seconds, 0.4, 29)
+  addRoar(l, r, sampleRate, 0.9, seconds, 31)
+  addApplause(l, r, sampleRate, 0.3, seconds, 0.5, 29)
+  // (Rounded peaks: a packed hall is dense and steady, not spiky.)
+  normalise(l, r)
+  for (const ch of [l, r]) for (let i = 0; i < ch.length; i++) ch[i] = Math.tanh(ch[i]! * 1.8)
   normalise(l, r)
   return [l, r]
+}
+
+/** The whole hall's roar under a goal's shouts: noise through the voice bands, as steady as `cheerLevel`. */
+function addRoar(
+  l: Float32Array,
+  r: Float32Array,
+  sampleRate: number,
+  gain: number,
+  seconds: number,
+  seed: number,
+): void {
+  const rnd = rng(seed)
+  // Matched to the voices' loudness, so `gain` is the roar's share against them.
+  let voices = 0
+  for (let i = 0; i < l.length; i++) voices += l[i]! * l[i]! + r[i]! * r[i]!
+  let noise = 0
+  const out: Float32Array[] = []
+  for (let c = 0; c < 2; c++) {
+    const bands = [new Resonator(), new Resonator(), new Resonator()]
+    bands[0]!.set(750, 500, sampleRate)
+    bands[1]!.set(1300, 700, sampleRate)
+    bands[2]!.set(2500, 1400, sampleRate)
+    const ch = new Float32Array(l.length)
+    for (let i = 0; i < ch.length; i++) {
+      const x = rnd() * 2 - 1
+      const y = bands[0]!.step(x) + 0.9 * bands[1]!.step(x) + 0.5 * bands[2]!.step(x)
+      ch[i] = y * cheerLevel(i / sampleRate, seconds)
+      noise += ch[i]! * ch[i]!
+    }
+    out.push(ch)
+  }
+  const k = gain * Math.sqrt(voices / Math.max(1e-9, noise))
+  for (let i = 0; i < l.length; i++) {
+    l[i]! += out[0]![i]! * k
+    r[i]! += out[1]![i]! * k
+  }
 }
 
 /**

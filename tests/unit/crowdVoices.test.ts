@@ -55,6 +55,48 @@ describe('crowd voices', () => {
       expect(Math.abs(l[l.length - 1]! - l[0]!)).toBeLessThan(0.2)
   })
 
+  it('a goal: the hall erupts at once and then only dies away, with no beat in its colour', () => {
+    const sr = 16000
+    const [l] = renderCheer(sr)
+    const rms = (from: number, to: number) => {
+      let e = 0
+      for (let i = Math.round(from * sr); i < to * sr; i++) e += l[i]! * l[i]!
+      return Math.sqrt(e / ((to - from) * sr))
+    }
+    const full = rms(1, 3)
+    expect(rms(0.4, 0.6)).toBeGreaterThan(full * 0.75)
+    for (let t = 0.5; t < 3; t += 0.25) expect(rms(t, t + 0.25)).toBeGreaterThan(full * 0.8)
+    for (let t = 3; t < 7; t += 0.5) expect(rms(t + 0.5, t + 1)).toBeLessThan(rms(t, t + 0.5) * 1.02)
+    // The low "a" band against the "e" band every 50 ms (dB), and its swing once a second or so.
+    // (The old cheer: over 4 dB.)
+    const band = (start: number, f0: number, f1: number) => {
+      let p = 0
+      for (let f = f0; f <= f1; f += 20) {
+        let re = 0
+        let im = 0
+        for (let i = 0; i < 800; i++) {
+          re += l[start + i]! * Math.cos((2 * Math.PI * f * i) / sr)
+          im += l[start + i]! * Math.sin((2 * Math.PI * f * i) / sr)
+        }
+        p += re * re + im * im
+      }
+      return p
+    }
+    const q: number[] = []
+    for (let i = 0; i < 40; i++)
+      q.push(10 * Math.log10(band(sr + i * 800, 650, 1100) / band(sr + i * 800, 1500, 2100)))
+    const mean = q.reduce((a, b) => a + b, 0) / q.length
+    for (const f of [1, 1.1, 1.5, 2]) {
+      let re = 0
+      let im = 0
+      q.forEach((v, i) => {
+        re += (v - mean) * Math.cos(2 * Math.PI * f * i * 0.05)
+        im += (v - mean) * Math.sin(2 * Math.PI * f * i * 0.05)
+      })
+      expect((2 * Math.hypot(re, im)) / q.length).toBeLessThan(2)
+    }
+  })
+
   it('applause is finite and normalised', () => {
     const [l] = renderApplause(24000)
     expect(l.every((v) => Number.isFinite(v) && Math.abs(v) <= 0.9001)).toBe(true)
