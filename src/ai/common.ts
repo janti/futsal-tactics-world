@@ -92,24 +92,23 @@ export function kickoffAnchor(state: MatchState, p: PlayerState): Vec2 {
 }
 
 /**
- * The way to the kick-off spot for the team not taking it (the user's video, 2026-12-21: a man coming
- * back from the celebration went all round the centre circle through the other half while everybody
- * waited): over the halfway line on the side he is on, then along the circle in his own half.
+ * The way to the kick-off spot for the team not taking it: straight there, through the centre circle too
+ * (the user, 2026-12-21: running round it looked silly), only clear of the ball and the taker on the
+ * centre spot.
  */
 export function kickoffWay(state: MatchState, p: PlayerState, target: Vec2): Vec2 {
   const r = state.restart
   if (r?.type !== 'kickoff' || r.team === p.team || p.role === 'GK') return target
-  const dir = state.teams[p.team].attackDir
-  const clear = COURT.centerCircleRadius + 0.7
-  if (dir * p.pos.y > -0.3)
-    return { x: (Math.sign(p.pos.x) || 1) * Math.max(clear, Math.abs(p.pos.x)), y: -dir }
-  const c = { x: 0, y: 0 }
-  if (dist(closestOnSegment(p.pos, target, c).point, c) >= clear - 0.2) return target
-  const at = Math.atan2(p.pos.y, p.pos.x)
-  const turn = Math.atan2(target.y, target.x) - at
-  const short = Math.atan2(Math.sin(turn), Math.cos(turn))
-  const next = at + Math.sign(short) * Math.min(Math.abs(short), 0.5)
-  return { x: Math.cos(next) * clear, y: Math.sin(next) * clear }
+  const clear = 1.3
+  const near = closestOnSegment(p.pos, target, r.spot).point
+  const off = sub(near, r.spot)
+  const d = len(off)
+  if (d >= clear - 0.1 || dist(p.pos, r.spot) < clear || dist(near, p.pos) < 0.1) return target
+  const to = sub(target, p.pos)
+  const l = len(to)
+  // (Past it on the side his line already goes; dead straight at it, on his right.)
+  const n = d > 0.05 ? { x: off.x / d, y: off.y / d } : { x: to.y / l, y: -to.x / l }
+  return { x: r.spot.x + n.x * clear, y: r.spot.y + n.y * clear }
 }
 
 /**

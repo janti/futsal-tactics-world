@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- After a goal the scoring team runs straight through the centre circle to its places instead of round it
+  (`kickoffWay`); only the human's steering is still kept out of the circle before the opponents' kick-off.
 - Tiredness no longer lowers a player's top speed or takes his sprint away: a tired man gets going slower, his
   touches, passes and shots are less exact and his sharp sprint turns lose the ball more (`TIRED_PLAY`). The
   sprint held drains the shift meter about a third as fast as before (`HUMAN_SPRINT_COST.seconds` 14 -> 40).

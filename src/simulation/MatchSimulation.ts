@@ -3340,8 +3340,9 @@ export class MatchSimulation implements AIActions {
 
   /**
    * Kick-off positions: every player in their own half, and the defending team outside the centre
-   * circle. Players returning from the other half may walk back, but nobody may cross into the
-   * opponent half or into the circle while the kick-off is pending.
+   * circle. Players on their way back to their places may run through the circle (the user,
+   * 2026-12-21), but nobody may cross into the opponent half, nor the human steer a man of the other
+   * team from his own half into the circle, while the kick-off is pending.
    */
   private enforceKickoffPositions(prev: { x: number; y: number }[]): void {
     const s = this.state
@@ -3358,7 +3359,8 @@ export class MatchSimulation implements AIActions {
         p.pos = { x: p.pos.x, y: dir * limit }
         if (dir * p.vel.y > 0) p.vel = { x: p.vel.x, y: 0 }
       }
-      if (p.team !== r.team) {
+      const steered = p.id === s.controlledId && this.humanDir !== null && len(this.humanDir) > 0.1
+      if (p.team !== r.team && steered && dir * was.y <= 0) {
         const d = Math.hypot(p.pos.x, p.pos.y)
         const dWas = Math.hypot(was.x, was.y)
         if (d < circle && dWas >= circle - 1e-9) {
@@ -3567,7 +3569,7 @@ export class MatchSimulation implements AIActions {
     if (len(p.moveIntent) > 0.1 && r.timer < RESTART.kickoffGrace) return
     const dir = s.teams[p.team].attackDir
     const target = baseAnchor(kickoffRole(s, p), p.team === r.team ? 'kickoffOwn' : 'kickoffOpp', dir)
-    const n = normalize(sub(routeAroundGoals(p.pos, target), p.pos))
+    const n = normalize(sub(routeAroundGoals(p.pos, kickoffWay(s, p, target)), p.pos))
     p.moveIntent = n
     p.sprint = true
   }

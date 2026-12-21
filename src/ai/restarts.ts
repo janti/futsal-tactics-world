@@ -256,11 +256,13 @@ export function restartBehaviour(
   if (r.type === 'goalClearance' && p.role !== 'GK') target = outsideClearanceArea(state, target, r.team)
   p.aiTarget = target
   const back = r.type === 'kickoff' ? kickoffWay(state, p, target) : target
-  walkTo(
-    p,
-    back === target ? aroundTaker(state, p, target) : back,
-    back !== target || dist(p.pos, target) > 6,
-  )
+  // (At a run until he is out of the circle and in his own half: everybody waits for him.)
+  const hurry =
+    r.type === 'kickoff' &&
+    r.team !== p.team &&
+    p.role !== 'GK' &&
+    (p.pos.y * state.teams[p.team].attackDir > 0 || Math.hypot(p.pos.x, p.pos.y) < COURT.centerCircleRadius)
+  walkTo(p, back === target ? aroundTaker(state, p, target) : back, hurry || dist(p.pos, target) > 6)
   p.faceTarget = dist(p.pos, target) < 3 ? state.ball.pos : null
 }
 

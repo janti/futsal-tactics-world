@@ -39,8 +39,36 @@ describe('the third video', () => {
       opp.forEach((p, i) => (p.pos = { x: -side * (3 + i * 0.6), y: -dir * (2.4 + (i % 3)) }))
       let i = 0
       for (; i < 600 && !inner.kickoffPositionsLegal(); i++) sim.step()
-      // (Before: 1.3-1.7 s.)
-      expect(i / 60).toBeLessThan(1.2)
+      // (1.2 -> 1.8, 2026-12-21: straight through the circle, as the user wants, they must also come out of
+      // it on their own side: 1.4-1.6 s, along its edge 0.9.)
+      expect(i / 60).toBeLessThan(1.8)
+    }
+  })
+
+  it('after a goal the scorers run straight through the centre circle to their places', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const { sim, s, dir, mine, opp, inner } = open(seed)
+      inner.beginRestart('kickoff', 0, { x: 0, y: 0 })
+      // (Team 1 celebrated in the corner by team 0's goal.)
+      const side = seed % 2 ? 1 : -1
+      mine.forEach((p, i) => (p.pos = { x: i * 2 - 3, y: -dir * 6 }))
+      opp.forEach((p, i) => (p.pos = { x: side * (6 + (i % 2)), y: -dir * (13 + i * 0.8) }))
+      if (seed > 3) s.controlledId = null
+      const from = opp.map((p) => ({ ...p.pos }))
+      const way = opp.map(() => 0)
+      let through = 0
+      for (let i = 0; i < 900 && s.phase === 'restart' && !s.restart?.ready; i++) {
+        const was = opp.map((p) => ({ ...p.pos }))
+        sim.step()
+        opp.forEach((p, k) => (way[k]! += Math.hypot(p.pos.x - was[k]!.x, p.pos.y - was[k]!.y)))
+        if (opp.some((p) => Math.hypot(p.pos.x, p.pos.y) < 2.5)) through++
+      }
+      opp.forEach((p, k) => {
+        const straight = Math.hypot(p.pos.x - from[k]!.x, p.pos.y - from[k]!.y)
+        expect(way[k]! / straight).toBeLessThan(1.08)
+      })
+      expect(through).toBeGreaterThan(0)
+      expect(opp.every((p) => Math.hypot(p.pos.x, p.pos.y) > 3)).toBe(true)
     }
   })
 

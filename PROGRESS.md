@@ -636,6 +636,9 @@ Later (split into tasks like these when the milestone starts):
 - [x] Fifth video (the user, 2026-12-21): far ala standing wide 49 -> 24 % of the time, goals 24 -> 12 in
       16 x 2 min, nearest man at a ball across 3.8 -> 3.4 m; kick-off place of the player's pivot. Test
       `video5.test.ts`. Next: the user tries whether scoring got too hard.
+- [x] Back to the kick-off straight through the centre circle (the user, 2026-12-21; replaces the way along
+      the circle's edge): `kickoffWay`, `enforceKickoffPositions`. The kick-off can be taken about 0.7 s later
+      than before (all must be out of the circle). Test `video3.test.ts`.
 - [x] Tiredness without a lower top speed (the user, 2026-12-21; replaces "up to 18 % slower" of 7.6 and the
       sprint gone on a red meter of 2026-12-13): `TIRED_PLAY`. A team in the red the whole match against its
       fresh double: shots 56-80 (fresh 57-54, 24 x 100 s); weaving past at a sprint 2 of 60 fresh, 0 tired.
