@@ -16,6 +16,9 @@ import { MARKING_GAP, markingLooseness } from './markingQuality'
  * Anti-ball-chasing: at most one player per team goes for the ball (loose ball or pressing the
  * carrier). On the human team the AI only takes this role when the human player is clearly slower.
  */
+/** The human steering away from a loose ball over `near` m off counts as `late` s later to it. */
+const LOOSE_LEAVE = { near: 0.9, late: 1 }
+
 export function pickBallWinner(state: MatchState, team: TeamId): number | null {
   const ball = state.ball
   if (state.phase !== 'play') return null
@@ -74,7 +77,12 @@ export function pickBallWinner(state: MatchState, team: TeamId): number | null {
     if (drole === 'PIVOT' && owner)
       t += carrierBackToGoal(state, owner) ? -0.3 : Math.abs(owner.pos.x) < 3.5 ? -0.2 : 1.4
     if (p.id === state.controlledId) {
-      humanT = t
+      // (The human steering away from a loose ball does not have it: a teammate goes, the user's video
+      // 2026-12-21, where it lay between two of ours.)
+      const to = sub(ball.pos, p.pos)
+      const going = p.moveIntent.x * to.x + p.moveIntent.y * to.y > 0.3 * len(p.moveIntent) * len(to)
+      const idle = len(p.moveIntent) < 0.1
+      humanT = loose && !going && !idle && len(to) > LOOSE_LEAVE.near ? t + LOOSE_LEAVE.late : t
       continue
     }
     if (t < bestT) {
@@ -118,6 +126,65 @@ export function carrierBackToGoal(state: MatchState, owner: PlayerState): boolea
  * opponent is picked up by the defender whose diamond position is nearest (one-to-one). He stands
  * goal-side of his man, a little towards the ball, without leaving his zone of the diamond.
  */
+/**
+ * The ala away from the ball (the user, 2026-12-21: he stood out wide by his man, the way to their pivot
+ * open through the middle): with the ball to a side and his man over on the other, he tucks in on the line
+ * from the ball to their pivot, or to the middle, goal-side of his man. Off his man only as far as he makes
+ * up while a ball across is on its way: in by `perMetre` of its length past `from` m, at most `far` m (`nearGoal`
+ * m with the man within `goalRange` m of our goal).
+ */
+export const WEAK_SIDE = {
+  ballWide: 2.5,
+  from: 3,
+  perMetre: 0.6,
+  far: 6,
+  nearGoal: 2.2,
+  goalRange: 10,
+  /** Goal-side of his man and the ball by this much, and at most this much deeper (m). */
+  goalSide: 0.6,
+  deeper: 3.5,
+  over: 1.5,
+} as const
+
+function weakSideSpot(
+  state: MatchState,
+  p: PlayerState,
+  man: PlayerState,
+  role: PlayerState['role'],
+): Vec2 | null {
+  const owner = state.ball.ownerId !== null ? state.players[state.ball.ownerId]! : null
+  if (state.drill || state.phase !== 'play' || !owner || owner.team === p.team || owner.role === 'GK')
+    return null
+  if (role !== 'ALA_L' && role !== 'ALA_R') return null
+  const W = WEAK_SIDE
+  const side = Math.sign(man.pos.x)
+  if (Math.abs(owner.pos.x) < W.ballWide || side === Math.sign(owner.pos.x) || Math.abs(man.pos.x) < 2)
+    return null
+  const dir = state.teams[p.team].attackDir
+  const ownGoal = { x: 0, y: -dir * COURT.halfLength }
+  const pivot = opponentPivot(state, p.team, owner)
+  if (pivot?.id === man.id) return null
+  const off = Math.min(
+    dist(man.pos, ownGoal) < W.goalRange ? W.nearGoal : W.far,
+    Math.max(1.2, (dist(man.pos, owner.pos) - W.from) * W.perMetre),
+  )
+  // Goal-side of his man and of the ball, in the middle; on the line to the pivot when that is there. In
+  // first, only a little deeper: a limit on the straight distance left him wide.
+  const deep = Math.min(man.pos.y * dir, owner.pos.y * dir) - W.goalSide
+  let x = 0.8
+  let depth = deep - 1
+  if (pivot) {
+    // The line crosses at that depth here: on it, at most `over` m past the middle.
+    const down = owner.pos.y * dir - pivot.pos.y * dir
+    depth = Math.max(deep - W.deeper, pivot.pos.y * dir + 2)
+    const t = clamp((owner.pos.y * dir - depth) / Math.max(down, 0.1), 0, 1)
+    x = clamp((owner.pos.x + (pivot.pos.x - owner.pos.x) * t) * side, -W.over, 3)
+    depth = Math.min(depth, deep)
+  }
+  const spot = { x: side * Math.max(x, Math.abs(man.pos.x) - off), y: dir * depth }
+  return { x: spot.x, y: dir * Math.max(spot.y * dir, -COURT.halfLength + 2) }
+}
+
 export function markingPosition(state: MatchState, p: PlayerState, pressing: (number | null)[]): Vec2 {
   const dir = state.teams[p.team].attackDir
   const ball = state.ball.pos
@@ -166,6 +233,8 @@ export function markingPosition(state: MatchState, p: PlayerState, pressing: (nu
     owner !== null &&
     owner.team !== p.team &&
     opponentPivot(state, p.team, owner)?.id === a.id
+  const weak = weakSideSpot(state, p, a, role)
+  if (weak) return weak
   // Tighter the closer he is to goal and to the ball; looser far away (still goal-side). A high press
   // marks tight everywhere.
   const humanMan = a.team === state.humanTeam && !state.drill
@@ -725,6 +794,61 @@ export function recoverSpot(state: MatchState, p: PlayerState, owner: PlayerStat
   return addScaled(ownGoal, way, -Math.min(4, total * 0.5))
 }
 
+/**
+ * The first defender (not `p`) has their carrier in hand: near him and goal-side of him, so a second man
+ * has nothing to do there (the user's video, 2026-12-21: both went to the same man in a 2 v 2).
+ */
+export function inHand(state: MatchState, team: TeamId, owner: PlayerState, notId?: number): boolean {
+  const ownGoal = { x: 0, y: -state.teams[team].attackDir * COURT.halfLength }
+  const d = dist(owner.pos, ownGoal)
+  return state.players.some(
+    (m) =>
+      m.team === team &&
+      m.id !== notId &&
+      m.role !== 'GK' &&
+      !m.offCourt &&
+      dist(m.pos, owner.pos) < IN_HAND.near &&
+      dist(m.pos, ownGoal) < d - IN_HAND.goalSide,
+  )
+}
+export const IN_HAND = { near: 2.6, goalSide: 0.5 }
+
+/**
+ * Two beaten men after the same carrier (the user's video, 2026-12-21: shoulder to shoulder beside him,
+ * neither in his way): the nearer one goes at him, this is the other. He leaves the duel and runs straight
+ * for the front of our goal, `inside` m to the far side of the carrier's way from his teammate; until
+ * he is `past` m nearer our goal than him he keeps `apart` m to his side.
+ */
+export const SECOND_RECOVERY = { near: 5, depth: 3, inside: 0.8, apart: 1.8, past: 0.6 }
+
+/** The front of our goal, for the second of two beaten men (`SECOND_RECOVERY`); null for any other. */
+export function secondRecoverySpot(state: MatchState, p: PlayerState, owner: PlayerState): Vec2 | null {
+  const ownGoal = { x: 0, y: -state.teams[p.team].attackDir * COURT.halfLength }
+  const d = dist(p.pos, owner.pos)
+  const first = state.players.find(
+    (m) =>
+      m.team === p.team &&
+      m.id !== p.id &&
+      m.role !== 'GK' &&
+      !m.offCourt &&
+      m.aiState === 'press' &&
+      dist(m.pos, owner.pos) < SECOND_RECOVERY.near &&
+      (dist(m.pos, owner.pos) < d || (dist(m.pos, owner.pos) === d && m.id < p.id)),
+  )
+  if (!first || dist(owner.pos, ownGoal) < SECOND_RECOVERY.depth + 2) return null
+  const way = normalize(sub(ownGoal, owner.pos))
+  const off = sub(p.pos, first.pos)
+  const gap = Math.hypot(off.x, off.y)
+  if (gap < SECOND_RECOVERY.apart && off.x * way.x + off.y * way.y < SECOND_RECOVERY.past) {
+    const across = Math.sign(off.x * -way.y + off.y * way.x) || 1
+    const wide = across * (SECOND_RECOVERY.apart - gap) * 3
+    return addScaled(addScaled(p.pos, way, 6), { x: -way.y, y: way.x }, wide)
+  }
+  const side = Math.sign((first.pos.x - owner.pos.x) * -way.y + (first.pos.y - owner.pos.y) * way.x) || 1
+  const front = addScaled(ownGoal, way, -SECOND_RECOVERY.depth)
+  return addScaled(front, { x: -way.y, y: way.x }, -side * SECOND_RECOVERY.inside)
+}
+
 /** Nobody (no outfield defender) stands in the carrier's way to our goal. */
 export function wayToGoalOpen(state: MatchState, team: TeamId, owner: PlayerState): boolean {
   const ownGoal = { x: 0, y: -state.teams[team].attackDir * COURT.halfLength }
@@ -762,7 +886,7 @@ export function pickHelper(state: MatchState, team: TeamId, winnerId: number | n
   const jump = pressTriggerActive(state, team) && state.pressTrigger[team]!.kind === 'touchline'
   // The way to our goal is open: somebody has to come across, whoever can be in it first, even from
   // his own man (the support player is left free then).
-  if (carrierToGoal < 18 && wayToGoalOpen(state, team, owner)) {
+  if (carrierToGoal < 18 && wayToGoalOpen(state, team, owner) && !inHand(state, team, owner)) {
     const man = twoVersusOne(state, team)?.defender.id
     let first: PlayerState | null = null
     let firstT = Infinity

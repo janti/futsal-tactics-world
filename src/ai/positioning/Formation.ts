@@ -83,6 +83,9 @@ export function baseAnchor(role: PlayerRole, mode: ShapeMode, attackDir: AttackD
   return teamToWorld(TEMPLATES[mode][role], attackDir, COURT.halfWidth, COURT.halfLength)
 }
 
+/** How much the diamond slants with the ball at the touch line (x the step between its lines). */
+const SLANT = 0.45
+
 /**
  * Defensive diamond that moves with the ball (team-relative): the pivot at the top just goal-side of
  * the ball, the alas either side a step deeper and the fixo at the bottom. The block is high and
@@ -122,7 +125,12 @@ export function diamondAnchor(
   else
     rel = {
       lateral: clamp(lat + (role === 'ALA_L' ? -0.48 : 0.48), -0.85, 0.85),
-      depth: Math.max(0.12, top - step),
+      // (The ball out to a side: a slanted diamond, the ala there up and the other one down and in; the
+      // user, 2026-12-21.)
+      depth: Math.max(
+        0.12,
+        top - step + (role === 'ALA_R' ? 1 : -1) * SLANT * clamp(b.lateral, -1, 1) * step,
+      ),
     }
   return teamToWorld(rel, attackDir, COURT.halfWidth, COURT.halfLength)
 }

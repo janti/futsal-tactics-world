@@ -278,7 +278,7 @@ describe('the computer kicks the ball at his feet', () => {
 
 describe('the human sprint dribble through turns', () => {
   // X1.2 (was: "after a turn the ball comes back in front of him": the glued ball was redirected).
-  it('turning 45 and 90 degrees at a sprint the ball rolls on until he reaches it again; no forced break', () => {
+  it('turning 45 degrees at a sprint time after time he keeps or regains the ball; no forced break', () => {
     const sim = new MatchSimulation({ seed: 1, home: TEAM_LIBRARY[0]!, away: TEAM_LIBRARY[1]!, humanTeam: 0 })
     const s = sim.state
     for (let i = 0; i < 600 && !s.restart?.ready; i++) sim.step()
@@ -300,7 +300,7 @@ describe('the human sprint dribble through turns', () => {
     })
     s.possessionTeam = 0
     ;(sim as unknown as Inner).setControlled(3)
-    // 45 and 90 degree turns at a sprint, 0.8 s each, staying inside the court.
+    // 45 degree turns at a sprint, 0.8 s each, staying inside the court.
     const dirs = [
       [1, 0],
       [1, 1],
@@ -370,7 +370,9 @@ describe('the human sprint dribble through turns', () => {
     // (X1.2b, the user 2026-12-16: by this branch's rule, not the glued ball's (was owned > 85 %): a
     // sharp turn at pace is physics, the ball rolls on the old way until he reaches it for the next
     // touch; no forced break.)
-    expect(oldWay).toBe(turns)
+    // (The user's video, 2026-12-21: a turn this slight is no longer such a one, a ball within a stretch is
+    // touched along; that a sharp turn still loses it: `sprintDribble.test.ts`.)
+    expect(oldWay).toBeLessThanOrEqual(turns)
     expect(lostOnTurn).toBe(0)
     // He reaches it again by the end of most legs (he steers onto it).
     expect(regained).toBeGreaterThanOrEqual(dirs.length / 2)

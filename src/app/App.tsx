@@ -23,6 +23,8 @@ import { ReplayOverlay } from '../ui/hud/ReplayOverlay'
 import { HalfTime, MatchEnd } from '../ui/hud/MatchEnd'
 import { QuickMatchSetupScreen } from '../ui/menus/QuickMatchSetup'
 import { TournamentScreen } from '../ui/menus/TournamentScreen'
+import { CareerScreen } from '../ui/menus/CareerScreen'
+import { useCareer } from '../ui/careerStore'
 import { AppDataSection, EditionNote, QuitButton } from '../ui/menus/AppDataSection'
 import { useTournament } from '../ui/tournamentStore'
 import { MATCH_SEED_BASE, useUi } from '../ui/store'
@@ -41,6 +43,7 @@ export function App() {
   if (screen === 'title') return <TitleScreen />
   if (screen === 'setup') return <QuickMatchSetupScreen />
   if (screen === 'tournament') return <TournamentScreen />
+  if (screen === 'career') return <CareerScreen />
   return <MatchScreen />
 }
 
@@ -282,6 +285,7 @@ function TitleScreen() {
   const openLab = useUi((s) => s.openLab)
   const openTraining = useUi((s) => s.openTraining)
   const openTournament = useTournament((s) => s.open)
+  const openCareer = useCareer((s) => s.open)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Enter' && (e.target as HTMLElement | null)?.tagName !== 'BUTTON') openSetup()
@@ -304,6 +308,9 @@ function TitleScreen() {
           <nav className="menu-actions">
             <button className="primary" data-testid="quick-match" autoFocus onClick={openSetup}>
               {t('menu.quickMatch')}
+            </button>
+            <button data-testid="career-open" onClick={openCareer}>
+              {t('menu.career')}
             </button>
             <button data-testid="tournament-open" onClick={openTournament}>
               {t('menu.tournament')}
@@ -388,7 +395,10 @@ function PauseMenu() {
   // A tournament match left from the pause menu goes back to the tournament (it can be played again).
   const inTournament = useTournament((s) => s.playing !== null)
   const leaveMatch = useTournament((s) => s.leaveMatch)
-  const quit = inTournament ? leaveMatch : quitToTitle
+  // ...and a career match to the career.
+  const inCareer = useCareer((s) => s.playing !== null)
+  const leaveCareerMatch = useCareer((s) => s.leaveMatch)
+  const quit = inCareer ? leaveCareerMatch : inTournament ? leaveMatch : quitToTitle
   const labOpen = useUi((s) => s.cameraLabOpen)
   const toggleLab = useUi((s) => s.toggleCameraLab)
   const inTacticalLab = useUi((s) => s.lab !== null)
@@ -427,7 +437,13 @@ function PauseMenu() {
               </button>
             )}
             <button data-testid="quit" onClick={quit}>
-              {t(inTacticalLab ? 'menu.quitLab' : inTournament ? 'tournament.leaveMatch' : 'menu.quit')}
+              {t(
+                inTacticalLab
+                  ? 'menu.quitLab'
+                  : inTournament || inCareer
+                    ? 'tournament.leaveMatch'
+                    : 'menu.quit',
+              )}
             </button>
           </nav>
           <div className="menu-content">

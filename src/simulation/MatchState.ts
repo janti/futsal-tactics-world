@@ -175,6 +175,8 @@ export interface PlayerState {
   /** AI: the carrier's last decision (utility option kind), for debugging. */
   aiDecision: string
   aiState: string
+  /** Wrong-footed by a feint until this match time (s), see `CLOSE_DOWN` in movement.ts. */
+  aiFooledUntil?: number
   /** Individual movement in progress (V-cut, between the lines), or null. */
   aiMove: IndividualMove | null
   /** Earliest simulation time for his next individual movement. */

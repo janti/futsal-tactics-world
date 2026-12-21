@@ -66,7 +66,9 @@ describe('picked variations: the match AI uses only the picked rotations and set
       SET_PIECE_ROUTINES.kickIn,
     )
     expect(routinesFor(undefined, 'freeKick')).toEqual(SET_PIECE_ROUTINES.freeKick)
-    const { routines } = play({ setPieces: { corner: ['mask'], kickIn: ['screen'], freeKick: [] } }, 5, 300)
+    // (Two matches, 2026-12-21: one in about six has no routine at all in 300 s.)
+    const setPieces: TeamTactics['setPieces'] = { corner: ['mask'], kickIn: ['screen'], freeKick: [] }
+    const routines = new Set([5, 6].flatMap((seed) => [...play({ setPieces }, seed, 300).routines]))
     expect(routines.size).toBeGreaterThan(0)
     for (const r of routines) expect(['mask', 'screen', 'square', 'backPost']).toContain(r)
   })

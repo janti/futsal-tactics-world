@@ -27,6 +27,12 @@ import { isBreakaway } from './carrier'
  */
 export const KEEPER_OUT = { max: 4, standOff: 2.6 } as const
 
+/**
+ * A pass to him passing within `reach` m of him in less than `base` s + `perMetre` s a metre he is off its
+ * line: he steps across until he is `on` m off it.
+ */
+export const KEEPER_LINE = { reach: 2.5, on: 0.4, base: 0.25, perMetre: 0.35 } as const
+
 /** Share of the way out the keeper goes for a shooter at `at`: all of it in front of goal, less on an
  * angle (from |x| 3 m down to 0.4 at 7 m: the near post stays covered). */
 function centralOut(at: Vec2): number {
@@ -288,6 +294,24 @@ export function goalkeeperBehaviour(
   // second possession (the simulation then gives the opponents an indirect free kick).
   if (ball.mode === 'free' && ball.intendedReceiverId === p.id && ball.lastTouchTeam === p.team) {
     p.aiState = 'receive'
+    // The ball coming past him a step to the side: across onto its line at once, at full pace (the user's
+    // video, 2026-12-21: he eased along beside a firm back pass and it rolled on towards his goal).
+    const pace = len(ball.vel)
+    if (!state.drill && ball.z < 0.3 && pace > 1) {
+      const line = { x: ball.vel.x / pace, y: ball.vel.y / pace }
+      const rel = sub(p.pos, ball.pos)
+      const along = rel.x * line.x + rel.y * line.y
+      const across = sub(addScaled(ball.pos, line, along), p.pos)
+      const off = len(across)
+      // (With time in hand he comes to meet it instead, below.)
+      const soon = along / pace < KEEPER_LINE.base + off * KEEPER_LINE.perMetre
+      if (along > 0 && soon && off > KEEPER_LINE.on && off < KEEPER_LINE.reach) {
+        p.moveIntent = { x: across.x / off, y: across.y / off }
+        p.sprint = true
+        p.faceTarget = ball.pos
+        return
+      }
+    }
     let meet = interceptPoint(state, p)
     // From his own half not beyond the halfway line (a flying keeper, or one already up in the
     // opponents' half, goes anywhere).

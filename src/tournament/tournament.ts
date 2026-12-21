@@ -282,8 +282,14 @@ function cmpKeys(a: number[], b: number[]): number {
 
 /** A group's league table, best first. */
 export function groupTable(t: Tournament, group: number): StandingRow[] {
-  const rows = new Map(t.groups[group]!.map((id) => [id, emptyRow(id, group)]))
-  const fixtures = t.fixtures.filter((f) => f.stage === 'group' && f.group === group && f.result)
+  const fixtures = t.fixtures.filter((f) => f.stage === 'group' && f.group === group)
+  return leagueTable(t.groups[group]!, fixtures, group)
+}
+
+/** A league table of these teams from these fixtures (played ones count), best first; also the career league. */
+export function leagueTable(teams: readonly string[], all: readonly Fixture[], group = 0): StandingRow[] {
+  const rows = new Map(teams.map((id) => [id, emptyRow(id, group)]))
+  const fixtures = all.filter((f) => f.result)
   for (const f of fixtures) addResult(rows, f)
   const byPoints = [...rows.values()].sort((a, b) => b.points - a.points)
   const out: StandingRow[] = []
@@ -463,7 +469,7 @@ export const SIM_GOALS = 3
 /** Quality points that double the goal rate. */
 export const SIM_QUALITY_DOUBLING = 30
 
-function poisson(rng: SeededRandom, lambda: number): number {
+export function poisson(rng: SeededRandom, lambda: number): number {
   const l = Math.exp(-lambda)
   let k = 0
   let p = 1
@@ -542,7 +548,7 @@ export function tournamentSquad(teamId: string, seed: number): SquadName[] {
   })
 }
 
-function pickWeighted(rng: SeededRandom, squad: SquadName[], exclude?: string): SquadName | null {
+export function pickWeighted(rng: SeededRandom, squad: SquadName[], exclude?: string): SquadName | null {
   const list = squad.filter((p) => p.name !== exclude)
   const total = list.reduce((s, p) => s + SCORER_WEIGHT[p.role], 0)
   let x = rng.next() * total
@@ -631,7 +637,7 @@ export interface ScorerRow {
   assists: number
 }
 
-export function topScorers(t: Tournament): ScorerRow[] {
+export function topScorers(t: Pick<Tournament, 'fixtures'>): ScorerRow[] {
   const rows = new Map<string, ScorerRow>()
   const row = (teamId: string, name: string) => {
     const key = `${teamId}|${name}`

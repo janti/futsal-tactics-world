@@ -351,6 +351,22 @@ export const PIVOT_PASS_ARRIVAL = 10.5
 export const FORWARD_PASS_READ = 0.4
 
 /**
+ * An opponent stands in the way of a pass, `off` m or less from its line (the user's video, 2026-12-21:
+ * the ball back or to a side played straight into a man, who had it without a fight).
+ */
+export function passIntoMan(state: MatchState, team: TeamId, from: Vec2, to: Vec2, off = 0.95): boolean {
+  const d = dist(from, to)
+  if (d < 1) return false
+  const w = normalize(sub(to, from))
+  return state.players.some((o) => {
+    if (o.team === team || o.offCourt) return false
+    const along = (o.pos.x - from.x) * w.x + (o.pos.y - from.y) * w.y
+    const side = Math.abs((o.pos.x - from.x) * -w.y + (o.pos.y - from.y) * w.x)
+    return along > 0.3 && along < d - 0.6 && side < off
+  })
+}
+
+/**
  * No ball to a teammate nearer than this (m) in a match (the user, 2026-12-07: half-metre passes and
  * teammates running into each other). Escapes from a presser keep their own shorter limit.
  */
@@ -383,6 +399,13 @@ export function safePassOption(
     for (const o of state.players) if (o.team !== p.team) space = Math.min(space, dist(o.pos, t.pos))
     if (space < 1.5) continue
     if (passInterceptable(state, p.team, p.pos, t.pos)) continue
+    if (
+      state.humanTeam !== null &&
+      p.team !== state.humanTeam &&
+      !state.drill &&
+      passIntoMan(state, p.team, p.pos, t.pos, 0.75)
+    )
+      continue
     if (crossCourtRisky(state, p.team, p.pos, t.pos)) continue
     if (runningOut(t)) continue
     const progress = ((t.pos.y - p.pos.y) * dir) / 10
@@ -425,6 +448,16 @@ export function bestPassOption(
     const progress = ((t.pos.y - p.pos.y) * dir) / 10
     // The keeper only when no outfield teammate is a real option (a big penalty, smaller when pinned).
     const keeper = t.role === 'GK' ? -4 + pressure : 0
+    // Not to a keeper out of his area with nobody pressing: missed, it rolls on to the empty goal (the
+    // user's video, 2026-12-21).
+    if (
+      t.role === 'GK' &&
+      !state.drill &&
+      pressure < 0.6 &&
+      !isFlyingKeeper(state, t) &&
+      dist(t.pos, { x: 0, y: -dir * COURT.halfLength }) > COURT.penaltyAreaRadius
+    )
+      continue
     // A tightly marked receiver is a bad option even with an open lane.
     const marked = space < 1.3 ? -1.5 : 0
     // A pass an opponent can cut out is a last resort; so is one to a man running out of the court.

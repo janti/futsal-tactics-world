@@ -2431,3 +2431,13 @@ button.link:focus-visible {
 .training-drills {
   flex-wrap: wrap;
 }
+
+/* Career (M9a): the club list of a new career */
+.career-clubs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 6px;
+}

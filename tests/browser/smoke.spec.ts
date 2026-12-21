@@ -818,6 +818,61 @@ test('tournament: draw, a played match recorded, the rest simulated to the award
   await expect(page.getByTestId('bracket')).toContainText(/Final|Finaali/)
 })
 
+test('career: a club picked, its own players in a played match, saved, the season simulated', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  await page.addInitScript(() => localStorage.setItem('ftw.autoReplay', 'false'))
+  await page.goto('/?gfx=low')
+  await page.getByTestId('career-open').click()
+  await expect(page.getByTestId('career-slots')).toBeVisible()
+  await page.getByTestId('career-new-0').click()
+  await page.getByTestId('career-club-TAM').check()
+  await page.getByTestId('career-start').click()
+  await expect(page.getByTestId('career-hub')).toBeVisible()
+  await expect(page.getByTestId('career-table')).toContainText('Tampere Athletic')
+  await page.getByTestId('career-tab').getByRole('tab').nth(3).click()
+  const keeper = (
+    await page.getByTestId('career-squad').locator('tbody tr').first().locator('td').nth(1).innerText()
+  )
+    .trim()
+    .split(' ')
+    .pop()!
+
+  // Play the first match with the club's own players; the result goes into the league.
+  await page.getByTestId('career-play').click()
+  await expect(page.getByTestId('scoreboard')).toBeVisible()
+  const onCourt = await page.evaluate(() =>
+    window
+      .__FTW__!.getState()
+      .players.filter((p) => p.team === 0)
+      .map((p) => p.profile.lastName),
+  )
+  expect(onCourt).toContain(keeper)
+  await takeKickOff(page)
+  await page.evaluate(() => {
+    const s = window.__FTW__!.getState()
+    s.half = 2
+    s.clock = 0.1
+  })
+  await expect(page.getByTestId('career-continue')).toBeVisible({ timeout: 30_000 })
+  await page.getByTestId('career-continue').click()
+  await expect(page.getByTestId('career-last')).toBeVisible()
+  // Saved in IndexedDB: a reload comes back to the same career.
+  await page.reload()
+  await page.getByTestId('career-open').click()
+  await page.getByTestId('career-continue-0').click()
+  await expect(page.getByTestId('career-last')).toBeVisible()
+  await expect(page.getByTestId('career-hub')).toContainText(/Round 2 \/ 22|Kierros 2 \/ 22/)
+
+  // Simulate the rest of the season, then the next one starts.
+  await page.getByTestId('career-sim-season').click()
+  await expect(page.getByTestId('career-season-over')).toBeVisible()
+  await page.getByTestId('career-next-season').click()
+  await expect(page.getByTestId('career-hub')).toContainText('2028-29')
+  await expect(page.getByTestId('career-table')).toContainText(/Earlier seasons|Aiemmat kaudet/)
+})
+
 test('training: drills against the keeper, the rest out of play; the defending drill', async ({ page }) => {
   await page.goto('/?gfx=low')
   await page.getByTestId('training-open').click()

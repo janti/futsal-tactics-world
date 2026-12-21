@@ -30,7 +30,8 @@ import {
   updateAI,
   type AIActions,
 } from '../ai/BasicAI'
-import { kickoffRole } from '../ai/common'
+import { kickoffAnchor, kickoffRole, kickoffWay } from '../ai/common'
+import { walkTo } from '../ai/movement'
 import { meetBall } from '../ai/passing'
 import { baseAnchor } from '../ai/positioning/Formation'
 import { emptyRotationStats, emptyRotationTeam } from '../ai/team/rotations'
@@ -70,6 +71,7 @@ import type {
   CardKind,
   MatchState,
   PenaltyKind,
+  PlayerProfile,
   PlayerState,
   PlayerMatchStats,
   RestartInfo,
@@ -161,6 +163,19 @@ export interface MatchSetup {
    * coach never changes its tactics, and makes its substitutions only with `autoSubs` (the assistant).
    */
   coachTeam?: { team: TeamId; autoSubs: boolean }
+  /**
+   * Career (M9): each team's own players [home, away]: the five starters in `STARTING_ROLES` order,
+   * then the bench in `BENCH_ROLES` order. They replace the generated players; every random stream is
+   * drawn as before, so a match without squads is unchanged.
+   */
+  squads?: [(readonly PlayerProfile[])?, (readonly PlayerProfile[])?]
+}
+
+/** A career player put in a generated player's place (his id and the slot's role stay). */
+function applySquadPlayer(profile: PlayerProfile, own: PlayerProfile | undefined): void {
+  if (!own) return
+  const { id, position } = profile
+  Object.assign(profile, own, { id, position, attributes: { ...own.attributes } })
 }
 
 export class MatchSimulation implements AIActions {
@@ -185,6 +200,9 @@ export class MatchSimulation implements AIActions {
   private flick: { dir: Vec2; ttl: number } | null = null
   /** After his own touch the automatic touches wait this long (s, `TOUCH.flickHold`). */
   private flickHold = 0
+  /** The human's sharp turn at a sprint being made: which way, and whether the ball comes with him. */
+  private sprintCut: { dir: number; ok: boolean } | null = null
+  private sprintCutAt = -Infinity
   /** A pass to our keeper: control goes to him shortly before the ball does (`KEEPER_HANDOVER`). */
   private keeperHandover: { id: number; since: number } | null = null
   /** The direction the stick was held in when our keeper was given (ignored until let go, `KEEPER_STALE_STICK`). */
@@ -1350,7 +1368,8 @@ export class MatchSimulation implements AIActions {
     // (A real turn of its run is played at once; a ball merely lying off his line waits for the interval.)
     // (Human and computer alike, the user 2026-12-16: for the human only, the computer's turns lost
     // the ball and seven AI tests failed.)
-    if ((mode !== 'sprint' || (owner.sprintAmount ?? 1) < 0.5) && !still && d <= TOUCH.turnReach) {
+    const cut = human && mode === 'sprint' && !still && this.sprintCutHeld(owner)
+    if ((mode !== 'sprint' || (owner.sprintAmount ?? 1) < 0.5 || cut) && !still && d <= TOUCH.turnReach) {
       const want = angleOf(stick)
       const off = len(b.vel) > 0.5 ? Math.abs(angleDiff(angleOf(b.vel), want)) : 0
       const offPos = Math.abs(angleDiff(angleOf(rel), want))
@@ -1373,8 +1392,11 @@ export class MatchSimulation implements AIActions {
         return
       }
     }
+    // The human at a sprint, the ball leaving his line in a slight turn (`TOUCH.sprintTurnMax`): he
+    // touches it back onto it now, before it is out of his reach for good.
+    const steerBack = human && mode === 'sprint' && !still && this.sprintBallLeaving(owner, rel)
     // (On the sole he stretches to stop it: as far as a turn touch reaches.)
-    if (d > (still && mode === 'close' ? TOUCH.turnReach : reach)) return
+    if (d > (still && mode === 'close' ? TOUCH.turnReach : steerBack ? TOUCH.sprintReach : reach)) return
     // At a sprint he cannot play it back through his own body: asked to go more than
     // `TOUCH.sprintBackFrom` rad off his run while still running, the ball rolls on (the user: with the
     // sprint a sharp turn is a different matter; it is the non-sprint turn touch that keeps it).
@@ -1390,7 +1412,8 @@ export class MatchSimulation implements AIActions {
       return
     // (Between touches he waits, unless he is about to run past it: then he plays it on at once.)
     const runningOver = !still && rel.x * owner.vel.x + rel.y * owner.vel.y < TOUCH.overrun * speed
-    if (owner.dribbleTouchTimer > 0 && !runningOver) return
+    const early = steerBack && owner.dribbleTouchTimer < TOUCH.interval.sprint - TOUCH.sprintTurnGap
+    if (owner.dribbleTouchTimer > 0 && !runningOver && !early) return
     if (still && mode === 'close') {
       // On the sole with no direction (X1.3): an opponent within `TOUCH.shieldFrom` m and he rolls it
       // under his sole to the far side of his body from him (a slow roll, `shieldRoll` m/s at most);
@@ -1451,6 +1474,8 @@ export class MatchSimulation implements AIActions {
     // A ball beside or behind him is played through in front of him (a drag through, not a slow roll
     // past his body that left it behind him for the whole touch).
     let push = pace + extra + Math.max(0, -ahead) / TOUCH.catchUp
+    // (At a stretch he only turns it back onto his line, at his own pace: he closes the gap.)
+    if (steerBack && d > reach) push = pace
     const heavy = this.heavyDribbleTouch(owner)
     if (heavy) {
       push += this.rng.range(LIVELY_BALL.heavyExtra[0], LIVELY_BALL.heavyExtra[1])
@@ -1474,6 +1499,41 @@ export class MatchSimulation implements AIActions {
       owner.touchCooldown = LIVELY_BALL.heavyGap
       this.emit({ type: 'BallKicked', tick: s.tick, playerId: owner.id, speed: push })
     }
+  }
+
+  /** The human turns sharply at a sprint: does the ball come with him (`TOUCH.sprintCut`, once a turn)? */
+  private sprintCutHeld(owner: PlayerState): boolean {
+    const want = angleOf(owner.moveIntent)
+    const run = this.state.ball.vel
+    const turn = len(run) > 0.5 ? Math.abs(angleDiff(angleOf(run), want)) : 0
+    const same = this.sprintCut !== null && Math.abs(angleDiff(this.sprintCut.dir, want)) < 0.6
+    if (turn <= TOUCH.sprintTurnMax) {
+      if (!same || turn < TOUCH.turnFrom) this.sprintCut = null
+      return this.sprintCut?.ok ?? false
+    }
+    if (!same) {
+      const c = attr(owner.profile.attributes.ballControl, TOUCH.sprintCut[0], TOUCH.sprintCut[1])
+      const pressed = this.state.players.some(
+        (o) => o.team !== owner.team && !o.offCourt && dist(o.pos, owner.pos) < TOUCH.sprintCutMan,
+      )
+      const hard = pressed || this.state.time - this.sprintCutAt < TOUCH.sprintCutAgain
+      this.sprintCutAt = this.state.time
+      const fast = len(owner.vel) > TOUCH.sprintBackSpeed
+      this.sprintCut = { dir: want, ok: fast && this.rng.chance(hard ? c * TOUCH.sprintCutHard : c) }
+    }
+    return this.sprintCut!.ok
+  }
+
+  /** The ball drifts off the line the sprinting human asks for, by no more than a slight turn. */
+  private sprintBallLeaving(owner: PlayerState, rel: Vec2): boolean {
+    const b = this.state.ball
+    const want = angleOf(owner.moveIntent)
+    if (len(b.vel) < 0.5 || Math.abs(angleDiff(angleOf(b.vel), want)) > TOUCH.sprintTurnMax) return false
+    const dir = fromAngle(want)
+    if (rel.x * dir.x + rel.y * dir.y < 0) return false
+    const lat = rel.x * -dir.y + rel.y * dir.x
+    const latVel = (b.vel.x - owner.vel.x) * -dir.y + (b.vel.y - owner.vel.y) * dir.x
+    return lat * latVel >= 0 && Math.abs(lat + latVel * TOUCH.driftLook) > TOUCH.driftMax
   }
 
   /**
@@ -1972,6 +2032,10 @@ export class MatchSimulation implements AIActions {
         }
       }
       if (!retouchBanned && this.stretchFor(p, b, dx, dy, d, rel)) return true
+      if (!retouchBanned && this.reachesLoose(p, b, d, rel)) {
+        this.giveBall(p)
+        return true
+      }
       // The human's man in the way of the opponents' lifted ball at body height: chest it down, or a
       // header / a touch off his body (`AIR_TOUCH`).
       if (
@@ -2019,6 +2083,15 @@ export class MatchSimulation implements AIActions {
       this.giveBall(p)
     else this.heavyTouch(p, b, rel)
     return true
+  }
+
+  /** A slow loose ball just out of his stride: he puts a foot to it (`LOOSE_BALL.reach`). */
+  private reachesLoose(p: PlayerState, b: BallState, d: number, rel: number): boolean {
+    const s = this.state
+    if (p.role === 'GK' || s.drill || s.phase !== 'play' || b.isShot || b.duel || b.contest) return false
+    if (b.intendedReceiverId !== null && b.intendedReceiverId !== p.id) return false
+    if (d > LOOSE_BALL.reach || rel > LOOSE_BALL.reachSpeed || b.z > 0.3) return false
+    return !s.players.some((o) => o.id !== p.id && !o.offCourt && dist(o.pos, b.pos) < d)
   }
 
   /**
@@ -3476,7 +3549,17 @@ export class MatchSimulation implements AIActions {
     const r = s.restart
     if (!r || s.controlledId === null || s.controlledId === r.takerId) return
     const p = this.player(s.controlledId)
-    if (this.kickoffPositionLegal(p)) return
+    if (this.kickoffPositionLegal(p)) {
+      // (In his own half already: on to his place in the shape by himself, unless he is steered; before,
+      // he was left standing by the halfway line at the circle, the user's video 2026-12-21.)
+      if (len(p.moveIntent) > 0.1) return
+      const spot = kickoffAnchor(s, p)
+      if (dist(p.pos, spot) < 0.2) return
+      const way = kickoffWay(s, p, spot)
+      walkTo(p, way, dist(p.pos, spot) > 5)
+      p.faceTarget = dist(p.pos, spot) < 3 ? s.ball.pos : null
+      return
+    }
     if (len(p.moveIntent) > 0.1 && r.timer < RESTART.kickoffGrace) return
     const dir = s.teams[p.team].attackDir
     const target = baseAnchor(kickoffRole(s, p), p.team === r.team ? 'kickoffOwn' : 'kickoffOpp', dir)
@@ -3685,7 +3768,8 @@ export class MatchSimulation implements AIActions {
     // (Our keeper is left with the player while he may have him, sweeping a ball in behind.)
     if (current.role === 'GK' && this.keeperControlAllowed(current)) return
     const now = current.role === 'GK' ? Infinity : when(current)
-    if (now - bestT <= SWITCHING.looseMargin) return
+    const close = current.role !== 'GK' && dist(current.pos, b.pos) < SWITCHING.looseNear
+    if (now - bestT <= (close ? SWITCHING.looseNearMargin : SWITCHING.looseMargin)) return
     this.setControlled(best.id)
     s.autoSwitchCooldown = SWITCHING.autoCooldown
   }
@@ -3963,6 +4047,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
       const roster = localRoster(def.id)
       const real = roster ? pickStartingFive(roster)[i] : null
       if (real) applyRosterPlayer(profile, real)
+      applySquadPlayer(profile, setup.squads?.[t]?.[i])
       if (setup.humanTeam !== null && t !== setup.humanTeam) {
         // Difficulty: the computer opponent's attributes are shifted (decision and execution quality).
         const off = DIFFICULTY[setup.difficulty ?? 'normal'].attributeOffset
@@ -4204,6 +4289,7 @@ function createBench(setup: MatchSetup, t: TeamId): BenchPlayer[] {
     )
     const real = rest[i]
     if (real) applyRosterPlayer(profile, real)
+    applySquadPlayer(profile, setup.squads?.[t]?.[STARTING_ROLES.length + i])
     if (setup.humanTeam !== null && t !== setup.humanTeam) {
       const off = DIFFICULTY[setup.difficulty ?? 'normal'].attributeOffset
       const attrs = { ...profile.attributes }

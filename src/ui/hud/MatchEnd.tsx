@@ -6,6 +6,7 @@ import { useUi, type MatchResult, type PlayerLine, type RotationSummary } from '
 import { useT } from '../useT'
 import { AnalysisView } from './AnalysisView'
 import { useTournament } from '../tournamentStore'
+import { useCareer } from '../careerStore'
 
 type Row = [TranslationKey, (s: TeamStats, o: TeamStats) => string]
 
@@ -309,6 +310,8 @@ export function MatchEnd() {
   const quit = useUi((s) => s.quitToTitle)
   const inTournament = useTournament((s) => s.playing !== null)
   const recordMatch = useTournament((s) => s.recordMatch)
+  const inCareer = useCareer((s) => s.playing !== null)
+  const recordCareerMatch = useCareer((s) => s.recordMatch)
   if (!result) return null
   return (
     <EndDialog
@@ -317,7 +320,19 @@ export function MatchEnd() {
       testId="match-end"
       extra={<RotationSummaryView rotations={result.rotations} />}
     >
-      {inTournament ? (
+      {inCareer ? (
+        <>
+          <span />
+          <button
+            className="primary"
+            ref={focusInPlace}
+            data-testid="career-continue"
+            onClick={() => recordCareerMatch(result)}
+          >
+            {t('career.continueCareer')}
+          </button>
+        </>
+      ) : inTournament ? (
         <>
           <span />
           <button

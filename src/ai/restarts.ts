@@ -1,7 +1,7 @@
 /** Restart behaviour: takers and the positions of everybody else at set pieces. */
 import { clamp } from '../core/math/scalar'
 import type { SeededRandom } from '../core/random/SeededRandom'
-import { dist, sub, type Vec2 } from '../core/math/vec2'
+import { closestOnSegment, dist, sub, type Vec2 } from '../core/math/vec2'
 import { ROUTINE_MOVE_SPEED } from '../simulation/Tactics'
 import { laneOpenness, predictPassTarget } from '../physics/PassingPhysics'
 import type { MatchState, PlayerState } from '../simulation/MatchState'
@@ -19,6 +19,7 @@ import {
   GOAL_CLEARANCE_ALA_DROP,
   GOAL_CLEARANCE_LIFT,
   kickoffAnchor,
+  kickoffWay,
   outsideClearanceArea,
 } from './common'
 import { walkTo } from './movement'
@@ -143,8 +144,17 @@ export function restartBehaviour(
       // Kick only once he stands behind the ball on the aim line (he walks round it when re-aiming).
       // Never let the four-second limit run out: after 2.6 s the ball goes regardless.
       const hurry = r.readyTimer > 2.8
+      // (A teammate walking past right in front of the ball would take it off his foot: let him by.)
+      const inTheWay =
+        !!best &&
+        state.players.some((m) => {
+          if (m.team !== p.team || m.id === p.id || m.id === best.player.id || m.offCourt) return false
+          return (
+            dist(m.pos, r.spot) < 2 && dist(closestOnSegment(r.spot, best.player.pos, m.pos).point, m.pos) < 1
+          )
+        })
       const inPlace = dist(p.pos, restartTakerSpot(state, r)) < 0.15
-      if (best && ((p.aiHoldTimer >= wait && inPlace && !unsafe) || hurry)) {
+      if (best && ((p.aiHoldTimer >= wait && inPlace && !unsafe && !inTheWay) || hurry)) {
         // An own routine's taker makes his moves once he has played it (worked out before the kick,
         // while the restart and its spot are still there): run one after the other, exactly.
         const legs = (own?.takerPath ?? []).map((m) => routineSpotAt(state, p.team, m))
@@ -245,7 +255,12 @@ export function restartBehaviour(
   // Goal clearance: everybody but the keeper taking it keeps out of his penalty area.
   if (r.type === 'goalClearance' && p.role !== 'GK') target = outsideClearanceArea(state, target, r.team)
   p.aiTarget = target
-  walkTo(p, aroundTaker(state, p, target), dist(p.pos, target) > 6)
+  const back = r.type === 'kickoff' ? kickoffWay(state, p, target) : target
+  walkTo(
+    p,
+    back === target ? aroundTaker(state, p, target) : back,
+    back !== target || dist(p.pos, target) > 6,
+  )
   p.faceTarget = dist(p.pos, target) < 3 ? state.ball.pos : null
 }
 

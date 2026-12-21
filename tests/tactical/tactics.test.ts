@@ -61,8 +61,9 @@ describe('team tactics in the match state', () => {
 function topGap(formation: TeamTactics['formation']): number {
   let gap = 0
   let n = 0
-  // (20 matches: fouls changed the random stream and 10 left the 4-0 gap at the edge.)
-  for (let seed = 1; seed <= 20; seed++) {
+  // (20 matches: fouls changed the random stream and 10 left the 4-0 gap at the edge. 40 from 20,
+  // 2026-12-21: 20-match means of the 3-1 run from 3.3 to 4.0 m; the limits below are unchanged.)
+  for (let seed = 1; seed <= 40; seed++) {
     const m = sim([{ formation }], seed)
     const s = m.state
     for (let i = 0; i < TICK_RATE * 90; i++) {
@@ -102,7 +103,7 @@ describe('formations', () => {
     // (1.3 from 1.5, 2026-12-13: the keeper on a free receiver's angle and the 2 v 1 keeper only with
     // nobody between changed the flow of the play: 3-1 3.67 m, 4-0 2.79 m; both limits above still hold.)
     expect(g31).toBeGreaterThan(g40 * 1.3)
-  }, 120000)
+  }, 240000)
 
   it('2-2 defends in a box: two in front, two behind, one of each pair on either side', () => {
     const ball = { x: 0, y: 6 }

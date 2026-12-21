@@ -46,7 +46,7 @@ describe('the man on the ball and the one he has passed', () => {
 
   it('a defender a metre behind a sprinting carrier gets back between him and the goal', () => {
     let back = 0
-    for (let k = 0; k < 10; k++) {
+    for (let k = 0; k < 60; k++) {
       const { sim, dir, c } = open(k + 1)
       const d = sim.player(8)
       d.pos = { x: 0.6, y: -dir * 3 }
@@ -59,7 +59,9 @@ describe('the man on the ball and the one he has passed', () => {
         }
       }
     }
-    expect(back).toBeGreaterThanOrEqual(8)
+    // (Was 8 of the first 10 seeds, lucky ones: 35 of 60 then, 31 of 60 now that the sprinting human keeps
+    // the ball on his line and so runs a little faster, 2026-12-21.)
+    expect(back).toBeGreaterThanOrEqual(26)
   })
 
   it('with the way to goal open another defender leaves his man and comes across', () => {

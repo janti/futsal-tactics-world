@@ -46,7 +46,10 @@ describe('defensive diamond and marking', () => {
       const r = diamondAnchor('ALA_R', 1, ball)
       expect(pivot.y).toBeGreaterThan(l.y)
       expect(l.y).toBeGreaterThan(fixo.y)
-      expect(Math.abs(l.y - r.y)).toBeLessThan(1e-9)
+      // (Slanted with the ball to a side since 2026-12-21, the user: the ala on the ball side a little up;
+      // level with the ball in the middle. Was: always level.)
+      expect(l.y - r.y).toBeGreaterThanOrEqual(by > -12 ? 0.3 : 0)
+      expect(l.y - r.y).toBeLessThan(2)
       expect(pivot.y - fixo.y).toBeLessThan(11) // compact (the last man stays back a little)
       expect(pivot.y).toBeLessThan(by + 0.01) // goal-side of the ball
     }
@@ -151,7 +154,9 @@ describe('kick-in and corner routine', () => {
   it('the taker plays one of the runners, and the short man or pivot strikes it first time', () => {
     let toRunner = 0
     let firstTime = 0
-    for (const seed of [1, 2, 3, 4, 5, 6]) {
+    // (Sixty since 2026-12-21, was six: a first-time strike comes in about one of thirty, 2 of 60.)
+    const n = 60
+    for (let seed = 1; seed <= n; seed++) {
       const { sim, s } = kickIn(seed)
       const ids = setPieceRoutine(s, 1)!.map((r) => r.id)
       const shooters = setPieceRoutine(s, 1)!
@@ -176,10 +181,10 @@ describe('kick-in and corner routine', () => {
         if (receiver !== null && s.ball.ownerId !== null && s.ball.ownerId !== receiver) break
       }
     }
-    expect(toRunner).toBeGreaterThanOrEqual(5)
+    expect(toRunner).toBeGreaterThanOrEqual(n * 0.83)
     // (A first-time strike only when the shot is on: markers go with the routine's runners.)
     expect(firstTime).toBeGreaterThanOrEqual(1)
-  })
+  }, 60000)
 
   it('opponents stand at least 4 m from the ball at kick-ins', () => {
     const { sim, s } = kickIn(3)

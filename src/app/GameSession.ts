@@ -21,6 +21,7 @@ import { rotationSummary } from './rotationSummary'
 import { quickSubOffer, type QuickSubOffer } from './quickSubs'
 import { playerRating } from './playerRating'
 import { formatClock } from '../ui/formatClock'
+import { useCareer } from '../ui/careerStore'
 import { useUi, type HudState, type LabState, type MatchResult, type QuickSubsView } from '../ui/store'
 import { AIDebugOverlay, type DebugLabels } from '../rendering/AIDebugOverlay'
 import { SCENARIOS, applyScenario, demoPriorities, scenarioOutcome, type Scenario } from '../lab/scenarios'
@@ -126,6 +127,7 @@ export class GameSession {
       }
       labTactics[defendTeam] = { pressing: lab.pressing, rotations: lab.rotations }
     }
+    const careerSquads = useCareer.getState().matchSquads()
     this.sim = new MatchSimulation({
       seed,
       home: TEAM_LIBRARY[setup.homeIndex] ?? TEAM_LIBRARY[0]!,
@@ -133,6 +135,8 @@ export class GameSession {
       // (Spectator and coach modes: the computer plays both teams.)
       humanTeam: lab ? (lab.mode === 'watch' ? null : 0) : setup.spectate || setup.coach ? null : 0,
       ...(!lab && setup.coach ? { coachTeam: { team: 0 as const, autoSubs: setup.coachAutoSubs } } : {}),
+      // (A career match: both clubs' own players.)
+      ...(!lab && careerSquads ? { squads: careerSquads } : {}),
       control: useUi.getState().controls,
       // The lab never reaches half-time.
       rules: lab

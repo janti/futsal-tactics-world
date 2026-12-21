@@ -446,7 +446,12 @@ export function planPivot(state: MatchState, team: TeamId): Plan | null {
     x: clamp(pivot.pos.x - ballSide * 1.5, -5, 5),
     y: goalY - dir * Math.max(4.5, (goalY - pivot.pos.y) * dir),
   })
-  if (!pathFree(state, team, ala.pos, runTo, 1.5, [markerOf(state, ala), markerOf(state, pivot)])) return null
+  // (His own man tucked in off him, `WEAK_SIDE`, is still his marker, not somebody in the way.)
+  const tucked = state.players.find(
+    (o) => o.team !== team && o.aiMarkId === ala.id && dist(o.pos, ala.pos) < 8,
+  )
+  const skip = [markerOf(state, ala), markerOf(state, pivot), tucked?.id ?? -1]
+  if (!pathFree(state, team, ala.pos, runTo, 1.5, skip)) return null
   if (!balanceOk(state, team, c.pos.y, [c.id, pivot.id, ala.id])) return null
   return {
     kind: 'pivot',

@@ -469,6 +469,27 @@ export const TOUCH = {
   /** At a sprint (over `sprintBackSpeed` m/s) no touch is made more than `sprintBackFrom` rad off his run. */
   sprintBackFrom: 1.75,
   sprintBackSpeed: 3,
+  /**
+   * The human's sprint (the user's video, 2026-12-21: the ball rolled beside him out of reach and over the
+   * line): a ball leaving his line (`driftMax` in `driftLook` s) by a turn of at most `sprintTurnMax` rad is
+   * touched back onto it at once, at a stretch of `sprintReach` m, at most every `sprintTurnGap` s.
+   */
+  sprintTurnMax: 1,
+  sprintReach: 0.95,
+  sprintTurnGap: 0.1,
+  /**
+   * A sharper turn at a sprint (the user's third video, 2026-12-21: the ball ran away in most of them):
+   * the human's man cuts it with him this often (by his ball control), else it rolls on the old way.
+   */
+  sprintCut: [0.65, 0.92],
+  /**
+   * With an opponent within `sprintCutMan` m, or less than `sprintCutAgain` s after the last one, that
+   * chance is multiplied by `sprintCutHard`: weaving at a sprint past a man still loses it (the user,
+   * 2026-12-13). From under `sprintBackSpeed` m/s (a turn from a stand) nothing changes.
+   */
+  sprintCutMan: 2.2,
+  sprintCutAgain: 2.5,
+  sprintCutHard: 0.3,
   /** The "already rolling his way" skip only while it stays within `driftMax` m of his line `driftLook` s on. */
   driftLook: 0.3,
   driftMax: 0.2,
@@ -751,6 +772,12 @@ export const LOOSE_BALL = {
   stretch: [0.75, 1.0] as const,
   /** ...and brings it under control this often (first touch); otherwise he gets a toe to it. */
   stretchControl: [0.6, 0.92] as const,
+  /**
+   * A slow loose ball (at most `reachSpeed` m/s past him) this near (m) is taken with an outstretched foot
+   * by the man nearest to it (the user's video, 2026-12-21: it lay half a metre off him and nobody took it).
+   */
+  reach: 0.85,
+  reachSpeed: 4,
   /** Two opponents this near (m) to a loose ball, arriving within `even` seconds: a contest. */
   contestDistance: 1.4,
   even: 0.2,
@@ -1036,6 +1063,9 @@ export const SWITCHING = {
    * 2026-12-16; earlier a ball rolling to him gave him).
    */
   looseMargin: 0.15,
+  /** The controlled man within `looseNear` m of it keeps control unless another is this much (s) quicker. */
+  looseNear: 2.5,
+  looseNearMargin: 0.35,
   /** Nearest-player mode: another player must be this much closer to the ball before control moves. */
   // (Was 1.0 m, 0.4 s and 1.5 s, sharing the button's cooldown: control came late or not at all.)
   nearestHysteresis: 0.6,

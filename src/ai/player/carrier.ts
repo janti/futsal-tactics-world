@@ -41,6 +41,7 @@ import {
   safePassOption,
   bestPassOption,
   passInterceptable,
+  passIntoMan,
   pivotPass,
   PIVOT_PASS_ARRIVAL,
   MIN_PASS,
@@ -123,7 +124,7 @@ export function carrierBehaviour(
       x: third.runner.pos.x * 0.35 + third.target.x * 0.65,
       y: third.runner.pos.y * 0.35 + third.target.y * 0.65,
     }
-    if (!passInterceptable(state, p.team, p.pos, lead)) {
+    if (!passInterceptable(state, p.team, p.pos, lead) && !passIntoMan(state, p.team, p.pos, lead, 0.6)) {
       p.aiDecision = 'thirdManPass'
       actions.pass(p, sub(lead, p.pos), true, third.runner)
       return
@@ -511,6 +512,7 @@ function setBackPass(state: MatchState, p: PlayerState): PlayerState | null {
     if (up > 1.5 || d < (state.drill ? 2.5 : MIN_PASS) || d > 14) continue
     const space = spaceAround(state, t)
     if (space < 1.5 || passInterceptable(state, p.team, p.pos, t.pos)) continue
+    if (!state.drill && passIntoMan(state, p.team, p.pos, t.pos)) continue
     const score =
       Math.min(space, 5) +
       Math.min(laneOpenness(state, p.team, p.pos, t.pos), 3) -
@@ -1012,6 +1014,7 @@ export function carrierOptions(
       // it. Otherwise he keeps it (shields, waits) or plays it away from the presser.
       const risky = fallback
         ? passInterceptable(state, p.team, p.pos, fallback.player.pos, 0) ||
+          (!state.drill && passIntoMan(state, p.team, p.pos, fallback.player.pos)) ||
           pastPresser(fallback.player) ||
           spaceAround(state, fallback.player) < 1.6
         : true

@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- From the user's fifth video (2026-12-21): with the ball on a side the far ala tucks in on the line to their
+  pivot, only as far off his man as a ball across takes (`WEAK_SIDE`), and the diamond slants (`SLANT`); at the
+  opponents' kick-off the player's man walks on to his place in the middle unless he is steered.
+- From the user's fourth video (2026-12-21): a slow loose ball within a step is taken with an outstretched foot
+  (`LOOSE_BALL.reach`); a teammate goes for it when the human steers away (`LOOSE_LEAVE`); teammates bend
+  round each other instead of sticking together (`GIVE_ROOM`).
+- From the user's third video (2026-12-21): a sharp turn at a sprint in space mostly keeps the ball
+  (`TOUCH.sprintCut`; past a man or twice running it still goes); no set-back or fallback ball straight at an
+  opponent (`passIntoMan`); the covering man leaves a carrier a teammate has in hand (`inHand`,
+  `LEAVE_TO_FIRST`); back from a goal celebration nobody walks round the centre circle (`kickoffWay`).
+- From the user's second video (2026-12-21): in a slight turn at a sprint the ball no longer rolls away beside
+  the human's man (`TOUCH.sprintTurnMax`); the second of two beaten defenders runs for the front of the goal
+  (`SECOND_RECOVERY`); the computer's runners go round their own carrier (`KEEP_OFF`); the man within 2.5 m of
+  a loose ball keeps control unless another is clearly quicker (`SWITCHING.looseNear`). A computer kick-in waits for a teammate
+  walking past right in front of the ball.
+- From the user's video (2026-12-21): the defender coming in on the human team's pivot near goal brakes, stays
+  goal-side and inside, and gives ground when he turns (`CLOSE_DOWN`, `BACK_MIDDLE`); a real feint still
+  wrong-foots him for a moment. The keeper steps across onto a firm back pass (`KEEPER_LINE`), gets none
+  unpressed outside his area, and a carrier turns a ball rolling at his own goal line off to the side.
+- Career mode, first part (main menu "Career"): manage one of 12 fictional Finnish clubs through 22-round
+  league seasons with their own players; play or simulate your matches, follow the table and the top
+  scorers, start the next season. Three save slots in the browser's IndexedDB.
 - Coach mode: coach the home team from the bench (main menu "Coach Mode"): the computer plays, you set the
   tactics, the pressing (HUD buttons or keys 1-3) and the substitutions, or leave those to the assistant.
   The Quick Match setup picks your role: Play, Coach or Watch.

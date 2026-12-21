@@ -285,7 +285,7 @@ without the user. One task per session:
 
 ## Next tasks (top first, one per session)
 
-Next: M8, the next part with the user (replays, match analysis, crowd and arenas, modes); M8a sounds, M8b replays, M8c match analysis and M8d crowd and arenas and M8e spectator mode and M8f training mode and M8g coach mode done: M8 complete; next M9 career (agree its first part with the user). Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
+Next: M8, the next part with the user (replays, match analysis, crowd and arenas, modes); M8a sounds, M8b replays, M8c match analysis and M8d crowd and arenas and M8e spectator mode and M8f training mode and M8g coach mode done: M8 complete. M9 career split with the user (2026-12-20); M9a done; next M9b (seasons, ageing, training, development; agree its scope with the user). Rules edition: FIFA Futsal Laws 2025-26 (`src/rules/RulesEdition.ts`, `RULES_DESIGN.md`).
 
 M6, finishing:
 
@@ -617,7 +617,42 @@ Later (split into tasks like these when the milestone starts):
       from the HUD (buttons, keys 1-3). `MatchSetup.coachTeam`: the computer coach of that team never
       changes its tactics (`CoachState.subsOnly`) and substitutes only with the assistant setting
       (`coachAutoSubs`, default on). Real time only (no 1x/2x/4x). Tests `coach.test.ts`, e2e coach mode.
-- [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances
+- [x] Video fixes 1-3 (the user, 2026-12-21, Finland v Sweden): the fixo overran a pivot turning with his
+      first touch (arrived at 5.2 m/s; now brakes and gives ground): through 14 -> 7 of 48, level or
+      beaten 47 -> 24 % of the time; a feint in `pivotDuel` 10 -> 2 of 20 (loosen `CLOSE_DOWN.fooledFor` if
+      it feels too tight). Keeper missing a firm back pass 2 -> 0 of 60. Tests `videoDefending.test.ts`.
+- [x] Second video (the user, 2026-12-21): sprint dribble in a 20 degree turn lost 9 -> 0 of 40, in a 40 degree
+      turn 9 -> 0, 45 degrees 7 -> 0 (a sharp turn still loses it about half the time); two beaten defenders glued 93 % -> about 30 % of the time (a
+      man already through still gets away: 55 -> 58 of 60); computer men running along with their own
+      carrier 26 -> 7 spells in 12 x 2.5 min; loose-ball control. Tests `sprintDribble`, `videoDefending`.
+- [x] Third video (the user, 2026-12-21): computer passes straight into the human's team 25 -> 13 in 20 x 2 min;
+      needless second man on the carrier 12 -> 7 spells; own-half return at a kick-off 1.3-1.7 -> 0.9 s; sharp
+      sprint turns. Test `video3.test.ts`. `pivotDuel` now 100 seeds, feint >= 3 (was >= 2 of 20). Next: the user
+      tries it in the browser.
+- [x] Fourth video (the user, 2026-12-21): loose ball lying over 0.5 s 5 -> 0 in 12 matches; teammates stuck
+      together over 0.7 s, attack 80 -> 33, defence 139 -> 109 in 16 x 2 min (`GIVE_ROOM`; a wider berth for
+      markers loosened the marking). Test `video4.test.ts`. Open: Finland and Sweden both play the default
+      tactics (3-1, mid-block, every style 50), so the teams look alike.
+- [x] Fifth video (the user, 2026-12-21): far ala standing wide 49 -> 24 % of the time, goals 24 -> 12 in
+      16 x 2 min, nearest man at a ball across 3.8 -> 3.4 m; kick-off place of the player's pivot. Test
+      `video5.test.ts`. Next: the user tries whether scoring got too hard.
+- [ ] Video fixes 4-5: two markers close together while a runner gets in behind them (video 1:02); a
+      computer kick-in with its three men in a row on the far side, nobody near (video 0:17).
+- [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances. Split with the user
+      (2026-12-20), one part per session:
+  - [x] M9a Clubs, a league season and saves (2026-12-20): main menu "Career"; 12 fictional Finnish clubs
+        (the 4 old ones + 8 appended after the national teams in `TEAM_LIBRARY`, so Quick Match indices
+        stay); `src/career/career.ts` (pure: squads of 14 generated once from the career seed and kept,
+        double round robin of 22 rounds, the user plays or simulates his match and the round's other five
+        are simulated, table and scorers via `leagueTable` / `topScorers` from `tournament.ts`, simulate
+        the season, next season with a history record, same squads); `MatchSetup.squads` puts the career
+        players on the court (random streams unchanged); three IndexedDB slots (`src/ui/careerSaves.ts`,
+        not in the settings export); `careerStore.ts`, `CareerScreen.tsx`. Tests `career.test.ts`, e2e
+        "career". The match uses the Quick Match settings (half length, difficulty, tactics).
+  - [ ] M9b Several seasons: ageing, retirements and youth players, weekly training focus, development
+  - [ ] M9c Transfers and contracts (market, computer clubs' transfers)
+  - [ ] M9d Finances (budget, wages, income, the board's targets)
+  - [ ] M9e Finnish cup and promotion / relegation (a second division)
 - [ ] M10 performance, compatibility, accessibility, localisation review, offline, deployment
 
 M10a Desktop Edition (Electron), ahead of M8/M9 at the user's request; plan `docs/prompts/M10a-desktop-edition.md`

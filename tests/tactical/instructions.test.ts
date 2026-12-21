@@ -133,15 +133,16 @@ describe('position instructions (Tactical editor)', () => {
   it('stay back plays deeper and runs less than get forward', () => {
     const r = { stayBack: { depth: 0, runs: 0 }, getForward: { depth: 0, runs: 0 } }
     for (const duty of ['stayBack', 'getForward'] as const)
-      for (const seed of [3, 4]) {
+      for (const seed of [3, 4, 5, 6, 7, 8, 9, 10]) {
         const m = play(duty, seed)
-        r[duty].depth += m.depth / 2
-        r[duty].runs += m.runs / 2
+        r[duty].depth += m.depth / 8
+        r[duty].runs += m.runs / 8
       }
+    // (Eight matches since 2026-12-21, the limits as before: with two the gap swung between 0.2 and 3 m.)
     // Measured 2026-12-09 (seeds 3, 4, 90 s each): depth with the ball -1.6 / -0.2 m, share of time on a
     // run 0.3 % / 25 % (the rest of the shape comes from the width, showing and rotation spots).
     expect(r.getForward.depth - r.stayBack.depth).toBeGreaterThan(1)
     expect(r.stayBack.runs).toBeLessThan(0.05)
     expect(r.getForward.runs).toBeGreaterThan(0.15)
-  }, 60000)
+  }, 200000)
 })

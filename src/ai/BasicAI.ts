@@ -7,7 +7,7 @@
  */
 import { updatePressTriggers } from './team/pressing'
 import type { SeededRandom } from '../core/random/SeededRandom'
-import { dist } from '../core/math/vec2'
+import { dist, normalize } from '../core/math/vec2'
 import type { MatchState, PlayerState, TeamId } from '../simulation/MatchState'
 import { CONTROL, COURT, TOUCH } from '../simulation/SimulationConfig'
 import { type AIActions, difficultyFor, kickoffAnchor } from './common'
@@ -35,6 +35,9 @@ export * from './team/pressing'
 export * from './team/rotations'
 export * from './team/roles'
 export * from './spatial/PitchControl'
+
+/** A carrier whose touch rolls at his own goal line within this far (m) of it turns it off to the side. */
+const OWN_LINE_TURN = 6
 
 export function updateAI(state: MatchState, actions: AIActions, rng: SeededRandom, dt: number): void {
   updateDefensiveTransitions(state)
@@ -115,6 +118,19 @@ export function updateAI(state: MatchState, actions: AIActions, rng: SeededRando
         // (At full pace: a sprint touch is rolling faster than he jogs. Out here no touch is made, so it
         // does not lengthen the next one; at the ball his own choice of pace holds again.)
         p.sprint = true
+        // Rolling at his own goal line and in reach of a turn touch: he plays it off to the side, away from
+        // the goal, instead of running it over the line (the user's video, 2026-12-21).
+        const dir = state.teams[p.team].attackDir
+        const toLine = COURT.halfLength + b.pos.y * dir
+        if (
+          !state.drill &&
+          toLine < OWN_LINE_TURN &&
+          b.vel.y * dir < -1 &&
+          dist(b.pos, p.pos) <= TOUCH.turnReach
+        ) {
+          p.moveIntent = normalize({ x: Math.sign(b.pos.x) || 1, y: dir * 0.4 })
+          p.sprint = false
+        }
       }
       continue
     }

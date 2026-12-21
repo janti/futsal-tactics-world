@@ -50,3 +50,7 @@ Local multiplayer is optional and later; online multiplayer is not a priority.
 ## Progression
 
 Career mode (fictional Finnish league of 12 clubs, transfers, training, development) is Milestone 9.
+Split with the user (2026-12-20): M9a clubs, a league season and saves (done); M9b seasons, ageing,
+training and development; M9c transfers and contracts; M9d finances; M9e cup and promotion / relegation.
+Decisions in M9a: squads are generated once per career and kept in the save (the same players in played
+and simulated matches); saves are three IndexedDB slots, not part of the settings export.

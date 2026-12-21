@@ -110,7 +110,44 @@ export const TEAM_LIBRARY: TeamDefinition[] = [
     tactics: { formation: '2-2', pressing: 'low' },
   },
   ...nationalTeams(),
+  // The rest of the career league's 12 clubs (M9a), after the national teams so the saved Quick Match
+  // team indices keep pointing at the same teams. Provisional fictional names, like the four above.
+  ...careerClubs(),
 ]
+
+/** Eight more fictional Finnish clubs: with the four above, the career league (`src/career`). */
+function careerClubs(): TeamDefinition[] {
+  const club = (
+    id: string,
+    name: string,
+    primaryColor: number,
+    secondaryColor: number,
+    numberColor: number,
+    quality: number,
+    tactics?: Partial<TeamTactics>,
+  ): TeamDefinition => ({
+    id,
+    category: 'club',
+    nation: 'FIN',
+    name,
+    shortName: id,
+    primaryColor,
+    secondaryColor,
+    numberColor,
+    quality,
+    ...(tactics ? { tactics } : {}),
+  })
+  return [
+    club('LLF', 'Lahti Lakeside Futsal', 0x2b9fd8, 0xffffff, 0xffffff, 63, { pressing: 'high' }),
+    club('TUH', 'Turku Harbour', 0x0f2b5b, 0xe8c547, 0xe8c547, 62),
+    club('JYP', 'Jyväskylä Pines', 0x2e6b30, 0xf2f5f8, 0xffffff, 60, { formation: '4-0' }),
+    club('VWW', 'Vaasa Westwind', 0x6a2c91, 0xf2f5f8, 0xffffff, 59),
+    club('ROA', 'Rovaniemi Aurora', 0x14a39a, 0x101923, 0x101923, 58, { pressing: 'low' }),
+    club('JRS', 'Joensuu Riverside', 0xe0731d, 0x1a1a1a, 0x1a1a1a, 57),
+    club('SEP', 'Seinäjoki Plains', 0xc9c9c9, 0xb3122e, 0xb3122e, 56, { formation: '2-2' }),
+    club('KLH', 'Kotka Lighthouse', 0xb3122e, 0xf2f5f8, 0xffffff, 55),
+  ]
+}
 
 /** National teams (men's and women's): country names, plain national colours, fictional players. */
 function nationalTeams(): TeamDefinition[] {
