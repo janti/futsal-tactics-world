@@ -109,6 +109,7 @@ export function setPieceRoutine(
 function routineSpotAtTime(sl: { start: Vec2; at: number; to?: Vec2; path?: Vec2[] }, t: number): Vec2 {
   if (t <= sl.at) return sl.start
   const path = sl.path ?? [sl.to!]
+  if (!path.length) return sl.start
   let left = t - sl.at
   let from = sl.start
   for (const m of path) {
@@ -135,15 +136,14 @@ export function routineDoneAt(own: CustomRoutine): number {
   return done
 }
 
-/** The team's own routine of this id for the set piece (null: a library routine, or not defined). */
+/** The team's drawn routine of this id (an own one, or its version of a library one; null: not drawn). */
 export function customRoutineOf(
   state: MatchState,
   team: TeamId,
   kind: SetPieceKind,
   id: SetPieceRoutineId | undefined,
 ): CustomRoutine | null {
-  if (!id || !id.startsWith('own')) return null
-  return state.teams[team].tactics.customRoutines?.[kind]?.[id as 'own1'] ?? null
+  return (id && state.teams[team].tactics.customRoutines?.[kind]?.[id]) ?? null
 }
 
 /** A routine spot (from the ball) on the court for this restart. */

@@ -645,6 +645,15 @@ Later (split into tasks like these when the milestone starts):
       sprint gone on a red meter of 2026-12-13): `TIRED_PLAY`. A team in the red the whole match against its
       fresh double: shots 56-80 (fresh 57-54, 24 x 100 s); weaving past at a sprint 2 of 60 fresh, 0 tired.
       Test `stamina.test.ts`.
+- [x] Built-in patterns edited in the Tactical Lab (the user, 2026-12-21): rotations, situations (`SITUATION_IDS`)
+      and set pieces, with the opponents. Originals as drawings in `src/lab/drawings.ts` (replaces
+      `rotationTemplates.ts`), stored with the own ones in `ftw.quickMatch` (so in the settings export and the
+      tactic slots), played by `customRotations.ts` (`situationPlans`, `after`) and `startRoutinePasses`. Rules in
+      `TACTICS_DESIGN.md` ("Edited built-in patterns"). New Lab scenario `twoVOne` and a built-in drawing for it
+      (30 attempts: 22 goals and 21 back-post balls, before 13 and 11). The six-pass figure-eight is what the
+      editor opens; the unedited one in matches is still the planner's (live defence: about 2 of its 5 further
+      passes get played, no more goals). Weak as drawn: `counter3v2`, `overlap`. Whole matches, AI
+      against AI (18 x 7 min): 59 goals and 342 shots, before 68 and 333 (within chance). Tests `editedPatterns.test.ts` and one in `smoke.spec.ts`.
 - [ ] Video fixes 4-5: two markers close together while a runner gets in behind them (video 1:02); a
       computer kick-in with its three men in a row on the far side, nobody near (video 0:17).
 - [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances. Split with the user

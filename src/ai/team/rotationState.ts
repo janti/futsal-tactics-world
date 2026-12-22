@@ -31,7 +31,7 @@ export interface RotationMove {
   /** Where he stood when the move started (vacated space). */
   origin?: Vec2
   /** An own rotation: the moves after `target`, run in turn (customRotations.ts). */
-  next?: Vec2[]
+  next?: (Vec2 & { after?: number })[]
 }
 
 /**
@@ -61,13 +61,18 @@ export type EndReason =
 
 export interface Rotation {
   kind: RotationKind
+  /** The kind it is counted as in the statistics (a drawn version of a library move: that move). */
+  countAs: RotationKind
   /** Unique per team and match. */
   instance: number
   /** The carrier the rotation is built round (the wall pass: the passer, who is also the runner). */
   carrierId: number
   moves: RotationMove[]
-  /** An own rotation: the men the ball goes on to, in turn (customRotations.ts). */
+  /** An own rotation: the men the ball goes on to, in turn (customRotations.ts), how many there were at the
+   * start and which drawing it is. */
   passQueue?: number[]
+  passTotal?: number
+  customId?: string
   /** Simulation time it started / ends at the latest. */
   started: number
   until: number
@@ -165,7 +170,9 @@ export interface RotationTeamState {
   familyReadyAt: Partial<Record<FamilyId, number>>
   /** Recent starts (repetition penalty). */
   recent: { family: FamilyId; time: number }[]
-  last: { kind: RotationKind; reason: EndReason; completed: boolean; time: number } | null
+  /** A drawn situation may start again (simulation time). */
+  situationReadyAt: Partial<Record<string, number>>
+  last: { kind: RotationKind; customId?: string; reason: EndReason; completed: boolean; time: number } | null
   phase: 'idle' | 'active' | 'recovering' | 'cooldown'
   recoverUntil: number
   reservations: Reservation[]
@@ -194,6 +201,7 @@ export function emptyRotationTeam(): RotationTeamState {
     nextSelectAt: 0,
     familyReadyAt: {},
     recent: [],
+    situationReadyAt: {},
     last: null,
     phase: 'idle',
     recoverUntil: 0,

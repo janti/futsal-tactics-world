@@ -4214,6 +4214,7 @@ export function createInitialState(setup: MatchSetup): MatchState {
     drill: false,
     calledRun: null,
     labOpening: null,
+    labSpots: null,
     possessionSinceTick: 0,
     teamPhase: ['setPiece', 'setPiece'],
     aiPrevPossession: null,

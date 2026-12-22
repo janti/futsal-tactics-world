@@ -521,6 +521,8 @@ export interface MatchState {
    * rotation being tried). Null in matches.
    */
   labOpening: { from: number; to: number } | null
+  /** Tactical Lab only: where the defenders stand at the set piece being tried (player id -> spot). */
+  labSpots: Record<number, Vec2> | null
   calledRun: {
     id: number
     until: number

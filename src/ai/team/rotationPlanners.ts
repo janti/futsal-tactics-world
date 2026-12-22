@@ -41,8 +41,9 @@ export interface Plan {
   carrierId: number
   moves: RotationMove[]
   trigger: string
-  /** An own rotation (`kind` 'custom'): its id, the passes after the trigger and how long it lasts. */
-  customId?: 'own1' | 'own2' | 'own3'
+  /** A drawn move (`kind` 'custom'): its id, the passes after the trigger and how long it lasts. */
+  customId?: string
+  countAs?: RotationKind
   passQueue?: number[]
   duration?: number
 }

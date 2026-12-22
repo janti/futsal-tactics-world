@@ -48,7 +48,14 @@ import {
   type Plan,
 } from './rotationPlanners'
 import { SELECT, rankPlans, stayScore, familyAllowed } from './rotationSelect'
-import { advanceCustom, customRotationPlans } from './customRotations'
+import {
+  SITUATION,
+  advanceCustom,
+  customRotationPlans,
+  planSituation,
+  situationPlans,
+} from './customRotations'
+import type { CustomRotation, SituationId } from '../../simulation/Tactics'
 import type { EndReason, Rotation, RotationMove, RotationStats, RotationTeamState } from './rotationState'
 import {
   attackDir,
@@ -139,6 +146,8 @@ interface StartInfo {
   stay?: number
   trigger?: string
   rejected?: { kind: RotationKind; score: number }[]
+  /** The kind it is counted as (a drawn version of a library move: that move). */
+  countAs?: RotationKind
 }
 
 export function startRotation(
@@ -167,6 +176,7 @@ export function startRotation(
   const preparing = moves.some((m) => m.startAt !== undefined && m.startAt > state.time)
   const r: Rotation = {
     kind,
+    countAs: info.countAs ?? kind,
     instance: rt.nextInstance++,
     carrierId,
     moves,
@@ -193,8 +203,8 @@ export function startRotation(
   }
   if (r.markers.length === 0) r.response = 'none'
   state.rotation[team] = r
-  state.rotationStats[team][kind].started++
-  const famId = KIND_FAMILY[kind]
+  state.rotationStats[team][r.countAs].started++
+  const famId = KIND_FAMILY[r.countAs]
   rt.recent.push({ family: famId, time: state.time })
   while (rt.recent.length > 12) rt.recent.shift()
   rt.phase = 'active'
@@ -213,7 +223,7 @@ function endRotation(
   const r = state.rotation[team]
   if (!r) return
   const rt = state.rotationTeam[team]
-  const stats = state.rotationStats[team][r.kind]
+  const stats = state.rotationStats[team][r.countAs]
   if (completed) stats.completed++
   else stats.cancelled++
   stats.reasons[reason] = (stats.reasons[reason] ?? 0) + 1
@@ -224,14 +234,15 @@ function endRotation(
   const freq = 1.5 - s01(st.frequency)
   // A combination is followed by a pause (longer for a disciplined team that resets its shape); the
   // rotations flow straight on into the next cycle.
-  const pause = isPattern(r.kind) ? 0 : ROTATION.cooldown * freq * (0.85 + s01(st.discipline) * 0.3)
+  const pause = isPattern(r.countAs) ? 0 : ROTATION.cooldown * freq * (0.85 + s01(st.discipline) * 0.3)
   state.rotationReadyAt[team] = state.time + pause
   rt.phase = pause > 0 ? 'cooldown' : 'idle'
   rt.recoverUntil = state.time + pause
-  const fam = FAMILIES[KIND_FAMILY[r.kind]]
+  const fam = FAMILIES[KIND_FAMILY[r.countAs]]
   rt.familyReadyAt[fam.id] = state.time + fam.cooldown * freq
-  rt.last = { kind: r.kind, reason, completed, time: state.time }
-  rt.creditKind = r.kind
+  if (r.customId) rt.situationReadyAt[r.customId] = state.time + SITUATION.cooldown
+  rt.last = { kind: r.kind, customId: r.customId, reason, completed, time: state.time }
+  rt.creditKind = r.countAs
   rt.creditUntil = state.time + ROTATION.creditWindow
   emit?.({
     type: 'RotationEnded',
@@ -663,9 +674,9 @@ export function updateRotations(state: MatchState, emit?: Emit): void {
       }
       if (state.possessionTeam !== team) {
         // Possession really lost (a pass between teammates keeps the team in possession).
-        state.rotationStats[team][r.kind].turnovers++
+        state.rotationStats[team][r.countAs].turnovers++
         rt.lossAt = state.time
-        rt.lossKind = r.kind
+        rt.lossKind = r.countAs
         endRotation(state, team, false, 'possessionLost', emit)
         continue
       }
@@ -702,13 +713,20 @@ export function updateRotations(state: MatchState, emit?: Emit): void {
         continue
       }
       if (advancePattern(state, team, r, emit)) {
+        // (A situation the player has drawn takes over a rotation in progress.)
+        if (state.tick % SITUATION_CHECK === 0 && startSituation(state, team, emit)) continue
         // A combination may take over a rotation in progress where it clearly does better.
         maybeReplace(state, team, r, emit)
         continue
       }
       // The cycle ended with a pass: that pass may start the next cycle at once (below).
     }
-    if (!mayRotate(state, team) || rt.pivotRuns) continue
+    if (!mayRotate(state, team)) continue
+    // (The runs up to a pivot who gets the ball go before a rotation, unless the player has drawn one for
+    // that very pass.)
+    if (rt.pivotRuns && !customRotationPlans(state, team, rt).length) continue
+    // A situation the player has drawn, and the play looks like it now.
+    if (state.tick % SITUATION_CHECK === 0 && startSituation(state, team, emit)) continue
     // The pause after a combination holds back combinations; the formation's rotation goes on.
     const comboReady = state.time >= state.rotationReadyAt[team] && !combosWait(state, team)
     const passNow = justPassed(state, team) !== null
@@ -718,15 +736,71 @@ export function updateRotations(state: MatchState, emit?: Emit): void {
   }
 }
 
+/** Ticks between looking for a drawn situation. */
+const SITUATION_CHECK = 6
+
+/** Start a drawn situation the play looks like now, over a library rotation in progress. */
+function startSituation(state: MatchState, team: TeamId, emit?: Emit): boolean {
+  const plan = situationPlans(state, team, state.rotationTeam[team])[0]
+  if (!plan) return false
+  if (state.rotation[team]) handOver(state, team)
+  const stay = stayScore(state, team)
+  start(state, team, plan, stay + 1, stay, [], emit)
+  return true
+}
+
+/**
+ * A drawn set piece after the taker's pass: the ball goes on to the men in `queue`, everybody at the spot
+ * his moves ended (`spots`), as in a drawn rotation.
+ */
+export function startRoutinePasses(
+  state: MatchState,
+  team: TeamId,
+  receiverId: number,
+  queue: number[],
+  spots: { id: number; target: Vec2 }[],
+): void {
+  const moves = spots
+    .filter((s) => s.id !== state.controlledId)
+    .map((s): RotationMove => ({ ...s, job: s.id === receiverId ? 'carry' : 'run' }))
+  const plan: Plan = {
+    kind: 'custom',
+    carrierId: receiverId,
+    trigger: 'custom',
+    moves,
+    customId: 'setPiece',
+    passQueue: queue,
+    duration: 3 + queue.length * 1.6,
+  }
+  start(state, team, plan, 1, 0, [])
+}
+
+/** The Lab: a drawn situation starts at once from its own spots (null: it does not fit). */
+export function startLabSituation(
+  state: MatchState,
+  team: TeamId,
+  id: SituationId,
+  rot: CustomRotation,
+): void {
+  const plan = planSituation(state, team, id, rot)
+  if (plan) start(state, team, plan, 1, 0, [])
+}
+
 function select(state: MatchState, team: TeamId, passNow: boolean, comboReady: boolean, emit?: Emit): void {
   const rt = state.rotationTeam[team]
   // The player's own rotation drawn for this pass goes before anything the planners offer.
-  const own = passNow ? customRotationPlans(state, team, rt)[0] : undefined
-  if (own) {
-    const stay = stayScore(state, team)
-    start(state, team, own, stay + 1, stay, [], emit)
-    return
+  // (Several for the same pass take turns.)
+  const drawn = passNow ? customRotationPlans(state, team, rt) : []
+  const own = drawn[rt.nextInstance % Math.max(1, drawn.length)]
+  const startOwn = (plan: Plan) => {
+    rt.pivotRuns = null
+    const s = stayScore(state, team)
+    start(state, team, plan, s + 1, s, [], emit)
   }
+  // An edited library rotation takes turns with the other rotations of the formation; an own one, drawn
+  // on top of them, always goes first.
+  const turn = own && rt.last?.kind === 'custom' && rt.last.customId === own.customId
+  if (own && !(turn && !rt.pivotRuns && isPattern(own.customId as RotationKind))) return startOwn(own)
   const planners = [...(passNow ? PATTERN_PLANNERS : []), ...(comboReady ? COMBINATION_PLANNERS : [])]
   const ranked = rankPlans(state, team, planners, rt)
   const stay = stayScore(state, team)
@@ -745,6 +819,7 @@ function select(state: MatchState, team: TeamId, passNow: boolean, comboReady: b
   // The formation's rotation is its normal movement: it goes on unless keeping still is clearly
   // better (a continuity margin); a combination must beat keeping the shape outright.
   const bar = isPattern(best?.plan.kind ?? 'wallPass') ? stay - SELECT.patternContinuity : stay
+  if (own && (!best || !isPattern(best.plan.kind) || best.score <= bar)) return startOwn(own)
   if (!best || best.score <= bar) return
   start(state, team, best.plan, best.score, stay, ranked, emit)
 }
@@ -769,6 +844,7 @@ function start(
       score,
       stay,
       trigger: plan.trigger,
+      countAs: plan.countAs,
       rejected: ranked
         .filter((x) => x.plan !== plan)
         .slice(0, 3)
@@ -776,7 +852,11 @@ function start(
     },
     emit,
   )
-  if (plan.passQueue) r.passQueue = [...plan.passQueue]
+  if (plan.passQueue) {
+    r.passQueue = [...plan.passQueue]
+    r.passTotal = plan.passQueue.length
+  }
+  if (plan.customId) r.customId = plan.customId
   if (plan.duration) r.until = state.time + plan.duration
 }
 
@@ -801,6 +881,17 @@ function tweakPlan(state: MatchState, team: TeamId, plan: Plan): void {
   }
 }
 
+/** The rotation in progress runs into the next move (not counted as a failure of either). */
+function handOver(state: MatchState, team: TeamId): void {
+  const r = state.rotation[team]!
+  const rt = state.rotationTeam[team]
+  const stats = state.rotationStats[team][r.countAs]
+  stats.reasons.replaced = (stats.reasons.replaced ?? 0) + 1
+  clearRuns(state, r)
+  rt.reservations = rt.reservations.filter((x) => x.instance !== r.instance)
+  state.rotation[team] = null
+}
+
 /** During a rotation, at the selection rate: a combination that beats it clearly takes over. */
 function maybeReplace(state: MatchState, team: TeamId, r: Rotation, emit?: Emit): void {
   const rt = state.rotationTeam[team]
@@ -814,12 +905,7 @@ function maybeReplace(state: MatchState, team: TeamId, r: Rotation, emit?: Emit)
   if (exit === 'wait') return
   const best = exit ?? ranked[0]
   if (!best || (!exit && best.score <= Math.max(stay, r.score) + SELECT.replaceMargin)) return
-  // The rotation runs into the combination (not counted as a failure of either).
-  const stats = state.rotationStats[team][r.kind]
-  stats.reasons.replaced = (stats.reasons.replaced ?? 0) + 1
-  clearRuns(state, r)
-  rt.reservations = rt.reservations.filter((x) => x.instance !== r.instance)
-  state.rotation[team] = null
+  handOver(state, team)
   start(state, team, best.plan, best.score, stay, ranked, emit)
 }
 
@@ -853,7 +939,7 @@ function readResponse(state: MatchState, team: TeamId, r: Rotation, emit?: Emit)
   // Space created: a runner's marker pulled well away from where he stood (decoys count too).
   if (!r.displacedCounted && r.markers.some((m) => dist(state.players[m.marker]!.pos, m.from) > 3)) {
     r.displacedCounted = true
-    state.rotationStats[team][r.kind].displaced++
+    state.rotationStats[team][r.countAs].displaced++
   }
   if (r.kind === 'wingClearance') wingClearanceBranch(state, team, r, emit)
   if (r.kind === 'crossRun' && r.response === 'handedOver') r.branch = 'marksExchanged'
@@ -938,7 +1024,7 @@ function updateOpportunity(state: MatchState, team: TeamId, r: Rotation, emit?: 
       continue
     r.status = 'opportunity'
     r.opportunityCounted = true
-    state.rotationStats[team][r.kind].opportunities++
+    state.rotationStats[team][r.countAs].opportunities++
     emit?.({ type: 'RotationOpportunity', tick: state.tick, team, kind: r.kind, instance: r.instance })
     return
   }

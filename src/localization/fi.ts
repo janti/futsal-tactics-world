@@ -436,6 +436,46 @@ export const fi: Record<keyof typeof en, string> = {
   'rotEdit.mode': 'Mitä muokataan',
   'rotEdit.mode.own': 'Omat rotaatiot',
   'rotEdit.mode.library': 'Valmiit rotaatiot',
+  'rotEdit.mode.situation': 'Tilanteet',
+  'rotEdit.how': 'Näin muokkaat',
+  'rotEdit.edit': 'Muokkaa kuviota',
+  'rotEdit.reset': 'Palauta alkuperäinen',
+  'rotEdit.library.original':
+    'Alkuperäinen. Kun tallennat oman versiosi, joukkueesi pelaa sitä otteluissa tämän tilalla.',
+  'rotEdit.library.edited':
+    'Oma versiosi: pelataan otteluissa alkuperäisen tilalla. Palautus tuo alkuperäisen takaisin.',
+  'rotEdit.situation.original':
+    'Alkuperäinen: pelaajat ratkaisevat tilanteen itse. Kun tallennat oman versiosi, he pelaavat sen, kun ottelussa tulee tällainen tilanne.',
+  'rotEdit.situation.edited':
+    'Oma versiosi: pelataan, kun pelaajat ovat suunnilleen näillä paikoilla ja pallon edessä on yhtä monta vastustajaa kuin piirroksessa.',
+  'rotEdit.inPlay.help': 'Mukana tilanteessa tai pois',
+  'rotEdit.inPlay.opponents': 'Vastustajat',
+  'rotEdit.moves.help': 'Liikkeet: juostaan peräkkäin (enintään viisi).',
+  'rotEdit.moves.show': 'Näytä, milloin hänen liikkeensä alkavat',
+  'rotEdit.after': 'Pelaaja {n}: liike odottaa',
+  'rotEdit.after.help':
+    'Liike voi odottaa, kunnes tietty syöttö on pelattu: näin pitkä sarja pysyy tahdissa.',
+  'rotEdit.after.now': 'ei mitään',
+  'rotEdit.after.pass': 'syöttö {n}',
+  'rotEdit.ball': 'Pallo on pelaajalla',
+  'rotEdit.pass.earlier': 'Siirrä syöttö aiemmaksi',
+  'rotEdit.pass.drop': 'Poista tämä syöttö',
+  'rotEdit.how3.situation':
+    'Ottelussa se alkaa, kun peli näyttää piirrokselta; vastustajista ratkaisee, montako on pallon edessä, tarkat paikat vaikuttavat vain laboratoriossa.',
+  'tlab.edited': '(muokattu)',
+  'tlab.editThis': 'Muokkaa tätä',
+  'tlab.editThis.help': 'Siirrä pelaajia ja vastustajia, muuta syöttöjä ja juoksuja',
+  'tlab.ownSituation': 'Oma versiosi tilanteesta, piirretty rotaatioeditorissa.',
+  'routine.library': 'Valmis rutiini',
+  'routine.passes': 'Syötöt',
+  'routine.passes.first': 'Potkaisija syöttää',
+  'routine.passes.open': 'vapaimmalle',
+  'routine.taker': 'Potkaisija',
+  'routine.edited': 'Oma versiosi: pelataan otteluissa alkuperäisen tilalla.',
+  'routine.original': 'Alkuperäinen. Kun tallennat oman versiosi, sitä pelataan tämän tilalla.',
+  'scenario.twoVOne': '2 v 1',
+  'scenario.twoVOne.desc':
+    'Kaksi viimeistä puolustajaa vastaan: pallollinen sitoo hänet, toinen hyökkää takatolpalle.',
   'rotEdit.copy': 'Pohjaksi',
   'rotEdit.copy.pick': 'valmis rotaatio…',
   'rotEdit.copy.help': 'Piirtää valmiin rotaation tähän oman rotaation pohjaksi (tallenna, niin se säilyy).',
@@ -483,12 +523,14 @@ export const fi: Record<keyof typeof en, string> = {
   'routine.how1': 'Vedä jokainen numeroitu pelaaja lähtöpaikalleen.',
   'routine.how2':
     'Vedä pienet renkaat hänen liikkeisiinsä; + ja − lisäävät tai poistavat niitä (enintään kolme, tehdään järjestyksessä).',
-  'routine.how3': 'P on potkaisija: hän syöttää vapaimmalle, juoksija ensin.',
+  'routine.how3':
+    'P on potkaisija: hän syöttää vapaimmalle tai valitsemallesi pelaajalle. Harmaat vastustajat ovat paikoillaan vain laboratoriossa.',
   'rotEdit.player': 'Pelaaja',
   'rotEdit.passes': 'Syötöt',
   'rotEdit.how1':
-    'Vedä jokainen pelaaja lähtöpaikalleen ja pienet renkaat hänen liikkeisiinsä (enintään kolme, tehdään järjestyksessä).',
-  'rotEdit.how2': 'Valitse syöttö, joka aloittaa rotaation, ja kuka saa pallon seuraavaksi.',
+    'Vedä jokainen pelaaja lähtöpaikalleen, pienet renkaat hänen liikkeisiinsä (enintään viisi, tehdään järjestyksessä) ja harmaat vastustajat haluamiisi kohtiin.',
+  'rotEdit.how2':
+    'Valitse syötöt järjestyksessä. Napsauta pelaajaa ja valitse, mitkä hänen liikkeistään odottavat syöttöä.',
   'rotEdit.how3':
     'Ottelussa se alkaa 12-36 m päässä maalista, peilattuna pallon puolelle; seuraava syöttö lähtee, kun sen pelaaja on viimeisellä paikallaan ja linja on auki.',
   'tlab.mode': 'Sinä',

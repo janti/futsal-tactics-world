@@ -257,6 +257,27 @@ export function offBallDecision(
       p.aiTarget = outlet
       return
     }
+    // The Tactical Lab trying a drawn rotation: everybody holds his drawn spot until its first pass.
+    if (state.labOpening && owner?.id === state.labOpening.from) {
+      p.aiState = 'support'
+      p.aiTarget = { ...p.pos }
+      return
+    }
+    // A move the player has drawn: his men run it as drawn, whatever else is on (below for the rest).
+    const drawnMove = state.rotation[p.team]?.kind === 'custom' ? rotationMove(state, p) : null
+    if (drawnMove?.job === 'run' && moveStarted(state, drawnMove) && duty !== 'stayBack') {
+      p.aiState = 'run'
+      p.aiTarget = drawnMove.target
+      p.aiRunTarget = drawnMove.target
+      p.aiRunTimer = Math.max(p.aiRunTimer, Math.min(2.5, state.rotation[p.team]!.until - state.time))
+      p.aiRunCooldown = Math.max(p.aiRunCooldown, 5)
+      // (The last man of the passes strikes a ball in front of goal first time.)
+      const queue = state.rotation[p.team]!.passQueue ?? []
+      const last = queue.length < 2 && (!queue.length || queue[0] === p.id)
+      if (last && (drawnMove.target.y - dir * COURT.halfLength) * dir > -9)
+        p.aiSetPieceTimer = Math.max(p.aiSetPieceTimer, 1.3)
+      return
+    }
     // The pohjakasi leaves one man in the middle behind the attack.
     const rest = restSpot(state, p)
     if (rest) {

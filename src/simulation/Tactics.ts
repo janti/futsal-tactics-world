@@ -5,8 +5,10 @@
 
 import {
   DEFAULT_STYLE,
+  FORMATION_PATTERNS,
   MAX_PICKED_VARIATIONS,
   type PatternChoice,
+  type PatternKind,
   type RotationTweaks,
   type FamilyId,
   type FamilyPriority,
@@ -64,14 +66,25 @@ export interface CustomRoutine {
   name: string
   slots: { role: RoutineRole; start: RoutineSpot; path: RoutineSpot[]; at: number }[]
   takerPath: RoutineSpot[]
+  /**
+   * Who the ball goes to, in turn: the taker's pass first, then on from man to man (slot numbers,
+   * `ROUTINE_TAKER` the taker). Missing or empty: the taker plays the most open man.
+   */
+  passes?: number[]
+  /** The Lab's defenders (spots from the ball, role order); matches do not use them. */
+  opponents?: RoutineSpot[]
 }
+/** The taker's number in a routine's `passes`. */
+export const ROUTINE_TAKER = 3
 /** Most moves of one man (and of the taker) in an own routine. */
 export const ROUTINE_MAX_MOVES = 3
 /** The running speed a routine move is timed with (m/s): the next move starts when this one is run. */
 export const ROUTINE_MOVE_SPEED = 5
-export type CustomRoutines = Partial<Record<SetPieceKind, Partial<Record<CustomRoutineId, CustomRoutine>>>>
+/** An own routine's id, or a library routine's: the player's edited version, played in its place. */
+export type DrawnRoutineId = SetPieceRoutineId
+export type CustomRoutines = Partial<Record<SetPieceKind, Partial<Record<DrawnRoutineId, CustomRoutine>>>>
 /** Limits of an own routine: spots from the ball (m) and the start times (s). */
-export const ROUTINE_LIMIT = { a: 19, bMin: -10, bMax: 16, at: 2.5, name: 24 } as const
+export const ROUTINE_LIMIT = { a: 19, bMin: -12, bMax: 16, at: 2.5, name: 24, passes: 4 } as const
 
 /** Saved / untrusted own routines made valid (a routine needs its three men; anything else is dropped). */
 export function sanitizeCustomRoutines(v: unknown): CustomRoutines {
@@ -93,7 +106,7 @@ export function sanitizeCustomRoutines(v: unknown): CustomRoutines {
   for (const kind of SET_PIECE_KINDS) {
     const list = o[kind]
     if (!list || typeof list !== 'object') continue
-    for (const id of CUSTOM_ROUTINE_IDS) {
+    for (const id of [...CUSTOM_ROUTINE_IDS, ...SET_PIECE_ROUTINES[kind]]) {
       const r = list[id] as Partial<CustomRoutine> | undefined
       if (!r || !Array.isArray(r.slots) || r.slots.length !== 3) continue
       const slots: CustomRoutine['slots'] = []
@@ -101,18 +114,33 @@ export function sanitizeCustomRoutines(v: unknown): CustomRoutines {
         const q = (s ?? {}) as Partial<CustomRoutine['slots'][number]>
         const start = spot(q.start)
         // (An early draft had one target, `to`.)
+        // (No moves: he stays at his start spot.)
         const path = moves(q.path ?? [(q as { to?: unknown }).to])
         const at = num(q.at, 0, ROUTINE_LIMIT.at)
-        if (!start || !path.length || at === null || !ROUTINE_ROLES.includes(q.role as RoutineRole)) break
+        if (!start || at === null || !ROUTINE_ROLES.includes(q.role as RoutineRole)) break
         slots.push({ role: q.role as RoutineRole, start, path, at })
       }
       if (slots.length !== 3) continue
+      const passes = passChain(r.passes, ROUTINE_TAKER, ROUTINE_LIMIT.passes)
+      const opponents = Array.isArray(r.opponents) ? r.opponents.map(spot) : []
       ;(out[kind] ??= {})[id] = {
         name: typeof r.name === 'string' ? r.name.slice(0, ROUTINE_LIMIT.name) : '',
         slots,
         takerPath: moves(r.takerPath ?? [(r as { takerRun?: unknown }).takerRun]),
+        ...(passes.length ? { passes } : {}),
+        ...(opponents.length === 4 && opponents.every((q) => q !== null) ? { opponents } : {}),
       }
     }
+  }
+  return out
+}
+/** Saved passes made valid: each goes on from the man who has the ball to another of the four. */
+function passChain(v: unknown, holder: number, max: number): number[] {
+  const out: number[] = []
+  for (const n of Array.isArray(v) ? v.slice(0, max) : []) {
+    if (!Number.isInteger(n) || n < 0 || n > 3 || n === holder) break
+    out.push(n)
+    holder = n
   }
   return out
 }
@@ -124,74 +152,128 @@ export interface RotationSpot {
   x: number
   d: number
 }
-/** Limits of an own rotation's spots (the attacking half and a little beyond) and start times. */
-export const ROTATION_LIMIT = { x: 9.5, dMin: 1, dMax: 30, at: 3, name: 24, passes: 3 } as const
+/** Most moves of one man in a drawn rotation or situation. */
+export const ROTATION_MAX_MOVES = 5
+/** Limits of a drawn rotation's or situation's spots, start times and passes. */
+export const ROTATION_LIMIT = { x: 9.5, dMin: 1, dMax: 38, at: 3, name: 24, passes: 7 } as const
 /**
  * An own rotation: the four outfield men from their start spots (`slots`, the formation's spots), each
- * along up to `ROUTINE_MAX_MOVES` moves once `at` seconds have gone; started by a pass from one slot to
+ * along up to `ROTATION_MAX_MOVES` moves once `at` seconds have gone; started by a pass from one slot to
  * another (`trigger`) in the rotation zone, then the ball goes on to the slots in `passes` in turn, each
  * once the man is at his last move and the lane is open. Spots are drawn for the trigger receiver's side
  * and mirrored for the other side, moved up or down the court with the receiver.
+ *
+ * A move with `after` waits until that many of `passes` have been played (the man holds the spot before
+ * it): a long sequence, pass by pass. `opponents` (role order, null: left out) are where the Lab puts the
+ * defenders.
+ *
+ * A drawn **situation** (`CustomRotations.situations`) has no starting pass: `trigger.from` = `trigger.to`
+ * is the man on the ball, slots may be `out`, and in a match it starts when the play looks like it
+ * (customRotations.ts `situationPlans`).
  */
 export interface CustomRotation {
   name: string
-  slots: { start: RotationSpot; path: RotationSpot[]; at: number }[]
+  slots: { start: RotationSpot; path: DrawnMove[]; at: number; out?: boolean }[]
   trigger: { from: number; to: number }
   passes: number[]
+  opponents?: (RotationSpot | null)[]
 }
-export type CustomRotations = Partial<Record<Formation, Partial<Record<CustomRotationId, CustomRotation>>>>
+export interface DrawnMove extends RotationSpot {
+  after?: number
+}
+/** An own rotation, or the player's edited version of a library rotation (played in its place). */
+export type DrawnRotationId = CustomRotationId | PatternKind
+/** The Lab's situations that can be edited (the same ids as its scenarios). */
+export const SITUATION_IDS = [
+  'breakaway',
+  'twoOnKeeper',
+  'twoVOne',
+  'counter3v2',
+  'buildUpPress',
+  'pivotRotation',
+  'overlap',
+  'wallPass',
+  'backPost',
+  'wingClearance',
+  'crossRun',
+  'paralela',
+  'thirdMan',
+  'underlap',
+  'pivotLayoff',
+  'switchPlay',
+  'wideOverload',
+  'doubleCut',
+  'oppositeMove',
+  'diagonalRun',
+  'isolation',
+  'wingLift',
+] as const
+export type SituationId = (typeof SITUATION_IDS)[number]
+export type CustomRotations = Partial<Record<Formation, Partial<Record<DrawnRotationId, CustomRotation>>>> & {
+  situations?: Partial<Record<SituationId, CustomRotation>>
+}
 
-/** Saved / untrusted own rotations made valid (four men, a trigger between two of them; else dropped). */
-export function sanitizeCustomRotations(v: unknown): CustomRotations {
-  const out: CustomRotations = {}
-  const o = (v && typeof v === 'object' ? v : {}) as Record<string, Record<string, unknown> | undefined>
+/** One saved / untrusted drawing made valid, or null (`situation`: the man on the ball is the trigger). */
+function sanitizeDrawing(v: unknown, situation: boolean): CustomRotation | null {
+  const r = v as Partial<CustomRotation> | null | undefined
+  if (!r || !Array.isArray(r.slots) || r.slots.length !== 4 || !r.trigger) return null
   const num = (n: unknown, lo: number, hi: number) =>
     typeof n === 'number' && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : null
-  const spot = (s: unknown): RotationSpot | null => {
-    const q = (s ?? {}) as Partial<RotationSpot>
-    const x = num(q.x, -ROTATION_LIMIT.x, ROTATION_LIMIT.x)
-    const d = num(q.d, ROTATION_LIMIT.dMin, ROTATION_LIMIT.dMax)
+  const spot = (q: unknown): RotationSpot | null => {
+    const o = (q ?? {}) as Partial<RotationSpot>
+    const x = num(o.x, -ROTATION_LIMIT.x, ROTATION_LIMIT.x)
+    const d = num(o.d, ROTATION_LIMIT.dMin, ROTATION_LIMIT.dMax)
     return x === null || d === null ? null : { x, d }
   }
   const slotNo = (n: unknown) =>
     Number.isInteger(n) && (n as number) >= 0 && (n as number) < 4 ? (n as number) : null
-  for (const f of FORMATIONS) {
-    const list = o[f]
-    if (!list || typeof list !== 'object') continue
-    for (const id of CUSTOM_ROTATION_IDS) {
-      const r = list[id] as Partial<CustomRotation> | undefined
-      if (!r || !Array.isArray(r.slots) || r.slots.length !== 4 || !r.trigger) continue
-      const slots: CustomRotation['slots'] = []
-      for (const s of r.slots as unknown[]) {
-        const q = (s ?? {}) as Partial<CustomRotation['slots'][number]>
-        const start = spot(q.start)
-        const at = num(q.at, 0, ROTATION_LIMIT.at)
-        if (!start || at === null) break
-        const path = (Array.isArray(q.path) ? q.path : [])
-          .slice(0, ROUTINE_MAX_MOVES)
-          .map(spot)
-          .filter((m): m is RotationSpot => m !== null)
-        slots.push({ start, path, at })
-      }
-      const from = slotNo(r.trigger.from)
-      const to = slotNo(r.trigger.to)
-      if (slots.length !== 4 || from === null || to === null || from === to) continue
-      // Each pass goes on from the man who has the ball, to somebody else.
-      const passes: number[] = []
-      let holder = to
-      for (const n of Array.isArray(r.passes) ? r.passes.slice(0, ROTATION_LIMIT.passes) : []) {
-        const k = slotNo(n)
-        if (k === null || k === holder) break
-        passes.push(k)
-        holder = k
-      }
-      ;(out[f] ??= {})[id] = {
-        name: typeof r.name === 'string' ? r.name.slice(0, ROTATION_LIMIT.name) : '',
-        slots,
-        trigger: { from, to },
-        passes,
-      }
+  const from = slotNo(r.trigger.from)
+  const to = slotNo(r.trigger.to)
+  if (from === null || to === null || (from === to) !== situation) return null
+  const outs = r.slots.map((q, k) => situation && k !== to && (q as { out?: unknown } | null)?.out === true)
+  const passes = passChain(r.passes, to, ROTATION_LIMIT.passes)
+  const gone = passes.findIndex((k) => outs[k])
+  if (gone >= 0) passes.length = gone
+  const slots: CustomRotation['slots'] = []
+  for (const [k, s] of (r.slots as unknown[]).entries()) {
+    const q = (s ?? {}) as Partial<CustomRotation['slots'][number]>
+    const start = spot(q.start)
+    const at = num(q.at, 0, ROTATION_LIMIT.at)
+    if (!start || at === null) return null
+    const path: DrawnMove[] = []
+    // (The moves are run in turn, so a move never waits for an earlier pass than the one before it.)
+    let after = 0
+    for (const m of (Array.isArray(q.path) ? q.path : []).slice(0, ROTATION_MAX_MOVES) as unknown[]) {
+      const sp = spot(m)
+      if (!sp) continue
+      const a = (m as { after?: unknown }).after
+      after = Math.max(after, Math.min(passes.length, Number.isInteger(a) ? (a as number) : 0))
+      path.push(after > 0 ? { ...sp, after } : sp)
     }
+    slots.push({ start, path, at, ...(outs[k] ? { out: true } : {}) })
+  }
+  const opp = Array.isArray(r.opponents) && r.opponents.length === 4 ? r.opponents.map(spot) : null
+  return {
+    name: typeof r.name === 'string' ? r.name.slice(0, ROTATION_LIMIT.name) : '',
+    slots,
+    trigger: { from, to },
+    passes,
+    ...(opp ? { opponents: opp } : {}),
+  }
+}
+
+/** Saved / untrusted drawings made valid (four men, a trigger between two of them; else dropped). */
+export function sanitizeCustomRotations(v: unknown): CustomRotations {
+  const out: CustomRotations = {}
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, Record<string, unknown> | undefined>
+  for (const f of FORMATIONS)
+    for (const id of [...CUSTOM_ROTATION_IDS, ...FORMATION_PATTERNS[f]]) {
+      const r = sanitizeDrawing(o[f]?.[id], false)
+      if (r) (out[f] ??= {})[id] = r
+    }
+  for (const id of SITUATION_IDS) {
+    const r = sanitizeDrawing(o.situations?.[id], true)
+    if (r) (out.situations ??= {})[id] = r
   }
   return out
 }

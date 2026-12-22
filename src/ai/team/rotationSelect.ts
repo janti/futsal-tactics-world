@@ -21,6 +21,7 @@ import {
   type MovementKind,
 } from './rotationLibrary'
 import type { Plan } from './rotationPlanners'
+import { editedKind } from './customRotations'
 import type { RotationTeamState } from './rotationState'
 import {
   balanceScore,
@@ -306,6 +307,8 @@ export function familyAllowed(
   if ((tac.priorities?.[famId] ?? 'normal') === 'off') return false
   // Only the rotations the player picked for the formation.
   if (!patternPicked(tac, kind)) return false
+  // The player's own version of it is played instead (customRotations.ts).
+  if (editedKind(tac, kind)) return false
   if ((rt.familyReadyAt[famId] ?? 0) > state.time) return false
   // Short of players (a dismissal later on): no risky moves.
   const ours = outfield(state, team).length

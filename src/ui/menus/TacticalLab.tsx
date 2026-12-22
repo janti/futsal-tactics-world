@@ -9,16 +9,17 @@ import { AI_STATE_COLORS } from '../../rendering/AIDebugOverlay'
 import type { TranslationKey } from '../../localization/i18n'
 import {
   CUSTOM_ROUTINE_IDS,
-  CUSTOM_ROTATION_IDS,
-  type CustomRotationId,
-  type Formation,
   FORMATIONS,
   PRESSING_HEIGHTS,
   SET_PIECE_KINDS,
-  type CustomRoutineId,
+  SET_PIECE_ROUTINES,
+  type DrawnRoutineId,
+  type SituationId,
   type SetPieceKind,
 } from '../../simulation/Tactics'
-import { OWN_ROUTINE_SCENARIO, useUi, type LabMode } from '../store'
+import { PATTERN_KINDS, type PatternKind } from '../../ai/team/rotationLibrary'
+import { ROUTINE_SCENARIO, scenarioRoutine } from '../../lab/drawings'
+import { useUi, type DrawingRef, type LabMode } from '../store'
 import { useT } from '../useT'
 import { RotationSettingsPanel } from './RotationSettingsPanel'
 
@@ -45,20 +46,48 @@ export function TacticalLab() {
   const rotations = useUi((s) => s.quickMatch.customRotations)
   const openRotationEditor = useUi((s) => s.setRotationEditor)
   const tryOwnRotation = useUi((s) => s.tryOwnRotation)
-  // The own routines (Tactical Lab editor) are situations too: "own:<set piece>:<id>".
+  // The drawn routines (own ones and edited library ones) are situations too: "own:<set piece>:<id>".
   const owns = SET_PIECE_KINDS.flatMap((k) =>
-    CUSTOM_ROUTINE_IDS.filter((id) => routines[k]?.[id]).map((id) => ({
-      value: `own:${k}:${id}`,
-      label: `${t(`setup.setPiece.${k}`)}: ${routines[k]![id]!.name || t('setup.routine.own', { n: Number(id.slice(3)) })}`,
+    [...CUSTOM_ROUTINE_IDS, ...SET_PIECE_ROUTINES[k]]
+      .filter((id) => routines[k]?.[id])
+      .map((id) => ({
+        value: `own:${k}:${id}`,
+        label: `${t(`setup.setPiece.${k}`)}: ${
+          id.startsWith('own')
+            ? routines[k]![id]!.name || t('setup.routine.own', { n: Number(id.slice(3)) })
+            : `${t(`setup.routine.${id}` as TranslationKey)} ${t('tlab.edited')}`
+        }`,
+      })),
+  )
+  // And the drawn rotations and situations: "rot:<group>:<id>".
+  const ownRotations = [...FORMATIONS, 'situations' as const].flatMap((g) =>
+    Object.entries(rotations[g] ?? {}).map(([id, r]) => ({
+      value: `rot:${g}:${id}`,
+      label:
+        g === 'situations'
+          ? `${t(`scenario.${id}` as TranslationKey)} ${t('tlab.edited')}`
+          : `${g}: ${
+              id.startsWith('own')
+                ? r.name || t('setup.pattern.own', { n: Number(id.slice(3)) })
+                : `${t(`setup.pattern.${id}` as TranslationKey)} ${t('tlab.edited')}`
+            }`,
     })),
   )
-  // And the own rotations: "rot:<formation>:<id>".
-  const ownRotations = FORMATIONS.flatMap((f) =>
-    CUSTOM_ROTATION_IDS.filter((id) => rotations[f]?.[id]).map((id) => ({
-      value: `rot:${f}:${id}`,
-      label: `${f}: ${rotations[f]![id]!.name || t('setup.pattern.own', { n: Number(id.slice(3)) })}`,
-    })),
-  )
+  // The drawing behind what is on: opened by "Edit this one".
+  const editThis = () => {
+    const routine = lab?.ownRoutine ?? (lab && scenarioRoutine(lab.scenario))
+    if (routine) return openEditor(true, routine)
+    if (!lab) return
+    const id = lab.scenario
+    const pattern = PATTERN_KINDS.includes(id as PatternKind)
+    openRotationEditor(
+      true,
+      lab.ownRotation ?? {
+        group: pattern ? SCENARIOS[id].attackFormation : 'situations',
+        id: id as SituationId,
+      },
+    )
+  }
   if (!lab) return null
   if (lab.training) return <TrainingPanel />
   const sc = SCENARIOS[lab.scenario]
@@ -81,17 +110,17 @@ export function TacticalLab() {
             lab.ownRoutine
               ? `own:${lab.ownRoutine.kind}:${lab.ownRoutine.id}`
               : lab.ownRotation
-                ? `rot:${lab.ownRotation.formation}:${lab.ownRotation.id}`
+                ? `rot:${lab.ownRotation.group}:${lab.ownRotation.id}`
                 : lab.scenario
           }
           onChange={(e) => {
             const v = e.target.value
             if (v.startsWith('own:')) {
-              const [, k, id] = v.split(':') as [string, SetPieceKind, CustomRoutineId]
+              const [, k, id] = v.split(':') as [string, SetPieceKind, DrawnRoutineId]
               tryOwn(k, id)
             } else if (v.startsWith('rot:')) {
-              const [, f, id] = v.split(':') as [string, Formation, CustomRotationId]
-              tryOwnRotation(f, id)
+              const [, group, id] = v.split(':') as [string, DrawingRef['group'], DrawingRef['id']]
+              tryOwnRotation({ group, id })
             } else setLab({ scenario: v as ScenarioId })
           }}
         >
@@ -113,15 +142,18 @@ export function TacticalLab() {
         </select>
       </label>
       <p className="setting-help">
-        {lab.ownRoutine && lab.scenario === OWN_ROUTINE_SCENARIO[lab.ownRoutine.kind]
+        {lab.ownRoutine && lab.scenario === ROUTINE_SCENARIO[lab.ownRoutine.kind]
           ? t('tlab.ownRoutine')
           : lab.ownRotation
-            ? t('tlab.ownRotation')
+            ? t(lab.ownRotation.group === 'situations' ? 'tlab.ownSituation' : 'tlab.ownRotation')
             : t(`scenario.${lab.scenario}.desc` as TranslationKey)}
       </p>
       <div className="lab-buttons">
         <button className="primary" data-testid="tlab-reset" onClick={reset}>
           {t('tlab.reset')}
+        </button>
+        <button data-testid="tlab-edit-this" title={t('tlab.editThis.help')} onClick={editThis}>
+          {t('tlab.editThis')}
         </button>
       </div>
       <label className="setup-check">

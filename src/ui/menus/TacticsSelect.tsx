@@ -154,7 +154,7 @@ export function TacticsSelect() {
               k.startsWith('own')
                 ? customRotations[formation]?.[k as CustomRotationId]?.name ||
                   t('setup.pattern.own', { n: Number(k.slice(3)) })
-                : t(`setup.pattern.${k as Exclude<typeof k, CustomRotationId>}`)
+                : `${t(`setup.pattern.${k as Exclude<typeof k, CustomRotationId>}`)}${customRotations[formation]?.[k] ? ' ✎' : ''}`
             }
             onChange={(list) =>
               setQuickMatch({
@@ -184,7 +184,7 @@ export function TacticsSelect() {
                 id.startsWith('own')
                   ? customRoutines[k]?.[id as CustomRoutineId]?.name ||
                     t('setup.routine.own', { n: Number(id.slice(3)) })
-                  : t(`setup.routine.${id as Exclude<typeof id, CustomRoutineId>}`)
+                  : `${t(`setup.routine.${id as Exclude<typeof id, CustomRoutineId>}`)}${customRoutines[k]?.[id] ? ' ✎' : ''}`
               }
               onChange={(list) => setQuickMatch({ setPieces: { ...setPieces, [k]: list } })}
               testId={`setpiece-${k}`}

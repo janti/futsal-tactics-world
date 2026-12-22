@@ -21,6 +21,7 @@ import { FAMILY_IDS, KIND_FAMILY, type FamilyId, type FamilyPriority } from '../
 export type ScenarioId =
   | 'breakaway'
   | 'twoOnKeeper'
+  | 'twoVOne'
   | 'counter3v2'
   | 'baseEight'
   | 'baseEightWing'
@@ -160,6 +161,19 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
     counter: true,
     timeLimit: 6,
     rotation: null,
+  },
+  twoVOne: {
+    id: 'twoVOne',
+    // Two against the last defender: the rest of both teams out of play.
+    attackers: { ALA_L: s(-3.5, 17, 3), ALA_R: s(3.5, 17, 3), FIXO: s(-6, 30), PIVOT: s(3, 30) },
+    defenders: { FIXO: s(0, 10), ALA_L: s(-6, 32), ALA_R: s(6, 32), PIVOT: s(3, 32) },
+    carrier: 'ALA_L',
+    attackFormation: '3-1',
+    defendPressing: 'mid',
+    counter: true,
+    timeLimit: 8,
+    rotation: null,
+    parked: { attackers: ['FIXO', 'PIVOT'], defenders: ['ALA_L', 'ALA_R', 'PIVOT'] },
   },
   counter3v2: {
     id: 'counter3v2',
@@ -545,6 +559,7 @@ export const SET_PIECE_SCENARIOS: readonly ScenarioId[] = [
 export const SCENARIO_ORDER: readonly ScenarioId[] = [
   'breakaway',
   'twoOnKeeper',
+  'twoVOne',
   'counter3v2',
   'baseEight',
   'baseEightWing',
@@ -687,6 +702,7 @@ export function applyScenario(state: MatchState, sc: Scenario, attackTeam: TeamI
   b.contest = null
   state.lastPass = null
   state.labOpening = null
+  state.labSpots = null
   state.celebration = null
   state.lastShot = null
 

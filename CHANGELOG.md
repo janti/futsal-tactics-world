@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Tactical Lab: every built-in pattern can be edited ("Edit this one"): rotations, 22 play situations and set
+  pieces. Move our men and the opponents, add, remove and reorder passes, up to five moves a man, each waiting
+  for a chosen pass. The edited version is played in matches in place of the original and can be reset.
+- 2 v 1: the carrier draws the last defender and squares it to the man at the back post (Lab: 22 goals in 30
+  attempts, was 13). The figure-eight opens in the editor as a six-pass sequence.
 - A goal's roar: the hall erupts at once in shouts of its own time over a steady roar, holds for three seconds
   and dies away into applause (`renderCheer`); before, all the voices swung to one beat (a wah-wah).
 - After a goal the scoring team runs straight through the centre circle to its places instead of round it

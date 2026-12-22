@@ -1550,7 +1550,7 @@ button.primary:focus-visible {
   stroke: rgba(255, 255, 255, 0.7);
   stroke-width: 0.1;
 }
-.rotation-court line.rotation-pass {
+.routine-court line.rotation-pass {
   stroke: #fff;
   stroke-width: 0.12;
   stroke-dasharray: 0.25 0.25;
@@ -1581,6 +1581,53 @@ button.primary:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+.rotation-pass-step button {
+  padding: 0 6px;
+}
+.routine-court text.rotation-pass-no {
+  font-size: 1px;
+  fill: #ffe08a;
+}
+/* The opponents of a drawing, and who takes part in a situation. */
+.routine-man.opponent .routine-start,
+.routine-row.opponent .routine-dot {
+  fill: #6d7680;
+  background: #6d7680;
+}
+.routine-dot.out {
+  opacity: 0.25;
+}
+.rotation-inplay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.rotation-how {
+  align-self: stretch;
+}
+.rotation-how summary {
+  cursor: pointer;
+}
+.rotation-inplay button {
+  display: inline-flex;
+  padding: 2px;
+  border: none;
+  background: none;
+}
+.rotation-name-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.routine-row button.rotation-role {
+  text-align: left;
+  text-decoration: none;
+  font-size: 0.85rem;
+}
+.routine-row.shown button.rotation-role {
+  color: var(--amber);
 }
 .lab-editors {
   display: flex;
@@ -2007,8 +2054,28 @@ button.link:focus-visible {
 .tactical-lab .lab-row > .segmented {
   margin-left: auto;
 }
+/* The rotation editor: a taller dialog, the court as large as it fits (long sequences are drawn on it). */
+.dialog.rotation-editor {
+  width: min(1120px, calc(100vw - 24px));
+  height: min(760px, calc(100vh - 16px));
+  padding: 14px 24px;
+  gap: 8px;
+}
+.rotation-editor .rotation-cols {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 12px 24px;
+}
 .editor-left .rotation-court {
-  max-height: 300px;
+  max-height: none;
+  width: auto;
+  max-width: 100%;
+  height: min(520px, calc(100vh - 270px));
+}
+/* The man picked in the list stands out from the others' runs. */
+.rotation-court .routine-man.faded .routine-path,
+.rotation-court .routine-man.faded .routine-to,
+.rotation-court .routine-man.faded .routine-move-no {
+  opacity: 0.45;
 }
 .editor-duty-inline {
   display: flex;

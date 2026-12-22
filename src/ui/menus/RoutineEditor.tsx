@@ -5,23 +5,21 @@ import {
   ROUTINE_LIMIT,
   ROUTINE_MAX_MOVES,
   ROUTINE_ROLES,
+  ROUTINE_TAKER,
   SET_PIECE_KINDS,
+  SET_PIECE_ROUTINES,
   type CustomRoutine,
   type CustomRoutineId,
+  type DrawnRoutineId,
   type RoutineRole,
   type RoutineSpot,
   type SetPieceKind,
 } from '../../simulation/Tactics'
+import { ROUTINE_BALL, routineDrawing, routineOpponents } from '../../lab/drawings'
 import { useUi } from '../store'
 import { useT } from '../useT'
 import { DialogTabs } from './DialogTabs'
 
-/** Where the ball is in the editor (and in the Lab scenario the routine is tried in): x across, d from goal. */
-const BALL: Record<SetPieceKind, { x: number; d: number }> = {
-  corner: { x: 9.85, d: 0.15 },
-  kickIn: { x: 10, d: 9 },
-  freeKick: { x: 4, d: 12 },
-}
 const KIND_TABS = SET_PIECE_KINDS.map((k) => ({ id: k, label: `setup.setPiece.${k}` as TranslationKey }))
 
 /** A first draft: a short man, a runner to the near post, a deep man (from the ball). */
@@ -37,8 +35,13 @@ function draft(): CustomRoutine {
   }
 }
 
-/** The start spot (`move` -1) or one of the moves of a man or of the taker. */
-type Handle = { slot: number | 'taker'; move: number }
+const isOwn = (id: DrawnRoutineId): id is CustomRoutineId => id.startsWith('own')
+/** What a routine starts from: the library's, or a first draft of an own one. */
+const originalOf = (kind: SetPieceKind, id: DrawnRoutineId): CustomRoutine =>
+  isOwn(id) ? draft() : routineDrawing(kind, id)
+
+/** The start spot (`move` -1) or one of the moves of a man or of the taker; `opponent`: a defender. */
+type Handle = { slot: number | 'taker'; move: number; opponent?: boolean }
 
 /** A new move: a few metres on from the last spot, towards the goal and the middle (kept on court). */
 function nextMove(from: RoutineSpot): RoutineSpot {
@@ -51,8 +54,9 @@ function nextMove(from: RoutineSpot): RoutineSpot {
 /**
  * Own set pieces (Tactical Lab, 7.10e3): the attacking half with the ball where the set piece is taken;
  * drag each of the three men from his start spot along up to three moves, give him a job and the moment
- * he goes, and (optionally) up to three moves of the taker once he has played it. Saved as Own 1-3 of the set piece, picked for
- * matches in the tactics menu and tried here in the Lab.
+ * he goes, and (optionally) up to three moves of the taker once he has played it, and who the ball goes
+ * to. Saved as Own 1-3 of the set piece, picked for matches in the tactics menu, or as the player's
+ * version of a library routine, played in its place until reset. Tried here in the Lab.
  */
 export function RoutineEditor() {
   const t = useT()
@@ -60,18 +64,32 @@ export function RoutineEditor() {
   const saveRoutine = useUi((s) => s.saveCustomRoutine)
   const tryRoutine = useUi((s) => s.tryOwnRoutine)
   const close = useUi((s) => s.setRoutineEditor)
-  const [kind, setKind] = useState<SetPieceKind>('corner')
-  const [id, setId] = useState<CustomRoutineId>('own1')
-  const [routine, setRoutine] = useState<CustomRoutine>(() => routines.corner?.own1 ?? draft())
+  const startItem = useUi((s) => s.routineEditorItem)
+  const load = (k: SetPieceKind, i: DrawnRoutineId) => {
+    const r = routines[k]?.[i] ?? originalOf(k, i)
+    return { ...r, opponents: r.opponents ?? routineOpponents(k) }
+  }
+  const [kind, setKind] = useState<SetPieceKind>(startItem?.kind ?? 'corner')
+  const [id, setId] = useState<DrawnRoutineId>(startItem?.id ?? 'own1')
+  const [routine, setRoutine] = useState<CustomRoutine>(() => load(kind, id))
   const [handle, setHandle] = useState<Handle | null>(null)
   const svgRef = useRef<SVGSVGElement>(null)
-  const ball = BALL[kind]
+  const ball = ROUTINE_BALL[kind]
   const saved = routines[kind]?.[id]
 
-  const open = (k: SetPieceKind, i: CustomRoutineId) => {
+  const passes = routine.passes ?? []
+  const opponents = routine.opponents ?? []
+
+  const open = (k: SetPieceKind, i: DrawnRoutineId) => {
     setKind(k)
     setId(i)
-    setRoutine(routines[k]?.[i] ?? draft())
+    setRoutine(load(k, i))
+  }
+  /** The passes in turn; one that goes to the man who already has the ball is left out. */
+  const setPasses = (list: number[]) => {
+    const next: number[] = []
+    for (const n of list) if (n !== (next[next.length - 1] ?? ROUTINE_TAKER)) next.push(n)
+    setRoutine({ ...routine, passes: next })
   }
   const toSvg = (s: RoutineSpot) => ({ x: ball.x - s.a, y: ball.d + s.b })
   const fromPointer = (e: PointerEvent): RoutineSpot | null => {
@@ -88,7 +106,8 @@ export function RoutineEditor() {
     if (!at) return
     const h = handle
     const put = (path: RoutineSpot[]) => path.map((m, k) => (k === h.move ? at : m))
-    if (h.slot === 'taker') setRoutine({ ...routine, takerPath: put(routine.takerPath) })
+    if (h.opponent) setRoutine({ ...routine, opponents: opponents.map((o, k) => (k === h.slot ? at : o)) })
+    else if (h.slot === 'taker') setRoutine({ ...routine, takerPath: put(routine.takerPath) })
     else
       setRoutine({
         ...routine,
@@ -103,14 +122,14 @@ export function RoutineEditor() {
       setRoutine({ ...routine, takerPath: [...p, nextMove(p[p.length - 1] ?? { a: 4, b: 2 })] })
     } else {
       const s = routine.slots[slot]!
-      setSlot(slot, { path: [...s.path, nextMove(s.path[s.path.length - 1]!)] })
+      setSlot(slot, { path: [...s.path, nextMove(s.path[s.path.length - 1] ?? s.start)] })
     }
   }
   const removeMove = (slot: number | 'taker') => {
     if (slot === 'taker') setRoutine({ ...routine, takerPath: routine.takerPath.slice(0, -1) })
     else setSlot(slot, { path: routine.slots[slot]!.path.slice(0, -1) })
   }
-  /** The moves stepper of a man (at least one move) or the taker (none: he stays). */
+  /** The moves stepper of a man or the taker (none: he stays). */
   const stepper = (slot: number | 'taker', count: number, min: number) => (
     <span className="routine-moves" title={t('routine.moves.help')}>
       <button
@@ -169,7 +188,12 @@ export function RoutineEditor() {
         <header className="dialog-header">
           <h2>{t('routine.title')}</h2>
         </header>
-        <DialogTabs tabs={KIND_TABS} value={kind} onChange={(k) => open(k, id)} testId="routine-kind" />
+        <DialogTabs
+          tabs={KIND_TABS}
+          value={kind}
+          onChange={(k) => open(k, isOwn(id) ? id : SET_PIECE_ROUTINES[k][0])}
+          testId="routine-kind"
+        />
         <div className="dialog-body">
           <div className="dialog-cols routine-cols">
             <div className="dialog-section editor-left">
@@ -192,6 +216,43 @@ export function RoutineEditor() {
                   <path d="M-3,20 A3,3 0 0 1 3,20" />
                   <rect className="court-goal" x={-1.5} y={-1} width={3} height={1} />
                 </g>
+                {opponents.map((o, k) => {
+                  const q = toSvg(o)
+                  return (
+                    <g
+                      key={`o${k}`}
+                      className="routine-man opponent"
+                      data-testid={`routine-opponent-${k}`}
+                      onPointerDown={grab({ slot: k, move: -1, opponent: true })}
+                    >
+                      <circle className="routine-start" cx={q.x} cy={q.y} r={0.8} />
+                      <text x={q.x} y={q.y + 0.3}>
+                        {k + 1}
+                      </text>
+                    </g>
+                  )
+                })}
+                {passes.map((k, i) => {
+                  // (Each pass to where its man's moves end; the taker's first from the ball.)
+                  const spot = (n: number) => {
+                    const path = n === ROUTINE_TAKER ? routine.takerPath : routine.slots[n]!.path
+                    return toSvg(path.at(-1) ?? routine.slots[n]?.start ?? { a: 0, b: 0 })
+                  }
+                  const from = i ? spot(passes[i - 1]!) : b0
+                  const to = spot(k)
+                  return (
+                    <g key={`p${i}`}>
+                      <line className="rotation-pass" x1={from.x} y1={from.y} x2={to.x} y2={to.y} />
+                      <text
+                        className="rotation-pass-no"
+                        x={(from.x + to.x) / 2}
+                        y={(from.y + to.y) / 2 - 0.2}
+                      >
+                        {i + 1}
+                      </text>
+                    </g>
+                  )
+                })}
                 {routine.slots.map((s, i) => {
                   const a = toSvg(s.start)
                   return (
@@ -236,15 +297,35 @@ export function RoutineEditor() {
                     </button>
                   ))}
                 </div>
-                <input
-                  type="text"
-                  maxLength={ROUTINE_LIMIT.name}
-                  value={routine.name}
-                  placeholder={t('setup.routine.own', { n: Number(id.slice(3)) })}
-                  aria-label={t('routine.name')}
-                  data-testid="routine-name"
-                  onChange={(e) => setRoutine({ ...routine, name: e.target.value })}
-                />
+                <div className="segmented" role="group" aria-label={t('routine.library')}>
+                  {SET_PIECE_ROUTINES[kind].map((i) => (
+                    <button
+                      key={i}
+                      data-testid={`routine-slot-${i}`}
+                      className={i === id ? 'active' : ''}
+                      onClick={() => open(kind, i)}
+                    >
+                      {t(`setup.routine.${i}`)}
+                      {routines[kind]?.[i] ? ' ✎' : ''}
+                    </button>
+                  ))}
+                </div>
+                {!isOwn(id) && (
+                  <p className="card-help" data-testid="routine-status">
+                    {t(saved ? 'routine.edited' : 'routine.original')}
+                  </p>
+                )}
+                {isOwn(id) && (
+                  <input
+                    type="text"
+                    maxLength={ROUTINE_LIMIT.name}
+                    value={routine.name}
+                    placeholder={t('setup.routine.own', { n: Number(id.slice(3)) })}
+                    aria-label={t('routine.name')}
+                    data-testid="routine-name"
+                    onChange={(e) => setRoutine({ ...routine, name: e.target.value })}
+                  />
+                )}
               </div>
               <div className="dialog-card">
                 <div className="routine-row routine-head col-heads" aria-hidden>
@@ -280,13 +361,71 @@ export function RoutineEditor() {
                       />
                       <span>{s.at.toFixed(1)} s</span>
                     </label>
-                    {stepper(i, s.path.length, 1)}
+                    {stepper(i, s.path.length, 0)}
                   </div>
                 ))}
                 <div className="routine-row taker">
                   <span className="routine-dot">P</span>
                   <span className="routine-taker-label">{t('routine.takerRun')}</span>
                   {stepper('taker', routine.takerPath.length, 0)}
+                </div>
+              </div>
+              <div className="dialog-card">
+                <h3>{t('routine.passes')}</h3>
+                <div className="rotation-passes">
+                  <span>{t('routine.passes.first')}</span>
+                  <select
+                    data-testid="routine-pass-0"
+                    value={passes[0] ?? -1}
+                    onChange={(e) => {
+                      const k = Number(e.target.value)
+                      setPasses(k < 0 ? [] : [k, ...passes.slice(1)])
+                    }}
+                  >
+                    <option value={-1}>{t('routine.passes.open')}</option>
+                    {routine.slots.map((_, k) => (
+                      <option key={k} value={k}>
+                        {k + 1}
+                      </option>
+                    ))}
+                  </select>
+                  {passes.slice(1).map((n, i) => (
+                    <span key={i} className="rotation-pass-step">
+                      <span>→</span>
+                      <select
+                        data-testid={`routine-pass-${i + 1}`}
+                        value={n}
+                        onChange={(e) =>
+                          setPasses(passes.map((q, m) => (m === i + 1 ? Number(e.target.value) : q)))
+                        }
+                      >
+                        {[0, 1, 2, ROUTINE_TAKER].map((k) => (
+                          <option key={k} value={k} disabled={k === passes[i]}>
+                            {k === ROUTINE_TAKER ? `P ${t('routine.taker')}` : k + 1}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        data-testid={`routine-pass-drop-${i + 1}`}
+                        aria-label={t('rotEdit.pass.drop')}
+                        title={t('rotEdit.pass.drop')}
+                        onClick={() => setPasses(passes.filter((_, m) => m !== i + 1))}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                  <span className="routine-moves">
+                    <button
+                      data-testid="routine-pass-add"
+                      aria-label={t('rotEdit.pass.add')}
+                      title={t('rotEdit.pass.add')}
+                      disabled={passes.length === 0 || passes.length >= ROUTINE_LIMIT.passes}
+                      onClick={() => setPasses([...passes, passes[passes.length - 1] === 0 ? 1 : 0])}
+                    >
+                      +
+                    </button>
+                  </span>
                 </div>
               </div>
             </section>
@@ -299,14 +438,14 @@ export function RoutineEditor() {
           <div className="routine-actions">
             <button
               className="danger"
-              data-testid="routine-delete"
-              disabled={!saved}
+              data-testid={isOwn(id) ? 'routine-delete' : 'routine-reset'}
+              disabled={isOwn(id) && !saved}
               onClick={() => {
-                saveRoutine(kind, id, null)
-                setRoutine(draft())
+                if (saved) saveRoutine(kind, id, null)
+                setRoutine({ ...originalOf(kind, id), opponents: routineOpponents(kind) })
               }}
             >
-              {t('routine.delete')}
+              {t(isOwn(id) ? 'routine.delete' : 'rotEdit.reset')}
             </button>
             <button data-testid="routine-save" onClick={() => saveRoutine(kind, id, routine)}>
               {t('editor.save')}

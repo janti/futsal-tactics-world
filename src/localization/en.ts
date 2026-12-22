@@ -425,6 +425,45 @@ export const en = {
   'rotEdit.mode': 'What to edit',
   'rotEdit.mode.own': 'Own rotations',
   'rotEdit.mode.library': 'Built-in rotations',
+  'rotEdit.mode.situation': 'Situations',
+  'rotEdit.how': 'How to edit',
+  'rotEdit.edit': 'Edit the drawing',
+  'rotEdit.reset': 'Reset to the original',
+  'rotEdit.library.original':
+    'The original. Save your version and your team plays it in matches in its place.',
+  'rotEdit.library.edited':
+    'Your version: played in matches in place of the original. Reset brings the original back.',
+  'rotEdit.situation.original':
+    'The original: the players decide it live. Save your version and they play it when a match looks like this.',
+  'rotEdit.situation.edited':
+    'Your version: played when the men are about here and as many opponents are ahead of the ball as drawn.',
+  'rotEdit.inPlay.help': 'In this situation or left out',
+  'rotEdit.inPlay.opponents': 'Opponents',
+  'rotEdit.moves.help': 'Moves: run one after the other (up to five).',
+  'rotEdit.moves.show': 'Show when his moves start',
+  'rotEdit.after': 'Player {n}: the move waits for',
+  'rotEdit.after.help': 'A move can wait until a pass has been played: so a long sequence stays in step.',
+  'rotEdit.after.now': 'nothing',
+  'rotEdit.after.pass': 'pass {n}',
+  'rotEdit.ball': 'On the ball',
+  'rotEdit.pass.earlier': 'Play this pass earlier',
+  'rotEdit.pass.drop': 'Remove this pass',
+  'rotEdit.how3.situation':
+    'In a match it starts when the play looks like the drawing; the number of opponents ahead of the ball counts, their exact spots only in the Lab.',
+  'tlab.edited': '(edited)',
+  'tlab.editThis': 'Edit this one',
+  'tlab.editThis.help': 'Move the players and opponents, change the passes and runs',
+  'tlab.ownSituation': 'Your version of the situation, drawn in the rotation editor.',
+  'routine.library': 'Built-in routine',
+  'routine.passes': 'Passes',
+  'routine.passes.first': 'The taker plays',
+  'routine.passes.open': 'the most open man',
+  'routine.taker': 'Taker',
+  'routine.edited': 'Your version: played in matches in place of the original.',
+  'routine.original': 'The original. Save your version and it is played in its place.',
+  'scenario.twoVOne': '2 v 1',
+  'scenario.twoVOne.desc':
+    'Two against the last defender: the carrier draws him, the other man attacks the back post.',
   'rotEdit.copy': 'Start from',
   'rotEdit.copy.pick': 'a built-in rotation…',
   'rotEdit.copy.help':
@@ -473,12 +512,13 @@ export const en = {
   'routine.how1': 'Drag each numbered man to his start spot.',
   'routine.how2':
     'Drag the small rings to his moves; + and − add or remove them (up to three, run in order).',
-  'routine.how3': 'P is the taker: he plays the most open man, the runner first.',
+  'routine.how3':
+    'P is the taker: he plays the most open man, or the man you pick. The grey opponents stand there in the Lab only.',
   'rotEdit.player': 'Player',
   'rotEdit.passes': 'Passes',
   'rotEdit.how1':
-    'Drag each man to his start spot and the small rings to his moves (up to three, run in order).',
-  'rotEdit.how2': 'Pick the pass that starts the rotation and who gets the ball next.',
+    'Drag each man to his start spot, the small rings to his moves (up to five, run in order) and the grey opponents where you want them.',
+  'rotEdit.how2': 'Pick the passes in order. Click a player to choose which of his moves wait for a pass.',
   'rotEdit.how3':
     'In a match it starts 12-36 m from goal, mirrored to the ball side; each next pass goes once its man is at his last spot and the lane is open.',
   'tlab.mode': 'You',

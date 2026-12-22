@@ -22,12 +22,33 @@ import { quickSubOffer, type QuickSubOffer } from './quickSubs'
 import { playerRating } from './playerRating'
 import { formatClock } from '../ui/formatClock'
 import { useCareer } from '../ui/careerStore'
-import { useUi, type HudState, type LabState, type MatchResult, type QuickSubsView } from '../ui/store'
+import {
+  savedDrawing,
+  useUi,
+  type DrawingRef,
+  type HudState,
+  type LabState,
+  type MatchResult,
+  type QuickSubsView,
+} from '../ui/store'
 import { AIDebugOverlay, type DebugLabels } from '../rendering/AIDebugOverlay'
-import { SCENARIOS, applyScenario, demoPriorities, scenarioOutcome, type Scenario } from '../lab/scenarios'
-import type { RotationSettings } from '../ai/team/rotationLibrary'
+import { SCENARIOS, applyScenario, demoPriorities, scenarioOutcome } from '../lab/scenarios'
+import { drawingAttempt, routineAttempt, routineOpponentSpots } from '../lab/drawings'
+import { startLabSituation } from '../ai/team/rotations'
+import {
+  PATTERN_KINDS,
+  type PatternKind,
+  type RotationKind,
+  type RotationSettings,
+} from '../ai/team/rotationLibrary'
 import { profileById, type PlayerProfile, type TeamId } from '../simulation/MatchState'
-import { OUTFIELD_ROLES, mergeTactics, type PressingHeight, type TeamTactics } from '../simulation/Tactics'
+import {
+  type SituationId,
+  OUTFIELD_ROLES,
+  mergeTactics,
+  type PressingHeight,
+  type TeamTactics,
+} from '../simulation/Tactics'
 import { DICTIONARIES, translate, type TranslationKey } from '../localization/i18n'
 
 /** Tactical Lab: pause (ticks) between an attempt's outcome and the next start. */
@@ -110,7 +131,14 @@ export class GameSession {
   private readonly labAttackTeam: TeamId = 0
   /** Draws the computer opponent's tactics (a preset per half) for this match. */
   private readonly opponentPick = Math.floor(Math.random() * 1000)
-  private labAttempt = { ticks: 0, done: false, doneTick: 0, rotStarted: 0, rotCompleted: 0 }
+  private labAttempt = {
+    sc: SCENARIOS.twoOnKeeper,
+    ticks: 0,
+    done: false,
+    doneTick: 0,
+    rotStarted: 0,
+    rotCompleted: 0,
+  }
 
   constructor(container: HTMLElement, seed: number) {
     const setup = useUi.getState().quickMatch
@@ -423,44 +451,43 @@ export class GameSession {
     // An own routine tried in the Lab: the scenario of its set piece with that routine, the attacking
     // team holding the player's own routines.
     const own = lab.ownRoutine
+    const { customRoutines, customRotations } = useUi.getState().quickMatch
     let sc = own && base.setPiece ? { ...base, setPiece: { type: own.kind, routine: own.id } } : base
-    if (own)
+    // (Only the drawing being tried: a built-in scenario shows the original, not the edited version.)
+    const routine = own ? customRoutines[own.kind]?.[own.id] : undefined
+    if (routine) sc = routineAttempt(sc, routine)
+    s.teams[this.labAttackTeam].tactics = {
+      ...s.teams[this.labAttackTeam].tactics,
+      customRoutines: own && routine ? { [own.kind]: { [own.id]: routine } } : undefined,
+      customRotations: undefined,
+    }
+    // A drawn rotation or situation tried: everybody where it is drawn, the drawn passer on the ball; a
+    // rotation's opening pass is played first, a situation starts at once.
+    const ref = lab.ownRotation
+    const rot = ref ? savedDrawing(customRotations, ref) : undefined
+    if (ref && rot) {
+      sc = drawingAttempt(ref.group, ref.id, rot)
       s.teams[this.labAttackTeam].tactics = {
         ...s.teams[this.labAttackTeam].tactics,
-        customRoutines: useUi.getState().quickMatch.customRoutines,
-      }
-    // An own rotation tried: the attackers where it is drawn (slots in role order), the drawn passer on
-    // the ball, the team holding the player's own rotations; its opening pass is played first.
-    const ownRot = lab.ownRotation
-    const customRotations = useUi.getState().quickMatch.customRotations
-    const rot = ownRot ? customRotations[ownRot.formation]?.[ownRot.id] : undefined
-    if (ownRot && rot) {
-      const attackers = {} as Scenario['attackers']
-      OUTFIELD_ROLES.forEach((role, k) => (attackers[role] = { ...rot.slots[k]!.start, run: 0 }))
-      sc = {
-        ...base,
-        attackers,
-        carrier: OUTFIELD_ROLES[rot.trigger.from]!,
-        attackFormation: ownRot.formation,
-        rotation: 'custom',
-      }
-      s.teams[this.labAttackTeam].tactics = {
-        ...s.teams[this.labAttackTeam].tactics,
-        formation: ownRot.formation,
-        customRotations,
+        formation: sc.attackFormation,
+        customRotations: { [ref.group]: { [ref.id]: rot } },
         patterns: undefined,
       }
     }
     // (Training: the drill's start spots in turn, one per attempt.)
     applyScenario(s, sc, this.labAttackTeam, lab.results.attempts)
-    if (ownRot && rot) {
+    s.labSpots = routine?.opponents ? routineOpponentSpots(s, this.labAttackTeam, sc) : null
+    if (ref && rot) {
       const id = (k: number) =>
         s.players.find((p) => p.team === this.labAttackTeam && p.role === OUTFIELD_ROLES[k])!.id
-      s.labOpening = { from: id(rot.trigger.from), to: id(rot.trigger.to) }
+      if (ref.group === 'situations') startLabSituation(s, this.labAttackTeam, ref.id as SituationId, rot)
+      else s.labOpening = { from: id(rot.trigger.from), to: id(rot.trigger.to) }
     }
     this.sim.drainEvents()
-    const stats = sc.rotation ? s.rotationStats[this.labAttackTeam][sc.rotation] : null
+    const kind = ref ? drawingKind(ref) : sc.rotation
+    const stats = kind ? s.rotationStats[this.labAttackTeam][kind] : null
     this.labAttempt = {
+      sc,
       ticks: 0,
       done: false,
       doneTick: 0,
@@ -482,12 +509,12 @@ export class GameSession {
     const a = this.labAttempt
     a.ticks++
     if (!a.done) {
-      const sc = SCENARIOS[lab.scenario]
+      const sc = a.sc
       const outcome = scenarioOutcome(events, this.labAttackTeam, a.ticks * DT, sc)
       if (outcome) {
         a.done = true
         a.doneTick = a.ticks
-        const kind = lab.ownRotation ? 'custom' : sc.rotation
+        const kind = lab.ownRotation ? drawingKind(lab.ownRotation) : sc.rotation
         const stats = kind ? this.sim.state.rotationStats[this.labAttackTeam][kind] : null
         ui.recordLabAttempt(
           outcome,
@@ -968,9 +995,14 @@ export class GameSession {
   }
 }
 
+/** The kind a drawing is played and counted as: an edited library rotation that rotation, else an own one. */
+function drawingKind(ref: DrawingRef): RotationKind {
+  return PATTERN_KINDS.includes(ref.id as PatternKind) ? (ref.id as PatternKind) : 'custom'
+}
+
 /** The Lab's rotation settings; in demonstration mode only the scenario's own move may be chosen. */
 function labRotation(lab: LabState): RotationSettings {
-  const kind = lab.ownRotation ? 'custom' : SCENARIOS[lab.scenario].rotation
+  const kind = lab.ownRotation ? drawingKind(lab.ownRotation) : SCENARIOS[lab.scenario].rotation
   // (The Lab's attacking team plays the library rotations with the player's tweaks of them.)
   const tweaks = useUi.getState().quickMatch.rotation.tweaks
   const base = { ...lab.rotation, tweaks }

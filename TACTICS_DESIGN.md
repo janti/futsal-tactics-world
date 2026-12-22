@@ -252,6 +252,16 @@ utility against keeping the shape — full reference in **FUTSAL_ROTATIONS.md**.
   draws it from fixed templates (`rotationTemplates.ts`): a drawing that no longer adapts.
   Spots are ball-relative (inward, back), so a routine works on either side; picked for matches in the
   tactics menu like the built-in routines and kept in saved tactics.
+- Edited built-in patterns (the user, 2026-12-21; originals in `src/lab/drawings.ts`, which replaced
+  `rotationTemplates.ts`), saved under the built-in's own id and played in its place; reset deletes them:
+  - Rotation (per formation): its planner stands aside (`editedKind`), family setting and pick are kept. Up to
+    five moves a man; a move with `after` n waits until n of the passes after the opening one are played.
+  - Situation (`SITUATION_IDS`): starts when the play looks like the drawing (`SITUATION`: carrier within
+    3.5 m, the others 4.5 m, as many opponents ahead of the ball as drawn, one either way above two), else the
+    AI decides as before. The opponents' exact spots matter in the Lab only.
+  - Set piece: also the taker's first receiver and the passes after it (`startRoutinePasses`).
+  - The 2 v 1 has a built-in drawing every team plays (counted as `backPost`); not to a human receiver and not
+    with a marker within 3 m of the carrier.
 
 ## Planned
 

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import type { CustomRotations } from '../../src/simulation/Tactics'
 
 /** Browser smoke test: loads, starts a quick match, moves, passes, shoots, switches camera, no console errors. */
 
@@ -682,6 +683,104 @@ test('Tactical Lab: built-in rotation tweaked and copied as an own rotation', as
   await editor.getByTestId('tweak-try').click()
   await expect(editor).toBeHidden()
   await expect(page.getByTestId('tlab-scenario')).toHaveValue('baseEight')
+})
+
+test('Tactical Lab: a built-in rotation, situation and set piece edited, used in matches and reset', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/?gfx=low')
+  await page.getByTestId('tactical-lab-open').click()
+  const stored = () =>
+    page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem('ftw.quickMatch') ?? '{}') as { customRotations: CustomRotations },
+    )
+  const drag = async (id: string, dx: number, dy: number) => {
+    const box = (await page.getByTestId(id).boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy, { steps: 5 })
+    await page.mouse.up()
+  }
+  const fits = (dialog: string) =>
+    page.evaluate((d) => {
+      const b = document.querySelector(`.${d} .dialog-body`)!
+      return b.scrollHeight <= b.clientHeight && b.scrollWidth <= b.clientWidth
+    }, dialog)
+
+  // The figure-eight: an opponent moved, the ball once more, tried at once in the Lab.
+  await page.getByTestId('tlab-scenario').selectOption('baseEight')
+  await page.getByTestId('tlab-edit-this').click()
+  const editor = page.getByTestId('rotation-editor')
+  await expect(editor.getByTestId('rotation-pass-4')).toBeVisible()
+  expect(await fits('rotation-editor')).toBe(true)
+  await drag('rotation-opponent-1', 25, -60)
+  await editor.getByTestId('rotation-pass-add').click()
+  await expect(editor.getByTestId('rotation-pass-5')).toBeVisible()
+  expect(await fits('rotation-editor')).toBe(true)
+  await editor.getByTestId('rotation-pass-drop-5').click()
+  await editor.getByTestId('rotation-try').click()
+  await expect(editor).toBeHidden()
+  await expect(page.getByTestId('tlab-scenario')).toHaveValue('rot:3-1:baseEight')
+  await expect
+    .poll(() => page.evaluate(() => window.__FTW__!.getState().rotation[0]?.customId ?? null), {
+      timeout: 20_000,
+    })
+    .toBe('baseEight')
+  expect((await stored()).customRotations['3-1']!.baseEight!.passes).toHaveLength(5)
+
+  // The 2 v 1: the back-post man sent wider.
+  await page.getByTestId('tlab-scenario').selectOption('twoVOne')
+  await page.getByTestId('tlab-edit-this').click()
+  await expect(editor.getByTestId('rotation-pick')).toHaveValue('twoVOne')
+  await drag('rotation-to-2-1', 12, 0)
+  await editor.getByTestId('rotation-save').click()
+  await expect.poll(async () => !!(await stored()).customRotations.situations?.twoVOne).toBe(true)
+  await editor.getByTestId('rotation-close').click()
+
+  // A corner: the first ball to man 2, then on to man 1; a defender moved.
+  await page.getByTestId('tlab-scenario').selectOption('cornerTriangle')
+  await page.getByTestId('tlab-edit-this').click()
+  const routine = page.getByTestId('routine-editor')
+  await routine.getByTestId('routine-pass-0').selectOption({ value: '1' })
+  await routine.getByTestId('routine-pass-add').click()
+  await drag('routine-opponent-2', 20, 20)
+  expect(await fits('routine-editor')).toBe(true)
+  await routine.getByTestId('routine-try').click()
+  await expect(routine).toBeHidden()
+  await expect.poll(() => page.evaluate(() => window.__FTW__!.getState().restart?.routine)).toBe('triangle')
+
+  // After a reload the match has them all.
+  await page.reload()
+  await page.getByTestId('quick-match').click()
+  await page.getByTestId('setup-tab-tactics').click()
+  await expect(page.getByTestId('patterns-baseEight')).toContainText('✎')
+  await page.getByTestId('start-match').click()
+  const inMatch = () =>
+    page.evaluate(() => {
+      const t = window.__FTW__!.getState().teams.find((x) => x.tactics.customRotations)?.tactics
+      return t
+        ? [
+            t.customRotations?.['3-1']?.baseEight?.passes.length ?? 0,
+            t.customRotations?.situations?.twoVOne?.passes.length ?? 0,
+            t.customRoutines?.corner?.triangle?.passes?.length ?? 0,
+          ]
+        : null
+    })
+  await expect.poll(inMatch, { timeout: 20_000 }).toEqual([5, 1, 2])
+
+  // Reset: the original is back.
+  await page.reload()
+  await page.getByTestId('tactical-lab-open').click()
+  await page.getByTestId('tlab-scenario').selectOption('baseEight')
+  await page.getByTestId('tlab-edit-this').click()
+  await editor.getByTestId('rotation-reset').click()
+  await expect.poll(async () => (await stored()).customRotations['3-1']?.baseEight ?? null).toBeNull()
+  expect(errors).toEqual([])
 })
 
 test('Tactical Lab: scenario, modes, AI view, attempts counted', async ({ page }) => {

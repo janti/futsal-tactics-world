@@ -1,5 +1,11 @@
 /** The ball carrier: dribbling, shooting, passing decisions, 1 v 1 challenges, breakaways. */
-import { customRotationHold, customRotationPassTarget } from '../team/customRotations'
+import {
+  customRotationCarries,
+  customRotationComing,
+  customRotationHold,
+  customRotationPassTarget,
+  customRotationWaits,
+} from '../team/customRotations'
 import { flyingAttack } from '../team/flyingKeeper'
 import { attackShape } from '../team/roles'
 import { attr, clamp } from '../../core/math/scalar'
@@ -178,7 +184,14 @@ export function carrierBehaviour(
     (backPostPending(state, p) || (state.rotation[p.team]?.kind === 'backPost' && backPostOption(state, p)))
   // The rotation takes the ball to both wings before it looks for depth (see acrossFirst).
   const across = acrossFirst(state, p)
-  if (!crossOn && !(across && state.drill) && isBreakaway(state, p, goal)) {
+  // (A drawn move with its pass still to come goes on as drawn; pressed hard he is free again.)
+  const drawn =
+    (customRotationHold(state, p) || customRotationCarries(state, p)) &&
+    (state.drill || pressureOn(state, p) < 0.6)
+  // (Two on the keeper as drawn: the 2 v 0 play picks the moment of the drawn ball across.)
+  const drawnMate = drawn ? state.rotation[p.team]?.passQueue?.[0] : undefined
+  const onKeeper = !drawn || (drawnMate !== undefined && twoOnKeeperMate(state, p)?.id === drawnMate)
+  if (!crossOn && onKeeper && !(across && state.drill) && isBreakaway(state, p, goal)) {
     const mate = twoOnKeeperMate(state, p)
     if (mate) twoOnKeeperBehaviour(state, p, mate, goal, actions, decide)
     else breakawayBehaviour(state, p, goal, actions, rng, decide)
@@ -303,7 +316,11 @@ export function carrierBehaviour(
     }
   }
 
-  if (across && state.drill && myMove?.job !== 'carry' && Math.abs(p.pos.x) <= 1.5) {
+  if (drawn && customRotationWaits(state, p)) {
+    // His moves run, the drawn pass still to come: slowly on.
+    p.moveIntent = { x: p.moveIntent.x * 0.3, y: p.moveIntent.y * 0.3 }
+    p.sprint = false
+  } else if (across && state.drill && myMove?.job !== 'carry' && Math.abs(p.pos.x) <= 1.5) {
     // In the middle with the pass to the other wing still to come: slowly on.
     p.moveIntent = { x: p.moveIntent.x * 0.3, y: p.moveIntent.y * 0.3 }
     p.sprint = false
@@ -412,8 +429,12 @@ export function carrierBehaviour(
   if (flyingAttack(state, p.team)) options = options.filter((o) => o.kind !== 'wingLift')
   // An own rotation's carrier waits for its drawn pass (he carries meanwhile); a shot is still taken
   // and real pressure frees him.
-  if (customRotationHold(state, p) && pressureOn(state, p) < 0.6)
-    options = options.filter((o) => OWN_ROTATION_KEEPS.has(o.kind))
+  // (Somebody closing in, or the pass not coming on: he is free too. The passes of a drawn situation come
+  // before a shot while the men are still on their way.)
+  if (drawn && (state.drill || (pressure < 0.6 && p.aiHoldTimer < DRAWN_HOLD)))
+    options = options.filter(
+      (o) => OWN_ROTATION_KEEPS.has(o.kind) && !(SHOTS.has(o.kind) && customRotationComing(state, p)),
+    )
   const best = options.reduce<CarrierOption | null>((b, o) => (!b || o.utility > b.utility ? o : b), null)
   p.aiDecision = best ? best.kind : 'carry'
   if (best) {
@@ -431,6 +452,10 @@ export function carrierBehaviour(
       passAndMove(state, p)
   }
 }
+
+/** A drawn move's carrier keeps the ball for the drawn pass at most this long (s, not in the Lab drill). */
+const DRAWN_HOLD = 3
+const SHOTS: ReadonlySet<CarrierOptionKind> = new Set(['shoot', 'longShot'])
 
 /** What an own rotation's carrier still does while he waits for its drawn pass. */
 const OWN_ROTATION_KEEPS: ReadonlySet<CarrierOptionKind> = new Set([

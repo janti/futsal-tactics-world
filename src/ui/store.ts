@@ -25,9 +25,10 @@ import {
   type CustomRoutines,
   type CustomRotations,
   type CustomRotation,
-  type CustomRotationId,
   type CustomRoutine,
-  type CustomRoutineId,
+  type DrawnRotationId,
+  type DrawnRoutineId,
+  type SituationId,
   type SetPieceKind,
   type PressTriggerId,
   type PressTuning,
@@ -41,6 +42,7 @@ import {
   type RotationSettings,
 } from '../ai/team/rotationLibrary'
 import { TEAM_LIBRARY } from '../data/teams'
+import { ROUTINE_SCENARIO, drawingScenario } from '../lab/drawings'
 import {
   SCENARIOS,
   TRAINING_DRILLS,
@@ -295,9 +297,9 @@ export interface LabState {
   /** Drill defence: computer defenders move and mark but do not win the ball (practise the move). */
   drill: boolean
   /** An own set-piece routine tried in place of the scenario's routine (null: the scenario's). */
-  ownRoutine: { kind: SetPieceKind; id: CustomRoutineId } | null
-  /** An own rotation tried (its drawn start spots, its opening pass; null: none). */
-  ownRotation: { formation: Formation; id: CustomRotationId } | null
+  ownRoutine: RoutineRef | null
+  /** A drawn rotation or situation tried (its spots, its opening pass; null: none). */
+  ownRotation: DrawingRef | null
   /** Bumped to start the scenario again. */
   resetNonce: number
   results: LabResults
@@ -314,18 +316,21 @@ export function emptyLabResults(): LabResults {
   }
 }
 
-/** The Lab scenario an own routine of a set piece is tried in (the ball where that scenario has it). */
-export const OWN_ROUTINE_SCENARIO: Record<SetPieceKind, ScenarioId> = {
-  corner: 'cornerTriangle',
-  kickIn: 'kickInShort',
-  freeKick: 'freeKickSquare',
+/** An own set-piece routine, or the edited version of a library one. */
+export interface RoutineRef {
+  kind: SetPieceKind
+  id: DrawnRoutineId
+}
+/** Which drawing: of a formation, or a situation. */
+export type DrawingGroup = Formation | 'situations'
+export interface DrawingRef {
+  group: DrawingGroup
+  id: DrawnRotationId | SituationId
 }
 
-/** The Lab scenario an own rotation is tried in: its defenders; the attackers stand where it is drawn. */
-export const OWN_ROTATION_SCENARIO: Record<Formation, ScenarioId> = {
-  '3-1': 'baseEight',
-  '4-0': 'butterfly',
-  '2-2': 'baseEight',
+/** The saved drawing (undefined: none; a library one is then the original). */
+export function savedDrawing(all: CustomRotations, ref: DrawingRef): CustomRotation | undefined {
+  return (all[ref.group] as Partial<Record<string, CustomRotation>> | undefined)?.[ref.id]
 }
 
 function labFor(id: ScenarioId, prev?: LabState): LabState {
@@ -392,8 +397,10 @@ export interface UiState {
   lab: LabState | null
   /** The set-piece editor dialog (Tactical Lab) is open: the Lab waits behind it. */
   routineEditorOpen: boolean
+  routineEditorItem: RoutineRef | null
   /** The rotation editor dialog (Tactical Lab) is open: the Lab waits behind it. */
   rotationEditorOpen: boolean
+  rotationEditorItem: DrawingRef | null
   /** Key 7: AI debug overlay (intentions, marking, rotations; pitch control on the radar). */
   aiDebug: boolean
   matchKey: number
@@ -463,16 +470,17 @@ export interface UiState {
     >,
   ): void
   resetLabScenario(): void
-  setRoutineEditor(open: boolean): void
-  setRotationEditor(open: boolean): void
-  /** Store an own rotation (null: delete it). */
-  saveCustomRotation(formation: Formation, id: CustomRotationId, rotation: CustomRotation | null): void
+  /** Open or close the editor (`item`: on this drawing). */
+  setRoutineEditor(open: boolean, item?: RoutineRef): void
+  setRotationEditor(open: boolean, item?: DrawingRef): void
+  /** Store a drawing (null: remove it; a library one is the original again). */
+  saveCustomRotation(ref: DrawingRef, rotation: CustomRotation | null): void
   /** Play an own rotation in the Lab (from its drawn spots) and close the editor. */
-  tryOwnRotation(formation: Formation, id: CustomRotationId): void
+  tryOwnRotation(ref: DrawingRef): void
   /** Store an own routine (null: delete it). */
-  saveCustomRoutine(kind: SetPieceKind, id: CustomRoutineId, routine: CustomRoutine | null): void
+  saveCustomRoutine(kind: SetPieceKind, id: DrawnRoutineId, routine: CustomRoutine | null): void
   /** Play an own routine in the Lab (its set piece's scenario) and close the editor. */
-  tryOwnRoutine(kind: SetPieceKind, id: CustomRoutineId): void
+  tryOwnRoutine(kind: SetPieceKind, id: DrawnRoutineId): void
   recordLabAttempt(outcome: ScenarioOutcome, rotationStarted: boolean, rotationCompleted: boolean): void
   clearLabResults(): void
   toggleAiDebug(): void
@@ -828,7 +836,9 @@ export const useUi = create<UiState>((set, get) => ({
   halftime: null,
   lab: null,
   routineEditorOpen: false,
+  routineEditorItem: null,
   rotationEditorOpen: false,
+  rotationEditorItem: null,
   aiDebug: false,
   matchKey: 0,
   hud: {
@@ -1083,7 +1093,8 @@ export const useUi = create<UiState>((set, get) => ({
         return { lab: { ...lab, results: emptyLabResults() }, matchKey: s.matchKey + 1 }
       return { lab }
     }),
-  setRoutineEditor: (routineEditorOpen) => set({ routineEditorOpen }),
+  setRoutineEditor: (routineEditorOpen, routineEditorItem) =>
+    set({ routineEditorOpen, routineEditorItem: routineEditorItem ?? null }),
   saveCustomRoutine: (kind, id, routine) => {
     const cur = get().quickMatch.customRoutines
     const list = { ...cur[kind] }
@@ -1095,28 +1106,29 @@ export const useUi = create<UiState>((set, get) => ({
     set((s) =>
       s.lab
         ? {
-            lab: { ...labFor(OWN_ROUTINE_SCENARIO[kind], s.lab), ownRoutine: { kind, id } },
+            lab: { ...labFor(ROUTINE_SCENARIO[kind], s.lab), ownRoutine: { kind, id } },
             routineEditorOpen: false,
           }
         : {},
     ),
-  setRotationEditor: (rotationEditorOpen) => set({ rotationEditorOpen }),
-  saveCustomRotation: (formation, id, rotation) => {
+  setRotationEditor: (rotationEditorOpen, rotationEditorItem) =>
+    set({ rotationEditorOpen, rotationEditorItem: rotationEditorItem ?? null }),
+  saveCustomRotation: ({ group, id }, rotation) => {
     const cur = get().quickMatch.customRotations
-    const list = { ...cur[formation] }
+    const list = { ...cur[group] } as Record<string, CustomRotation>
     if (rotation) list[id] = rotation
     else delete list[id]
-    get().setQuickMatch({ customRotations: sanitizeCustomRotations({ ...cur, [formation]: list }) })
+    get().setQuickMatch({ customRotations: sanitizeCustomRotations({ ...cur, [group]: list }) })
   },
-  tryOwnRotation: (formation, id) =>
+  tryOwnRotation: ({ group, id }) =>
     set((s) =>
       s.lab
         ? {
             lab: {
-              ...labFor(OWN_ROTATION_SCENARIO[formation], s.lab),
-              formation,
+              ...labFor(drawingScenario(group, id), s.lab),
+              ...(group === 'situations' ? {} : { formation: group }),
               demo: true,
-              ownRotation: { formation, id },
+              ownRotation: { group, id },
             },
             rotationEditorOpen: false,
           }

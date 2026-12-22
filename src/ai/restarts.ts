@@ -32,6 +32,8 @@ import {
   setPieceRoutine,
   type RoutineRole,
 } from './team/attacking'
+import { ROUTINE_TAKER } from '../simulation/Tactics'
+import { startRoutinePasses } from './team/rotations'
 import { CALLED_RUN } from './player/calledRun'
 import { flyingKeeperMode } from './team/flyingKeeper'
 import { bestPassOption, passInterceptable } from './passing'
@@ -83,7 +85,15 @@ export function restartBehaviour(
         !flyingKeeperMode(state, p.team) &&
         !!q &&
         routine?.find((rr) => rr.id === q.id)?.role === 'runner'
-      if (routine && r.readyTimer > 1.1) {
+      const kind = setPieceKind(state, p.team)
+      const own = kind ? customRoutineOf(state, p.team, kind, r.routine) : null
+      // A drawn routine with its passes chosen: the first of them, once the men have started.
+      const chosenId = own?.passes?.length ? r.routineIds?.[own.passes[0]!] : undefined
+      const chosen = chosenId !== undefined ? state.players[chosenId]! : null
+      if (chosen) {
+        best = { player: chosen, score: 1 }
+        if (own!.passes!.length === 1 && own!.slots[own!.passes![0]!]!.role !== 'deep') shooter = chosen
+      } else if (routine && r.readyTimer > 1.1) {
         let bestS = -Infinity
         for (const rr of routine) {
           if (rr.role === 'screen') continue
@@ -108,7 +118,7 @@ export function restartBehaviour(
       }
       // The screen is not played (he is blocking), unless nobody else is left at the very end.
       const screenId = routine?.find((rr) => rr.role === 'screen')?.id
-      if (best && best.player.id === screenId) best = null
+      if (best && !chosen && best.player.id === screenId) best = null
       // Late on (the four seconds running out) the aim is frozen so he is lined up behind the ball
       // when he has to kick it; the receiver is the teammate on that line.
       if (r.readyTimer >= 2.1) {
@@ -137,8 +147,6 @@ export function restartBehaviour(
       const unsafe =
         !!best && !lofted(best.player) && passInterceptable(state, p.team, r.spot, best.player.pos)
       // An own routine waits (within the four seconds) until its men have made their moves.
-      const kind = setPieceKind(state, p.team)
-      const own = kind ? customRoutineOf(state, p.team, kind, r.routine) : null
       const wait =
         r.type === 'kickoff' ? 0.5 : own ? clamp(routineDoneAt(own), 1.8, 2.6) : routine ? 1.8 : 0.9
       // Kick only once he stands behind the ball on the aim line (he walks round it when re-aiming).
@@ -158,7 +166,17 @@ export function restartBehaviour(
         // An own routine's taker makes his moves once he has played it (worked out before the kick,
         // while the restart and its spot are still there): run one after the other, exactly.
         const legs = (own?.takerPath ?? []).map((m) => routineSpotAt(state, p.team, m))
+        // (... and the ball goes on along the drawn passes, the men at their last spots.)
+        const queue = (own?.passes ?? []).map((k) => (k === ROUTINE_TAKER ? p.id : r.routineIds![k]!))
+        const spots = own
+          ? [
+              ...own.slots.map((s, k) => ({ id: r.routineIds![k]!, at: s.path.at(-1) ?? s.start })),
+              ...(own.takerPath.length ? [{ id: p.id, at: own.takerPath.at(-1)! }] : []),
+            ].map((s) => ({ id: s.id, target: routineSpotAt(state, p.team, s.at) }))
+          : []
         const runOn = () => {
+          if (queue.length > 1 && best!.player.id === queue[0])
+            startRoutinePasses(state, p.team, queue[0]!, queue.slice(1), spots)
           if (!legs.length || state.ball.ownerId === p.id) return
           let length = 0
           for (let k = 0; k < legs.length; k++) length += dist(k ? legs[k - 1]! : p.pos, legs[k]!)
@@ -252,6 +270,8 @@ export function restartBehaviour(
         target = { x: clamp(target.x, -1.3, 1.3), y: -dir * (COURT.halfLength - 0.4) }
     }
   }
+  // (The Tactical Lab: the defenders of a drawn set piece stand where they are drawn.)
+  if (r.team !== p.team && state.labSpots?.[p.id]) target = { ...state.labSpots[p.id]! }
   // Goal clearance: everybody but the keeper taking it keeps out of his penalty area.
   if (r.type === 'goalClearance' && p.role !== 'GK') target = outsideClearanceArea(state, target, r.team)
   p.aiTarget = target
