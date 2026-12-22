@@ -266,6 +266,13 @@ export function offBallDecision(
     // A move the player has drawn: his men run it as drawn, whatever else is on (below for the rest).
     const drawnMove = state.rotation[p.team]?.kind === 'custom' ? rotationMove(state, p) : null
     if (drawnMove?.job === 'run' && moveStarted(state, drawnMove) && duty !== 'stayBack') {
+      // (His last move back towards his own goal, to his place at the end: jogged, not sprinted.)
+      if (!drawnMove.next?.length && (p.pos.y - drawnMove.target.y) * dir > 2) {
+        p.aiState = 'support'
+        p.aiRunTimer = 0
+        p.aiTarget = drawnMove.target
+        return
+      }
       p.aiState = 'run'
       p.aiTarget = drawnMove.target
       p.aiRunTarget = drawnMove.target

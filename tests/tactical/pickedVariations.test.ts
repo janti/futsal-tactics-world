@@ -34,7 +34,8 @@ function play(tactics: Partial<TeamTactics>, seed: number, seconds: number) {
   for (let i = 0; i < TICK_RATE * seconds; i++) {
     sim.step()
     const r = s.rotation[0]
-    if (r && (PATTERN_KINDS as readonly string[]).includes(r.kind)) patterns.add(r.kind)
+    // (Counted as its kind also when played as drawn, e.g. the pohjakasi from the wing.)
+    if (r && (PATTERN_KINDS as readonly string[]).includes(r.countAs)) patterns.add(r.countAs)
     if (s.restart?.team === 0 && s.restart.routine) routines.add(s.restart.routine)
   }
   return { patterns, routines }
@@ -66,9 +67,10 @@ describe('picked variations: the match AI uses only the picked rotations and set
       SET_PIECE_ROUTINES.kickIn,
     )
     expect(routinesFor(undefined, 'freeKick')).toEqual(SET_PIECE_ROUTINES.freeKick)
-    // (Two matches, 2026-12-21: one in about six has no routine at all in 300 s.)
+    // (Two matches, 2026-12-21: one in about six has no routine at all in 300 s. Three since 2026-12-22:
+    // with the longer pohjakasi circulation seeds 5 and 6 both had none.)
     const setPieces: TeamTactics['setPieces'] = { corner: ['mask'], kickIn: ['screen'], freeKick: [] }
-    const routines = new Set([5, 6].flatMap((seed) => [...play({ setPieces }, seed, 300).routines]))
+    const routines = new Set([5, 6, 7].flatMap((seed) => [...play({ setPieces }, seed, 300).routines]))
     expect(routines.size).toBeGreaterThan(0)
     for (const r of routines) expect(['mask', 'screen', 'square', 'backPost']).toContain(r)
   })

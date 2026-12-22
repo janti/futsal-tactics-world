@@ -654,6 +654,23 @@ Later (split into tasks like these when the milestone starts):
       editor opens; the unedited one in matches is still the planner's (live defence: about 2 of its 5 further
       passes get played, no more goals). Weak as drawn: `counter3v2`, `overlap`. Whole matches, AI
       against AI (18 x 7 min): 59 goals and 342 shots, before 68 and 333 (within chance). Tests `editedPatterns.test.ts` and one in `smoke.spec.ts`.
+- [x] Pohjakasi circulates longer before the pivot (the user, 2026-12-22, "3-1 pohjakasi ja laitarotaatio",
+      taken as pohjakasi and pohjakasi laidasta): `BASE_CIRCULATION`, `pivotNotYet` (`rotationSupport.ts`),
+      `rt.base` counted in `updateBase`, the carrier's pass options to the pivot dropped (`passReceiver`).
+      12 x 5 min, 3-1 v 3-1: passes from its start to the pivot 1.6 -> 2.6, four or more 23 -> 37 of the
+      pivot balls, the pivot reached in 60 % of these possessions (was 67 %), lost first 39 % (was 32 %),
+      shots 171 (167), goals 29 (29). Then, the user's choice, without the pressure exception (most early pivot
+      balls had come from a pressed carrier): 2.7 passes, four or more 41 of 112, the pivot reached 56 %, lost
+      first 43 %, shots 161, goals 22 (fewer; not balanced further).
+      Test `baseCirculation.test.ts`.
+- [x] Pohjakasi from the wing redrawn (the user, 2026-12-22): a built-in drawing every team plays in place of
+      its planner (`BUILT_IN_ROTATIONS` in `customRotations.ts`, started only where `planBaseEightWing` would
+      start, so the far wing free), four passes, the last up the line into the pivot. A library rotation as
+      drawn waits for its pass 1.2 s at most (`LIBRARY_HOLD`); a last move back to his place is jogged; a drawn
+      carrier with a man tight behind him does not turn and plays on at once (`drawnMarkerBehind`). Lab drill
+      16/16 into the pivot and scored; Lab against a live defence 9 of 16 lost, 9 reach the pivot; matches
+      (8 x 5 min, 3-1 v 3-1): 69 starts, 3 run to the end, 19 turnovers, about 11 shots a match (13 in the
+      earlier run). The user chose to keep it as drawn. Test `wingPohjakasi.test.ts`.
 - [ ] Video fixes 4-5: two markers close together while a runner gets in behind them (video 1:02); a
       computer kick-in with its three men in a row on the far side, nobody near (video 0:17).
 - [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances. Split with the user

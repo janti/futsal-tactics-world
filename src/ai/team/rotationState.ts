@@ -193,6 +193,11 @@ export interface RotationTeamState {
   restMan: number | null
   /** This possession: which wings the ball has been on (by the sign of x), since when, both at. */
   wings: { neg: boolean; pos: boolean; since: number; doneAt: number | null } | null
+  /**
+   * The pohjakasi's circulation this possession (from its first pass): since when, the passes received
+   * by our men since, the last man on the ball, and whether the pivot has had it (see BASE_CIRCULATION).
+   */
+  base: { since: number; passes: number; lastOwner: number; done: boolean } | null
 }
 
 export function emptyRotationTeam(): RotationTeamState {
@@ -217,6 +222,7 @@ export function emptyRotationTeam(): RotationTeamState {
     pivotRuns: null,
     restMan: null,
     wings: null,
+    base: null,
   }
 }
 

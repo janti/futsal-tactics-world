@@ -223,11 +223,30 @@ export function isPivotNow(state: MatchState, p: PlayerState): boolean {
 }
 
 /**
+ * The pohjakasi (3-1, both forms) keeps the ball going round the back three before the ball into the
+ * pivot (the user, 2026-12-22): from its first pass, `passes` passes among our men first. Not for the
+ * human player's carrier, nor within `near` m of goal or after `patience` s (a pressed carrier too, the
+ * user 2026-12-22: no ball into the pivot to escape the pressure).
+ */
+export const BASE_CIRCULATION = { passes: 4, near: 10, patience: 10 } as const
+
+/** True for the 3-1 pivot (the PIVOT, who stays up front in it) while the pohjakasi's circulation goes on. */
+export function pivotNotYet(state: MatchState, t: PlayerState): boolean {
+  const b = state.rotationTeam[t.team].base
+  if (!b || b.done || b.passes >= BASE_CIRCULATION.passes || t.role !== 'PIVOT') return false
+  if (state.time - b.since > BASE_CIRCULATION.patience) return false
+  const c = carrierOf(state, t.team)
+  if (!c || c.id === state.controlledId || c.id === t.id) return false
+  return depthToGoal(state, t.team, c.pos) > BASE_CIRCULATION.near
+}
+
+/**
  * The pohjakasi (and the 3-player circle) moves the defence to open the ball into the pivot: the man
  * running up the middle is played only when he is completely free (nobody within 3 m). True for a
  * runner of such a rotation who is not.
  */
 export function coveredBaseRunner(state: MatchState, t: PlayerState): boolean {
+  if (pivotNotYet(state, t)) return true
   const r = state.rotation[t.team]
   if (!r || (r.kind !== 'baseEight' && r.kind !== 'baseEightWing' && r.kind !== 'threeCircle')) return false
   return r.moves.some((m) => m.id === t.id && m.job === 'run') && spaceAt(state, t.team, t.pos) < 3

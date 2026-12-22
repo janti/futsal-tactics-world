@@ -252,6 +252,12 @@ utility against keeping the shape — full reference in **FUTSAL_ROTATIONS.md**.
   draws it from fixed templates (`rotationTemplates.ts`): a drawing that no longer adapts.
   Spots are ball-relative (inward, back), so a routine works on either side; picked for matches in the
   tactics menu like the built-in routines and kept in saved tactics.
+- Pohjakasi circulation (the user, 2026-12-22; `BASE_CIRCULATION`): once a pohjakasi (either form) starts,
+  the computer plays the pivot only after four passes among the others this possession; not for the human's
+  carrier, nor within 10 m of goal or after 10 s; a pressed carrier waits too (no pivot ball to escape).
+- Pohjakasi from the wing (the user, 2026-12-22) is a built-in drawing (`BUILT_IN_ROTATIONS`), not a planner
+  move: it starts where the planner's conditions hold and is then played as drawn, mirrored to either wing.
+  The ball goes up the line into the pivot from the wide fixo. Edited, the player's version replaces it.
 - Edited built-in patterns (the user, 2026-12-21; originals in `src/lab/drawings.ts`, which replaced
   `rotationTemplates.ts`), saved under the built-in's own id and played in its place; reset deletes them:
   - Rotation (per formation): its planner stands aside (`editedKind`), family setting and pick are kept. Up to

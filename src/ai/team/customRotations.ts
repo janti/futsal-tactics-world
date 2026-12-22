@@ -6,6 +6,7 @@ import {
   SITUATION_IDS,
   type CustomRotation,
   type DrawnRotationId,
+  type Formation,
   type RotationSpot,
   type SituationId,
   type TeamTactics,
@@ -20,7 +21,7 @@ import {
   type PatternKind,
 } from './rotationLibrary'
 import type { Plan } from './rotationPlanners'
-import { justPassed } from './rotationPlanners'
+import { justPassed, planBaseEightWing } from './rotationPlanners'
 import type { Rotation, RotationTeamState } from './rotationState'
 import { attackDir, goalYOf, inCourt, outfield } from './rotationSupport'
 
@@ -58,22 +59,72 @@ export const SITUATION = { carrier: 3.5, men: 4.5, shift: 3, cooldown: 5 } as co
 const isSituation = (id: string | undefined) => (SITUATION_IDS as readonly string[]).includes(id ?? '')
 const isOwn = (id: DrawnRotationId): id is OwnRotationPick => id.startsWith('own')
 
-/** The player has his own version of this library rotation for the formation: the planner stands aside. */
+/**
+ * Library rotations every team plays as drawn (the player's own version, when he has one, instead).
+ * Pohjakasi from the wing (the user, 2026-12-22), drawn from the left (either wing starts it, mirrored):
+ * the left wing plays it to the fixo and goes up into the middle a few metres past the line; the fixo
+ * plays it to the right wing and drops back to the left edge, the pivot goes out to the left edge too;
+ * the right wing plays it into the left wing in the middle, he plays it out to the fixo, and the fixo
+ * plays it straight up the line into the pivot and follows it up; the left wing jogs back to his place.
+ * (With that lane shut the fixo holds it a moment, then plays on as usual.)
+ */
+export const BUILT_IN_ROTATIONS: Partial<Record<Formation, Partial<Record<PatternKind, CustomRotation>>>> = {
+  '3-1': {
+    baseEightWing: {
+      name: '',
+      slots: [
+        {
+          start: { x: 0, d: 27 },
+          path: [
+            { x: -7.2, d: 26, after: 1 },
+            { x: -6.6, d: 16.5, after: 4 },
+          ],
+          at: 0,
+        },
+        {
+          start: { x: -7, d: 25 },
+          path: [
+            { x: -0.5, d: 19.5 },
+            { x: -7, d: 24.5, after: 4 },
+          ],
+          at: 0,
+        },
+        { start: { x: 7, d: 25 }, path: [], at: 0 },
+        { start: { x: 0, d: 12 }, path: [{ x: -7, d: 12, after: 1 }], at: 0 },
+      ],
+      trigger: { from: 1, to: 0 },
+      passes: [2, 1, 0, 3],
+    },
+  },
+}
+
+/** A built-in drawing starts only where its planner would start the rotation (the far wing free...). */
+const BUILT_IN_WHEN: Partial<Record<PatternKind, (state: MatchState, team: TeamId) => Plan | null>> = {
+  baseEightWing: planBaseEightWing,
+}
+
+/** The drawing a team plays for this library rotation: the player's version, else a built-in one. */
+export function rotationDrawing(tac: TeamTactics, kind: PatternKind): CustomRotation | undefined {
+  return tac.customRotations?.[tac.formation]?.[kind] ?? BUILT_IN_ROTATIONS[tac.formation]?.[kind]
+}
+
+/** This library rotation is played as drawn for the formation: its planner stands aside. */
 export function editedKind(tac: TeamTactics, kind: MovementKind): boolean {
-  return !!tac.customRotations?.[tac.formation]?.[kind as PatternKind]
+  return !!rotationDrawing(tac, kind as PatternKind)
 }
 
 /** The plans of the drawn rotations that the pass just played starts (picked, allowed ones). */
 export function customRotationPlans(state: MatchState, team: TeamId, rt: RotationTeamState): Plan[] {
   const tac = state.teams[team].tactics
   const own = tac.customRotations?.[tac.formation]
-  if (!own) return []
   const pass = justPassed(state, team)
   if (!pass || pass.passer.id === state.controlledId) return []
   const out: Plan[] = []
   for (const id of [...CUSTOM_ROTATION_IDS, ...FORMATION_PATTERNS[tac.formation]]) {
-    const rot = own[id]
+    const rot = isOwn(id) ? own?.[id] : rotationDrawing(tac, id)
     if (!rot) continue
+    const when = !isOwn(id) && !own?.[id] ? BUILT_IN_WHEN[id] : undefined
+    if (when && !when(state, team)) continue
     // (An edited library rotation keeps the family setting and the pick of the original.)
     const family = KIND_FAMILY[isOwn(id) ? 'custom' : id]
     if ((tac.priorities?.[family] ?? 'normal') === 'off') continue
@@ -358,13 +409,33 @@ export function customRotationPassTarget(state: MatchState, p: PlayerState): Pla
   const played = passesPlayed(state, r)
   // (He gets it as he arrives at the spot he has run to by then, not on the way; and the carrier has
   // run his own moves drawn before the pass.)
+  // (A man tight on his back: it goes on at once, he does not turn with it.)
   if (
-    !arrived(state, r, next, played, readyReach(state, r, next)) ||
-    !arrived(state, r, p.id, played, PASS_READY)
+    !drawnMarkerBehind(state, p) &&
+    (!arrived(state, r, next, played, readyReach(state, r, next)) ||
+      !arrived(state, r, p.id, played, PASS_READY))
   )
     return null
   if (passInterceptable(state, p.team, p.pos, t.pos)) return null
   return t
+}
+
+/**
+ * The carrier of a drawn move with a pass still to come and an opponent tight behind him (goal side,
+ * within 2 m): he does not try to turn (the user, 2026-12-22: the man in the middle of pohjakasi from the
+ * wing). Lab drill: the computer's defenders cannot take the ball, so not there.
+ */
+export function drawnMarkerBehind(state: MatchState, p: PlayerState): PlayerState | null {
+  if (!customRotationHold(state, p)) return null
+  const dir = attackDir(state, p.team)
+  let best: PlayerState | null = null
+  for (const o of state.players) {
+    if (o.team === p.team || o.role === 'GK' || o.offCourt) continue
+    if (state.drill && o.id !== state.controlledId) continue
+    if (dist(o.pos, p.pos) > 2 || (o.pos.y - p.pos.y) * dir < 0.2) continue
+    if (!best || dist(o.pos, p.pos) < dist(best.pos, p.pos)) best = o
+  }
+  return best
 }
 
 /** How close to his spot the next man has to be before the ball goes to him. */

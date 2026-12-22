@@ -645,7 +645,7 @@ export const fi: Record<keyof typeof en, string> = {
     'Keskellä oleva syöttää laitaan, juoksee keskeltä samaan laitaan; laituri kuljettaa keskelle.',
   'scenario.baseEightWing': 'Pohjakasi laidasta (3-1)',
   'scenario.baseEightWing.desc':
-    'Laituri syöttää keskelle ja juoksee yläviistoon keskelle; pallo vaihdetaan toiseen laitaan.',
+    'Laituri syöttää fixolle ja nousee keskelle; pallo kiertää toiseen laitaan, keskelle ja laitaan peruuttaneelle fixolle, joka syöttää pystyyn laitaa myöten pivotille ja lähtee mukaan.',
   'scenario.butterfly': 'Perhonen (4-0-rotaatio)',
   'scenario.butterfly.desc':
     'Keskipelaaja syöttää laitaan, juoksee keskustan kautta ja palaa samaan laitaan.',

@@ -1,6 +1,7 @@
 /** The ball carrier: dribbling, shooting, passing decisions, 1 v 1 challenges, breakaways. */
 import {
   customRotationCarries,
+  drawnMarkerBehind,
   customRotationComing,
   customRotationHold,
   customRotationPassTarget,
@@ -18,7 +19,7 @@ import { CONTROL, COURT, POST_X, SHOOTING, TWO_ON_KEEPER } from '../../simulatio
 import { screenFactor } from '../../simulation/MatchSimulation'
 import { type AIActions, spaceAhead, shootingLane, isLastMan, deepestOutfield } from '../common'
 import { runnerOption } from '../team/attacking'
-import { coveredBaseRunner, facingUp, manOnBack } from '../team/rotationSupport'
+import { coveredBaseRunner, facingUp, manOnBack, pivotNotYet } from '../team/rotationSupport'
 import { WING_LIFT } from '../team/rotationPlanners'
 import {
   acrossFirst,
@@ -224,7 +225,8 @@ export function carrierBehaviour(
   }
 
   // A man on his back while he faces his own goal: he does not turn with the ball (see manOnBack).
-  const onBack = manOnBack(state, p)
+  // (... nor with one tight behind him while a drawn pass is to come.)
+  const onBack = manOnBack(state, p) ?? (drawn ? drawnMarkerBehind(state, p) : null)
   // In a rotation the receiver carries the ball inside, into the middle the runner has left.
   let heading =
     myMove?.job === 'carry' && dist(p.pos, myMove.target) > 0.8
@@ -431,10 +433,16 @@ export function carrierBehaviour(
   // and real pressure frees him.
   // (Somebody closing in, or the pass not coming on: he is free too. The passes of a drawn situation come
   // before a shot while the men are still on their way.)
-  if (drawn && (state.drill || (pressure < 0.6 && p.aiHoldTimer < DRAWN_HOLD)))
+  if (drawn && (state.drill || (pressure < 0.6 && p.aiHoldTimer < drawnHold(state, p))))
     options = options.filter(
       (o) => OWN_ROTATION_KEEPS.has(o.kind) && !(SHOTS.has(o.kind) && customRotationComing(state, p)),
     )
+  // The pohjakasi's circulation is not done: no ball into the pivot yet (see BASE_CIRCULATION).
+  if (state.rotationTeam[p.team].base)
+    options = options.filter((o) => {
+      const id = passReceiver(o)
+      return id === null || !pivotNotYet(state, state.players[id]!)
+    })
   const best = options.reduce<CarrierOption | null>((b, o) => (!b || o.utility > b.utility ? o : b), null)
   p.aiDecision = best ? best.kind : 'carry'
   if (best) {
@@ -453,8 +461,44 @@ export function carrierBehaviour(
   }
 }
 
+/** Options that only play the ball to a man (their `act` does nothing else). */
+const PLAIN_PASSES: ReadonlySet<CarrierOptionKind> = new Set([
+  'setBack',
+  'direct',
+  'through',
+  'wingLift',
+  'pivot',
+  'thirdMan',
+  'switchPlay',
+  'pivotDrop',
+  'progressive',
+  'rotationPass',
+  'circulate',
+  'fallback',
+  'escape',
+])
+
+/** The man a plain pass option plays it to (null: another kind of option, or into space). */
+function passReceiver(o: CarrierOption): number | null {
+  if (!PLAIN_PASSES.has(o.kind)) return null
+  let id: number | null = null
+  const record = {
+    pass: (_p: PlayerState, _d: Vec2, _t: boolean, r: PlayerState | null) => (id = r?.id ?? null),
+    loft: (_p: PlayerState, r: PlayerState) => (id = r.id),
+  }
+  o.act(record as unknown as AIActions)
+  return id
+}
+
 /** A drawn move's carrier keeps the ball for the drawn pass at most this long (s, not in the Lab drill). */
 const DRAWN_HOLD = 3
+/** ... and a library rotation played as drawn (built in or edited) a short moment only: it is part of the play. */
+const LIBRARY_HOLD = 1.2
+
+function drawnHold(state: MatchState, p: PlayerState): number {
+  const r = state.rotation[p.team]
+  return r && r.countAs !== 'custom' && isPattern(r.countAs) ? LIBRARY_HOLD : DRAWN_HOLD
+}
 const SHOTS: ReadonlySet<CarrierOptionKind> = new Set(['shoot', 'longShot'])
 
 /** What an own rotation's carrier still does while he waits for its drawn pass. */

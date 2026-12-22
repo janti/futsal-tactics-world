@@ -3,7 +3,7 @@
  * edits a ready-made rotation or situation. A drawing is not the planner: the original goes on adapting
  * to the play until the player saves his own version of it (customRotations.ts).
  */
-import { BUILT_IN_SITUATIONS } from '../ai/team/customRotations'
+import { BUILT_IN_ROTATIONS, BUILT_IN_SITUATIONS } from '../ai/team/customRotations'
 import type { MatchState, TeamId } from '../simulation/MatchState'
 import { COURT } from '../simulation/SimulationConfig'
 import type { Vec2 } from '../core/math/vec2'
@@ -90,15 +90,9 @@ export const ROTATION_TEMPLATES: Readonly<Record<PatternKind, CustomRotation>> =
     2,
     [1, 0, 2, 3, 2],
   ),
-  // The wing plays it into the middle and runs diagonally up; the middle man switches it to the far
-  // wing at once and moves across into the wing the runner left; the far wing carries inside and plays
-  // it on to him.
-  baseEightWing: rot(
-    [slot([0, 27], [[7, 25]], 0.6), slot([-7, 25], [[-1, 24, 1]]), slot([7, 25], [[1.2, 15]]), slot([0, 12])],
-    2,
-    0,
-    [1, 0],
-  ),
+  // Played as drawn in matches too (customRotations.ts BUILT_IN_ROTATIONS: the ball up the line into
+  // the pivot).
+  baseEightWing: BUILT_IN_ROTATIONS['3-1']!.baseEightWing!,
   // The wing plays it back into the middle and goes up his wing; the middle man carries it towards
   // that wing, the far wing comes across behind the ball.
   threeCircle: rot(

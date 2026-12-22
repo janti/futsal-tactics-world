@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Pohjakasi from the wing is a new move, played as drawn from either wing: wing to fixo, the fixo to the far
+  wing and wide, back through the wing gone up into the middle, out to the fixo and straight up the line into
+  the pivot, the fixo following his pass. The man in the middle does not turn with a man tight behind him.
+- Pohjakasi (both forms, 3-1): the ball goes round the back men for four passes before it is played into the
+  pivot, even when the carrier is pressed; not within 10 m of goal or after 10 s (`BASE_CIRCULATION`).
 - Tactical Lab: every built-in pattern can be edited ("Edit this one"): rotations, 22 play situations and set
   pieces. Move our men and the opponents, add, remove and reorder passes, up to five moves a man, each waiting
   for a chosen pass. The edited version is played in matches in place of the original and can be reset.

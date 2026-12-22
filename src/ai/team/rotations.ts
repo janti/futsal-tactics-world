@@ -437,6 +437,33 @@ function updateWings(state: MatchState, team: TeamId, rt: RotationTeamState): vo
   if (w.pos && w.neg) w.doneAt = state.time
 }
 
+/** Counts the pohjakasi's circulation passes (see BASE_CIRCULATION). */
+function updateBase(state: MatchState, team: TeamId, rt: RotationTeamState): void {
+  if (state.phase !== 'play' || state.possessionTeam !== team) {
+    rt.base = null
+    return
+  }
+  // (Also as drawn: counted as the library kind.)
+  const kind = state.rotation[team]?.countAs
+  if (!rt.base && (kind === 'baseEight' || kind === 'baseEightWing'))
+    rt.base = {
+      since: state.time,
+      passes: 0,
+      // (The man who played its first pass: the ball is on its way from him.)
+      lastOwner: state.ball.ownerId ?? state.ball.lastTouchId ?? -1,
+      done: false,
+    }
+  const b = rt.base
+  const id = state.ball.ownerId
+  if (!b || b.done || id === null || id === b.lastOwner) return
+  const o = state.players[id]!
+  if (o.team !== team || o.role === 'GK') return
+  b.lastOwner = id
+  // (The ball into the pivot ends it.)
+  if (o.role === 'PIVOT') b.done = true
+  else b.passes++
+}
+
 /**
  * The rotation first takes the ball across — one wing, through the middle, the other wing — and only
  * then looks for depth (the pivot, the runner, a way out of the 4-0). True while `p` on the ball in the
@@ -662,6 +689,7 @@ export function updateRotations(state: MatchState, emit?: Emit): void {
     trackIndividual(state, team)
     updatePivotRuns(state, team, rt)
     updateWings(state, team, rt)
+    updateBase(state, team, rt)
     updateRestMan(state, team, rt)
     updateDefenceRead(state, team, rt)
     rt.reservations = rt.reservations.filter((x) => x.until > state.time)

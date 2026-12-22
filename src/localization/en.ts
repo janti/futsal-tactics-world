@@ -632,7 +632,7 @@ export const en = {
     'The middle man passes to a wing, runs up the middle and out to that wing; the wing carries inside.',
   'scenario.baseEightWing': 'Pohjakasi from the wing (3-1)',
   'scenario.baseEightWing.desc':
-    'A wing passes into the middle and runs up into the middle; the ball is switched to the other wing.',
+    'A wing plays it to the fixo and goes up into the middle; the ball goes to the far wing, back to him and out to the fixo, who has dropped wide: straight up the line into the pivot, and he follows it.',
   'scenario.butterfly': 'Perhonen (4-0 rotation)',
   'scenario.butterfly.desc':
     'A central player passes to his wing, runs up through the centre and back out to that wing.',

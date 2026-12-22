@@ -35,6 +35,7 @@ import { AIDebugOverlay, type DebugLabels } from '../rendering/AIDebugOverlay'
 import { SCENARIOS, applyScenario, demoPriorities, scenarioOutcome } from '../lab/scenarios'
 import { drawingAttempt, routineAttempt, routineOpponentSpots } from '../lab/drawings'
 import { startLabSituation } from '../ai/team/rotations'
+import { BUILT_IN_ROTATIONS } from '../ai/team/customRotations'
 import {
   PATTERN_KINDS,
   type PatternKind,
@@ -482,6 +483,14 @@ export class GameSession {
         s.players.find((p) => p.team === this.labAttackTeam && p.role === OUTFIELD_ROLES[k])!.id
       if (ref.group === 'situations') startLabSituation(s, this.labAttackTeam, ref.id as SituationId, rot)
       else s.labOpening = { from: id(rot.trigger.from), to: id(rot.trigger.to) }
+    } else if (sc.rotation && sc.rotation !== 'custom') {
+      // (A library rotation played as drawn starts with its first pass too: the carrier to its man.)
+      const built = BUILT_IN_ROTATIONS[sc.attackFormation]?.[sc.rotation as PatternKind]
+      const to =
+        built &&
+        s.players.find((p) => p.team === this.labAttackTeam && p.role === OUTFIELD_ROLES[built.trigger.to])
+      const from = s.ball.ownerId
+      if (to && from !== null && from !== to.id) s.labOpening = { from, to: to.id }
     }
     this.sim.drainEvents()
     const kind = ref ? drawingKind(ref) : sc.rotation

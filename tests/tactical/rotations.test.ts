@@ -240,30 +240,30 @@ describe('rotations: pohjakasi (3-1)', () => {
     expect(s.rotationStats[0].baseEight.started).toBe(2)
   })
 
-  it('from the wing: a wing passes into the middle and runs up; the middle man switches it and moves across', () => {
+  it('from the wing (as drawn, 2026-12-22): wing to fixo, the far wing, back into the middle, out to the fixo and up the line', () => {
     const { s, dir, at } = scene('3-1')
-    s.players[3]!.pos = at(7, 24) // right wing on the ball
+    s.players[3]!.pos = at(7, 25) // right wing on the ball
     s.players[1]!.pos = at(0, 27)
     s.players[2]!.pos = at(-7, 25)
     s.players[4]!.pos = at(0, 12)
     passed(s, dir, 3, 1)
     updateRotations(s)
-    expect(s.rotation[0]?.kind).toBe('baseEightWing')
+    const r = s.rotation[0]!
+    expect(r.kind).toBe('custom')
+    expect(r.customId).toBe('baseEightWing')
+    expect(r.countAs).toBe('baseEightWing')
+    expect(s.rotationStats[0].baseEightWing.started).toBe(1)
+    // Fixo to the far wing, back to the starter in the middle, out to the fixo, up the line to the pivot.
+    expect(r.passQueue).toEqual([2, 3, 1, 4])
+    // The starter goes up into the middle; the fixo and the pivot go to his side once the first pass is played.
     const run = rotationMove(s, s.players[3]!)!
-    expect(run.job).toBe('run')
-    expect(Math.abs(run.target.x)).toBeLessThan(2) // diagonally up into the middle
-    const sw = rotationMove(s, s.players[1]!)!
-    expect(sw.job).toBe('switch')
-    expect(sw.passTo).toBe(2)
-    // The switch is played: he goes across into the wing the runner left; the far wing has it now.
-    giveBall(s, 1)
-    updateRotations(s)
-    passed(s, dir, 1, 2)
-    updateRotations(s)
-    expect(s.rotation[0]?.kind).toBe('baseEightWing')
-    expect(rotationMove(s, s.players[1]!)?.job).toBe('cover')
-    expect(rotationMove(s, s.players[1]!)!.target.x * dir).toBeGreaterThan(6)
-    expect(s.rotation[0]!.carrierId).toBe(2)
+    expect(Math.abs(run.target.x)).toBeLessThan(1)
+    expect((run.target.y - at(0, 21).y) * dir).toBeGreaterThan(0)
+    const fixo = rotationMove(s, s.players[1]!)!
+    const pivot = rotationMove(s, s.players[4]!)!
+    expect(fixo.next?.[0]!.after).toBe(1)
+    expect(fixo.next![0]!.x * dir).toBeGreaterThan(6)
+    expect(pivot.next?.[0]!.x).toBeCloseTo(fixo.next![0]!.x, 0)
   })
 })
 
