@@ -693,6 +693,8 @@ Later (split into tasks like these when the milestone starts):
       seldom gets it), 3-2 goals for fell 6 -> 2 per 40 min; keeper as the base, or fewer 5 v 4 dribbles?
       The user chose fewer dribbles: no dribbles and a pass to the man not yet on it until the circle is
       done; all five in 65 of 105 3-2 possessions (was 11 of 116), goals for still low (3 per 40 min).
+      No dribble through the middle of the 4 v 5 block (`closeTheDrive`; the Lab's power play with live
+      defence; no 5 v 4 dribbles): a man driving at the middle gets through 0 of 10 (box was 10 of 10).
       Test `powerPlay.test.ts`.
 - [ ] Video fixes 4-5: two markers close together while a runner gets in behind them (video 1:02); a
       computer kick-in with its three men in a row on the far side, nobody near (video 0:17).

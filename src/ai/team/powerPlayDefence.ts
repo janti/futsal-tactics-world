@@ -30,6 +30,10 @@ export const PP_DEFENCE = {
   /** The central channel: within `channel` m of the middle and `press` m of our goal the carrier is pressed. */
   channel: 4.5,
   press: 11,
+  /** A carrier in the channel within `drive` m of our goal line: the block closes on him (closeTheDrive). */
+  drive: 13.5,
+  engage: 1,
+  narrow: 1.7,
   /** Anywhere this close to our goal the carrier is pressed too. */
   close: 6.5,
   /** The ball counts as wide from `wideFrom` m off the middle, fully on the wing at `wideFrom + wideOver`. */
@@ -67,6 +71,46 @@ type Spot = [x: number, out: number]
 
 /** The four spots of the zone for the ball now (priority order: the first ones kept a man short). */
 export function powerPlaySpots(state: MatchState, team: TeamId): Vec2[] {
+  return closeTheDrive(state, team, zoneSpots(state, team))
+}
+
+/**
+ * A carrier driving at the middle of the block (the user, 2026-12-23: "nobody dribbles through the shape
+ * from the middle to score, not even in the Lab"): inside the central channel within `drive` m of our
+ * goal line, the front man of the block (the diamond's top, the box's ball-side front man) steps in a
+ * metre goal-side of him, the two beside him narrow behind him (`narrow` m off the ball's line) and the
+ * back man(men) hold the goal line of the shape; the rest of the shape stays.
+ */
+function closeTheDrive(state: MatchState, team: TeamId, spots: Vec2[]): Vec2[] {
+  const owner = state.ball.ownerId !== null ? state.players[state.ball.ownerId]! : null
+  if (!owner || owner.team === team) return spots
+  const dir = state.teams[team].attackDir
+  const ownGoal = { x: 0, y: -dir * COURT.halfLength }
+  const bo = owner.pos.y * dir + COURT.halfLength
+  if (Math.abs(owner.pos.x) >= PP_DEFENCE.channel || bo >= PP_DEFENCE.drive) return spots
+  const at = (x: number, out: number): Vec2 => ({ x, y: dir * (Math.max(out, 1.5) - COURT.halfLength) })
+  const bx = owner.pos.x
+  const s = Math.abs(bx) < 0.5 ? 1 : Math.sign(bx)
+  const engage = addScaled(owner.pos, normalize(sub(ownGoal, owner.pos)), PP_DEFENCE.engage)
+  const behind = clamp(bo - 3, 3.8, 8)
+  const n = PP_DEFENCE.narrow
+  const out = [...spots]
+  if (powerPlayZone(state, team) === 'diamond') {
+    out[0] = engage
+    out[2] = at(bx * 0.4 + s * n, behind)
+    out[3] = at(bx * 0.4 - s * n, behind)
+    out[1] = at(bx * 0.15, 3.2)
+  } else {
+    // (The box: the other front man straight behind him on the carrier's line, the back pair close.)
+    out[0] = engage
+    out[1] = at(bx * 0.6, behind)
+    out[2] = at(bx * 0.2 + s * n * 0.75, 3.2)
+    out[3] = at(bx * 0.2 - s * n * 0.75, 3.2)
+  }
+  return out
+}
+
+function zoneSpots(state: MatchState, team: TeamId): Vec2[] {
   const dir = state.teams[team].attackDir
   const ref = ballRef(state, team)
   const bx = ref.x
@@ -181,11 +225,19 @@ export function powerPlaySpot(state: MatchState, p: PlayerState): Vec2 | null {
 }
 
 /**
- * The carrier is pressed (the normal press): inside the central channel near our goal, or close in
- * anywhere. Round the outside (their V, the corners, the keeper) the zone holds.
+ * The carrier is pressed (the normal press): close in anywhere; and (not `closeOnly`: a pass to him is
+ * gone for) inside the central channel near our goal. A carrier driving into the channel is closed by
+ * the block (closeTheDrive), not by a man leaving it. Round the outside (their V, the corners, the
+ * keeper) the zone holds.
  */
-export function powerPlayPress(state: MatchState, team: TeamId, owner: PlayerState): boolean {
+export function powerPlayPress(
+  state: MatchState,
+  team: TeamId,
+  owner: PlayerState,
+  closeOnly = false,
+): boolean {
   const dir = state.teams[team].attackDir
   const d = dist(owner.pos, { x: 0, y: -dir * COURT.halfLength })
-  return d < PP_DEFENCE.close || (Math.abs(owner.pos.x) < PP_DEFENCE.channel && d < PP_DEFENCE.press)
+  if (d < PP_DEFENCE.close) return true
+  return !closeOnly && Math.abs(owner.pos.x) < PP_DEFENCE.channel && d < PP_DEFENCE.press
 }

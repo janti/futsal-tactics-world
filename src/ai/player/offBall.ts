@@ -58,7 +58,8 @@ export function offBallDecision(
     p.aiTarget = twoVersusOneSpot(state, twoV1)
     return
   }
-  // 4 v 5 against their flying keeper: the zone (powerPlayDefence.ts). A loose ball is still chased by the
+  // 4 v 5 against their flying keeper: the zone (powerPlayDefence.ts; a man driving at its middle is closed
+  // by the block itself, the flying keeper too). A loose ball is still chased by the
   // ball winner, and a carrier close to our goal pressed as usual; everybody else holds his spot.
   const zone = owner?.team === p.team ? null : powerPlaySpot(state, p)
   // (A pass between them is not chased: the zone moves with it to the man it is for.)
@@ -69,10 +70,7 @@ export function offBallDecision(
     (recv === null || recv.team === p.team || powerPlayPress(state, p.team, recv))
   if (zone && !chase) {
     const press =
-      owner !== null &&
-      owner.role !== 'GK' &&
-      (winnerId === p.id || helperId === p.id) &&
-      powerPlayPress(state, p.team, owner)
+      owner !== null && (winnerId === p.id || helperId === p.id) && powerPlayPress(state, p.team, owner, true)
     if (!press) {
       p.aiState = 'cover'
       p.aiMarkId = null

@@ -185,4 +185,67 @@ describe('power play: 4 v 5 zone and 5 v 4 shapes (the user, 2026-12-23)', () =>
     }
     expect(shots).toBeGreaterThanOrEqual(0)
   }, 60000)
+
+  it('nobody dribbles through the middle of the block (the user, 2026-12-23), diamond and box', () => {
+    for (const def of ['diamond', 'box'] as const) {
+      let through = 0
+      let goals = 0
+      for (let seed = 1; seed <= 6; seed++) {
+        // The human's team attacks 5 v 4 and drives straight at the middle of the goal (no pass).
+        const sim = new MatchSimulation({
+          seed,
+          home: TEAM_LIBRARY[0]!,
+          away: TEAM_LIBRARY[1]!,
+          humanTeam: 0,
+          tactics: [
+            { ...DEFAULT_TACTICS, flyingKeeper: 'always' },
+            { ...DEFAULT_TACTICS, powerPlayDefence: def },
+          ],
+        })
+        sim.step()
+        const s = sim.state
+        for (const c of s.coach) c.off = true
+        applyScenario(s, SCENARIOS.powerPlay, 0)
+        sim.drainEvents()
+        const me = s.players[s.controlledId!]!
+        const goal = { x: 0, y: s.teams[0].attackDir * COURT.halfLength }
+        let shot = false
+        let got = false
+        for (let i = 0; i < TICK_RATE * 6 && s.possessionTeam === 0 && s.phase === 'play'; i++) {
+          const d = Math.hypot(goal.x - me.pos.x, goal.y - me.pos.y)
+          const to = { x: (goal.x - me.pos.x) / d, y: (goal.y - me.pos.y) / d }
+          const has = s.ball.ownerId === me.id
+          if (has && d < 8) got = true
+          const shoot = has && d < 7 && !shot
+          if (shoot) shot = true
+          sim.step(
+            shoot
+              ? [{ type: 'Shoot', dir: to, power: 0.6 }]
+              : [{ type: 'Move', dir: to, sprint: false, sole: false }],
+          )
+          for (const e of sim.drainEvents()) if (e.type === 'GoalScored' && e.team === 0) goals++
+        }
+        if (got) through++
+      }
+      // (Measured 0 of 10 for both; before the fix the box let 10 of 10 through.)
+      expect(through).toBeLessThanOrEqual(1)
+      expect(goals).toBe(0)
+    }
+  }, 60000)
+
+  it('a carrier in the channel: the front man steps in goal-side of him, the others narrow', () => {
+    for (const def of ['diamond', 'box'] as const) {
+      const s = match('3-2', def).state
+      s.phase = 'play'
+      s.possessionTeam = 1
+      const dir = s.teams[0].attackDir
+      const c = s.players.find((p) => p.team === 1 && p.role === 'FIXO')!
+      s.ball.ownerId = c.id
+      c.pos = { x: 0.5, y: dir * (11 - COURT.halfLength) }
+      s.ball.pos = { ...c.pos }
+      const spots = powerPlaySpots(s, 0)
+      expect(spots.some((p) => Math.hypot(p.x - c.pos.x, p.y - c.pos.y) < 1.5 && out(s, p.y) < 11)).toBe(true)
+      for (const p of spots) expect(Math.abs(p.x)).toBeLessThan(2.5)
+    }
+  })
 })

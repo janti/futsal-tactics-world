@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 4 v 5: a man driving at the middle of the block is closed by it (the front man steps in, the others narrow
+  behind); the Tactical Lab's power play uses live defence.
 - Power play: the 3-2 is a V (base, two wings) with two men in the corners, and a new 2-1-2; against a
   flying keeper a 4 v 5 block (diamond or box) shuts the centre and lets the ball go round the outside.
   Both in the tactics tab and the Tactical Lab's new "Power play 5 v 4" scenario.

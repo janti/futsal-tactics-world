@@ -247,7 +247,8 @@ export function TacticalLab() {
         <input
           type="checkbox"
           data-testid="tlab-drill"
-          checked={lab.drill}
+          checked={lab.drill && !(sc.powerPlay && !lab.ownRotation)}
+          disabled={!!sc.powerPlay && !lab.ownRotation}
           onChange={(e) => setLab({ drill: e.target.checked })}
         />
         <span>{t('tlab.drill')}</span>

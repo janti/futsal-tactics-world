@@ -197,7 +197,7 @@ export class GameSession {
             opponentTactics(this.opponentPick, 1),
           ],
     })
-    if (lab) this.sim.state.drill = lab.drill
+    if (lab) this.sim.state.drill = labDrill(lab)
     // (No computer coach in the Lab: no substitutions or tactics changes in the drills.)
     if (lab) for (const c of this.sim.state.coach) c.off = true
     if (lab) this.startLabAttempt()
@@ -583,7 +583,7 @@ export class GameSession {
         team: defend,
         tactics: { pressing: lab.pressing, rotations: lab.rotations, powerPlayDefence: lab.ppDefence },
       })
-    if (lab.drill !== prev.drill) this.sim.state.drill = lab.drill
+    if (lab.drill !== prev.drill || lab.scenario !== prev.scenario) this.sim.state.drill = labDrill(lab)
     if (lab.resetNonce !== prev.resetNonce) {
       // A new scenario brings its own tactics: apply them before placing it.
       this.sim.state.teams[attack].tactics = mergeTactics(this.sim.state.teams[attack].tactics, {
@@ -1033,6 +1033,14 @@ function drawingKind(ref: DrawingRef): RotationKind {
 }
 
 /** The Lab's rotation settings; in demonstration mode only the scenario's own move may be chosen. */
+/**
+ * The drill defence (computer defenders do not win the ball) is off in the power-play scenario: the 4 v 5
+ * block is what is tried there (the user, 2026-12-23: a carrier went through its middle to score).
+ */
+function labDrill(lab: LabState): boolean {
+  return lab.drill && !(SCENARIOS[lab.scenario].powerPlay && !lab.ownRotation)
+}
+
 /** The Lab's attacking team: its flying keeper up only in the power-play scenario, in the Lab's shape. */
 function labAttackPowerPlay(lab: LabState): Partial<TeamTactics> {
   return {

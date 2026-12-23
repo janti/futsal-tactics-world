@@ -160,11 +160,13 @@ function nearestIndex(points: Vec2[], at: Vec2): number {
  * 5 v 4 circulation (the user, 2026-12-23: "the ball has to go through every player before a goal; in
  * the corners the pass to the third man"): no shot until all five on the court (the keeper too) have
  * had the ball in this possession, except a tap-in (within `close` m of goal) or once the circulation
- * has gone on `maxTime` s (no breakaway or dribble finish from further out either). A pass to a man who has not had it yet is preferred
- * (`fresh`), and a pass to such a man along an open lane is an option of its own (`freshPass`, so the
- * keeper on the V's wing is found too); dribbles are left out until the circle is done; a man in a corner (`cornerX` m or more off the middle, within `cornerOut` m of the goal
- * line) does not play it back to the man who gave it to him (`back`): the pass goes on to a third man,
- * and the base comes across to the ball side (`baseX`, `baseOut`) to be that man on the diagonal.
+ * has gone on `maxTime` s (no breakaway or dribble finish from further out either). A pass to a man
+ * who has not had it yet is preferred (`fresh`), and a pass to such a man along an open lane is an
+ * option of its own (`freshPass`, so the keeper on the V's wing is found too). No dribbles in the 5 v 4
+ * (none through the block). A man in a corner (`cornerX` m or more off the middle, within `cornerOut`
+ * m of the goal line) does not play it back to the man who gave it to him (`back`): the pass goes on to
+ * a third man, and the base comes across to the ball side (`baseX`, `baseOut`) to be that man on the
+ * diagonal.
  */
 export const PP_CIRCULATION = {
   close: 4,

@@ -312,6 +312,24 @@ goal; in the corners the pass to the third man; the defending four close the cen
   possessions (143 of 156 shots after all five); 2-1-2 7 / 19, 104 / 56, 7.5, 87 of 122. The 5 v 4 team
   now goes round and shoots from outside the block; it scores little against the shut centre.
 
+No dribble through the middle (the user, 2026-12-23: "nobody carries through the shape from the middle to
+score, not even in the Tactical Lab"). Causes found: the Lab's drill defence (on by default) never lets a
+computer defender take the ball, so the Lab let every drive through; the box kept its two front men 4 m
+apart with nobody stepping into a carrier coming down the middle (the press only from 11 m, and never on
+the flying keeper). Now:
+
+- `closeTheDrive` (`powerPlayDefence.ts`): a carrier inside the central channel (x within 4.5 m) within
+  13.5 m of our goal line: the front man (diamond top, box ball-side front) a metre goal-side of him,
+  the two beside him narrow behind him (1.7 m off his line; the box's other front man straight behind
+  him), the back man / pair hold the shape's goal line at 3.2 m. The rest of the press only within 6.5 m;
+  the flying keeper is not exempt.
+- The Lab's power-play scenario plays with live defence (`labDrill`, the drill box shown off and greyed).
+- The 5 v 4 attackers do not dribble at all (no challenge, spin, pisada, isolation, carry-first).
+- Measured: the human's man driving straight at the middle from the base (10 seeds, Lab scenario, live
+  defence): through to 8 m with the ball diamond 7 -> 0, box 10 -> 3 -> 0 (the box's second step: the other
+  front man on the carrier's line); shots 0 / 10 -> 0 / 0; goals 0. With the drill defence 10 of 10 went
+  through (now not used in that scenario). Not measured again: AI v AI power-play goals.
+
 ## Tactical editor (7.10)
 
 - Editor tab (setup and pause menu): the shape on the court, formation, pressing, three saved tactics.

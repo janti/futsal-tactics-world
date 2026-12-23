@@ -400,7 +400,7 @@ export function carrierBehaviour(
     if (
       !state.drill &&
       onBack.role !== 'GK' &&
-      !(ppCirc && !ppCirc.done) &&
+      !ppCirc &&
       p.pos.y * state.teams[p.team].attackDir > 0 &&
       startChallenge(state, p, onBack, rng, false, true)
     )
@@ -431,7 +431,7 @@ export function carrierBehaviour(
   // Space in front and no pressure yet: he carries it into the space first instead of playing it back or
   // square at once (the move on comes when the carry stalls or a defender comes).
   // (Not in a 5 v 4 circulation: the ball is passed on, see below.)
-  if (!state.drill && open && pressure < 0.45 && p.aiHoldTimer < 2.2 && !(ppCirc && !ppCirc.done))
+  if (!state.drill && open && pressure < 0.45 && p.aiHoldTimer < 2.2 && !ppCirc)
     options = options.filter((o) => !CARRY_FIRST_SKIPS.has(o.kind))
   // 5 v 4 (either side's flying keeper up): the ball stays on the floor, no lifted ball (the user,
   // 2026-12-08).
@@ -442,7 +442,8 @@ export function carrierBehaviour(
     if (ppHold) options = options.filter((o) => !SHOTS.has(o.kind))
     // The ball goes round by passes, not dribbles (the user, 2026-12-23: the keeper on the wing seldom
     // got it, the carriers took men on instead).
-    if (!ppCirc.done) options = options.filter((o) => !PP_NO_DRIBBLE.has(o.kind))
+    // (Not after the circle either: no man takes the block on through its middle, the user 2026-12-23.)
+    options = options.filter((o) => !PP_NO_DRIBBLE.has(o.kind))
     // The ball to a man who has not had it yet, along an open lane (the keeper on the V's wing too: no
     // other option plays it back to him).
     const fresh = ppCirc.done ? null : freshCirculationMan(state, p, ppCirc.touched)
@@ -978,7 +979,7 @@ export function carrierOptions(
   // Isolation: the corridor has been cleared for his 1 v 1 — take the man on (if it is still 1 v 1).
   // (No dribbles in a 5 v 4 circulation, PP_CIRCULATION.)
   const ppCirc = powerPlayCirculation(state, p)
-  const ppPassOnly = ppCirc !== null && !ppCirc.done
+  const ppPassOnly = ppCirc !== null
   const iso = isolationDefender(state, p)
   if (
     iso &&
