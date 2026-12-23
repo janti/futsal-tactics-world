@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Pictures made with ComfyUI (SDXL 1.0): a maple sports floor and a crowd seen from above in the stands
+  (`public/textures`, `loadPicture`); without them the drawn floor and spectators are used as before.
 - Pohjakasi from the wing is a new move, played as drawn from either wing: wing to fixo, the fixo to the far
   wing and wide, back through the wing gone up into the middle, out to the fixo and straight up the line into
   the pivot, the fixo following his pass. The man in the middle does not turn with a man tight behind him.

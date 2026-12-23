@@ -1,8 +1,17 @@
 /**
  * All textures are generated locally with Canvas 2D: no external assets are required to play.
  * Randomness here is presentation-only but still seeded so the hall looks identical every load.
+ * Where a picture made with ComfyUI (SDXL) is in `public/textures`, it is loaded over the drawn one
+ * (`loadPicture`); if it cannot be loaded, the drawn one stays.
  */
-import { CanvasTexture, RepeatWrapping, SRGBColorSpace, type Texture } from 'three'
+import {
+  CanvasTexture,
+  RepeatWrapping,
+  SRGBColorSpace,
+  TextureLoader,
+  type MeshStandardMaterial,
+  type Texture,
+} from 'three'
 import { SeededRandom } from '../core/random/SeededRandom'
 import { COURT, POST_X } from '../simulation/SimulationConfig'
 
@@ -234,4 +243,64 @@ export function createBlobTexture(): Texture {
   ctx.fillStyle = g
   ctx.fillRect(0, 0, 64, 64)
   return finish(c, false)
+}
+
+/**
+ * Loads `public/textures/<file>` over a material's drawn map (presentation only): `setup` sets its
+ * wrapping and repeat before it is shown. Without a document (tests) nothing happens.
+ */
+export function loadPicture(
+  material: MeshStandardMaterial,
+  file: string,
+  setup: (t: Texture) => void,
+  anisotropy = 1,
+): void {
+  if (typeof document === 'undefined') return
+  new TextureLoader().load(
+    `${import.meta.env.BASE_URL}textures/${file}`,
+    (t) => {
+      t.colorSpace = SRGBColorSpace
+      t.anisotropy = anisotropy
+      setup(t)
+      material.map?.dispose()
+      material.map = t
+      material.needsUpdate = true
+    },
+    undefined,
+    () => {
+      /* no picture: the drawn texture stays */
+    },
+  )
+}
+
+/** The size of a parquet picture's tile on the court (m): `public/textures/parquet.jpg`. */
+export const PARQUET_PICTURE_TILE = 3.5
+
+/**
+ * Spectators seen from above, drawn: a head and shoulders in each cell of a 16 x 16 grid (the fallback
+ * for `public/textures/crowd.jpg`; each spectator shows one cell of whichever is used).
+ */
+export function createCrowdTexture(): Texture {
+  const size = 512
+  const [c, ctx] = canvas(size, size)
+  const rng = new SeededRandom(91)
+  const cell = size / 16
+  const shirts = ['#1f5fbf', '#d23a2f', '#f2f5f8', '#2b2b2b', '#e9bb48', '#6d7f91', '#3a6b4f', '#8a4f7d']
+  const hair = ['#2a1d14', '#5b3b22', '#c9a46a', '#1a1a1a', '#8b8b8b']
+  ctx.fillStyle = '#3a3f47'
+  ctx.fillRect(0, 0, size, size)
+  for (let i = 0; i < 16; i++)
+    for (let j = 0; j < 16; j++) {
+      const x = (i + 0.5) * cell
+      const y = (j + 0.5) * cell
+      ctx.fillStyle = rng.pick(shirts)
+      ctx.beginPath()
+      ctx.ellipse(x, y + cell * 0.12, cell * 0.42, cell * 0.26, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = rng.pick(hair)
+      ctx.beginPath()
+      ctx.arc(x, y - cell * 0.02, cell * 0.17, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  return finish(c)
 }

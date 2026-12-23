@@ -636,6 +636,12 @@ Later (split into tasks like these when the milestone starts):
 - [x] Fifth video (the user, 2026-12-21): far ala standing wide 49 -> 24 % of the time, goals 24 -> 12 in
       16 x 2 min, nearest man at a ball across 3.8 -> 3.4 m; kick-off place of the player's pivot. Test
       `video5.test.ts`. Next: the user tries whether scoring got too hard.
+- [x] Pictures from ComfyUI (the user, 2026-12-22): made on the user's machine with SDXL 1.0 base (CreativeML
+      OpenRAIL++-M) through ComfyUI's API at 127.0.0.1:8188: `public/textures/parquet.jpg` (maple, made seamless:
+      cut on plank joints, slow shading evened, top and bottom blended; a 3.5 m tile) and `crowd.jpg` (a crowd
+      from above; each spectator an oval card showing one cell of it, tilted 55 degrees to the court).
+      `loadPicture` keeps the drawn textures when a picture is missing. Next with the user: players' kit and
+      skin, boards, hall walls.
 - [x] The goal's roar (the user, 2026-12-21: up and down, no clear celebration): `renderCheer`, `addRoar`, a
       brighter way through the hall (`hallInput`). Not checked by ear by Claude. Test `crowdVoices.test.ts`.
 - [x] Back to the kick-off straight through the centre circle (the user, 2026-12-21; replaces the way along

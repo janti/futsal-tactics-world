@@ -1,4 +1,4 @@
-import { Matrix4, type InstancedMesh } from 'three'
+import { Matrix4, Vector3, type InstancedMesh } from 'three'
 import type { TeamId } from '../simulation/MatchState'
 
 /** One spectator: where he sits, his height, whose fan he is and his own rhythm. */
@@ -9,6 +9,8 @@ export interface Spectator {
   k: number
   team: TeamId
   phase: number
+  /** Turned about the vertical (rad) to face the court. */
+  turn?: number
 }
 
 /** How long a goal is celebrated in the stands (s). */
@@ -20,6 +22,7 @@ const CHEER_TIME = 5
  */
 export class Crowd {
   private readonly m = new Matrix4()
+  private readonly v = new Vector3()
   private time = 0
   private cheer: { team: TeamId; at: number } | null = null
   /** 0 (calm) .. 1 (on the edge of their seats), set every frame. */
@@ -56,7 +59,10 @@ export class Crowd {
           stand = 1 + 0.14 * Math.min(1, fade * 3)
         } else dy += 0.02 * fade * Math.sin(t * 3 + p.phase)
       }
-      this.m.makeScale(1, p.k * stand, 1)
+      // (Seen from above a jump shows as the spectator coming nearer: a little bigger.)
+      const size = p.k * stand * (1 + Math.max(0, dy) * 0.6)
+      this.m.makeRotationY(p.turn ?? 0)
+      this.m.scale(this.v.set(size, size, size))
       this.m.setPosition(p.x, p.y + dy + 0.42 * p.k * (stand - 1), p.z)
       this.mesh.setMatrixAt(i, this.m)
     }

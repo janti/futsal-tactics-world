@@ -3,18 +3,28 @@ import {
   CapsuleGeometry,
   Color,
   Group,
+  InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
   Mesh,
   MeshStandardMaterial,
   PlaneGeometry,
+  RepeatWrapping,
+  Vector3,
   type WebGLRenderer,
 } from 'three'
 import { SeededRandom } from '../core/random/SeededRandom'
 import { ARENA, COURT } from '../simulation/SimulationConfig'
 import { ARENAS, type ArenaStyle } from './arenas'
 import { Crowd, type Spectator } from './Crowd'
-import { createAdTexture, createMarkingsTexture, createParquetTexture } from './textures'
+import {
+  PARQUET_PICTURE_TILE,
+  createAdTexture,
+  createCrowdTexture,
+  createMarkingsTexture,
+  createParquetTexture,
+  loadPicture,
+} from './textures'
 
 /**
  * The hall (see arenas.ts; the first one: Finnish Classic Hall with honey parquet, blue surround,
@@ -52,6 +62,17 @@ export function createCourt(
       roughness: 0.48,
       metalness: 0.0,
     })
+    // (The ComfyUI picture over the drawn planks, when it loads.)
+    loadPicture(
+      floorMat,
+      'parquet.jpg',
+      (t) => {
+        t.wrapS = RepeatWrapping
+        t.wrapT = RepeatWrapping
+        t.repeat.set(COURT.width / PARQUET_PICTURE_TILE, COURT.length / PARQUET_PICTURE_TILE)
+      },
+      aniso,
+    )
   } else floorMat = new MeshStandardMaterial({ color: style.floor.color, roughness: 0.62, metalness: 0.0 })
   const court = new Mesh(new PlaneGeometry(COURT.width, COURT.length), floorMat)
   court.rotation.x = -Math.PI / 2
@@ -131,7 +152,7 @@ function addStands(root: Group, density: number, style: ArenaStyle): Crowd | nul
   const tierRise = 0.45
   const people: Spectator[] = []
   const colors: Color[] = []
-  const palette = [0x1f5fbf, 0xd23a2f, 0xf2f5f8, 0x2b2b2b, 0xe9bb48, 0x6d7f91, 0x3a6b4f, 0x8a4f7d]
+  const cells: number[] = []
   /** Aisles every few metres: stairs, no spectators. */
   const isAisle = (u: number) => Math.abs(((u + 100) % 9) - 4.5) < 0.55
 
@@ -140,6 +161,7 @@ function addStands(root: Group, density: number, style: ArenaStyle): Crowd | nul
    * stands), `along` runs parallel to the court edge.
    */
   const stand = (side: 1 | -1, axis: 'x' | 'z', start: number, length: number, tiers: number) => {
+    const shift = rng.int(0, 15)
     for (let t = 0; t < tiers; t++) {
       const off = side * (start + t * tierDepth + tierDepth / 2)
       const h = tierRise * (t + 1)
@@ -171,7 +193,7 @@ function addStands(root: Group, density: number, style: ArenaStyle): Crowd | nul
         const b = u + rng.range(-0.08, 0.08)
         // (The home fans sit on the home seats, the half of the stand nearer one end.)
         const team = axis === 'x' ? (u < 0 ? 0 : 1) : side < 0 ? 0 : 1
-        const y = h + 0.42 * k
+        const y = h + 0.3 * k
         people.push({
           x: axis === 'x' ? a : b,
           y,
@@ -179,8 +201,15 @@ function addStands(root: Group, density: number, style: ArenaStyle): Crowd | nul
           k,
           team,
           phase: rng.range(0, 6.28),
+          // (Facing the court: the picture's lower edge towards it.)
+          turn: axis === 'x' ? (-side * Math.PI) / 2 : side < 0 ? 0 : Math.PI,
         })
-        colors.push(new Color(rng.pick(palette)))
+        // (Which of the picture's 16 x 16 cells he shows: neighbours show neighbouring cells, so a full
+        // stand reads as one crowd; and a little light and shade.)
+        const across = (Math.round((u + length / 2) / 0.55) + shift) % 16
+        cells.push(side * (axis === 'x' ? 1 : -1) > 0 ? 15 - across : across, (t + shift * 3) % 16)
+        const shade = rng.range(0.82, 1)
+        colors.push(new Color(shade, shade, shade))
       }
     }
     // Stairs in the aisles and a rail along the front.
@@ -232,14 +261,43 @@ function addStands(root: Group, density: number, style: ArenaStyle): Crowd | nul
     root.add(endWall)
   }
   if (people.length === 0) return null
-  const crowd = new InstancedMesh(
-    new CapsuleGeometry(0.17, 0.45, 2, 6),
-    new MeshStandardMaterial({ roughness: 0.8 }),
-    people.length,
-  )
+  // Spectators seen from above: one cell each of a picture of a crowd (ComfyUI: `crowd.jpg`; drawn
+  // heads and shoulders until it loads or if it does not), on a card tilted up towards the court so
+  // that it reads from the steeper camera angles too.
+  const card = new PlaneGeometry(0.58, 0.66)
+  card.rotateX(-(55 * Math.PI) / 180)
+  const cellSize = 1 / 16
+  const rects = new Float32Array(people.length * 4)
+  people.forEach((_, i) => {
+    // (Texture v runs upwards: row 0 of the picture's top is v 1 - cellSize.)
+    rects.set([cells[i * 2]! * cellSize, 1 - (cells[i * 2 + 1]! + 1) * cellSize, cellSize, cellSize], i * 4)
+  })
+  card.setAttribute('uvRect', new InstancedBufferAttribute(rects, 4))
+  // (Cut out as an oval: square photo cards read as a mosaic, ovals as people.)
+  const crowdMat = new MeshStandardMaterial({ map: createCrowdTexture(), roughness: 0.85, alphaTest: 0.5 })
+  crowdMat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <uv_pars_vertex>',
+        '#include <uv_pars_vertex>\nattribute vec4 uvRect;\nvarying vec2 vCard;',
+      )
+      .replace(
+        '#include <uv_vertex>',
+        '#include <uv_vertex>\nvCard = uv;\nvMapUv = uvRect.xy + vMapUv * uvRect.zw;',
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <uv_pars_fragment>', '#include <uv_pars_fragment>\nvarying vec2 vCard;')
+      .replace(
+        '#include <alphatest_fragment>',
+        'diffuseColor.a *= step(length((vCard - 0.5) * vec2(2.0, 2.0)), 1.0);\n#include <alphatest_fragment>',
+      )
+  }
+  loadPicture(crowdMat, 'crowd.jpg', () => {})
+  const crowd = new InstancedMesh(card, crowdMat, people.length)
   const m = new Matrix4()
   people.forEach((p, i) => {
-    m.makeScale(1, p.k, 1)
+    m.makeRotationY(p.turn ?? 0)
+    m.scale(new Vector3(p.k, p.k, p.k))
     m.setPosition(p.x, p.y, p.z)
     crowd.setMatrixAt(i, m)
     crowd.setColorAt(i, colors[i]!)
