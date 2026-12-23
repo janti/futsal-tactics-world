@@ -37,6 +37,7 @@ import { isBreakaway, twoOnKeeperMate, twoOnKeeperSpot } from './carrier'
 import { avoidReserved, moveStarted, rotationMove, freshWingSpot, restSpot } from '../team/rotations'
 import { individualTarget } from './individual'
 import { flyingShapeSpot } from '../team/flyingKeeper'
+import { powerPlayPress, powerPlaySpot } from '../team/powerPlayDefence'
 import { calledRunActive } from './calledRun'
 
 /** How far (m) the man nearest to their keeper stays off him, by pressing height. */
@@ -56,6 +57,28 @@ export function offBallDecision(
     p.aiState = 'twoVone'
     p.aiTarget = twoVersusOneSpot(state, twoV1)
     return
+  }
+  // 4 v 5 against their flying keeper: the zone (powerPlayDefence.ts). A loose ball is still chased by the
+  // ball winner, and a carrier close to our goal pressed as usual; everybody else holds his spot.
+  const zone = owner?.team === p.team ? null : powerPlaySpot(state, p)
+  // (A pass between them is not chased: the zone moves with it to the man it is for.)
+  const recv = ball.intendedReceiverId !== null ? state.players[ball.intendedReceiverId]! : null
+  const chase =
+    winnerId === p.id &&
+    ball.mode === 'free' &&
+    (recv === null || recv.team === p.team || powerPlayPress(state, p.team, recv))
+  if (zone && !chase) {
+    const press =
+      owner !== null &&
+      owner.role !== 'GK' &&
+      (winnerId === p.id || helperId === p.id) &&
+      powerPlayPress(state, p.team, owner)
+    if (!press) {
+      p.aiState = 'cover'
+      p.aiMarkId = null
+      p.aiTarget = zone
+      return
+    }
   }
   if (helperId === p.id && owner) {
     // Cover defender: the carrier got past the first defender (or nobody is goal-side of him) near

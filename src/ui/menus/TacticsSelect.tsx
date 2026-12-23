@@ -1,5 +1,9 @@
 import {
   FLYING_KEEPER_MODES,
+  POWER_PLAY_DEFENCES,
+  POWER_PLAY_SHAPES,
+  type PowerPlayDefence,
+  type PowerPlayShape,
   FORMATIONS,
   PRESSING_HEIGHTS,
   SET_PIECE_KINDS,
@@ -77,6 +81,8 @@ export function TacticsSelect() {
   const pressing = useUi((s) => s.quickMatch.pressing)
   const setPieces = useUi((s) => s.quickMatch.setPieces)
   const flyingKeeper = useUi((s) => s.quickMatch.flyingKeeper)
+  const powerPlayShape = useUi((s) => s.quickMatch.powerPlayShape)
+  const powerPlayDefence = useUi((s) => s.quickMatch.powerPlayDefence)
   const rotation = useUi((s) => s.quickMatch.rotation)
   const customRoutines = useUi((s) => s.quickMatch.customRoutines)
   const customRotations = useUi((s) => s.quickMatch.customRotations)
@@ -121,18 +127,47 @@ export function TacticsSelect() {
 
         <section className="dialog-card">
           <h3>{t('setup.flyingKeeper')}</h3>
-          <select
-            data-testid="flying-keeper"
-            aria-label={t('setup.flyingKeeper')}
-            value={flyingKeeper}
-            onChange={(e) => setQuickMatch({ flyingKeeper: e.target.value as FlyingKeeperMode })}
-          >
-            {FLYING_KEEPER_MODES.map((m) => (
-              <option key={m} value={m}>
-                {t(`setup.flyingKeeper.${m}`)}
-              </option>
-            ))}
-          </select>
+          {/* (One row with the 5 v 4 and 4 v 5 choices: no scrollbar in the dialog.) */}
+          <div className="pp-row">
+            <select
+              data-testid="flying-keeper"
+              aria-label={t('setup.flyingKeeper')}
+              value={flyingKeeper}
+              onChange={(e) => setQuickMatch({ flyingKeeper: e.target.value as FlyingKeeperMode })}
+            >
+              {FLYING_KEEPER_MODES.map((m) => (
+                <option key={m} value={m}>
+                  {t(`setup.flyingKeeper.${m}`)}
+                </option>
+              ))}
+            </select>
+            <select
+              data-testid="pp-shape"
+              aria-label={t('setup.powerPlayShape')}
+              title={t(`setup.powerPlayShape.${powerPlayShape}.help`)}
+              value={powerPlayShape}
+              onChange={(e) => setQuickMatch({ powerPlayShape: e.target.value as PowerPlayShape })}
+            >
+              {POWER_PLAY_SHAPES.map((v) => (
+                <option key={v} value={v}>
+                  {`${t('setup.powerPlayShape')}: ${v}`}
+                </option>
+              ))}
+            </select>
+            <select
+              data-testid="pp-defence"
+              aria-label={t('setup.powerPlayDefence')}
+              title={t('setup.powerPlayDefence.help')}
+              value={powerPlayDefence}
+              onChange={(e) => setQuickMatch({ powerPlayDefence: e.target.value as PowerPlayDefence })}
+            >
+              {POWER_PLAY_DEFENCES.map((v) => (
+                <option key={v} value={v}>
+                  {`${t('setup.powerPlayDefence')}: ${t(`setup.powerPlayDefence.${v}`)}`}
+                </option>
+              ))}
+            </select>
+          </div>
           <p className="card-help">{t('setup.flyingKeeper.help')}</p>
         </section>
       </div>
@@ -195,5 +230,51 @@ export function TacticsSelect() {
         </section>
       </div>
     </div>
+  )
+}
+
+/** The 5 v 4 shape and the 4 v 5 zone (the setup's tactics tab and the Tactical Lab). */
+export function PowerPlayChoice(props: {
+  shape: PowerPlayShape
+  defence: PowerPlayDefence
+  onShape: (v: PowerPlayShape) => void
+  onDefence: (v: PowerPlayDefence) => void
+}) {
+  const t = useT()
+  return (
+    <>
+      <div className="lab-row">
+        <span>{t('setup.powerPlayShape')}</span>
+        <div className="segmented" role="group" aria-label={t('setup.powerPlayShape')}>
+          {POWER_PLAY_SHAPES.map((v) => (
+            <button
+              key={v}
+              data-testid={`pp-shape-${v}`}
+              className={v === props.shape ? 'active' : ''}
+              title={t(`setup.powerPlayShape.${v}.help`)}
+              onClick={() => props.onShape(v)}
+            >
+              {t(`setup.powerPlayShape.${v}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="lab-row">
+        <span>{t('setup.powerPlayDefence')}</span>
+        <div className="segmented" role="group" aria-label={t('setup.powerPlayDefence')}>
+          {POWER_PLAY_DEFENCES.map((v) => (
+            <button
+              key={v}
+              data-testid={`pp-defence-${v}`}
+              className={v === props.defence ? 'active' : ''}
+              onClick={() => props.onDefence(v)}
+            >
+              {t(`setup.powerPlayDefence.${v}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="card-help">{t('setup.powerPlayDefence.help')}</p>
+    </>
   )
 }

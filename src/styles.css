@@ -1663,6 +1663,17 @@ button.primary:focus-visible {
   font-weight: 400;
   color: var(--text2);
 }
+.pp-row {
+  display: flex;
+  gap: 6px;
+}
+.pp-row select {
+  flex: 0 0 auto;
+}
+.pp-row select:first-child {
+  flex: 1 1 0;
+  min-width: 0;
+}
 .card-help {
   margin: 0;
   font-size: 0.8rem;

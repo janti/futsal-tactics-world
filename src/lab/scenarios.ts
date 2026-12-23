@@ -45,6 +45,7 @@ export type ScenarioId =
   | 'oppositeMove'
   | 'diagonalRun'
   | 'isolation'
+  | 'powerPlay'
   | 'wingLift'
   | 'cornerTriangle'
   | 'cornerMask'
@@ -91,6 +92,11 @@ export interface Scenario {
   setPiece?: { type: 'corner' | 'kickIn' | 'freeKick'; routine: SetPieceRoutineId }
   /** Training (M8): players left out of the drill, waiting by the bench out of play (`offCourt`). */
   parked?: { attackers: OutfieldRole[]; defenders: OutfieldRole[] }
+  /**
+   * Power play: the attackers' keeper starts up as the fifth man (their flying keeper switched on for
+   * the attempt, the Lab's 5 v 4 shape), the defenders in their 4 v 5 zone (the Lab's choice).
+   */
+  powerPlay?: boolean
   /** Training: the carrier's start spot, one per attempt in turn (the drill's spot otherwise). */
   variants?: Spot[]
 }
@@ -290,6 +296,21 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
     counter: false,
     timeLimit: 10,
     rotation: null,
+  },
+  // 5 v 4 (the user, 2026-12-23): the 3-2 V (the keeper its left wing, two in the corners) against a
+  // diamond shutting the middle; the shapes move
+  // to the Lab's choice at once (flyingKeeper.ts, powerPlayDefence.ts).
+  powerPlay: {
+    id: 'powerPlay',
+    attackers: { FIXO: s(0, 14), ALA_R: s(7, 10), ALA_L: s(-8.3, 1.8), PIVOT: s(8.3, 1.8) },
+    defenders: { PIVOT: s(0, 9.5), ALA_L: s(3.2, 6), ALA_R: s(-3.2, 6), FIXO: s(0, 3.5) },
+    carrier: 'FIXO',
+    attackFormation: '3-1',
+    defendPressing: 'mid',
+    counter: false,
+    timeLimit: 15,
+    rotation: null,
+    powerPlay: true,
   },
   // ----- rotation library scenarios (original positions; see FUTSAL_ROTATIONS.md) -----
   wingClearance: {
@@ -570,6 +591,7 @@ export const SCENARIO_ORDER: readonly ScenarioId[] = [
   'wallPass',
   'backPost',
   'buildUpPress',
+  'powerPlay',
   ...LIBRARY_SCENARIOS,
   ...SET_PIECE_SCENARIOS,
 ]
@@ -672,7 +694,13 @@ export function applyScenario(state: MatchState, sc: Scenario, attackTeam: TeamI
     }
   }
   resetPlayer(playerOf(state, defendTeam, 'GK'), { x: 0, y: goalY - dir * 0.8 }, { x: 0, y: 0 }, faceOwn)
-  resetPlayer(playerOf(state, attackTeam, 'GK'), { x: 0, y: -goalY + dir * 0.8 }, { x: 0, y: 0 }, faceGoal)
+  // (Power play: their keeper up at the bottom left of the shape.)
+  resetPlayer(
+    playerOf(state, attackTeam, 'GK'),
+    sc.powerPlay ? at(s(-7, 10)) : { x: 0, y: -goalY + dir * 0.8 },
+    { x: 0, y: 0 },
+    faceGoal,
+  )
 
   const carrier = playerOf(state, attackTeam, sc.carrier)
   const b = state.ball

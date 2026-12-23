@@ -681,6 +681,19 @@ Later (split into tasks like these when the milestone starts):
       16/16 into the pivot and scored; Lab against a live defence 9 of 16 lost, 9 reach the pivot; matches
       (8 x 5 min, 3-1 v 3-1): 69 starts, 3 run to the end, 19 turnovers, about 11 shots a match (13 in the
       earlier run). The user chose to keep it as drawn. Test `wingPohjakasi.test.ts`.
+- [x] Power play (the user, 2026-12-23): 4 v 5 zone `diamond` / `box` / `auto` (`powerPlayDefence.ts`,
+      `powerPlayDefence`), 5 v 4 shapes `3-2` / `2-1-2` (`powerPlayShape`), tactics tab, saved tactics, Lab
+      scenario `powerPlay`. Sources and measurements in `TACTICS_DESIGN.md` ("Power play"). AI v AI 2 x
+      8 x 5 min: the 5 v 4 team's goals about the same, goals against it 41 -> 29 (fewer steals). Not yet:
+      rotations inside the 5 v 4 shapes, the defending keeper's own 4 v 5 positioning.
+      Redrawn (the user, same day): 3-2 as a V with two men in the corners, the 4 v 5 block shuts the centre
+      and lets the ball go round the outside (numbers in `TACTICS_DESIGN.md`).
+      Then circulation (all five touch before a shot, the third man from the corners, `PP_CIRCULATION`) and a
+      tighter block. Open with the user: the circle is rarely completed in the 3-2 (the keeper on the wing
+      seldom gets it), 3-2 goals for fell 6 -> 2 per 40 min; keeper as the base, or fewer 5 v 4 dribbles?
+      The user chose fewer dribbles: no dribbles and a pass to the man not yet on it until the circle is
+      done; all five in 65 of 105 3-2 possessions (was 11 of 116), goals for still low (3 per 40 min).
+      Test `powerPlay.test.ts`.
 - [ ] Video fixes 4-5: two markers close together while a runner gets in behind them (video 1:02); a
       computer kick-in with its three men in a row on the far side, nobody near (video 0:17).
 - [ ] M9 career: clubs, competitions, saves (IndexedDB), transfers, training, finances. Split with the user

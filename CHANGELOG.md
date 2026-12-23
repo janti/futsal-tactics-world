@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Power play: the 3-2 is a V (base, two wings) with two men in the corners, and a new 2-1-2; against a
+  flying keeper a 4 v 5 block (diamond or box) shuts the centre and lets the ball go round the outside.
+  Both in the tactics tab and the Tactical Lab's new "Power play 5 v 4" scenario.
+- 5 v 4: the ball goes round all five before a shot (bar a tap-in), from a corner on to a third man; the
+  4 v 5 block is tighter through the middle.
 - The substitutes on the benches and the timekeepers at their table are seated people, not capsules; the
   kits have a jersey knit and the advertising boards picture backgrounds (both made with ComfyUI).
 - Pictures made with ComfyUI (SDXL 1.0): a maple sports floor and a crowd seen from above in the stands

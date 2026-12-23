@@ -7,7 +7,7 @@ import {
   customRotationPassTarget,
   customRotationWaits,
 } from '../team/customRotations'
-import { flyingAttack } from '../team/flyingKeeper'
+import { flyingAttack, PP_CIRCULATION, powerPlayCirculation } from '../team/flyingKeeper'
 import { attackShape } from '../team/roles'
 import { attr, clamp } from '../../core/math/scalar'
 import type { SeededRandom } from '../../core/random/SeededRandom'
@@ -88,9 +88,13 @@ export function carrierBehaviour(
       (o) =>
         o.team === p.team || o.role === 'GK' || o.offCourt || dist(o.pos, p.pos) > SHOOTING.firstTimeFreeGap,
     )
+  // (5 v 4: no first-time strike from range before the ball has been round all five, PP_CIRCULATION.)
+  const ppCirc = powerPlayCirculation(state, p)
+  const ppHold = ppCirc !== null && !ppCirc.done && firstTimeDist >= PP_CIRCULATION.close
   if (
     decide &&
     !drillThrough &&
+    !ppHold &&
     p.aiSetPieceTimer > 0 &&
     (firstTimeDist < firstRange || (firstFree && firstTimeDist < SHOOTING.firstTimeFreeMax)) &&
     firstLane > 0.5
@@ -192,7 +196,8 @@ export function carrierBehaviour(
   // (Two on the keeper as drawn: the 2 v 0 play picks the moment of the drawn ball across.)
   const drawnMate = drawn ? state.rotation[p.team]?.passQueue?.[0] : undefined
   const onKeeper = !drawn || (drawnMate !== undefined && twoOnKeeperMate(state, p)?.id === drawnMate)
-  if (!crossOn && onKeeper && !(across && state.drill) && isBreakaway(state, p, goal)) {
+  // (5 v 4 with the circulation not done: no breakaway finish from range either, PP_CIRCULATION.)
+  if (!crossOn && onKeeper && !ppHold && !(across && state.drill) && isBreakaway(state, p, goal)) {
     const mate = twoOnKeeperMate(state, p)
     if (mate) twoOnKeeperBehaviour(state, p, mate, goal, actions, decide)
     else breakawayBehaviour(state, p, goal, actions, rng, decide)
@@ -209,7 +214,7 @@ export function carrierBehaviour(
     p.aiChallengeTimer -= dt
     if (challengeBehaviour(state, p, nearest)) {
       // (Lab drill: no snap shot from the angle — he goes on and finishes like a breakaway.)
-      if (decide && !state.drill && p.aiHoldTimer > 0.25) {
+      if (decide && !state.drill && !ppHold && p.aiHoldTimer > 0.25) {
         const toGoalNow = dist(p.pos, goal)
         // (Within 8 m, was 9, and firmer from 7.5 m: a soft ball from 8-9 m after a dribble was simply
         // gathered by the keeper, the user 2026-12-12.)
@@ -395,6 +400,7 @@ export function carrierBehaviour(
     if (
       !state.drill &&
       onBack.role !== 'GK' &&
+      !(ppCirc && !ppCirc.done) &&
       p.pos.y * state.teams[p.team].attackDir > 0 &&
       startChallenge(state, p, onBack, rng, false, true)
     )
@@ -424,11 +430,37 @@ export function carrierBehaviour(
   if (across) options = options.filter((o) => !depthTooEarly(state, p, o.kind))
   // Space in front and no pressure yet: he carries it into the space first instead of playing it back or
   // square at once (the move on comes when the carry stalls or a defender comes).
-  if (!state.drill && open && pressure < 0.45 && p.aiHoldTimer < 2.2)
+  // (Not in a 5 v 4 circulation: the ball is passed on, see below.)
+  if (!state.drill && open && pressure < 0.45 && p.aiHoldTimer < 2.2 && !(ppCirc && !ppCirc.done))
     options = options.filter((o) => !CARRY_FIRST_SKIPS.has(o.kind))
   // 5 v 4 (either side's flying keeper up): the ball stays on the floor, no lifted ball (the user,
   // 2026-12-08).
   if (flyingAttack(state, p.team)) options = options.filter((o) => o.kind !== 'wingLift')
+  // 5 v 4 circulation (the user, 2026-12-23): no shot from range until all five have had it; a man who
+  // has not had it yet is the better pass; from a corner not back to the man who gave it (the third man).
+  if (ppCirc) {
+    if (ppHold) options = options.filter((o) => !SHOTS.has(o.kind))
+    // The ball goes round by passes, not dribbles (the user, 2026-12-23: the keeper on the wing seldom
+    // got it, the carriers took men on instead).
+    if (!ppCirc.done) options = options.filter((o) => !PP_NO_DRIBBLE.has(o.kind))
+    // The ball to a man who has not had it yet, along an open lane (the keeper on the V's wing too: no
+    // other option plays it back to him).
+    const fresh = ppCirc.done ? null : freshCirculationMan(state, p, ppCirc.touched)
+    if (fresh)
+      options.push({
+        kind: 'circulate',
+        utility: PP_CIRCULATION.freshPass,
+        act: (x) => x.pass(p, sub(fresh.pos, p.pos), false, fresh),
+      })
+    options = options.map((o) => {
+      const id = passReceiver(o)
+      if (id === null) return o
+      let u = o.utility
+      if (!ppCirc.done && !ppCirc.touched.includes(id)) u += PP_CIRCULATION.fresh
+      if (ppCirc.corner && id === ppCirc.passer) u -= PP_CIRCULATION.back
+      return u === o.utility ? o : { ...o, utility: u }
+    })
+  }
   // An own rotation's carrier waits for its drawn pass (he carries meanwhile); a shot is still taken
   // and real pressure frees him.
   // (Somebody closing in, or the pass not coming on: he is free too. The passes of a drawn situation come
@@ -460,6 +492,38 @@ export function carrierBehaviour(
       passAndMove(state, p)
   }
 }
+
+/** The 5 v 4 circulation's next man: one who has not had the ball yet, free, along an open lane. */
+function freshCirculationMan(
+  state: MatchState,
+  p: PlayerState,
+  touched: readonly number[],
+): PlayerState | null {
+  let best: PlayerState | null = null
+  let bestScore = -Infinity
+  for (const t of state.players) {
+    if (t.team !== p.team || t.id === p.id || t.offCourt || touched.includes(t.id)) continue
+    const d = dist(t.pos, p.pos)
+    if (d < 3 || d > 17 || keeperRetouchBanned(state, t)) continue
+    if (passInterceptable(state, p.team, p.pos, t.pos)) continue
+    const lane = laneOpenness(state, p.team, p.pos, t.pos)
+    if (lane < 0.9) continue
+    const score = lane - d / 20
+    if (score > bestScore) {
+      bestScore = score
+      best = t
+    }
+  }
+  return best
+}
+
+/** Dribbles left out of a 5 v 4 circulation (PP_CIRCULATION). */
+const PP_NO_DRIBBLE: ReadonlySet<CarrierOptionKind> = new Set<CarrierOptionKind>([
+  'challenge',
+  'spin',
+  'pisada',
+  'isolation',
+])
 
 /** Options that only play the ball to a man (their `act` does nothing else). */
 const PLAIN_PASSES: ReadonlySet<CarrierOptionKind> = new Set([
@@ -912,9 +976,13 @@ export function carrierOptions(
   }
 
   // Isolation: the corridor has been cleared for his 1 v 1 — take the man on (if it is still 1 v 1).
+  // (No dribbles in a 5 v 4 circulation, PP_CIRCULATION.)
+  const ppCirc = powerPlayCirculation(state, p)
+  const ppPassOnly = ppCirc !== null && !ppCirc.done
   const iso = isolationDefender(state, p)
   if (
     iso &&
+    !ppPassOnly &&
     p.aiChallengeTimer <= 0 &&
     !out.some((o) => o.utility >= 0.78) &&
     startChallenge(state, p, iso, rng, true)
@@ -949,6 +1017,7 @@ export function carrierOptions(
     !keepRotating &&
     !awaitingCross &&
     !across &&
+    !ppPassOnly &&
     !out.some((o) => o.utility >= 0.78) &&
     startChallenge(state, p, c.nearest, rng)
   )

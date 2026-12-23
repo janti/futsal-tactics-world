@@ -220,6 +220,98 @@ utility against keeping the shape — full reference in **FUTSAL_ROTATIONS.md**.
 - The 5 v 4 is played on the floor (the user, 2026-12-08): no lifted ball, no chip or lob throw from the
   flying keeper.
 
+### Power play (5 v 4 and 4 v 5) (the user, 2026-12-23)
+
+The user: defend a power play with a diamond or a square, covering the middle and the side away from the
+ball, stopping the ball across and the passes between the defenders; and find 5 v 4 attacking shapes.
+
+Sources (read 2026-12-23):
+
+- St. Mary's University Women's Futsal, "Defending Fly-Keeper" session (sportsessionplanner.com/s/XPzgi):
+  diamond with the top man 10-12 m out and no higher (the space behind him), the sides narrow, the last
+  man in front of goal; ball to the keeper: the diamond becomes a box seen from behind, one man blocks
+  the keeper, one covers the diagonal, the far man covers the far bottom corner; ball in the corner: the
+  near man closes, the top man drops in, the far man to the area's edge, the last man the far post; on a
+  switch, move while the ball travels. Attack shapes named there: 3-2 "house" and 2-1-2 "dice".
+- The FA, "Fly goalkeeping in futsal" (community.thefa.com, via search summary): drop off and engage
+  10-12 m from goal in both the diamond and the box; the box is the usual answer to the dice, keeping the
+  ball from its middle man.
+- FIFA Training Centre, futsal power play (Jorge Braz) and defensive low block: 2 v 1s and a central
+  overload in attack, circulate quickly, the keeper moving to draw a marker; in numerical inferiority a
+  zone and anticipation of the ball's direction.
+- futsal.tech, power play "box" (2-1-2: a 2-2 box with a man between the lines; 1-3-1 as the box turned
+  45°; 1-2-2 the safe first shape) and the FIFA Futsal World Cup analysis (little advantage from 5 v 4).
+
+Decisions:
+
+- 4 v 5 is a zone of four, not man marking (`src/ai/team/powerPlayDefence.ts`): `diamond` 1-2-1 or
+  `box` 2-2, setting `powerPlayDefence` (`auto`: the box against a 2-1-2, the diamond against a 3-2).
+  Spots from the ball (or the man a pass is for): the top men at most `PP_DEFENCE.top` 11.5 m out; with
+  the ball wide the ball-side man goes goal-side of it, the far men tuck into the middle and the far post
+  (the far-post man half-way to goal-side of a man of theirs within 7 m). The men take the spots with the
+  least walking; the human's own man is given the nearest spot and never moved. A loose ball is chased;
+  a pass between them is not (the zone moves with it); a carrier within `PP_DEFENCE.press` 12 m of goal
+  is pressed as usual; the flying keeper on the ball is left alone outside that.
+- 5 v 4 shapes, setting `powerPlayShape`: `3-2` (as before) or `2-1-2` (the keeper and one man back at
+  13 m, one in the middle at 8.5 m, two low out wide at 4.5 m). A computer team with no setting plays the
+  2-1-2 against a diamond, the 3-2 against a box, and against `auto` one or the other by possession.
+- Both in the tactics tab next to the flying keeper, in saved tactics and the pause menu; Lab scenario
+  `powerPlay` with the two choices (the human can attack or defend it).
+- Measured AI v AI, 8 x 5 min per shape, team 0 always 5 v 4 (goals and shots for the 5 v 4 team /
+  against it): before (man marking) 3-2 14 / 20 goals, 51 / 88 shots; 2-1-2 16 / 21, 58 / 78. Zone,
+  press at 10 m: 3-2 11 / 11, 79 / 46; 2-1-2 17 / 14, 100 / 63. Zone, press at 12 m (kept): 3-2 8 / 13,
+  108 / 53; 2-1-2 23 / 16, 92 / 52. The zone wins the ball less often (fewer empty-net goals against the
+  5 v 4 team) and gives up more shots from outside; goals for the 5 v 4 team about the same (noisy).
+
+Redrawn the same day (the user, 2026-12-23: both were wrong; "the 3-2 means the top two in the corners,
+the base and the wings make a V; then the ball goes round looking for a way in. The defending team COVERS
+THE CENTRE, the ball does not come into the middle"; and: use the official books). Official material found
+online: FIFA Training Centre's power-play practice (circulate quickly, overloads, the keeper drawing a
+marker) and its mid-block (a compact block closing the gaps between the lines protects the central
+channel and steers play wide); the FIFA coaching manual's PDF could not be read (over 10 MB). The St.
+Mary's and FA notes above (a ball-side man out to a wide ball, top man at 10-12 m) are replaced by:
+
+- 3-2 is a V: the base deepest in the middle (14 m), the wings lower and wide (x 7, 10 m), the two front
+  men in the corners by the goal line (x 8.3, 1.8 m); the keeper is the left wing of the V (the
+  2026-12-07 decision, keeper on the left). The 2-1-2's two low men go out towards the corners (x 7.5, 3 m).
+- 4 v 5 shuts the centre: nobody more than 4 m off the middle or above `PP_DEFENCE.top` 10 m. Diamond: the
+  top man in front of their base, the side men at x 3.2 / 6 m, the last man in front of goal; a ball on a
+  wing: the side man there inside it (x 3.8), the far man into the middle; a ball in a corner: near post,
+  far post, the top man to the penalty spot. Box: front pair at 7.5-9.5 m, back pair at 3.8 m, the same
+  moves. The ball round the outside (the base, the V, the corners, the keeper) is let go round; pressed
+  only inside the central channel (x within 4.5 m, within 11 m of goal) or within 6.5 m anywhere; a pass
+  into that channel is gone for.
+- Measured as before (8 x 5 min per shape, goals and shots for the 5 v 4 team / against it): man marking
+  3-2 9 / 28 goals, 47 / 97 shots; 2-1-2 7 / 28, 64 / 85. Centre zone: 3-2 8 / 20, 159 / 59; 2-1-2 10 /
+  14, 138 / 50. The 5 v 4 team keeps the ball and shoots from outside far more, but scores about the same.
+
+Circulation and a tighter block (the user, 2026-12-23: "the ball has to go through every player before a
+goal; in the corners the pass to the third man; the defending four close the centre properly"):
+
+- `PP_CIRCULATION` (`flyingKeeper.ts`, counted in `rt.power` from `updateRotations`): no shot, first-time
+  strike, breakaway finish or dribble shot until all five on the court (the keeper too) have had the ball
+  in the possession (a kick-in keeps the count). Exceptions: a tap-in within 4 m of goal, and a
+  circulation over 25 s. A pass to a man who has not had it is preferred (+0.12; the keeper's own pass
+  +0.8 in his choice); a man in a corner (5.5 m or more off the middle, within 6 m of the goal line) does
+  not play it back to the man who gave it (-0.3) and in the 3-2 the base comes across to the ball side
+  (x 3.5, 11.5 m) as the third man. Our flying keeper is no longer a last resort in `bestPassOption`.
+- The 4 v 5 block tighter: nobody more than 3.3 m off the middle, the top men at most 9 m out (side men
+  x 2.6 at 5.5 m, inside a wing ball x 3.1; box front x 2.1, back x 2).
+- Measured (8 x 5 min per shape, the tighter block both times; goals / shots for the 5 v 4 team and
+  against it, passes per shot, possessions where all five had it): without the circulation rule 3-2 6 /
+  13 goals, 195 / 57 shots, 4.5 passes, 8 of 126; 2-1-2 19 / 20, 167 / 54, 4.0, 21 of 142. With it (and
+  the exceptions narrowed to 4 m): 3-2 2 / 22, 45 / 54, 17 passes, 11 of 116; 2-1-2 7 / 14, 50 / 55, 8
+  passes, 35 of 127. The circle is rarely completed in the 3-2: the keeper on the left wing of the V is
+  the man who does not get it (the carriers dribble or carry instead, the ball across to him counts as
+  risky). Open, for the user: the keeper as the base of the V, or fewer dribbles in the 5 v 4.
+- The user's choice (2026-12-23): fewer dribbles. Until the circle is done no challenge, spin, pisada or
+  isolation and no carry-first; a pass along an open lane to a man who has not had the ball is an option
+  of its own (`PP_CIRCULATION.freshPass` 0.82). Measured (same set-up): dribbles out only 3-2 2 / 21
+  goals, 64 / 48 shots, 20.5 passes, all five in 9 of 96; 2-1-2 3 / 19, 64 / 53, 8.8, 50 of 138. With the
+  fresh-man pass too: 3-2 3 / 15 goals, 156 / 41 shots, 9.6 passes per shot, all five in 65 of 105
+  possessions (143 of 156 shots after all five); 2-1-2 7 / 19, 104 / 56, 7.5, 87 of 122. The 5 v 4 team
+  now goes round and shoots from outside the block; it scores little against the shut centre.
+
 ## Tactical editor (7.10)
 
 - Editor tab (setup and pause menu): the shape on the court, formation, pressing, three saved tactics.

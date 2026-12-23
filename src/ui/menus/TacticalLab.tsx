@@ -22,6 +22,7 @@ import { ROUTINE_SCENARIO, scenarioRoutine } from '../../lab/drawings'
 import { useUi, type DrawingRef, type LabMode } from '../store'
 import { useT } from '../useT'
 import { RotationSettingsPanel } from './RotationSettingsPanel'
+import { PowerPlayChoice } from './TacticsSelect'
 
 const MODES: LabMode[] = ['watch', 'attack', 'defend']
 const SPEEDS = [0.25, 0.5, 1]
@@ -225,6 +226,14 @@ export function TacticalLab() {
           ))}
         </div>
       </div>
+      {SCENARIOS[lab.scenario].powerPlay && !lab.ownRotation && (
+        <PowerPlayChoice
+          shape={lab.ppShape}
+          defence={lab.ppDefence}
+          onShape={(ppShape) => setLab({ ppShape })}
+          onDefence={(ppDefence) => setLab({ ppDefence })}
+        />
+      )}
       <label className="setup-check">
         <input
           type="checkbox"

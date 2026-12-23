@@ -19,6 +19,7 @@
  * The defenders are never told anything: the runtime only reads what they do (did the marker
  * follow the runner?) and branches on it.
  */
+import { updatePowerPlay } from './flyingKeeper'
 import { addScaled, closestOnSegment, dist, normalize, sub, type Vec2 } from '../../core/math/vec2'
 import { clamp } from '../../core/math/scalar'
 import { laneOpenness, predictPassTarget, pressureOn } from '../../physics/PassingPhysics'
@@ -690,6 +691,7 @@ export function updateRotations(state: MatchState, emit?: Emit): void {
     updatePivotRuns(state, team, rt)
     updateWings(state, team, rt)
     updateBase(state, team, rt)
+    updatePowerPlay(state, team, rt)
     updateRestMan(state, team, rt)
     updateDefenceRead(state, team, rt)
     rt.reservations = rt.reservations.filter((x) => x.until > state.time)

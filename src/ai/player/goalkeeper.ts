@@ -16,7 +16,7 @@ import type { AIActions } from '../common'
 import { walkTo } from '../movement'
 import { TWO_V_ONE, twoVersusOne } from '../team/defending'
 import { interceptPoint, passInterceptable } from '../passing'
-import { flyingShapeSpot, isFlyingKeeper } from '../team/flyingKeeper'
+import { flyingShapeSpot, isFlyingKeeper, powerPlayCirculation } from '../team/flyingKeeper'
 import { isBreakaway } from './carrier'
 
 /**
@@ -217,6 +217,7 @@ export function goalkeeperBehaviour(
       let best: PlayerState | null = null
       let bestScore = -Infinity
       let bestRisky = false
+      const circ = powerPlayCirculation(state, p)
       for (const t of state.players) {
         if (t.team !== p.team || t.id === p.id || t.offCourt) continue
         const open = clamp(laneOpenness(state, p.team, p.pos, t.pos), 0, 3)
@@ -231,7 +232,9 @@ export function goalkeeperBehaviour(
           for (const o of state.players)
             if (o.team !== p.team && dist(o.pos, t.pos) < (o.id === state.controlledId ? 5 : 4))
               pressed = -1.5
-        const score = open + risky + pressed + rng.range(0, 0.4) - dist(t.pos, p.pos) / 20
+        // (5 v 4: a man who has not had the ball yet in the circulation, PP_CIRCULATION.)
+        const fresh = circ && !circ.done && !circ.touched.includes(t.id) ? 0.8 : 0
+        const score = open + risky + pressed + fresh + rng.range(0, 0.4) - dist(t.pos, p.pos) / 20
         if (score > bestScore) {
           bestScore = score
           best = t

@@ -208,6 +208,19 @@ export const en = {
   'setup.flyingKeeper.off': 'Off',
   'setup.flyingKeeper.trailing': 'When behind, last 5 min',
   'setup.flyingKeeper.always': 'Always',
+  'setup.powerPlayShape': '5 v 4',
+  'setup.powerPlayShape.3-2': '3-2 house',
+  'setup.powerPlayShape.2-1-2': '2-1-2 dice',
+  'setup.powerPlayShape.3-2.help':
+    'A V: the base deep in the middle, the two wings lower and wide (the keeper on the left), two men in the corners; move the ball round and look for a way in',
+  'setup.powerPlayShape.2-1-2.help':
+    'Two back, one in the middle between the lines, two low out towards the corners',
+  'setup.powerPlayDefence': '4 v 5',
+  'setup.powerPlayDefence.auto': 'Auto',
+  'setup.powerPlayDefence.diamond': 'Diamond',
+  'setup.powerPlayDefence.box': 'Box',
+  'setup.powerPlayDefence.help':
+    '5 v 4: your shape with the flying keeper. 4 v 5: a block that shuts the centre and lets the ball go round the outside (auto: the box against a 2-1-2, the diamond against a 3-2)',
   'setup.routine.auto': 'Varied',
   'setup.routine.triangle': 'Triangle',
   'setup.routine.mask': 'Mask',
@@ -839,6 +852,9 @@ export const en = {
   'scenario.diagonalRun.desc': 'The ala attacks the gap across towards goal.',
   'scenario.isolation': 'Isolation 1 v 1',
   'scenario.isolation.desc': 'The teammates clear the corridor for the dribbler.',
+  'scenario.powerPlay': 'Power play 5 v 4',
+  'scenario.powerPlay.desc':
+    'The keeper up as the fifth man against a zone of four. Pick the 5 v 4 shape and the 4 v 5 defence below.',
   'tlab.drill': 'Drill defence',
   'tlab.drill.desc':
     'The computer defenders move and mark but do not win the ball, and the computer keeper is a practice keeper: the move is played to the finish. Off: match defending.',

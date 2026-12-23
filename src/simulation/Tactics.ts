@@ -350,6 +350,10 @@ export interface TeamTactics {
   setPieces?: SetPieceChoice
   /** Flying goalkeeper, 5 v 4 (missing: `off`; a computer team uses `trailing` then). See flyingKeeper.ts. */
   flyingKeeper?: FlyingKeeperMode
+  /** Our 5 v 4 shape with the flying keeper (missing: a computer team picks; the human's `3-2`). */
+  powerPlayShape?: PowerPlayShape
+  /** Our 4 v 5 zone against their flying keeper (missing: `auto`). See powerPlayDefence.ts. */
+  powerPlayDefence?: PowerPlayDefence
   /** Instructions per outfield position (the man playing it in attack follows it; missing: `normal`). */
   instructions?: PositionInstructions
   /** The player's own attacking positions drawn in the editor for one formation (used when it is played). */
@@ -420,6 +424,20 @@ export const DUTY_SHIFT: Record<Duty, number> = { stayBack: -3, normal: 0, getFo
  */
 export type FlyingKeeperMode = 'off' | 'trailing' | 'always'
 export const FLYING_KEEPER_MODES: readonly FlyingKeeperMode[] = ['off', 'trailing', 'always']
+
+/**
+ * The 5 v 4 shape (flyingKeeper.ts): `3-2` (the "house": three across the back, the keeper on the left,
+ * two by the posts) or `2-1-2` (the "dice": two back, one in the middle between the lines, two low).
+ */
+export type PowerPlayShape = '3-2' | '2-1-2'
+export const POWER_PLAY_SHAPES: readonly PowerPlayShape[] = ['3-2', '2-1-2']
+
+/**
+ * The 4 v 5 zone (powerPlayDefence.ts): `diamond` 1-2-1, `box` 2-2, `auto` the box against a 2-1-2 (its
+ * middle man is inside the box) and the diamond against a 3-2.
+ */
+export type PowerPlayDefence = 'auto' | 'diamond' | 'box'
+export const POWER_PLAY_DEFENCES: readonly PowerPlayDefence[] = ['auto', 'diamond', 'box']
 
 export const FORMATIONS: readonly Formation[] = ['3-1', '4-0', '2-2']
 export const PRESSING_HEIGHTS: readonly PressingHeight[] = ['low', 'mid', 'high']

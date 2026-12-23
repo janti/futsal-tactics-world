@@ -16,7 +16,8 @@ function match(mode: FlyingKeeperMode, humanTeam: 0 | null = null, seed = 2) {
     home: TEAM_LIBRARY[0]!,
     away: TEAM_LIBRARY[1]!,
     humanTeam,
-    tactics: [{ ...DEFAULT_TACTICS, flyingKeeper: mode }, { ...DEFAULT_TACTICS }],
+    // (The 3-2: a computer team with no shape set picks one by the opponents' zone.)
+    tactics: [{ ...DEFAULT_TACTICS, flyingKeeper: mode, powerPlayShape: '3-2' }, { ...DEFAULT_TACTICS }],
   })
 }
 

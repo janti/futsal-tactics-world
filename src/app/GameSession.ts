@@ -153,8 +153,13 @@ export class GameSession {
         formation: lab.formation,
         rotations: lab.rotations,
         ...labRotation(lab),
+        ...labAttackPowerPlay(lab),
       }
-      labTactics[defendTeam] = { pressing: lab.pressing, rotations: lab.rotations }
+      labTactics[defendTeam] = {
+        pressing: lab.pressing,
+        rotations: lab.rotations,
+        powerPlayDefence: lab.ppDefence,
+      }
     }
     const careerSquads = useCareer.getState().matchSquads()
     this.sim = new MatchSimulation({
@@ -180,6 +185,8 @@ export class GameSession {
               pressing: setup.pressing,
               setPieces: setup.setPieces,
               flyingKeeper: setup.flyingKeeper,
+              powerPlayShape: setup.powerPlayShape,
+              powerPlayDefence: setup.powerPlayDefence,
               instructions: setup.instructions,
               customShape: setup.customShape ?? undefined,
               pressTuning: setup.pressTuning ?? undefined,
@@ -261,6 +268,8 @@ export class GameSession {
           q.pressing !== p.quickMatch.pressing ||
           q.setPieces !== p.quickMatch.setPieces ||
           q.flyingKeeper !== p.quickMatch.flyingKeeper ||
+          q.powerPlayShape !== p.quickMatch.powerPlayShape ||
+          q.powerPlayDefence !== p.quickMatch.powerPlayDefence ||
           q.instructions !== p.quickMatch.instructions ||
           q.customShape !== p.quickMatch.customShape ||
           q.pressTuning !== p.quickMatch.pressTuning ||
@@ -276,6 +285,8 @@ export class GameSession {
             pressing: q.pressing,
             setPieces: q.setPieces,
             flyingKeeper: q.flyingKeeper,
+            powerPlayShape: q.powerPlayShape,
+            powerPlayDefence: q.powerPlayDefence,
             instructions: q.instructions,
             customShape: q.customShape ?? undefined,
             pressTuning: q.pressTuning ?? undefined,
@@ -549,18 +560,28 @@ export class GameSession {
       lab.rotations !== prev.rotations ||
       lab.rotation !== prev.rotation ||
       lab.demo !== prev.demo ||
-      lab.scenario !== prev.scenario
+      lab.scenario !== prev.scenario ||
+      lab.ppShape !== prev.ppShape
     )
       this.pendingCommands.push({
         type: 'SetTactics',
         team: attack,
-        tactics: { formation: lab.formation, rotations: lab.rotations, ...labRotation(lab) },
+        tactics: {
+          formation: lab.formation,
+          rotations: lab.rotations,
+          ...labRotation(lab),
+          ...labAttackPowerPlay(lab),
+        },
       })
-    if (lab.pressing !== prev.pressing || lab.rotations !== prev.rotations)
+    if (
+      lab.pressing !== prev.pressing ||
+      lab.rotations !== prev.rotations ||
+      lab.ppDefence !== prev.ppDefence
+    )
       this.pendingCommands.push({
         type: 'SetTactics',
         team: defend,
-        tactics: { pressing: lab.pressing, rotations: lab.rotations },
+        tactics: { pressing: lab.pressing, rotations: lab.rotations, powerPlayDefence: lab.ppDefence },
       })
     if (lab.drill !== prev.drill) this.sim.state.drill = lab.drill
     if (lab.resetNonce !== prev.resetNonce) {
@@ -569,11 +590,13 @@ export class GameSession {
         formation: lab.formation,
         rotations: lab.rotations,
         ...labRotation(lab),
+        ...labAttackPowerPlay(lab),
       })
       this.sim.state.teams[defend].tactics = {
         ...this.sim.state.teams[defend].tactics,
         pressing: lab.pressing,
         rotations: lab.rotations,
+        powerPlayDefence: lab.ppDefence,
       }
       this.startLabAttempt()
     }
@@ -1010,6 +1033,14 @@ function drawingKind(ref: DrawingRef): RotationKind {
 }
 
 /** The Lab's rotation settings; in demonstration mode only the scenario's own move may be chosen. */
+/** The Lab's attacking team: its flying keeper up only in the power-play scenario, in the Lab's shape. */
+function labAttackPowerPlay(lab: LabState): Partial<TeamTactics> {
+  return {
+    flyingKeeper: SCENARIOS[lab.scenario].powerPlay && !lab.ownRotation ? 'always' : 'off',
+    powerPlayShape: lab.ppShape,
+  }
+}
+
 function labRotation(lab: LabState): RotationSettings {
   const kind = lab.ownRotation ? drawingKind(lab.ownRotation) : SCENARIOS[lab.scenario].rotation
   // (The Lab's attacking team plays the library rotations with the player's tweaks of them.)

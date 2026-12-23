@@ -9,6 +9,10 @@ import {
   DEFAULT_SET_PIECES,
   DUTIES,
   FLYING_KEEPER_MODES,
+  POWER_PLAY_DEFENCES,
+  POWER_PLAY_SHAPES,
+  type PowerPlayDefence,
+  type PowerPlayShape,
   OUTFIELD_ROLES,
   PRESS_TRIGGER_KINDS,
   PRESS_TUNING_LIMIT,
@@ -163,6 +167,9 @@ export interface QuickMatchSetup {
   /** The human team's set-piece routines (corner, kick-in, free kick). */
   setPieces: SetPieceChoice
   flyingKeeper: FlyingKeeperMode
+  /** The human team's 5 v 4 shape with the flying keeper and its 4 v 5 zone against one. */
+  powerPlayShape: PowerPlayShape
+  powerPlayDefence: PowerPlayDefence
   /** The human team's rotation style, priorities and preset. */
   rotation: RotationSettings
   /** The human team's lines and substitution pairs (quick substitutions). */
@@ -305,6 +312,9 @@ export interface LabState {
   results: LabResults
   /** Training mode (M8): the Lab with the training drills and a simple panel. */
   training: boolean
+  /** Power-play scenario: the attackers' 5 v 4 shape and the defenders' 4 v 5 zone (kept across scenarios). */
+  ppShape: PowerPlayShape
+  ppDefence: PowerPlayDefence
 }
 
 export function emptyLabResults(): LabResults {
@@ -351,6 +361,8 @@ function labFor(id: ScenarioId, prev?: LabState): LabState {
     resetNonce: (prev?.resetNonce ?? 0) + 1,
     results: emptyLabResults(),
     training: prev?.training ?? false,
+    ppShape: prev?.ppShape ?? '3-2',
+    ppDefence: prev?.ppDefence ?? 'auto',
   }
 }
 
@@ -459,6 +471,8 @@ export interface UiState {
         | 'scenario'
         | 'mode'
         | 'speed'
+        | 'ppShape'
+        | 'ppDefence'
         | 'autoRepeat'
         | 'formation'
         | 'rotations'
@@ -582,6 +596,8 @@ const DEFAULT_QUICK: QuickMatchSetup = {
   pressing: 'mid',
   setPieces: { ...DEFAULT_SET_PIECES },
   flyingKeeper: 'off',
+  powerPlayShape: '3-2',
+  powerPlayDefence: 'auto',
   rotation: sanitizeRotationSettings(DEFAULT_ROTATION_SETTINGS),
   lineup: defaultLineup(),
   instructions: {},
@@ -666,6 +682,12 @@ function loadQuickMatch(teamCount = TEAM_LIBRARY.length): QuickMatchSetup {
         flyingKeeper: FLYING_KEEPER_MODES.includes(v.flyingKeeper as FlyingKeeperMode)
           ? (v.flyingKeeper as FlyingKeeperMode)
           : 'off',
+        powerPlayShape: POWER_PLAY_SHAPES.includes(v.powerPlayShape as PowerPlayShape)
+          ? (v.powerPlayShape as PowerPlayShape)
+          : '3-2',
+        powerPlayDefence: POWER_PLAY_DEFENCES.includes(v.powerPlayDefence as PowerPlayDefence)
+          ? (v.powerPlayDefence as PowerPlayDefence)
+          : 'auto',
         rotation: sanitizeRotationSettings(v.rotation),
         lineup: sanitizeLineup(v.lineup),
         instructions: sanitizeInstructions(v.instructions),
@@ -706,6 +728,8 @@ export type SavedTactic = { name: string } & Pick<
   | 'pressing'
   | 'setPieces'
   | 'flyingKeeper'
+  | 'powerPlayShape'
+  | 'powerPlayDefence'
   | 'rotation'
   | 'instructions'
   | 'customShape'
@@ -728,6 +752,12 @@ export function sanitizeTacticSlot(v: unknown): SavedTactic | null {
     flyingKeeper: FLYING_KEEPER_MODES.includes(o.flyingKeeper as FlyingKeeperMode)
       ? (o.flyingKeeper as FlyingKeeperMode)
       : 'off',
+    powerPlayShape: POWER_PLAY_SHAPES.includes(o.powerPlayShape as PowerPlayShape)
+      ? (o.powerPlayShape as PowerPlayShape)
+      : '3-2',
+    powerPlayDefence: POWER_PLAY_DEFENCES.includes(o.powerPlayDefence as PowerPlayDefence)
+      ? (o.powerPlayDefence as PowerPlayDefence)
+      : 'auto',
     rotation: sanitizeRotationSettings(o.rotation),
     instructions: sanitizeInstructions(o.instructions),
     customShape: sanitizeCustomShape(o.customShape),
@@ -978,6 +1008,8 @@ export const useUi = create<UiState>((set, get) => ({
         pressing: q.pressing,
         setPieces: sanitizeSetPieces(q.setPieces),
         flyingKeeper: q.flyingKeeper,
+        powerPlayShape: q.powerPlayShape,
+        powerPlayDefence: q.powerPlayDefence,
         rotation: sanitizeRotationSettings(q.rotation),
         instructions: { ...q.instructions },
         customShape: sanitizeCustomShape(q.customShape),

@@ -198,6 +198,11 @@ export interface RotationTeamState {
    * by our men since, the last man on the ball, and whether the pivot has had it (see BASE_CIRCULATION).
    */
   base: { since: number; passes: number; lastOwner: number; done: boolean } | null
+  /**
+   * The 5 v 4 circulation this possession (flyingKeeper.ts, `PP_CIRCULATION`): since when, who has had
+   * the ball (the keeper too), the man on it and the man who played it to him.
+   */
+  power: { since: number; touched: number[]; lastOwner: number; passer: number } | null
 }
 
 export function emptyRotationTeam(): RotationTeamState {
@@ -223,6 +228,7 @@ export function emptyRotationTeam(): RotationTeamState {
     restMan: null,
     wings: null,
     base: null,
+    power: null,
   }
 }
 

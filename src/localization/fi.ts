@@ -211,6 +211,19 @@ export const fi: Record<keyof typeof en, string> = {
   'setup.flyingKeeper.off': 'Pois',
   'setup.flyingKeeper.trailing': 'Tappiolla, viim. 5 min',
   'setup.flyingKeeper.always': 'Aina',
+  'setup.powerPlayShape': '5 v 4',
+  'setup.powerPlayShape.3-2': '3-2 talo',
+  'setup.powerPlayShape.2-1-2': '2-1-2 noppa',
+  'setup.powerPlayShape.3-2.help':
+    'V-muoto: pohja keskellä ylhäällä, laidat alempana leveällä (maalivahti vasemmalla), kaksi kulmissa; pyöritä palloa ja etsi rako',
+  'setup.powerPlayShape.2-1-2.help':
+    'Kaksi takana, yksi keskellä linjojen välissä, kaksi alhaalla kulmia kohti',
+  'setup.powerPlayDefence': '4 v 5',
+  'setup.powerPlayDefence.auto': 'Mukautuva',
+  'setup.powerPlayDefence.diamond': 'Timantti',
+  'setup.powerPlayDefence.box': 'Neliö',
+  'setup.powerPlayDefence.help':
+    '5 v 4: oma ryhmitys lentävän maalivahdin kanssa. 4 v 5: tiivis lohko peittää keskustan, pallo saa kiertää ulkokautta (mukautuva: neliö 2-1-2:ta, timantti 3-2:ta vastaan)',
   'setup.routine.auto': 'Vaihteleva',
   'setup.routine.triangle': 'Kolmio',
   'setup.routine.mask': 'Maski',
@@ -852,6 +865,9 @@ export const fi: Record<keyof typeof en, string> = {
   'scenario.diagonalRun.desc': 'Laituri hyökkää vinosti välitilaan kohti maalia.',
   'scenario.isolation': 'Tilan tyhjennys 1v1',
   'scenario.isolation.desc': 'Kaverit tyhjentävät käytävän harhauttajalle.',
+  'scenario.powerPlay': 'Ylivoima 5 v 4',
+  'scenario.powerPlay.desc':
+    'Maalivahti nousee viidenneksi neljän vyöhykettä vastaan. Valitse alta 5 v 4 -ryhmitys ja 4 v 5 -puolustus.',
   'tlab.drill': 'Harjoituspuolustus',
   'tlab.drill.desc':
     'Tietokoneen puolustajat liikkuvat ja vartioivat mutta eivät voita palloa, ja tietokonemaalivahti on harjoitusmaalivahti: kuvio pelataan maaliin asti. Pois: otteluvastus.',

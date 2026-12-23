@@ -447,7 +447,8 @@ export function bestPassOption(
     for (const o of state.players) if (o.team !== p.team) space = Math.min(space, dist(o.pos, t.pos))
     const progress = ((t.pos.y - p.pos.y) * dir) / 10
     // The keeper only when no outfield teammate is a real option (a big penalty, smaller when pinned).
-    const keeper = t.role === 'GK' ? -4 + pressure : 0
+    // (Not our flying keeper in a 5 v 4: he is a man of the circulation, the user 2026-12-23.)
+    const keeper = t.role === 'GK' && !isFlyingKeeper(state, t) ? -4 + pressure : 0
     // Not to a keeper out of his area with nobody pressing: missed, it rolls on to the empty goal (the
     // user's video, 2026-12-21).
     if (
