@@ -636,6 +636,10 @@ Later (split into tasks like these when the milestone starts):
 - [x] Fifth video (the user, 2026-12-21): far ala standing wide 49 -> 24 % of the time, goals 24 -> 12 in
       16 x 2 min, nearest man at a ball across 3.8 -> 3.4 m; kick-off place of the player's pivot. Test
       `video5.test.ts`. Next: the user tries whether scoring got too hard.
+- [x] Kits, boards, bench and table (the user, 2026-12-23): `kit_fabric.jpg` over every kit colour
+      (`PlayerRenderer`, `cloth`), board backgrounds `ad_*.jpg` with the slogans written over them
+      (`createAdTexture`), substitutes in bibs and two officials as seated `PlayerModel`s (`sit`).
+      Not animated. No referees on the court yet.
 - [x] Pictures from ComfyUI (the user, 2026-12-22): made on the user's machine with SDXL 1.0 base (CreativeML
       OpenRAIL++-M) through ComfyUI's API at 127.0.0.1:8188: `public/textures/parquet.jpg` (maple, made seamless:
       cut on plank joints, slow shading evened, top and bottom blended; a 3.5 m tile) and `crowd.jpg` (a crowd

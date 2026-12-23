@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The substitutes on the benches and the timekeepers at their table are seated people, not capsules; the
+  kits have a jersey knit and the advertising boards picture backgrounds (both made with ComfyUI).
 - Pictures made with ComfyUI (SDXL 1.0): a maple sports floor and a crowd seen from above in the stands
   (`public/textures`, `loadPicture`); without them the drawn floor and spectators are used as before.
 - Pohjakasi from the wing is a new move, played as drawn from either wing: wing to fixo, the fixo to the far

@@ -208,28 +208,70 @@ export function createNumberTexture(n: number, color: string): Texture {
   return finish(c)
 }
 
-/** Generic fictional advertising board strip. */
-export function createAdTexture(lines: string[], bg: string, fg: string): Texture {
+/**
+ * Generic fictional advertising board strip. With `pictures` (files in `public/textures`, made with
+ * ComfyUI) each slogan's slot is redrawn on one of them once they have loaded, in white on a shade.
+ */
+export function createAdTexture(lines: string[], bg: string, fg: string, pictures: string[] = []): Texture {
   const [c, ctx] = canvas(1024, 64)
-  ctx.fillStyle = bg
-  ctx.fillRect(0, 0, 1024, 64)
-  ctx.fillStyle = fg
-  ctx.textBaseline = 'middle'
-  ctx.textAlign = 'center'
   const step = 1024 / lines.length
-  lines.forEach((l, i) => {
-    // Shrink long slogans to fit their slot (no overlapping text on the boards).
-    let size = 40
-    do {
-      ctx.font = `bold ${size}px "Segoe UI", "Helvetica Neue", Arial, sans-serif`
-      size -= 2
-    } while (size > 14 && ctx.measureText(l).width > step * 0.86)
-    ctx.fillText(l, step * (i + 0.5), 34)
-    // Separator between slogans.
-    if (i > 0) ctx.fillRect(step * i - 1, 14, 2, 36)
-  })
+  const draw = (images: HTMLImageElement[]) => {
+    ctx.fillStyle = bg
+    ctx.fillRect(0, 0, 1024, 64)
+    lines.forEach((l, i) => {
+      const img = images[i % Math.max(1, images.length)]
+      if (img) {
+        // (The picture's middle band, cut to the slot's shape.)
+        const h = (img.width * 64) / step
+        ctx.drawImage(
+          img,
+          0,
+          Math.max(0, (img.height - h) / 2),
+          img.width,
+          Math.min(h, img.height),
+          step * i,
+          0,
+          step,
+          64,
+        )
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)'
+        ctx.fillRect(step * i, 0, step, 64)
+      }
+      ctx.fillStyle = img ? '#ffffff' : fg
+      ctx.textBaseline = 'middle'
+      ctx.textAlign = 'center'
+      // Shrink long slogans to fit their slot (no overlapping text on the boards).
+      let size = 40
+      do {
+        ctx.font = `bold ${size}px "Segoe UI", "Helvetica Neue", Arial, sans-serif`
+        size -= 2
+      } while (size > 14 && ctx.measureText(l).width > step * 0.86)
+      ctx.shadowColor = img ? 'rgba(0, 0, 0, 0.6)' : 'transparent'
+      ctx.shadowBlur = img ? 4 : 0
+      ctx.fillText(l, step * (i + 0.5), 34)
+      ctx.shadowBlur = 0
+      // Separator between slogans.
+      ctx.fillStyle = fg
+      if (i > 0) ctx.fillRect(step * i - 1, 14, 2, 36)
+    })
+  }
+  draw([])
   const t = finish(c)
   t.wrapS = RepeatWrapping
+  if (pictures.length > 0 && typeof Image !== 'undefined') {
+    const images = pictures.map((f) => {
+      const img = new Image()
+      img.src = `${import.meta.env.BASE_URL}textures/${f}`
+      return img
+    })
+    let left = images.length
+    for (const img of images)
+      img.onload = () => {
+        if (--left > 0) return
+        draw(images)
+        t.needsUpdate = true
+      }
+  }
   return t
 }
 

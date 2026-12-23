@@ -1,6 +1,5 @@
 import {
   BoxGeometry,
-  CapsuleGeometry,
   Color,
   Group,
   InstancedBufferAttribute,
@@ -17,6 +16,7 @@ import { SeededRandom } from '../core/random/SeededRandom'
 import { ARENA, COURT } from '../simulation/SimulationConfig'
 import { ARENAS, type ArenaStyle } from './arenas'
 import { Crowd, type Spectator } from './Crowd'
+import { PLAYER_VISUAL_SCALE, PlayerModel, type KitMaterials } from './PlayerModel'
 import {
   PARQUET_PICTURE_TILE,
   createAdTexture,
@@ -110,8 +110,20 @@ export function createCourt(
 function addBoards(root: Group, style: ArenaStyle): void {
   const boardH = 0.85
   const b = style.boards
-  const ends = createAdTexture(['FUTSAL TACTICS WORLD', 'INDOOR LEAGUE', 'PLAY FAIR'], b.endBg, b.endFg)
-  const sides = createAdTexture(['#FUTSAL', 'FUTSAL TACTICS WORLD', 'PARQUET', 'RESPECT'], b.sideBg, b.sideFg)
+  // (Board backgrounds made with ComfyUI; the slogans are written over them here.)
+  const pictures = ['ad_blue.jpg', 'ad_orange.jpg', 'ad_green.jpg']
+  const ends = createAdTexture(
+    ['FUTSAL TACTICS WORLD', 'INDOOR LEAGUE', 'PLAY FAIR'],
+    b.endBg,
+    b.endFg,
+    pictures,
+  )
+  const sides = createAdTexture(
+    ['#FUTSAL', 'FUTSAL TACTICS WORLD', 'PARQUET', 'RESPECT'],
+    b.sideBg,
+    b.sideFg,
+    [pictures[1]!, pictures[0]!, pictures[2]!],
+  )
   ends.repeat.set(1, 1)
   sides.repeat.set(2, 1)
   const endMat = new MeshStandardMaterial({
@@ -311,20 +323,47 @@ function addStands(root: Group, density: number, style: ArenaStyle): Crowd | nul
 function addBenches(root: Group): void {
   const benchMat = new MeshStandardMaterial({ color: 0x9aa7b4, roughness: 0.5 })
   const seatMat = new MeshStandardMaterial({ color: 0x1c2938, roughness: 0.6 })
-  // Substitutes in bibs on each bench and the timekeepers' table at halfway.
-  const subGeo = new CapsuleGeometry(0.2, 0.4, 2, 6)
-  const bibs = [
-    new MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.7 }),
-    new MeshStandardMaterial({ color: 0x9bd23a, roughness: 0.7 }),
-  ]
-  for (const [k, s] of ([-1, 1] as const).entries()) {
-    for (let n = 0; n < 4; n++) {
-      const sub = new Mesh(subGeo, bibs[k]!)
-      sub.position.set(-(COURT.halfWidth + 2.45), 0.75, s * 7.5 + (n - 1.5) * 1.1)
-      sub.castShadow = true
-      root.add(sub)
-    }
+  // Substitutes in bibs sitting on each bench, and the timekeepers at their table at halfway: people,
+  // like the players (2026-12-22; before, coloured capsules). Not animated.
+  const rng = new SeededRandom(301)
+  const skins = [0xf1c7a5, 0xe0ac86, 0xc68a62, 0x8d5a3b, 0x5c3a24].map(
+    (c) => new MeshStandardMaterial({ color: c, roughness: 0.65 }),
+  )
+  const hairs = [0x2a1d14, 0x5b3b22, 0xc9a46a, 0x1a1a1a].map(
+    (c) => new MeshStandardMaterial({ color: c, roughness: 0.9 }),
+  )
+  const dark = new MeshStandardMaterial({ color: 0x22262c, roughness: 0.8 })
+  const shoes = new MeshStandardMaterial({ color: 0x111111, roughness: 0.5 })
+  const kit = (shirt: number): KitMaterials => ({
+    shirt: new MeshStandardMaterial({ color: shirt, roughness: 0.7 }),
+    shorts: dark,
+    socks: dark,
+    shoes,
+  })
+  const seated = (k: KitMaterials, number: number, numberColor: string, x: number, z: number) => {
+    const m = new PlayerModel({
+      heightCm: rng.range(170, 188),
+      build: rng.range(0.95, 1.05),
+      skin: rng.pick(skins),
+      hair: rng.pick(hairs),
+      hairStyle: rng.int(0, 3),
+      kit: k,
+      number,
+      numberColor,
+      goalkeeper: false,
+    })
+    m.setVisualScale(PLAYER_VISUAL_SCALE)
+    m.sit()
+    // (Facing the court, +x.)
+    m.root.position.set(x, 0, z)
+    m.root.rotation.y = Math.PI / 2
+    m.root.traverse((o) => (o.castShadow = true))
+    root.add(m.root)
   }
+  const bibs = [kit(0xff7a1a), kit(0x9bd23a)]
+  for (const [k, s] of ([-1, 1] as const).entries())
+    for (let n = 0; n < 4; n++)
+      seated(bibs[k]!, n + 1, '#1c2938', -(COURT.halfWidth + 2.5), s * 7.5 + (n - 1.5) * 1.1)
   const table = new Mesh(
     new BoxGeometry(0.8, 0.75, 3.2),
     new MeshStandardMaterial({ color: 0x0f1822, roughness: 0.5 }),
@@ -332,12 +371,9 @@ function addBenches(root: Group): void {
   table.position.set(-(COURT.halfWidth + 2.6), 0.375, 0)
   table.castShadow = true
   root.add(table)
-  const officialMat = new MeshStandardMaterial({ color: 0x111111, roughness: 0.7 })
-  for (const z of [-0.7, 0.7]) {
-    const official = new Mesh(subGeo, officialMat)
-    official.position.set(-(COURT.halfWidth + 3.2), 0.75, z)
-    root.add(official)
-  }
+  // (Black shirts with no number to read: the number drawn in the shirt's colour.)
+  const officials = kit(0x15171a)
+  for (const z of [-0.7, 0.7]) seated(officials, 1, '#15171a', -(COURT.halfWidth + 3.3), z)
   for (const s of [-1, 1]) {
     const back = new Mesh(new BoxGeometry(0.1, 1.0, 5), benchMat)
     back.position.set(-(COURT.halfWidth + 2.7), 0.5, s * 7.5)

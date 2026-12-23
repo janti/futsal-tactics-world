@@ -546,10 +546,12 @@ test('camera and visuals: radar, horizontal camera, Camera Lab and graphics sett
   // Player size still applies after the Camera Lab: the drawn models follow the setting both ways.
   const playerScales = () =>
     page.evaluate(() => {
-      type Obj = { type: string; children: Obj[]; scale: { y: number } }
+      type Obj = { type: string; name: string; children: Obj[]; scale: { y: number } }
       const scene = window.__FTW__!.scene as Obj
       const out: number[] = []
       const walk = (o: Obj) => {
+        // (Not the hall's seated substitutes and officials, 2026-12-23: they keep their size.)
+        if (o.name === 'arena') return
         // Player roots: scaled groups (height / 178 x the visual size) with one child, the body.
         if (o.type === 'Group' && o.children.length === 1 && Math.abs(o.scale.y - 1) > 1e-3)
           out.push(o.scale.y)

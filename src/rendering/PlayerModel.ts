@@ -669,6 +669,22 @@ export class PlayerModel {
     return out.add(r).multiplyScalar(0.5)
   }
 
+  /**
+   * Seated, at rest (a substitute on the bench, an official at the table): the pelvis down at seat
+   * height, thighs forward, shins down, hands on the knees. For figures that are not animated.
+   */
+  sit(): void {
+    this.pelvis.position.y = MODEL_DIMENSIONS.hip - MODEL_DIMENSIONS.thigh
+    for (const leg of [this.legL, this.legR]) {
+      leg.upper.rotation.set(-Math.PI / 2, 0, 0)
+      leg.lower.rotation.set(Math.PI / 2, 0, 0)
+    }
+    for (const arm of [this.armL, this.armR]) {
+      arm.upper.rotation.x = -0.45
+      arm.lower.rotation.x = -0.9
+    }
+  }
+
   /** Visual size multiplier on top of the player's real height (1 = true size). */
   setVisualScale(k: number): void {
     // The keeper stands in front of a 2 m goal: enlarging him as much as the outfield players makes

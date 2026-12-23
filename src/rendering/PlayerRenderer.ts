@@ -5,6 +5,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  RepeatWrapping,
   RingGeometry,
   ShapeGeometry,
   Shape,
@@ -17,6 +18,7 @@ import type { MatchSnapshot } from '../simulation/MatchSnapshot'
 import type { MatchState, PlayerState } from '../simulation/MatchState'
 import { PLAYER_VISUAL_SCALE, PlayerModel, type KitMaterials } from './PlayerModel'
 import { chooseKeeperKits } from './keeperKits'
+import { loadPicture } from './textures'
 
 export { PLAYER_VISUAL_SCALE }
 
@@ -53,19 +55,29 @@ export class PlayerRenderer {
       this.materials.push(m)
       return m
     }
+    // Kit cloth: a jersey knit made with ComfyUI over the kit colour (none until it loads).
+    const cloth = (color: number, roughness: number) => {
+      const m = mat(color, roughness)
+      loadPicture(m, 'kit_fabric.jpg', (t) => {
+        t.wrapS = RepeatWrapping
+        t.wrapT = RepeatWrapping
+        t.repeat.set(3, 2)
+      })
+      return m
+    }
     const shoes = mat(0x111111, 0.5)
     const teamKits: KitMaterials[] = state.teams.map((t) => ({
-      shirt: mat(t.primaryColor, 0.7),
-      shorts: mat(t.secondaryColor, 0.75),
-      socks: mat(t.primaryColor, 0.8),
+      shirt: cloth(t.primaryColor, 0.7),
+      shorts: cloth(t.secondaryColor, 0.75),
+      socks: cloth(t.primaryColor, 0.8),
       shoes,
     }))
     // (Each keeper clearly apart from both outfield kits and from the other keeper: keeperKits.ts.)
     const gkColors = chooseKeeperKits(state.teams)
     const gkKits: KitMaterials[] = gkColors.map((k) => ({
-      shirt: mat(k.shirt, 0.7),
-      shorts: mat(k.shorts),
-      socks: mat(k.socks, 0.8),
+      shirt: cloth(k.shirt, 0.7),
+      shorts: cloth(k.shorts, 0.75),
+      socks: cloth(k.socks, 0.8),
       shoes,
     }))
     const shadowMat = new MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false })
