@@ -330,6 +330,24 @@ the flying keeper). Now:
   front man on the carrier's line); shots 0 / 10 -> 0 / 0; goals 0. With the drill defence 10 of 10 went
   through (now not used in that scenario). Not measured again: AI v AI power-play goals.
 
+Back-post move and more passes (the user, 2026-12-23: "better power-play scoring with a back-post move from
+the corner, and more passes"):
+
+- The circle is done only with all five on the ball and `PP_CIRCULATION.minPasses` (10) passes in the
+  possession (or after `maxTime`, 25 s): before that no shot from range.
+- Once it is done and the ball is in a corner, the man low on the far side runs in to the back post
+  (`backPostX` 2.1 m across, `backPostOut` 0.7 m off the line, outside the post; both shapes). The corner
+  man plays the ball across the goal mouth into that space as he arrives (within `backPostRun` 8 m), on
+  the floor (the 2026-12-08 decision holds), when no defender is within `backPostLane` 0.6 m of its line
+  past the man on the carrier; the receiver strikes first time. The block is unchanged: its near-post
+  and far-post men and the keeper can still cut it.
+- A lifted ball over the near-post man was tried: more back-post goals (3-2 4 of 5 goals, 2-1-2 5 of 8),
+  but it breaks the on-the-floor decision (flyingKeeper.test.ts), so it is not used. The user kept it on the floor (2026-12-23).
+- Measured (AI v AI, 6 x 5 min per shape, team 0 always 5 v 4; goals for / against, shots for /
+  against, passes per shot, back-post shots / goals): before 3-2 1 / 12, 132 / 24, 4.8, 0 / 0; 2-1-2
+  10 / 12, 70 / 39, 9.1, 0 / 0. After (floor) 3-2 5 / 10, 60 / 32, 11.8, 1 / 1; 2-1-2 6 / 11, 23 / 42,
+  28.1, 10 / 3. Three runs (the second, lifted, was dropped for the floor rule).
+
 ## Tactical editor (7.10)
 
 - Editor tab (setup and pause menu): the shape on the court, formation, pressing, three saved tactics.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 5 v 4: ten passes with all five before a shot; then from a corner the far man runs to the back post for
+  the ball across the goal mouth.
 - 4 v 5: a man driving at the middle of the block is closed by it (the front man steps in, the others narrow
   behind); the Tactical Lab's power play uses live defence.
 - Power play: the 3-2 is a V (base, two wings) with two men in the corners, and a new 2-1-2; against a

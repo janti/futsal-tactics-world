@@ -159,7 +159,7 @@ describe('power play: 4 v 5 zone and 5 v 4 shapes (the user, 2026-12-23)', () =>
     }
   }, 30000)
 
-  it('circulation: no shot from range before all five have had the ball (the user, 2026-12-23)', () => {
+  it('circulation: no shot from range before all five have had the ball and ten passes (the user, 2026-12-23)', () => {
     let shots = 0
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const sim = match(seed % 2 ? '3-2' : '2-1-2', 'auto', false, seed)
@@ -176,7 +176,7 @@ describe('power play: 4 v 5 zone and 5 v 4 shapes (the user, 2026-12-23)', () =>
           shots++
           const p = s.players[e.playerId]!
           const toGoal = Math.hypot(p.pos.x, p.pos.y - dir * COURT.halfLength)
-          const allFive = !!pw && pw.touched.length >= 5
+          const allFive = !!pw && pw.touched.length >= 5 && pw.passes >= PP_CIRCULATION.minPasses
           const long = !!pw && s.time - pw.since > PP_CIRCULATION.maxTime
           expect(allFive || long || toGoal < PP_CIRCULATION.close + 1.5).toBe(true)
         }
@@ -246,6 +246,33 @@ describe('power play: 4 v 5 zone and 5 v 4 shapes (the user, 2026-12-23)', () =>
       const spots = powerPlaySpots(s, 0)
       expect(spots.some((p) => Math.hypot(p.x - c.pos.x, p.y - c.pos.y) < 1.5 && out(s, p.y) < 11)).toBe(true)
       for (const p of spots) expect(Math.abs(p.x)).toBeLessThan(2.5)
+    }
+  })
+
+  it('the ball in a corner after the circle: the far low man runs to the back post (both shapes)', () => {
+    for (const shape of ['3-2', '2-1-2'] as const) {
+      const sim = match(shape)
+      const s = scenario(sim, 0.2)
+      const dir = s.teams[1].attackDir
+      const team = s.players.filter((p) => p.team === 1 && !p.offCourt)
+      const c = team.find((p) => p.role === 'ALA_R')!
+      c.pos = { x: 7.5 * dir, y: dir * (COURT.halfLength - 3) }
+      s.ball.ownerId = c.id
+      s.ball.pos = { ...c.pos }
+      s.possessionTeam = 1
+      const farPost = { x: -Math.sign(c.pos.x) * COURT.goalHalfWidth, y: dir * COURT.halfLength }
+      const atBackPost = () =>
+        team.filter((p) => {
+          const at = p.id !== c.id ? flyingShapeSpot(s, p) : null
+          return at !== null && Math.hypot(at.x - farPost.x, at.y - farPost.y) < 1.5
+        }).length
+      // Not before the circle is done (all five and ten passes)...
+      const ids = team.map((p) => p.id)
+      s.rotationTeam[1].power = { since: s.time, touched: ids, lastOwner: c.id, passer: -1, passes: 9 }
+      expect(atBackPost()).toBe(0)
+      // ...then one man goes in at the far post.
+      s.rotationTeam[1].power.passes = PP_CIRCULATION.minPasses
+      expect(atBackPost()).toBe(1)
     }
   })
 })

@@ -695,6 +695,8 @@ Later (split into tasks like these when the milestone starts):
       done; all five in 65 of 105 3-2 possessions (was 11 of 116), goals for still low (3 per 40 min).
       No dribble through the middle of the 4 v 5 block (`closeTheDrive`; the Lab's power play with live
       defence; no 5 v 4 dribbles): a man driving at the middle gets through 0 of 10 (box was 10 of 10).
+      Back-post move off the corner after the circle (on the floor) and 10 passes before a shot: 3-2 goals
+      1 -> 5, passes per shot 4.8 -> 11.8; 2-1-2 10 -> 6, 9.1 -> 28.1. The user kept it on the floor.
       Test `powerPlay.test.ts`.
 - [ ] Video fixes 4-5: two markers close together while a runner gets in behind them (video 1:02); a
       computer kick-in with its three men in a row on the far side, nobody near (video 0:17).

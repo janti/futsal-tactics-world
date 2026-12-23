@@ -122,6 +122,26 @@ export function flyingShapeSpot(state: MatchState, p: PlayerState): Vec2 | null 
     const side = Math.sign(owner.pos.x) * dir
     slots[0] = spot(state, p.team, { x: side * PP_CIRCULATION.baseX, out: PP_CIRCULATION.baseOut })
   }
+  // The ball in a corner once it has been round (the user, 2026-12-23: goals from the back-post move):
+  // the man low on the far side goes in behind the block's weak side to the back post, for the ball
+  // across first time (carrier.ts backPostOption). Both shapes.
+  if (
+    !keeperBall &&
+    owner &&
+    owner.team === p.team &&
+    owner.role !== 'GK' &&
+    inCorner(state, p.team, owner.pos)
+  ) {
+    const circ = powerPlayCirculation(state, owner)
+    if (circ?.done) {
+      const side = Math.sign(owner.pos.x) * dir
+      const far = [2, 3].find((i) => Math.sign(shape.slots[i]!.x) !== side)!
+      slots[far] = spot(state, p.team, {
+        x: -side * PP_CIRCULATION.backPostX,
+        out: PP_CIRCULATION.backPostOut,
+      })
+    }
+  }
   // The outfield men without the ball, each to a slot: the assignment with the least walking (the
   // carrier keeps the slot nearest to him free).
   const free = owner && owner.team === p.team && owner.role !== 'GK' ? nearestIndex(slots, owner.pos) : -1
@@ -179,6 +199,18 @@ export const PP_CIRCULATION = {
   cornerOut: 6,
   baseX: 3.5,
   baseOut: 11.5,
+  /** Passes in the possession before the circle is done (with all five on it; the user: more passes). */
+  minPasses: 10,
+  /**
+   * The back-post run off the corner, once the circle is done: in to the far post close to the line,
+   * outside the post, for the ball across the goal mouth on the floor (carrier.ts ppBackPost).
+   */
+  backPostX: 2.1,
+  backPostOut: 0.7,
+  /** The ball across to him: no defender within this many metres of its line (they may still cut it). */
+  backPostLane: 0.6,
+  /** He is this close to the spot or closer when the ball goes (on his way in). */
+  backPostRun: 8,
 } as const
 
 /** Keeps the team's 5 v 4 circulation (once per tick, from updateRotations). */
@@ -189,10 +221,11 @@ export function updatePowerPlay(state: MatchState, team: TeamId, rt: RotationTea
     return
   }
   if (state.phase !== 'play') return
-  if (!rt.power) rt.power = { since: state.time, touched: [], lastOwner: -1, passer: -1 }
+  if (!rt.power) rt.power = { since: state.time, touched: [], lastOwner: -1, passer: -1, passes: 0 }
   const c = rt.power
   const id = state.ball.ownerId
   if (id === null || id === c.lastOwner || state.players[id]!.team !== team) return
+  if (c.lastOwner >= 0) c.passes++
   c.passer = c.lastOwner
   c.lastOwner = id
   if (!c.touched.includes(id)) c.touched.push(id)
@@ -206,7 +239,9 @@ export function powerPlayCirculation(
   const c = state.rotationTeam[p.team].power
   if (!c || !flyingAttack(state, p.team)) return null
   const men = state.players.filter((q) => q.team === p.team && !q.offCourt).length
-  const done = c.touched.length >= men || state.time - c.since > PP_CIRCULATION.maxTime
+  const done =
+    (c.touched.length >= men && c.passes >= PP_CIRCULATION.minPasses) ||
+    state.time - c.since > PP_CIRCULATION.maxTime
   return { done, touched: c.touched, passer: c.passer, corner: inCorner(state, p.team, p.pos) }
 }
 

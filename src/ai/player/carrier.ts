@@ -453,6 +453,18 @@ export function carrierBehaviour(
         utility: PP_CIRCULATION.freshPass,
         act: (x) => x.pass(p, sub(fresh.pos, p.pos), false, fresh),
       })
+    // From a corner once it has been round: the ball across the goal mouth to the back-post run (the
+    // user, 2026-12-23), struck first time; the far-post man of the block can still step across and cut it.
+    const far = ppCirc.done && ppCirc.corner ? ppBackPost(state, p) : null
+    if (far)
+      options.push({
+        kind: 'backPost',
+        utility: 1.08,
+        act: (x) => {
+          far.t.aiSetPieceTimer = Math.max(far.t.aiSetPieceTimer, 1.3)
+          x.pass(p, sub(far.at, p.pos), true, far.t, undefined, 9)
+        },
+      })
     options = options.map((o) => {
       const id = passReceiver(o)
       if (id === null) return o
@@ -492,6 +504,38 @@ export function carrierBehaviour(
     )
       passAndMove(state, p)
   }
+}
+
+/**
+ * The 5 v 4 back-post run (flyingKeeper.ts flyingShapeSpot): a teammate on the far side running in to
+ * the back-post spot and a few metres short of it, with no opponent (the keeper aside) within
+ * `PP_CIRCULATION.backPostLane` m of the ball's line to that spot (past the man on the carrier): the
+ * ball goes along the floor, behind the near-post man and across the goal mouth, into the space as he
+ * arrives (the block's far-post man and the keeper shift with him and may still get to it; on the floor,
+ * the user 2026-12-08).
+ */
+function ppBackPost(state: MatchState, p: PlayerState): { t: PlayerState; at: Vec2 } | null {
+  const dir = state.teams[p.team].attackDir
+  const side = Math.sign(p.pos.x)
+  const at = {
+    x: -side * PP_CIRCULATION.backPostX,
+    y: dir * (COURT.halfLength - PP_CIRCULATION.backPostOut),
+  }
+  for (const t of state.players) {
+    if (t.team !== p.team || t.id === p.id || t.role === 'GK' || t.offCourt) continue
+    if (dist(t.aiTarget, at) > 0.8 || dist(t.pos, at) > PP_CIRCULATION.backPostRun) continue
+    // (From a metre and a half out: the man on the carrier is beaten by the ball past him.)
+    const from = addScaled(p.pos, normalize(sub(at, p.pos)), 1.5)
+    const blocked = state.players.some(
+      (o) =>
+        o.team !== p.team &&
+        !o.offCourt &&
+        o.role !== 'GK' &&
+        dist(closestOnSegment(from, at, o.pos).point, o.pos) < PP_CIRCULATION.backPostLane,
+    )
+    if (!blocked) return { t, at }
+  }
+  return null
 }
 
 /** The 5 v 4 circulation's next man: one who has not had the ball yet, free, along an open lane. */
